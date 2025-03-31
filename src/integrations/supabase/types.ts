@@ -9,6 +9,36 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      knowledge_base: {
+        Row: {
+          axis: string
+          created_at: string | null
+          examples: string | null
+          explanation: string | null
+          id: number
+          tag: string
+          updated_at: string | null
+        }
+        Insert: {
+          axis: string
+          created_at?: string | null
+          examples?: string | null
+          explanation?: string | null
+          id?: number
+          tag: string
+          updated_at?: string | null
+        }
+        Update: {
+          axis?: string
+          created_at?: string | null
+          examples?: string | null
+          explanation?: string | null
+          id?: number
+          tag?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

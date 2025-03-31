@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Send, FolderOpen, BookOpen, User } from 'lucide-react';
+import { PlusCircle, Send, FolderOpen, BookOpen, User, Database } from 'lucide-react';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -88,12 +88,12 @@ const Index = () => {
         </div>
         
         <div className="px-3 py-2 space-y-1">
-          <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/novel-editor')}>
-            <FolderOpen className="mr-2 h-4 w-4 text-purple-400" />
+          <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/knowledge-base')}>
+            <Database className="mr-2 h-4 w-4 text-purple-400" />
             <span>知识库</span>
           </Button>
           <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/novel-editor')}>
-            <BookOpen className="mr-2 h-4 w-4 text-purple-400" />
+            <FolderOpen className="mr-2 h-4 w-4 text-purple-400" />
             <span>小说库</span>
           </Button>
         </div>

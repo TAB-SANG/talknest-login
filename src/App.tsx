@@ -13,6 +13,7 @@ import Profile from "@/pages/Profile";
 import NotFound from "@/pages/NotFound";
 import NovelEditor from "@/pages/NovelEditor";
 import Index from "@/pages/Index";
+import KnowledgeBase from "@/pages/KnowledgeBase";
 
 const queryClient = new QueryClient();
 
@@ -31,6 +32,7 @@ const App = () => (
                 <Route path="/chat" element={<Chat />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/novel-editor" element={<NovelEditor />} />
+                <Route path="/knowledge-base" element={<KnowledgeBase />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </BrowserRouter>
