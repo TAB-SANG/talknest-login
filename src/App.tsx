@@ -24,9 +24,9 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
-        <ApiProvider>
-          <AiProvider>
-            <SettingsProvider>
+        <SettingsProvider>
+          <ApiProvider>
+            <AiProvider>
               <Toaster />
               <Sonner />
               <BrowserRouter>
@@ -42,9 +42,9 @@ const App = () => (
                   <Route path="*" element={<NotFound />} />
                 </Routes>
               </BrowserRouter>
-            </SettingsProvider>
-          </AiProvider>
-        </ApiProvider>
+            </AiProvider>
+          </ApiProvider>
+        </SettingsProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

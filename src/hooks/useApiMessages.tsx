@@ -1,0 +1,54 @@
+
+import { useState } from 'react';
+import { useSettings } from '@/contexts/SettingsContext';
+import { Message } from '@/contexts/ApiContext';
+
+export function useApiMessages() {
+  const { getSettings } = useSettings();
+  const [isProcessing, setIsProcessing] = useState(false);
+
+  const sendMessageToAI = async (content: string): Promise<Message> => {
+    setIsProcessing(true);
+    
+    try {
+      // 获取最新设置
+      const currentSettings = await getSettings();
+      
+      // 模拟API延迟
+      await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+      
+      // 使用设置中的提示词生成回复
+      const writingPrompt = currentSettings.writingPrompt || 
+        '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。';
+      
+      const writingContext = currentSettings.writingContext || '';
+      
+      // 模拟AI回复
+      let responseText = "根据您的需求，我已生成以下小说内容：\n\n";
+      responseText += "《神秘之城》第一章\n\n";
+      responseText += "夕阳西下，余晖洒在古老的城墙上，镀上一层金色的光芒。林默站在城门前，仰望着这座传说中的神秘之城，心中满是期待与不安。\n\n";
+      responseText += "\"终于到了，\" 他低声自语，\"我找了这么久的地方。\"\n\n";
+      responseText += "城门两侧的守卫面无表情地注视着来往的行人，他们身着统一的暗红色制服，腰间佩戴着闪着寒光的佩剑。林默深吸一口气，整理了一下衣领，大步走向城门。\n\n";
+      responseText += "...\n\n";
+      responseText += "这是一个模拟的 AI 生成内容。在实际应用中，会根据您在设置库中配置的提示词和上下文环境，通过 AI 模型生成更符合您需求的小说内容。";
+      
+      if (writingContext) {
+        responseText += "\n\n(已使用您配置的上下文环境作为参考)";
+      }
+      
+      return {
+        id: 'msg-' + (Date.now() + 1),
+        role: 'assistant',
+        content: responseText,
+        timestamp: new Date(),
+      };
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  return {
+    isProcessing,
+    sendMessageToAI
+  };
+}
