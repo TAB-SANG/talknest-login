@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -6,13 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChevronLeft, Save, HelpCircle, RefreshCw } from 'lucide-react';
+import { ChevronLeft, Save, HelpCircle, RefreshCw, FileUp } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { useNovelState } from '@/hooks/useNovelState';
 
 const Settings = () => {
   const navigate = useNavigate();
   const { settings, updateSettings, isLoading } = useSettings();
+  const { novels } = useNovelState();
   
   const [tagsPrompt, setTagsPrompt] = useState('');
   const [writingPrompt, setWritingPrompt] = useState('');
@@ -21,6 +23,11 @@ const Settings = () => {
   const [tagsContext, setTagsContext] = useState('');
   const [writingContext, setWritingContext] = useState('');
   const [summaryContext, setSummaryContext] = useState('');
+
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importType, setImportType] = useState<'tagsContext' | 'writingContext' | 'summaryContext' | null>(null);
+  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
+  const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
 
   useEffect(() => {
     if (settings) {
@@ -81,9 +88,48 @@ const Settings = () => {
     }
   };
 
+  const openImportDialog = (type: 'tagsContext' | 'writingContext' | 'summaryContext') => {
+    setImportType(type);
+    setImportDialogOpen(true);
+    setSelectedNovelId(null);
+    setSelectedChapterId(null);
+  };
+
+  const handleImportContent = () => {
+    if (!selectedNovelId || !importType) return;
+    
+    const novel = novels.find(n => n.id === selectedNovelId);
+    if (!novel) return;
+
+    let contentToImport = '';
+    
+    if (selectedChapterId === 'summary') {
+      contentToImport = novel.summary || '';
+    } else if (selectedChapterId) {
+      const chapter = novel.chapters.find(c => c.id === selectedChapterId);
+      if (chapter) {
+        contentToImport = chapter.content || '';
+      }
+    }
+
+    switch (importType) {
+      case 'tagsContext':
+        setTagsContext(contentToImport);
+        break;
+      case 'writingContext':
+        setWritingContext(contentToImport);
+        break;
+      case 'summaryContext':
+        setSummaryContext(contentToImport);
+        break;
+    }
+
+    setImportDialogOpen(false);
+    toast.success('内容已导入');
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      {/* 头部导航 */}
       <header className="flex items-center p-4 border-b">
         <Button 
           variant="ghost" 
@@ -209,12 +255,22 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Textarea
-                  placeholder="输入标签维度 AI 的上下文环境..."
-                  value={tagsContext}
-                  onChange={(e) => setTagsContext(e.target.value)}
-                  className="min-h-[200px]"
-                />
+                <div className="flex flex-col space-y-2">
+                  <Textarea
+                    placeholder="输入标签维度 AI 的上下文环境..."
+                    value={tagsContext}
+                    onChange={(e) => setTagsContext(e.target.value)}
+                    className="min-h-[200px]"
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={() => openImportDialog('tagsContext')}
+                    className="self-end"
+                  >
+                    <FileUp className="mr-2 h-4 w-4" />
+                    导入小说内容
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
@@ -237,12 +293,22 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Textarea
-                  placeholder="输入写作 AI 的上下文环境..."
-                  value={writingContext}
-                  onChange={(e) => setWritingContext(e.target.value)}
-                  className="min-h-[200px]"
-                />
+                <div className="flex flex-col space-y-2">
+                  <Textarea
+                    placeholder="输入写作 AI 的上下文环境..."
+                    value={writingContext}
+                    onChange={(e) => setWritingContext(e.target.value)}
+                    className="min-h-[200px]"
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={() => openImportDialog('writingContext')}
+                    className="self-end"
+                  >
+                    <FileUp className="mr-2 h-4 w-4" />
+                    导入小说内容
+                  </Button>
+                </div>
               </CardContent>
             </Card>
 
@@ -265,12 +331,22 @@ const Settings = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Textarea
-                  placeholder="输入摘要 AI 的上下文环境..."
-                  value={summaryContext}
-                  onChange={(e) => setSummaryContext(e.target.value)}
-                  className="min-h-[200px]"
-                />
+                <div className="flex flex-col space-y-2">
+                  <Textarea
+                    placeholder="输入摘要 AI 的上下文环境..."
+                    value={summaryContext}
+                    onChange={(e) => setSummaryContext(e.target.value)}
+                    className="min-h-[200px]"
+                  />
+                  <Button 
+                    variant="outline" 
+                    onClick={() => openImportDialog('summaryContext')}
+                    className="self-end"
+                  >
+                    <FileUp className="mr-2 h-4 w-4" />
+                    导入小说内容
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </TabsContent>
@@ -296,6 +372,75 @@ const Settings = () => {
           </Button>
         </div>
       </div>
+
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>导入小说内容</DialogTitle>
+            <DialogDescription>
+              选择一个小说和章节或摘要来导入内容
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="novel" className="text-right">
+                选择小说
+              </label>
+              <select
+                id="novel"
+                className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                value={selectedNovelId || ''}
+                onChange={(e) => {
+                  setSelectedNovelId(e.target.value);
+                  setSelectedChapterId(null);
+                }}
+              >
+                <option value="">-- 请选择小说 --</option>
+                {novels.map(novel => (
+                  <option key={novel.id} value={novel.id}>{novel.title}</option>
+                ))}
+              </select>
+            </div>
+            
+            {selectedNovelId && (
+              <div className="grid grid-cols-4 items-center gap-4">
+                <label htmlFor="chapter" className="text-right">
+                  选择章节
+                </label>
+                <select
+                  id="chapter"
+                  className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  value={selectedChapterId || ''}
+                  onChange={(e) => setSelectedChapterId(e.target.value)}
+                >
+                  <option value="">-- 请选择章节或摘要 --</option>
+                  <option value="summary">摘要</option>
+                  {novels
+                    .find(n => n.id === selectedNovelId)
+                    ?.chapters.map((chapter, index) => (
+                      <option key={chapter.id} value={chapter.id}>
+                        第{index + 1}章
+                      </option>
+                    ))}
+                </select>
+              </div>
+            )}
+          </div>
+          
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportDialogOpen(false)}>
+              取消
+            </Button>
+            <Button 
+              onClick={handleImportContent}
+              disabled={!selectedNovelId || !selectedChapterId}
+            >
+              导入
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
