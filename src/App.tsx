@@ -12,6 +12,7 @@ import Chat from "@/pages/Chat";
 import Profile from "@/pages/Profile";
 import NotFound from "@/pages/NotFound";
 import NovelEditor from "@/pages/NovelEditor";
+import NovelDetail from "@/pages/NovelDetail";
 import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 
@@ -32,6 +33,7 @@ const App = () => (
                 <Route path="/chat" element={<Chat />} />
                 <Route path="/profile" element={<Profile />} />
                 <Route path="/novel-editor" element={<NovelEditor />} />
+                <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
                 <Route path="/knowledge-base" element={<KnowledgeBase />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>

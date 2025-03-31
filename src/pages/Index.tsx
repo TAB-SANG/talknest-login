@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Send, FolderOpen, BookOpen, User, Database } from 'lucide-react';
+import { PlusCircle, Send, FolderOpen, BookOpen, User, Database, PanelLeft } from 'lucide-react';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -20,6 +20,7 @@ const Index = () => {
   } = useApi();
   
   const [message, setMessage] = useState('');
+  const [sidebarVisible, setSidebarVisible] = useState(true);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,28 +35,56 @@ const Index = () => {
     return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
 
+  const toggleSidebar = () => {
+    setSidebarVisible(!sidebarVisible);
+  };
+
   return (
     <div className="flex h-screen bg-background">
+      {/* 侧边栏按钮 - 移动端可见 */}
+      <div className="md:hidden absolute z-10 top-4 left-4">
+        <Button
+          variant="outline"
+          size="icon"
+          onClick={toggleSidebar}
+          className="h-8 w-8"
+        >
+          <PanelLeft className="h-4 w-4" />
+        </Button>
+      </div>
+
       {/* 侧边栏 */}
-      <div className="w-64 flex flex-col border-r bg-muted/20">
+      <div className={`${sidebarVisible ? 'w-64' : 'w-0 md:w-16'} transition-all duration-300 flex flex-col border-r bg-muted/20 overflow-hidden`}>
+        {/* 侧边栏切换按钮 - 桌面端可见 */}
+        <div className="hidden md:flex justify-end p-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleSidebar}
+            className="h-8 w-8"
+          >
+            <PanelLeft className="h-4 w-4" />
+          </Button>
+        </div>
+        
         {/* 标题 */}
-        <div className="p-4">
+        <div className={`p-4 ${!sidebarVisible && 'md:hidden'}`}>
           <h1 className="text-xl font-bold text-purple-600">神作助手</h1>
         </div>
         
         {/* 新建对话按钮 */}
-        <div className="px-3 py-2">
+        <div className={`px-3 py-2 ${!sidebarVisible && 'md:hidden'}`}>
           <Button 
             onClick={createNewConversation} 
             className="w-full bg-purple-600 hover:bg-purple-700"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
-            开始新对话
+            {sidebarVisible && <span>开始新对话</span>}
           </Button>
         </div>
         
         {/* 我的对话标题 */}
-        <div className="px-4 py-2 flex justify-between items-center">
+        <div className={`px-4 py-2 flex justify-between items-center ${!sidebarVisible && 'md:hidden'}`}>
           <span className="text-sm font-medium">我的对话</span>
           <span className="text-xs text-muted-foreground">
             {conversations.length}/15
@@ -65,44 +94,97 @@ const Index = () => {
         {/* 历史对话列表 */}
         <ScrollArea className="flex-1 px-3">
           <div className="space-y-1 py-2">
-            {conversations.map((conv) => (
-              <Button
-                key={conv.id}
-                variant="ghost"
-                className={`w-full justify-start text-left truncate ${
-                  currentConversation?.id === conv.id ? 'bg-accent' : ''
-                }`}
-                onClick={() => selectConversation(conv.id)}
-              >
-                <span className="truncate">{conv.title}</span>
-              </Button>
-            ))}
+            {sidebarVisible ? (
+              conversations.map((conv) => (
+                <Button
+                  key={conv.id}
+                  variant="ghost"
+                  className={`w-full justify-start text-left truncate ${
+                    currentConversation?.id === conv.id ? 'bg-accent' : ''
+                  }`}
+                  onClick={() => selectConversation(conv.id)}
+                >
+                  <span className="truncate">{conv.title}</span>
+                </Button>
+              ))
+            ) : (
+              <div className="hidden md:flex flex-col items-center space-y-4">
+                {conversations.slice(0, 5).map((conv) => (
+                  <Button
+                    key={conv.id}
+                    variant="ghost"
+                    size="icon"
+                    className={`${currentConversation?.id === conv.id ? 'bg-accent' : ''}`}
+                    onClick={() => selectConversation(conv.id)}
+                    title={conv.title}
+                  >
+                    <span className="font-medium">{conv.title.charAt(0)}</span>
+                  </Button>
+                ))}
+              </div>
+            )}
           </div>
         </ScrollArea>
         
         <Separator />
         
         {/* 工具区域 */}
-        <div className="px-4 py-2">
+        <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'}`}>
           <h3 className="text-sm font-medium text-purple-600">工具</h3>
         </div>
         
         <div className="px-3 py-2 space-y-1">
-          <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/knowledge-base')}>
-            <Database className="mr-2 h-4 w-4 text-purple-400" />
-            <span>知识库</span>
-          </Button>
-          <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/novel-editor')}>
-            <FolderOpen className="mr-2 h-4 w-4 text-purple-400" />
-            <span>小说库</span>
-          </Button>
+          {sidebarVisible ? (
+            <>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/knowledge-base')}>
+                <Database className="mr-2 h-4 w-4 text-purple-400" />
+                <span>知识库</span>
+              </Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/novel-editor')}>
+                <FolderOpen className="mr-2 h-4 w-4 text-purple-400" />
+                <span>小说库</span>
+              </Button>
+            </>
+          ) : (
+            <div className="hidden md:flex flex-col items-center space-y-4">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/knowledge-base')}
+                title="知识库"
+              >
+                <Database className="h-4 w-4 text-purple-400" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/novel-editor')}
+                title="小说库"
+              >
+                <FolderOpen className="h-4 w-4 text-purple-400" />
+              </Button>
+            </div>
+          )}
         </div>
         
         <div className="mt-auto p-3">
-          <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/profile')}>
-            <User className="mr-2 h-4 w-4" />
-            <span>个人信息</span>
-          </Button>
+          {sidebarVisible ? (
+            <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/profile')}>
+              <User className="mr-2 h-4 w-4" />
+              <span>个人信息</span>
+            </Button>
+          ) : (
+            <div className="hidden md:flex justify-center">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/profile')}
+                title="个人信息"
+              >
+                <User className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
         </div>
       </div>
       
