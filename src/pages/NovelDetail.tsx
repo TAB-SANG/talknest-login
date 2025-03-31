@@ -6,22 +6,60 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ChevronLeft, ChevronUp, ChevronDown, MoreVertical, FileText, RefreshCcw, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronUp, ChevronDown, MoreVertical, FileText, RefreshCcw, Loader2, Edit, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Separator } from '@/components/ui/separator';
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger 
+} from '@/components/ui/dropdown-menu';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger
+} from '@/components/ui/alert-dialog';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, currentNovel, addChapter, generateSummary, isSummaryProcessing, selectNovel } = useAi();
+  const { 
+    novels, 
+    currentNovel, 
+    addChapter, 
+    updateChapter,
+    deleteChapter,
+    moveChapterUp,
+    moveChapterDown,
+    generateSummary, 
+    isSummaryProcessing, 
+    selectNovel 
+  } = useAi();
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [newChapterContent, setNewChapterContent] = useState('');
   const [isNewChapterDialogOpen, setIsNewChapterDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'chapters' | 'summary'>('chapters');
+  
+  // 编辑章节相关状态
+  const [editChapterId, setEditChapterId] = useState<string | null>(null);
+  const [editChapterTitle, setEditChapterTitle] = useState('');
+  const [editChapterContent, setEditChapterContent] = useState('');
+  const [isEditChapterDialogOpen, setIsEditChapterDialogOpen] = useState(false);
+  
+  // 删除章节相关状态
+  const [deleteChapterId, setDeleteChapterId] = useState<string | null>(null);
+  const [isDeleteChapterDialogOpen, setIsDeleteChapterDialogOpen] = useState(false);
 
   // 确保选择正确的小说
   useEffect(() => {
@@ -63,6 +101,91 @@ const NovelDetail = () => {
     } catch (error) {
       console.error('添加章节失败:', error);
       toast.error('添加章节失败');
+    }
+  };
+
+  const handleEditChapter = (chapterId: string) => {
+    if (!currentNovel) return;
+    
+    const chapter = currentNovel.chapters.find(ch => ch.id === chapterId);
+    if (!chapter) return;
+    
+    setEditChapterId(chapterId);
+    setEditChapterTitle(chapter.title);
+    setEditChapterContent(chapter.content);
+    setIsEditChapterDialogOpen(true);
+  };
+
+  const handleUpdateChapter = async () => {
+    if (!currentNovel || !editChapterId) {
+      toast.error('小说或章节不存在');
+      return;
+    }
+
+    if (!editChapterTitle.trim()) {
+      toast.error('请输入章节标题');
+      return;
+    }
+
+    if (!editChapterContent.trim()) {
+      toast.error('请输入章节内容');
+      return;
+    }
+
+    try {
+      await updateChapter(currentNovel.id, editChapterId, editChapterTitle, editChapterContent);
+      toast.success('章节更新成功');
+      setEditChapterId(null);
+      setEditChapterTitle('');
+      setEditChapterContent('');
+      setIsEditChapterDialogOpen(false);
+    } catch (error) {
+      console.error('更新章节失败:', error);
+      toast.error('更新章节失败');
+    }
+  };
+
+  const handleDeleteChapterConfirm = (chapterId: string) => {
+    setDeleteChapterId(chapterId);
+    setIsDeleteChapterDialogOpen(true);
+  };
+
+  const handleDeleteChapter = async () => {
+    if (!currentNovel || !deleteChapterId) {
+      toast.error('小说或章节不存在');
+      return;
+    }
+
+    try {
+      await deleteChapter(currentNovel.id, deleteChapterId);
+      toast.success('章节删除成功');
+      setDeleteChapterId(null);
+      setIsDeleteChapterDialogOpen(false);
+    } catch (error) {
+      console.error('删除章节失败:', error);
+      toast.error('删除章节失败');
+    }
+  };
+
+  const handleMoveChapterUp = async (chapterId: string) => {
+    if (!currentNovel) return;
+    
+    try {
+      await moveChapterUp(currentNovel.id, chapterId);
+    } catch (error) {
+      console.error('上移章节失败:', error);
+      toast.error('上移章节失败');
+    }
+  };
+
+  const handleMoveChapterDown = async (chapterId: string) => {
+    if (!currentNovel) return;
+    
+    try {
+      await moveChapterDown(currentNovel.id, chapterId);
+    } catch (error) {
+      console.error('下移章节失败:', error);
+      toast.error('下移章节失败');
     }
   };
 
@@ -163,15 +286,44 @@ const NovelDetail = () => {
                           </span>
                         </div>
                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => handleMoveChapterUp(chapter.id)}
+                            disabled={index === 0}
+                          >
                             <ChevronUp className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-8 w-8"
+                            onClick={() => handleMoveChapterDown(chapter.id)}
+                            disabled={index === currentNovel.chapters.length - 1}
+                          >
                             <ChevronDown className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreVertical className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleEditChapter(chapter.id)}>
+                                <Edit className="h-4 w-4 mr-2" />
+                                编辑章节
+                              </DropdownMenuItem>
+                              <DropdownMenuItem 
+                                onClick={() => handleDeleteChapterConfirm(chapter.id)}
+                                className="text-red-600 focus:text-red-600"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
+                                删除章节
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </div>
                       </div>
                     ))}
@@ -248,6 +400,58 @@ const NovelDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* 编辑章节对话框 */}
+      <Dialog open={isEditChapterDialogOpen} onOpenChange={setIsEditChapterDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>编辑章节</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">章节标题</label>
+              <Input
+                placeholder="请输入章节标题"
+                value={editChapterTitle}
+                onChange={(e) => setEditChapterTitle(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-medium">章节内容</label>
+              <Textarea
+                placeholder="请输入章节内容"
+                value={editChapterContent}
+                onChange={(e) => setEditChapterContent(e.target.value)}
+                rows={10}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditChapterDialogOpen(false)}>取消</Button>
+            <Button onClick={handleUpdateChapter} className="bg-purple-600 hover:bg-purple-700">更新</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除章节确认对话框 */}
+      <AlertDialog open={isDeleteChapterDialogOpen} onOpenChange={setIsDeleteChapterDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认删除</AlertDialogTitle>
+            <AlertDialogDescription>
+              确定要删除这个章节吗？此操作无法撤销。
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setIsDeleteChapterDialogOpen(false)}>
+              取消
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteChapter} className="bg-red-600 hover:bg-red-700">
+              删除
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

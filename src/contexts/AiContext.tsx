@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -34,6 +33,9 @@ type AiContextType = {
   // Chapter operations
   addChapter: (novelId: string, title: string, content: string) => Promise<void>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
+  deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
+  moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
+  moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
   
   // AI operations
   generateSummary: (novelId: string) => Promise<string>;
@@ -62,15 +64,12 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
 
-  // Get current novel
   const currentNovel = novels.find(n => n.id === currentNovelId) || null;
 
-  // Save novels to localStorage whenever they change
   React.useEffect(() => {
     localStorage.setItem('novels', JSON.stringify(novels));
   }, [novels]);
 
-  // Save current novel ID to localStorage
   React.useEffect(() => {
     if (currentNovelId) {
       localStorage.setItem('currentNovelId', currentNovelId);
@@ -135,6 +134,82 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     ));
   };
 
+  const deleteChapter = async (novelId: string, chapterId: string) => {
+    try {
+      setNovels(prev => prev.map(novel => 
+        novel.id === novelId ? 
+          { 
+            ...novel, 
+            chapters: novel.chapters.filter(chapter => chapter.id !== chapterId),
+            updatedAt: new Date()
+          } : 
+          novel
+      ));
+      
+      return Promise.resolve();
+    } catch (error) {
+      console.error('Error deleting chapter:', error);
+      toast.error('删除章节失败');
+      return Promise.reject(error);
+    }
+  };
+
+  const moveChapterUp = async (novelId: string, chapterId: string) => {
+    try {
+      setNovels(prev => prev.map(novel => {
+        if (novel.id !== novelId) return novel;
+        
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index <= 0) return novel; // 如果是第一章，无法上移
+        
+        // 交换位置
+        [chapters[index], chapters[index - 1]] = [chapters[index - 1], chapters[index]];
+        
+        return {
+          ...novel,
+          chapters,
+          updatedAt: new Date()
+        };
+      }));
+      
+      return Promise.resolve();
+    } catch (error) {
+      console.error('Error moving chapter up:', error);
+      toast.error('上移章节失败');
+      return Promise.reject(error);
+    }
+  };
+
+  const moveChapterDown = async (novelId: string, chapterId: string) => {
+    try {
+      setNovels(prev => prev.map(novel => {
+        if (novel.id !== novelId) return novel;
+        
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index < 0 || index >= chapters.length - 1) return novel; // 如果是最后一章，无法下移
+        
+        // 交换位置
+        [chapters[index], chapters[index + 1]] = [chapters[index + 1], chapters[index]];
+        
+        return {
+          ...novel,
+          chapters,
+          updatedAt: new Date()
+        };
+      }));
+      
+      return Promise.resolve();
+    } catch (error) {
+      console.error('Error moving chapter down:', error);
+      toast.error('下移章节失败');
+      return Promise.reject(error);
+    }
+  };
+
   const generateSummary = async (novelId: string): Promise<string> => {
     setIsSummaryProcessing(true);
     
@@ -144,11 +219,9 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         throw new Error('小说不存在');
       }
       
-      // Prepare the input for the AI
       const lastChapterIndex = novel.chapters.length - 1;
       const content = novel.chapters.slice(0, lastChapterIndex + 1).map(c => c.content).join('\n\n');
       
-      // Call the summary AI edge function
       const { data, error } = await supabase.functions.invoke('summary-ai', {
         body: {
           content,
@@ -162,7 +235,6 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
       
       const summary = data.summary;
       
-      // Update the novel with the new summary
       setNovels(prev => prev.map(n => 
         n.id === novelId ? 
           { ...n, summary, updatedAt: new Date() } : 
@@ -188,12 +260,10 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         throw new Error('小说不存在');
       }
       
-      // Prepare the input for the AI
       const lastChapter = novel.chapters.length > 0 ? 
         novel.chapters[novel.chapters.length - 1] : 
         null;
       
-      // Call the writing AI edge function
       const { data, error } = await supabase.functions.invoke('writing-ai', {
         body: {
           prompt,
@@ -220,7 +290,6 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     setIsTagsProcessing(true);
     
     try {
-      // Call the tag dimensions AI edge function
       const { data, error } = await supabase.functions.invoke('tags-ai', {
         body: { prompt }
       });
@@ -248,6 +317,9 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         selectNovel,
         addChapter,
         updateChapter,
+        deleteChapter,
+        moveChapterUp,
+        moveChapterDown,
         generateSummary,
         generateNextChapter,
         generateTagDimensions,
