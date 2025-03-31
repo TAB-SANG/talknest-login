@@ -7,7 +7,6 @@ type User = {
   id: string;
   displayName: string;
   email?: string;
-  phone?: string;
   avatarUrl?: string;
   isVip: boolean;
   vipExpiry?: Date;
@@ -17,9 +16,10 @@ type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (phone: string, code: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  sendOtp: (phone: string) => Promise<boolean>;
+  resetPassword: (email: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -39,8 +39,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setUser({
                 id: session.user.id,
                 displayName: session.user.user_metadata.display_name || 
-                  `用户${session.user.phone?.substring(session.user.phone.length - 4)}`,
-                phone: session.user.phone || '',
+                  `用户${session.user.email?.split('@')[0]}`,
+                email: session.user.email || '',
                 avatarUrl: session.user.user_metadata.avatar_url,
                 isVip: session.user.user_metadata.is_vip || false,
                 vipExpiry: session.user.user_metadata.vip_expiry ? 
@@ -58,8 +58,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser({
             id: session.user.id,
             displayName: session.user.user_metadata.display_name || 
-              `用户${session.user.phone?.substring(session.user.phone.length - 4)}`,
-            phone: session.user.phone || '',
+              `用户${session.user.email?.split('@')[0]}`,
+            email: session.user.email || '',
             avatarUrl: session.user.user_metadata.avatar_url,
             isVip: session.user.user_metadata.is_vip || false,
             vipExpiry: session.user.user_metadata.vip_expiry ? 
@@ -80,62 +80,76 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setupAuth();
   }, []);
 
-  // Send OTP for phone verification
-  const sendOtp = async (phone: string): Promise<boolean> => {
+  // Sign up with email and password
+  const signup = async (email: string, password: string) => {
+    setIsLoading(true);
+
     try {
-      setIsLoading(true);
-      
-      // Validate phone number format (Chinese phone number)
-      if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
-        toast.error('请输入有效的手机号码');
-        return false;
+      // Validate email format
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast.error('请输入有效的邮箱地址');
+        throw new Error('Invalid email format');
       }
       
-      // Send OTP through Supabase Auth
-      const { error } = await supabase.auth.signInWithOtp({
-        phone: phone,
-        options: {
-          channel: 'sms',
-        }
+      // Validate password
+      if (!password || password.length < 6) {
+        toast.error('密码长度至少为6位');
+        throw new Error('Password too short');
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
       });
-      
+
       if (error) {
-        console.error('Error sending OTP:', error);
-        toast.error('发送验证码失败: ' + error.message);
-        return false;
+        console.error('Signup error:', error);
+        if (error.message.includes('already registered')) {
+          toast.error('该邮箱已注册，请直接登录');
+        } else {
+          toast.error('注册失败: ' + error.message);
+        }
+        throw error;
       }
-      
-      toast.success('验证码已发送至您的手机');
-      return true;
+
+      if (data?.user) {
+        toast.success('注册成功，请登录');
+      }
     } catch (error) {
-      console.error('Send OTP error:', error);
-      toast.error('发送验证码失败，请重试');
-      return false;
+      console.error('Signup error:', error);
+      throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Login with phone number and OTP code
-  const login = async (phone: string, code: string) => {
+  // Login with email and password
+  const login = async (email: string, password: string) => {
     setIsLoading(true);
 
     try {
-      if (!code || !/^\d{6}$/.test(code)) {
-        toast.error('请输入6位验证码');
-        throw new Error('Invalid verification code');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast.error('请输入有效的邮箱地址');
+        throw new Error('Invalid email format');
       }
 
-      // Verify OTP code
-      const { data, error } = await supabase.auth.verifyOtp({
-        phone,
-        token: code,
-        type: 'sms'
+      if (!password) {
+        toast.error('请输入密码');
+        throw new Error('Password required');
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       });
 
       if (error) {
-        console.error('Verification error:', error);
-        toast.error('验证码错误，请重试');
+        console.error('Login error:', error);
+        if (error.message.includes('Invalid login credentials')) {
+          toast.error('邮箱或密码错误');
+        } else {
+          toast.error('登录失败: ' + error.message);
+        }
         throw error;
       }
 
@@ -145,6 +159,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (error) {
       console.error('Login error:', error);
       throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Reset password
+  const resetPassword = async (email: string): Promise<boolean> => {
+    try {
+      setIsLoading(true);
+      
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        toast.error('请输入有效的邮箱地址');
+        return false;
+      }
+      
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + '/reset-password',
+      });
+      
+      if (error) {
+        console.error('Reset password error:', error);
+        toast.error('发送重置密码邮件失败: ' + error.message);
+        return false;
+      }
+      
+      toast.success('重置密码邮件已发送至您的邮箱');
+      return true;
+    } catch (error) {
+      console.error('Reset password error:', error);
+      toast.error('发送重置密码邮件失败，请重试');
+      return false;
     } finally {
       setIsLoading(false);
     }
@@ -168,8 +213,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isAuthenticated: !!user,
         login,
+        signup,
         logout,
-        sendOtp,
+        resetPassword,
       }}
     >
       {children}

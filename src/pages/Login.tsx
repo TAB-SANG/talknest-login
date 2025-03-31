@@ -5,19 +5,17 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Smartphone, Loader2, KeyRound } from 'lucide-react';
+import { Loader2, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 const Login = () => {
-  const { login, isAuthenticated, sendOtp, isLoading } = useAuth();
+  const { login, signup, isAuthenticated, resetPassword, isLoading } = useAuth();
   const navigate = useNavigate();
-  const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [isSendingCode, setIsSendingCode] = useState(false);
-  const [countdown, setCountdown] = useState(0);
-  const [otpSent, setOtpSent] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Redirect if already authenticated
   useEffect(() => {
@@ -26,62 +24,44 @@ const Login = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // SMS code countdown
-  useEffect(() => {
-    if (countdown <= 0) return;
-    
-    const timer = setTimeout(() => {
-      setCountdown(prev => prev - 1);
-    }, 1000);
-    
-    return () => clearTimeout(timer);
-  }, [countdown]);
-
-  const handleSendCode = async () => {
-    if (!phone || phone.length !== 11 || !/^1[3-9]\d{9}$/.test(phone)) {
-      toast.error('请输入有效的手机号码');
-      return;
-    }
-    
-    setIsSendingCode(true);
-    
+  const handleLogin = async () => {
+    setIsSubmitting(true);
     try {
-      const success = await sendOtp(phone);
-      if (success) {
-        setOtpSent(true);
-        setCountdown(60);
-        // Focus on the OTP input
-        setTimeout(() => {
-          document.getElementById('otp-input')?.focus();
-        }, 100);
-      }
-    } catch (error) {
-      console.error('Failed to send OTP:', error);
-    } finally {
-      setIsSendingCode(false);
-    }
-  };
-
-  const handlePhoneLogin = async () => {
-    if (!phone || phone.length !== 11) {
-      toast.error('请输入有效的手机号码');
-      return;
-    }
-    
-    if (!code || code.length !== 6) {
-      toast.error('请输入6位验证码');
-      return;
-    }
-    
-    setIsVerifying(true);
-    
-    try {
-      await login(phone, code);
+      await login(email, password);
       navigate('/chat');
     } catch (error) {
       console.error('Login error:', error);
     } finally {
-      setIsVerifying(false);
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSignUp = async () => {
+    setIsSubmitting(true);
+    try {
+      await signup(email, password);
+      // After signup, switch back to login view
+      setIsSignUp(false);
+      toast.success('注册成功，请登录');
+    } catch (error) {
+      console.error('Signup error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async () => {
+    setIsSubmitting(true);
+    try {
+      const success = await resetPassword(email);
+      if (success) {
+        // After sending reset email, switch back to login view
+        setIsForgotPassword(false);
+      }
+    } catch (error) {
+      console.error('Reset password error:', error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -95,94 +75,137 @@ const Login = () => {
         
         <Card>
           <CardHeader>
-            <CardTitle>欢迎使用</CardTitle>
-            <CardDescription>请使用手机号码登录或注册</CardDescription>
+            <CardTitle>
+              {isForgotPassword 
+                ? '找回密码' 
+                : isSignUp 
+                  ? '注册账号' 
+                  : '欢迎使用'}
+            </CardTitle>
+            <CardDescription>
+              {isForgotPassword 
+                ? '请输入您的邮箱地址，我们将发送重置密码链接' 
+                : isSignUp 
+                  ? '请使用邮箱注册新账号' 
+                  : '请使用邮箱登录'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               <div className="space-y-2">
-                <label htmlFor="phone" className="text-sm font-medium">手机号码</label>
-                <div className="flex space-x-2">
+                <label htmlFor="email" className="text-sm font-medium">邮箱地址</label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
+                  </div>
                   <Input
-                    id="phone"
-                    type="tel"
-                    placeholder="请输入手机号码"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    disabled={otpSent && countdown > 0}
+                    id="email"
+                    type="email"
+                    placeholder="请输入邮箱地址"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-10"
                   />
-                  <Button 
-                    variant="outline" 
-                    onClick={handleSendCode} 
-                    disabled={countdown > 0 || isSendingCode || isLoading}
-                    className="whitespace-nowrap min-w-[105px]"
-                  >
-                    {isSendingCode ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : countdown > 0 ? (
-                      `${countdown}秒后重试`
-                    ) : (
-                      '获取验证码'
-                    )}
-                  </Button>
                 </div>
               </div>
               
-              {otpSent && (
+              {!isForgotPassword && (
                 <div className="space-y-2">
-                  <label htmlFor="otp-input" className="text-sm font-medium">验证码</label>
-                  <div className="flex justify-center py-2">
-                    <InputOTP
-                      id="otp-input"
-                      value={code}
-                      onChange={setCode}
-                      maxLength={6}
-                    >
-                      <InputOTPGroup>
-                        <InputOTPSlot index={0} />
-                        <InputOTPSlot index={1} />
-                        <InputOTPSlot index={2} />
-                        <InputOTPSlot index={3} />
-                        <InputOTPSlot index={4} />
-                        <InputOTPSlot index={5} />
-                      </InputOTPGroup>
-                    </InputOTP>
+                  <div className="flex justify-between items-center">
+                    <label htmlFor="password" className="text-sm font-medium">密码</label>
+                    {!isSignUp && (
+                      <button 
+                        type="button" 
+                        onClick={() => setIsForgotPassword(true)}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        忘记密码？
+                      </button>
+                    )}
                   </div>
-                  <p className="text-xs text-center text-muted-foreground mt-1">
-                    请输入发送到您手机的6位验证码
-                  </p>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                      <Lock className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder={isSignUp ? "设置6位以上密码" : "请输入密码"}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  {isSignUp && (
+                    <p className="text-xs text-muted-foreground">
+                      密码至少需要6个字符
+                    </p>
+                  )}
                 </div>
               )}
               
               <Button 
                 className="w-full mt-4" 
-                onClick={handlePhoneLogin}
-                disabled={isVerifying || !otpSent || code.length !== 6 || isLoading}
+                onClick={isForgotPassword ? handleResetPassword : isSignUp ? handleSignUp : handleLogin}
+                disabled={isSubmitting || isLoading}
               >
-                {isVerifying ? (
+                {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    验证中...
+                    {isForgotPassword ? '发送重置链接中...' : isSignUp ? '注册中...' : '登录中...'}
                   </>
                 ) : (
                   <>
-                    <KeyRound className="mr-2 h-4 w-4" />
-                    登录 / 注册
+                    {isForgotPassword ? (
+                      <>发送重置邮件</>
+                    ) : isSignUp ? (
+                      <>
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        注册新账号
+                      </>
+                    ) : (
+                      <>
+                        <LogIn className="mr-2 h-4 w-4" />
+                        登录
+                      </>
+                    )}
                   </>
                 )}
               </Button>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-center">
-            <p className="text-xs text-muted-foreground">
-              登录即表示您同意我们的服务条款和隐私政策
+          <CardFooter className="flex flex-col space-y-4">
+            {isForgotPassword ? (
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => setIsForgotPassword(false)}
+              >
+                返回登录
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setPassword(''); // Clear password when switching modes
+                }}
+              >
+                {isSignUp ? '已有账号？点击登录' : '没有账号？点击注册'}
+              </Button>
+            )}
+            <p className="text-xs text-center text-muted-foreground">
+              {isForgotPassword ? 
+                '我们将发送重置密码链接到您的邮箱' : 
+                '登录即表示您同意我们的服务条款和隐私政策'}
             </p>
           </CardFooter>
         </Card>
         
         <div className="mt-4 text-center text-sm text-muted-foreground">
-          <p>在真实环境中，验证码将通过短信发送。</p>
-          <p>为了测试，请在Supabase控制台中检查验证码。</p>
+          <p>在真实环境中，验证链接将通过邮件发送。</p>
+          <p>为了测试，请在Supabase控制台中检查验证链接。</p>
         </div>
       </div>
     </div>
