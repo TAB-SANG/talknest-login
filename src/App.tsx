@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ApiProvider } from "@/contexts/ApiContext";
 import { AiProvider } from "@/contexts/AiContext";
+import { SettingsProvider } from "@/contexts/SettingsContext";
 import Login from "@/pages/Login";
 import Chat from "@/pages/Chat";
 import Profile from "@/pages/Profile";
@@ -15,6 +16,7 @@ import NovelEditor from "@/pages/NovelEditor";
 import NovelDetail from "@/pages/NovelDetail";
 import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
+import Settings from "@/pages/Settings";
 
 const queryClient = new QueryClient();
 
@@ -24,20 +26,23 @@ const App = () => (
       <AuthProvider>
         <ApiProvider>
           <AiProvider>
-            <Toaster />
-            <Sonner />
-            <BrowserRouter>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/chat" element={<Chat />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/novel-editor" element={<NovelEditor />} />
-                <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
-                <Route path="/knowledge-base" element={<KnowledgeBase />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </BrowserRouter>
+            <SettingsProvider>
+              <Toaster />
+              <Sonner />
+              <BrowserRouter>
+                <Routes>
+                  <Route path="/" element={<Index />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/chat" element={<Chat />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/novel-editor" element={<NovelEditor />} />
+                  <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
+                  <Route path="/knowledge-base" element={<KnowledgeBase />} />
+                  <Route path="/settings" element={<Settings />} />
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </BrowserRouter>
+            </SettingsProvider>
           </AiProvider>
         </ApiProvider>
       </AuthProvider>

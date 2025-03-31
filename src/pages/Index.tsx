@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Send, FolderOpen, BookOpen, User, Database, PanelLeft } from 'lucide-react';
+import { PlusCircle, Send, FolderOpen, BookOpen, User, Database, PanelLeft, Settings } from 'lucide-react';
 
 const Index = () => {
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ const Index = () => {
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (message.trim()) {
+    if (message.trim() && !isProcessing) {
       sendMessage(message);
       setMessage('');
     }
@@ -144,6 +144,10 @@ const Index = () => {
                 <FolderOpen className="mr-2 h-4 w-4 text-purple-400" />
                 <span>小说库</span>
               </Button>
+              <Button variant="ghost" className="w-full justify-start" onClick={() => navigate('/settings')}>
+                <Settings className="mr-2 h-4 w-4 text-purple-400" />
+                <span>设置库</span>
+              </Button>
             </>
           ) : (
             <div className="hidden md:flex flex-col items-center space-y-4">
@@ -162,6 +166,14 @@ const Index = () => {
                 title="小说库"
               >
                 <FolderOpen className="h-4 w-4 text-purple-400" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/settings')}
+                title="设置库"
+              >
+                <Settings className="h-4 w-4 text-purple-400" />
               </Button>
             </div>
           )}
@@ -252,20 +264,24 @@ const Index = () => {
         <div className="border-t p-4">
           <form onSubmit={handleSendMessage} className="flex gap-2">
             <Input
-              placeholder="输入消息..."
+              placeholder="输入小说创作指令..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               className="flex-1"
+              disabled={isProcessing || !currentConversation}
             />
             <Button 
               type="submit" 
               size="icon" 
-              disabled={isProcessing || !message.trim()}
+              disabled={isProcessing || !message.trim() || !currentConversation}
               className="bg-purple-600 hover:bg-purple-700"
             >
               <Send className="h-4 w-4" />
             </Button>
           </form>
+          <div className="text-xs text-muted-foreground text-center mt-2">
+            输入您的小说创作需求，AI将根据设置和知识库生成内容
+          </div>
         </div>
       </div>
     </div>

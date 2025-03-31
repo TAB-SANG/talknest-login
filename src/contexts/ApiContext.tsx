@@ -1,6 +1,7 @@
 
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { toast } from 'sonner';
+import { useSettings } from './SettingsContext';
 
 export type Message = {
   id: string;
@@ -34,6 +35,7 @@ const ApiContext = createContext<ApiContextType | undefined>(undefined);
 const API_KEY = "mock-api-key-would-be-stored-in-supabase";
 
 export function ApiProvider({ children }: { children: React.ReactNode }) {
+  const { settings, getSettings } = useSettings();
   const [conversations, setConversations] = useState<Conversation[]>(() => {
     const saved = localStorage.getItem('conversations');
     return saved ? JSON.parse(saved) : [];
@@ -108,6 +110,9 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
     setIsProcessing(true);
     
     try {
+      // 获取最新设置
+      const currentSettings = await getSettings();
+      
       // If no current conversation, create one
       if (!currentConversationId) {
         createNewConversation();
@@ -144,20 +149,29 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
       
+      // 使用设置中的提示词生成回复
+      const writingPrompt = currentSettings.writingPrompt || 
+        '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。';
+      
+      const writingContext = currentSettings.writingContext || '';
+      
       // Mock AI response
-      const responses = [
-        "我理解您的问题，让我为您提供一个详细的回答。",
-        "这是一个很好的问题。根据我的分析，有几点需要考虑...",
-        "我可以从几个角度来解答这个问题。首先，让我们考虑...",
-        "感谢您的提问。这个问题涉及到几个方面，我会逐一为您解析。",
-        "您提出了一个有趣的观点。从技术角度来看，我认为...",
-      ];
+      let responseText = "根据您的需求，我已生成以下小说内容：\n\n";
+      responseText += "《神秘之城》第一章\n\n";
+      responseText += "夕阳西下，余晖洒在古老的城墙上，镀上一层金色的光芒。林默站在城门前，仰望着这座传说中的神秘之城，心中满是期待与不安。\n\n";
+      responseText += "\"终于到了，\" 他低声自语，\"我找了这么久的地方。\"\n\n";
+      responseText += "城门两侧的守卫面无表情地注视着来往的行人，他们身着统一的暗红色制服，腰间佩戴着闪着寒光的佩剑。林默深吸一口气，整理了一下衣领，大步走向城门。\n\n";
+      responseText += "...\n\n";
+      responseText += "这是一个模拟的 AI 生成内容。在实际应用中，会根据您在设置库中配置的提示词和上下文环境，通过 AI 模型生成更符合您需求的小说内容。";
+      
+      if (writingContext) {
+        responseText += "\n\n(已使用您配置的上下文环境作为参考)";
+      }
       
       const assistantMessage: Message = {
         id: 'msg-' + (Date.now() + 1),
         role: 'assistant',
-        content: responses[Math.floor(Math.random() * responses.length)] + 
-                 " \n\n这是一个模拟的 AI 回复，实际应用中会通过 API 调用 AI 模型获取回复。当您集成 Supabase 后，可以在后台添加真实的 AI API 密钥，实现真实的 AI 对话功能。",
+        content: responseText,
         timestamp: new Date(),
       };
       
@@ -180,7 +194,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsProcessing(false);
     }
-  }, [isProcessing, currentConversationId, createNewConversation]);
+  }, [isProcessing, currentConversationId, createNewConversation, getSettings]);
 
   return (
     <ApiContext.Provider
