@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
-  const { novels, createNovel } = useAi();
+  const { novels, createNovel, selectNovel } = useAi();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -40,10 +40,8 @@ const NovelEditor = () => {
   };
 
   const handleNovelClick = (novelId: string) => {
-    if (useAi().selectNovel) {
-      useAi().selectNovel(novelId);
-      navigate(`/novel-editor/detail/${novelId}`);
-    }
+    selectNovel(novelId);
+    navigate(`/novel-editor/detail/${novelId}`);
   };
 
   return (
