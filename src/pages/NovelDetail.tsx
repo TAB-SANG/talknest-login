@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
@@ -75,6 +74,13 @@ const NovelDetail = () => {
       navigate('/novel-editor');
     }
   }, [novels, id, navigate]);
+
+  // 处理返回按钮点击事件
+  const handleGoBack = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate('/novel-editor');
+  };
 
   const handleAddChapter = async () => {
     if (!currentNovel) {
@@ -222,7 +228,7 @@ const NovelDetail = () => {
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={() => navigate('/novel-editor')}
+          onClick={handleGoBack}
           className="mr-2"
         >
           <ChevronLeft className="h-5 w-5" />

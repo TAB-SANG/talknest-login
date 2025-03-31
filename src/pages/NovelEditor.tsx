@@ -21,6 +21,13 @@ const NovelEditor = () => {
     ? novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase()))
     : novels;
 
+  // 处理返回按钮点击事件
+  const handleGoBack = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate('/');
+  };
+
   const handleCreateNovel = async () => {
     if (!title.trim()) {
       toast.error('请输入小说标题');
@@ -51,7 +58,7 @@ const NovelEditor = () => {
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={() => navigate('/')}
+          onClick={handleGoBack}
           className="mr-2"
         >
           <ChevronLeft className="h-5 w-5" />
