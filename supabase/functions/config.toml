@@ -1,0 +1,11 @@
+
+project_id = "fsbrmyqvzfbndwtkiugd"
+
+[functions.summary-ai]
+verify_jwt = true
+
+[functions.writing-ai]
+verify_jwt = true
+
+[functions.tags-ai]
+verify_jwt = true
