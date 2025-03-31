@@ -64,7 +64,6 @@ const PaginationPrevious = ({
 }: React.ComponentProps<"a">) => (
   <a
     aria-label="Go to previous page"
-    size="default"
     className={cn(buttonVariants({ variant: "ghost" }), className)}
     {...props}
   >
@@ -79,7 +78,6 @@ const PaginationNext = ({
 }: React.ComponentProps<"a">) => (
   <a
     aria-label="Go to next page"
-    size="default"
     className={cn(buttonVariants({ variant: "ghost" }), className)}
     {...props}
   >
