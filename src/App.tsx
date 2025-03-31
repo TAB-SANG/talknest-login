@@ -12,6 +12,7 @@ import Chat from "@/pages/Chat";
 import Profile from "@/pages/Profile";
 import NotFound from "@/pages/NotFound";
 import NovelEditor from "@/pages/NovelEditor";
+import Index from "@/pages/Index";
 
 const queryClient = new QueryClient();
 
@@ -25,7 +26,7 @@ const App = () => (
             <Sonner />
             <BrowserRouter>
               <Routes>
-                <Route path="/" element={<NovelEditor />} />
+                <Route path="/" element={<Index />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/chat" element={<Chat />} />
                 <Route path="/profile" element={<Profile />} />
