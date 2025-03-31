@@ -1,5 +1,6 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
 type User = {
@@ -16,9 +17,9 @@ type AuthContextType = {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (phone: string) => Promise<void>;
+  login: (phone: string, code: string) => Promise<void>;
   logout: () => void;
-  verifyWeChatLogin: (qrCodeToken: string) => Promise<boolean>;
+  sendOtp: (phone: string) => Promise<boolean>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -29,13 +30,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Check for existing session on component mount
   useEffect(() => {
-    const checkAuth = async () => {
+    const setupAuth = async () => {
       try {
-        // Retrieve user from localStorage (this will be replaced with Supabase auth)
-        const savedUser = localStorage.getItem('user');
-        if (savedUser) {
-          setUser(JSON.parse(savedUser));
+        // First set up auth state listener
+        const { data: { subscription } } = supabase.auth.onAuthStateChange(
+          (event, session) => {
+            if (session?.user) {
+              setUser({
+                id: session.user.id,
+                displayName: session.user.user_metadata.display_name || 
+                  `用户${session.user.phone?.substring(session.user.phone.length - 4)}`,
+                phone: session.user.phone || '',
+                avatarUrl: session.user.user_metadata.avatar_url,
+                isVip: session.user.user_metadata.is_vip || false,
+                vipExpiry: session.user.user_metadata.vip_expiry ? 
+                  new Date(session.user.user_metadata.vip_expiry) : undefined,
+              });
+            } else {
+              setUser(null);
+            }
+          }
+        );
+
+        // Then check for existing session
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          setUser({
+            id: session.user.id,
+            displayName: session.user.user_metadata.display_name || 
+              `用户${session.user.phone?.substring(session.user.phone.length - 4)}`,
+            phone: session.user.phone || '',
+            avatarUrl: session.user.user_metadata.avatar_url,
+            isVip: session.user.user_metadata.is_vip || false,
+            vipExpiry: session.user.user_metadata.vip_expiry ? 
+              new Date(session.user.user_metadata.vip_expiry) : undefined,
+          });
         }
+
+        return () => {
+          subscription.unsubscribe();
+        };
       } catch (error) {
         console.error('Authentication error:', error);
       } finally {
@@ -43,70 +77,88 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    checkAuth();
+    setupAuth();
   }, []);
 
-  // Mock login function (replace with actual WeChat login)
-  const login = async (phone: string) => {
-    setIsLoading(true);
-
+  // Send OTP for phone verification
+  const sendOtp = async (phone: string): Promise<boolean> => {
     try {
-      // This is a mock user - will be replaced with actual authentication
-      const mockUser: User = {
-        id: 'user-' + Date.now(),
-        displayName: '用户' + phone.substring(phone.length - 4),
+      setIsLoading(true);
+      
+      // Validate phone number format (Chinese phone number)
+      if (!phone || !/^1[3-9]\d{9}$/.test(phone)) {
+        toast.error('请输入有效的手机号码');
+        return false;
+      }
+      
+      // Send OTP through Supabase Auth
+      const { error } = await supabase.auth.signInWithOtp({
         phone: phone,
-        avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + Date.now(),
-        isVip: false,
-      };
-
-      // Save to localStorage (temporary solution before Supabase)
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      setUser(mockUser);
-      toast.success('登录成功');
-    } catch (error) {
-      console.error('Login error:', error);
-      toast.error('登录失败，请重试');
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const verifyWeChatLogin = async (qrCodeToken: string): Promise<boolean> => {
-    setIsLoading(true);
-    try {
-      // This is a mock function - would normally check with WeChat API
-      console.log('Verifying WeChat login with token:', qrCodeToken);
+        options: {
+          channel: 'sms',
+        }
+      });
       
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (error) {
+        console.error('Error sending OTP:', error);
+        toast.error('发送验证码失败: ' + error.message);
+        return false;
+      }
       
-      // Mock successful verification
-      const mockUser: User = {
-        id: 'wx-user-' + Date.now(),
-        displayName: '微信用户' + Math.floor(Math.random() * 1000),
-        avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=wx' + Date.now(),
-        isVip: false,
-      };
-      
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      setUser(mockUser);
-      toast.success('微信登录成功');
+      toast.success('验证码已发送至您的手机');
       return true;
     } catch (error) {
-      console.error('WeChat verification error:', error);
-      toast.error('微信登录失败，请重试');
+      console.error('Send OTP error:', error);
+      toast.error('发送验证码失败，请重试');
       return false;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('user');
-    setUser(null);
-    toast.info('已退出登录');
+  // Login with phone number and OTP code
+  const login = async (phone: string, code: string) => {
+    setIsLoading(true);
+
+    try {
+      if (!code || !/^\d{6}$/.test(code)) {
+        toast.error('请输入6位验证码');
+        throw new Error('Invalid verification code');
+      }
+
+      // Verify OTP code
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone,
+        token: code,
+        type: 'sms'
+      });
+
+      if (error) {
+        console.error('Verification error:', error);
+        toast.error('验证码错误，请重试');
+        throw error;
+      }
+
+      if (data?.user) {
+        toast.success('登录成功');
+      }
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await supabase.auth.signOut();
+      setUser(null);
+      toast.info('已退出登录');
+    } catch (error) {
+      console.error('Logout error:', error);
+      toast.error('退出登录失败，请重试');
+    }
   };
 
   return (
@@ -117,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: !!user,
         login,
         logout,
-        verifyWeChatLogin,
+        sendOtp,
       }}
     >
       {children}

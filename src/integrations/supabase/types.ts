@@ -9,7 +9,39 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          display_name: string | null
+          id: string
+          is_vip: boolean | null
+          phone: string | null
+          updated_at: string | null
+          vip_expiry: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id: string
+          is_vip?: boolean | null
+          phone?: string | null
+          updated_at?: string | null
+          vip_expiry?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: string
+          is_vip?: boolean | null
+          phone?: string | null
+          updated_at?: string | null
+          vip_expiry?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
