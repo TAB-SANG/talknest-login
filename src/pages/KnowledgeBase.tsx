@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,7 +23,14 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { Search, FileText, Database, PlusCircle } from 'lucide-react';
+import { 
+  Search, 
+  FileText, 
+  Database, 
+  PlusCircle, 
+  ArrowLeft, 
+  Tags 
+} from 'lucide-react';
 
 // Define the type for a knowledge base entry
 type KnowledgeEntry = {
@@ -55,6 +61,12 @@ const KnowledgeBase = () => {
     explanation: '',
     examples: ''
   });
+
+  // State for tag generation dialog
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [promptText, setPromptText] = useState('');
+  const [generatedTags, setGeneratedTags] = useState<string[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   // Fetch knowledge base entries
   const fetchEntries = async () => {
@@ -198,12 +210,59 @@ const KnowledgeBase = () => {
     }
   };
 
+  // Generate tags using Tag Dimensions AI
+  const generateTags = async () => {
+    if (!promptText.trim()) {
+      toast.error('请输入提示词');
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('tags-ai', {
+        body: { prompt: promptText }
+      });
+
+      if (error) throw error;
+      
+      setGeneratedTags(data.tags || []);
+      toast.success('标签生成成功');
+    } catch (error) {
+      console.error('Error generating tags:', error);
+      toast.error('生成标签失败');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  // Format tags for other AI systems
+  const getFormattedTags = () => {
+    if (generatedTags.length === 0) return '';
+    
+    return `以下是生成的标签维度，请在写作时参考这些维度：\n${generatedTags.join('，')}`;
+  };
+
   return (
     <div className="container mx-auto py-6 px-4">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">标签维度知识库</h1>
-        <Button variant="outline" onClick={() => navigate('/')}>
-          返回首页
+        <div className="flex items-center gap-4">
+          <Button 
+            variant="outline" 
+            size="icon" 
+            onClick={() => navigate('/')}
+            className="rounded-full"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span className="sr-only">返回</span>
+          </Button>
+          <h1 className="text-2xl font-bold">标签维度知识库</h1>
+        </div>
+        <Button 
+          onClick={() => setIsGenerateDialogOpen(true)} 
+          className="flex items-center gap-2"
+        >
+          <Tags className="h-4 w-4" />
+          生成标签维度
         </Button>
       </div>
 
@@ -416,6 +475,84 @@ const KnowledgeBase = () => {
             <Button onClick={handleSave}>
               保存
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Generate Tags Dialog */}
+      <Dialog open={isGenerateDialogOpen} onOpenChange={setIsGenerateDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>生成标签维度</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">输入提示词</label>
+              <Textarea
+                value={promptText}
+                onChange={(e) => setPromptText(e.target.value)}
+                placeholder="描述你想要的小说类型、风格、主题或其他方面..."
+                rows={4}
+              />
+              <p className="text-xs text-muted-foreground">提示：提供更详细的描述可以获得更准确的标签</p>
+            </div>
+
+            <Button 
+              onClick={generateTags} 
+              disabled={isGenerating || !promptText.trim()}
+              className="w-full"
+            >
+              {isGenerating ? (
+                <>
+                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent"></div>
+                  生成中...
+                </>
+              ) : (
+                <>
+                  <Tags className="mr-2 h-4 w-4" />
+                  生成标签维度
+                </>
+              )}
+            </Button>
+
+            {generatedTags.length > 0 && (
+              <div className="space-y-2 mt-4">
+                <label className="text-sm font-medium">生成的标签维度</label>
+                <div className="p-3 bg-muted rounded-md">
+                  <div className="flex flex-wrap gap-2">
+                    {generatedTags.map((tag, index) => (
+                      <div key={index} className="px-3 py-1 bg-primary/10 text-primary rounded-full text-sm">
+                        {tag}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {generatedTags.length > 0 && (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">可供其他AI系统使用的格式</label>
+                <Textarea
+                  value={getFormattedTags()}
+                  readOnly
+                  rows={4}
+                  className="font-mono text-sm"
+                />
+                <div className="flex justify-end">
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => {
+                      navigator.clipboard.writeText(getFormattedTags());
+                      toast.success('已复制到剪贴板');
+                    }}
+                  >
+                    复制
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
