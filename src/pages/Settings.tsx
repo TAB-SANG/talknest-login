@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -5,11 +6,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ChevronLeft, Save, HelpCircle, RefreshCw, FileUp } from 'lucide-react';
+import { ChevronLeft, Save, HelpCircle, RefreshCw, FileUp, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { useNovelState } from '@/hooks/useNovelState';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -27,7 +29,7 @@ const Settings = () => {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importType, setImportType] = useState<'tagsContext' | 'writingContext' | 'summaryContext' | null>(null);
   const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
-  const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [selectedItems, setSelectedItems] = useState<{id: string, type: string}[]>([]);
 
   useEffect(() => {
     if (settings) {
@@ -92,40 +94,73 @@ const Settings = () => {
     setImportType(type);
     setImportDialogOpen(true);
     setSelectedNovelId(null);
-    setSelectedChapterId(null);
+    setSelectedItems([]);
   };
 
   const handleImportContent = () => {
-    if (!selectedNovelId || !importType) return;
+    if (!selectedNovelId || !importType || selectedItems.length === 0) return;
     
     const novel = novels.find(n => n.id === selectedNovelId);
     if (!novel) return;
 
-    let contentToImport = '';
+    let contentsToImport: string[] = [];
     
-    if (selectedChapterId === 'summary') {
-      contentToImport = novel.summary || '';
-    } else if (selectedChapterId) {
-      const chapter = novel.chapters.find(c => c.id === selectedChapterId);
-      if (chapter) {
-        contentToImport = chapter.content || '';
+    selectedItems.forEach(item => {
+      if (item.type === 'summary') {
+        if (novel.summary) {
+          contentsToImport.push(novel.summary);
+        }
+      } else if (item.type === 'chapter') {
+        const chapter = novel.chapters.find(c => c.id === item.id);
+        if (chapter && chapter.content) {
+          contentsToImport.push(chapter.content);
+        }
       }
-    }
+    });
 
-    switch (importType) {
-      case 'tagsContext':
-        setTagsContext(contentToImport);
-        break;
-      case 'writingContext':
-        setWritingContext(contentToImport);
-        break;
-      case 'summaryContext':
-        setSummaryContext(contentToImport);
-        break;
-    }
+    // 合并所有选定的内容
+    const combinedContent = contentsToImport.join('\n\n---\n\n');
 
-    setImportDialogOpen(false);
-    toast.success('内容已导入');
+    if (combinedContent) {
+      switch (importType) {
+        case 'tagsContext':
+          setTagsContext(prevContext => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
+          );
+          break;
+        case 'writingContext':
+          setWritingContext(prevContext => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
+          );
+          break;
+        case 'summaryContext':
+          setSummaryContext(prevContext => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
+          );
+          break;
+      }
+
+      setImportDialogOpen(false);
+      toast.success(`已导入 ${selectedItems.length} 个内容项`);
+    }
+  };
+
+  const handleItemSelection = (id: string, type: string) => {
+    setSelectedItems(prev => {
+      const existingItem = prev.find(item => item.id === id && item.type === type);
+      
+      if (existingItem) {
+        // 如果已存在，则移除（取消选择）
+        return prev.filter(item => !(item.id === id && item.type === type));
+      } else {
+        // 如果不存在，则添加（选择）
+        return [...prev, { id, type }];
+      }
+    });
+  };
+
+  const isItemSelected = (id: string, type: string) => {
+    return selectedItems.some(item => item.id === id && item.type === type);
   };
 
   return (
@@ -378,7 +413,7 @@ const Settings = () => {
           <DialogHeader>
             <DialogTitle>导入小说内容</DialogTitle>
             <DialogDescription>
-              选择一个小说和章节或摘要来导入内容
+              选择一个小说，然后勾选要导入的章节和摘要
             </DialogDescription>
           </DialogHeader>
           
@@ -393,7 +428,7 @@ const Settings = () => {
                 value={selectedNovelId || ''}
                 onChange={(e) => {
                   setSelectedNovelId(e.target.value);
-                  setSelectedChapterId(null);
+                  setSelectedItems([]);
                 }}
               >
                 <option value="">-- 请选择小说 --</option>
@@ -404,26 +439,44 @@ const Settings = () => {
             </div>
             
             {selectedNovelId && (
-              <div className="grid grid-cols-4 items-center gap-4">
-                <label htmlFor="chapter" className="text-right">
-                  选择章节
-                </label>
-                <select
-                  id="chapter"
-                  className="col-span-3 flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                  value={selectedChapterId || ''}
-                  onChange={(e) => setSelectedChapterId(e.target.value)}
-                >
-                  <option value="">-- 请选择章节或摘要 --</option>
-                  <option value="summary">摘要</option>
+              <div className="space-y-4">
+                <div className="font-medium">选择章节和摘要</div>
+                <div className="grid gap-2 max-h-[300px] overflow-y-auto p-2 border rounded-md">
+                  <div className="flex items-center space-x-2 py-2 border-b">
+                    <Checkbox 
+                      id="summary" 
+                      checked={isItemSelected("summary", "summary")}
+                      onCheckedChange={() => handleItemSelection("summary", "summary")}
+                    />
+                    <label 
+                      htmlFor="summary" 
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1"
+                    >
+                      摘要
+                    </label>
+                  </div>
+                  
                   {novels
                     .find(n => n.id === selectedNovelId)
                     ?.chapters.map((chapter, index) => (
-                      <option key={chapter.id} value={chapter.id}>
-                        第{index + 1}章
-                      </option>
+                      <div key={chapter.id} className="flex items-center space-x-2 py-2 border-b last:border-b-0">
+                        <Checkbox 
+                          id={chapter.id} 
+                          checked={isItemSelected(chapter.id, "chapter")}
+                          onCheckedChange={() => handleItemSelection(chapter.id, "chapter")}
+                        />
+                        <label 
+                          htmlFor={chapter.id} 
+                          className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer flex-1"
+                        >
+                          第{index + 1}章: {chapter.title || `无标题章节 ${index + 1}`}
+                        </label>
+                      </div>
                     ))}
-                </select>
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  已选择 {selectedItems.length} 个内容项
+                </div>
               </div>
             )}
           </div>
@@ -434,9 +487,9 @@ const Settings = () => {
             </Button>
             <Button 
               onClick={handleImportContent}
-              disabled={!selectedNovelId || !selectedChapterId}
+              disabled={!selectedNovelId || selectedItems.length === 0}
             >
-              导入
+              导入选中内容
             </Button>
           </DialogFooter>
         </DialogContent>
