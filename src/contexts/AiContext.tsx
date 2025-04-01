@@ -4,7 +4,7 @@ import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
 import { useSupabaseSync } from '@/hooks/useSupabaseSync';
-import { useAuth } from '@/contexts/AuthContext'; // Updated import path
+import { useAuth } from '@/hooks/useAuth';
 import { AiContextType } from '@/types/novel';
 
 // 创建Context

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAi } from '@/contexts/AiContext';
-import { useAuth } from '@/contexts/AuthContext'; // Updated import path
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { NovelEditorHeader } from '@/components/novel/NovelEditorHeader';
 import { NovelSearch } from '@/components/novel/NovelSearch';

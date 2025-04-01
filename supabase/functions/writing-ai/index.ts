@@ -9,10 +9,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-/**
- * Edge function for handling AI writing requests
- * Takes a prompt and context, then returns generated content
- */
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -20,52 +16,23 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, context, writingPrompt, writingContext, summary, lastChapter } = await req.json();
+    const { prompt, context, writingPrompt, writingContext } = await req.json();
 
-    // Log request parameters for debugging
-    console.log('Request parameters:', { 
-      promptLength: prompt?.length, 
-      contextLength: context?.length,
-      writingPromptLength: writingPrompt?.length,
-      writingContextLength: writingContext?.length,
-      summaryLength: summary?.length,
-      lastChapterLength: lastChapter?.length
-    });
+    // 使用用户设置的系统提示，如果没有则使用默认提示
+    const systemPrompt = writingPrompt || `你是一个小说写作专家。请根据用户的要求，结合上下文环境，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。`;
 
-    // Use user-specified system prompt or default
-    const systemPrompt = writingPrompt || 
-      `你是一个小说写作专家。请根据用户的要求，结合上下文环境，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。`;
-
-    // Construct user prompt with all available context
+    // 构建用户提示
     let userPrompt = `写作要求：${prompt}`;
     
-    // Add reference materials if available
-    const referenceMaterials = [];
-    
-    if (summary) {
-      referenceMaterials.push(`故事摘要：${summary}`);
-    }
-    
-    if (lastChapter) {
-      referenceMaterials.push(`上一章内容：${lastChapter}`);
-    }
-    
+    // 如果有上下文环境，添加到用户提示中
     if (context) {
-      referenceMaterials.push(`相关内容：${context}`);
+      userPrompt = `${userPrompt}\n\n相关内容：${context}`;
     }
     
+    // 如果有设置库中的上下文环境，添加到用户提示中
     if (writingContext) {
-      referenceMaterials.push(`参考资料：${writingContext}`);
+      userPrompt = `参考资料：\n${writingContext}\n\n${userPrompt}`;
     }
-    
-    // Add all reference materials to the prompt if available
-    if (referenceMaterials.length > 0) {
-      userPrompt = `${referenceMaterials.join('\n\n')}\n\n${userPrompt}`;
-    }
-
-    // Log the final constructed prompts
-    console.log('System prompt length:', systemPrompt.length);
-    console.log('User prompt length:', userPrompt.length);
 
     const response = await fetch(API_URL, {
       method: 'POST',
