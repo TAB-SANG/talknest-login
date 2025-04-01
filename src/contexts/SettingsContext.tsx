@@ -1,16 +1,10 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-
-export type AISettings = {
-  tagsPrompt: string;
-  writingPrompt: string;
-  summaryPrompt: string;
-  tagsContext: string;
-  writingContext: string;
-  summaryContext: string;
-};
+import { useSettingsStorage } from '@/hooks/useSettingsStorage';
+import { AISettings, defaultSettings } from '@/types/settings';
 
 type SettingsContextType = {
   settings: AISettings | null;
@@ -21,15 +15,6 @@ type SettingsContextType = {
   saveSettings: () => Promise<void>;
 };
 
-const defaultSettings: AISettings = {
-  tagsPrompt: '你是一个标签维度专家。请根据用户提供的作品类型和主题，从知识库中选择16-22个最适合的标签维度。这些标签将用于指导小说写作。请确保标签覆盖多个方面且相互配合。',
-  writingPrompt: '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。',
-  summaryPrompt: '你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。',
-  tagsContext: '',
-  writingContext: '',
-  summaryContext: '',
-};
-
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
@@ -38,6 +23,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [isSaving, setIsSaving] = useState(false);
   const [localSettings, setLocalSettings] = useState<AISettings | null>(null);
   const { user } = useAuth();
+  const { loadSettings, saveSettingsToStorage } = useSettingsStorage();
 
   // 在用户登录状态变化时加载设置
   useEffect(() => {
@@ -95,25 +81,9 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const loadSettingsFromLocalStorage = async () => {
     try {
       setIsLoading(true);
-      const savedSettings = localStorage.getItem('aiSettings');
-      if (savedSettings) {
-        try {
-          const parsedSettings = JSON.parse(savedSettings);
-          const loadedSettings = {
-            ...defaultSettings,
-            ...parsedSettings
-          };
-          setSettings(loadedSettings);
-          setLocalSettings(loadedSettings);
-        } catch (parseError) {
-          console.error('解析设置失败:', parseError);
-          setSettings(defaultSettings);
-          setLocalSettings(defaultSettings);
-        }
-      } else {
-        setSettings(defaultSettings);
-        setLocalSettings(defaultSettings);
-      }
+      const loadedSettings = await loadSettings();
+      setSettings(loadedSettings);
+      setLocalSettings(loadedSettings);
     } catch (error) {
       console.error('获取设置失败:', error);
       setSettings(defaultSettings);
@@ -166,7 +136,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         if (error) throw error;
       } else {
         // 保存到localStorage
-        localStorage.setItem('aiSettings', JSON.stringify(localSettings));
+        await saveSettingsToStorage(localSettings);
       }
       
       // 更新当前设置状态
