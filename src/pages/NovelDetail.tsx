@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -45,7 +45,7 @@ const NovelDetail = () => {
 
   // 确保选择正确的小说
   useEffect(() => {
-    if (id && selectNovel) {
+    if (id) {
       selectNovel(id);
     }
   }, [id, selectNovel]);
@@ -172,7 +172,7 @@ const NovelDetail = () => {
     
     setIsSyncing(true);
     try {
-      await syncToSupabase(currentNovel.id);
+      await syncToSupabase();
     } catch (error) {
       console.error('同步到云端失败:', error);
       toast.error('同步到云端失败');
@@ -210,8 +210,8 @@ const NovelDetail = () => {
             onAddChapter={handleAddChapter}
             onEditChapter={handleEditChapter}
             onDeleteChapterConfirm={handleDeleteChapterConfirm}
-            onMoveChapterUp={moveChapterUp.bind(null, currentNovel.id)}
-            onMoveChapterDown={moveChapterDown.bind(null, currentNovel.id)}
+            onMoveChapterUp={(chapterId) => moveChapterUp(currentNovel.id, chapterId)}
+            onMoveChapterDown={(chapterId) => moveChapterDown(currentNovel.id, chapterId)}
           />
 
           {/* 右侧摘要 */}

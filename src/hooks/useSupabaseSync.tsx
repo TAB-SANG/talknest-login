@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Novel } from '@/types/novel';
+import { Novel, NovelChapter } from '@/types/novel';
 import { toast } from 'sonner';
 import { User } from '@supabase/supabase-js';
 
@@ -9,7 +9,7 @@ export function useSupabaseSync(
   novels: Novel[],
   setNovels: React.Dispatch<React.SetStateAction<Novel[]>>,
   currentNovel: Novel | null,
-  setCurrentNovel: React.Dispatch<React.SetStateAction<Novel | null>>,
+  selectNovel: (id: string) => void,
   user: User | undefined
 ) {
   const [isSyncing, setIsSyncing] = useState(false);
@@ -36,7 +36,7 @@ export function useSupabaseSync(
 
       if (!novelsData || novelsData.length === 0) {
         setNovels([]);
-        setCurrentNovel(null);
+        selectNovel('');
         toast.info('没有找到小说数据');
         return;
       }
@@ -66,6 +66,8 @@ export function useSupabaseSync(
             title: chapter.title,
             content: chapter.content || '',
             position: chapter.position,
+            createdAt: chapter.created_at,
+            updatedAt: chapter.updated_at,
           })),
         createdAt: novel.created_at,
         updatedAt: novel.updated_at,
@@ -127,7 +129,7 @@ export function useSupabaseSync(
               novel_id: currentNovel.id,
               title: chapter.title,
               content: chapter.content,
-              position: chapter.position,
+              position: chapter.position || 0, // 使用默认值处理可能不存在的position
               updated_at: new Date().toISOString(),
             },
             { onConflict: 'id' }

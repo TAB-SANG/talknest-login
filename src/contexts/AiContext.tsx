@@ -1,65 +1,21 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { Novel, Chapter } from '@/types/novel';
+import { Novel, NovelChapter, AiContextType } from '@/types/novel';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
 import { useSupabaseSync } from '@/hooks/useSupabaseSync';
 import { toast } from 'sonner';
 
-interface AiContextType {
-  novels: Novel[];
-  currentNovel: Novel | null;
-  currentContent: string;
-  currentChapter: Chapter | null;
-  summary: string;
-  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>;
-  setCurrentNovel: React.Dispatch<React.SetStateAction<Novel | null>>;
-  setCurrentContent: React.Dispatch<React.SetStateAction<string>>;
-  setCurrentChapter: React.Dispatch<React.SetStateAction<Chapter | null>>;
-  setSummary: React.Dispatch<React.SetStateAction<string>>;
-  generateTags: (
-    lastChapterContent: string,
-    lastChapterTitle: string,
-    currentSummary: string,
-  ) => Promise<string[] | null>;
-  generateContent: (
-    lastChapterContent: string,
-    lastChapterTitle: string,
-    currentSummary: string,
-    selectedTags: string[],
-  ) => Promise<string | null>;
-  generateSummary: (
-    lastId: string | null,
-    chapters: { title: string; content: string }[],
-  ) => Promise<string | null>;
-  syncToSupabase: () => Promise<void>;
-  loadFromSupabase: () => Promise<void>;
-  isAiGenerating: boolean;
-  isSyncing: boolean;
-  tagsContextPrompt: string;
-  writingContextPrompt: string;
-  summaryContextPrompt: string;
-  tagsPrompt: string;
-  writingPrompt: string;
-  summaryPrompt: string;
-  setTagsContextPrompt: React.Dispatch<React.SetStateAction<string>>;
-  setWritingContextPrompt: React.Dispatch<React.SetStateAction<string>>;
-  setSummaryContextPrompt: React.Dispatch<React.SetStateAction<string>>;
-  setTagsPrompt: React.Dispatch<React.SetStateAction<string>>;
-  setWritingPrompt: React.Dispatch<React.SetStateAction<string>>;
-  setSummaryPrompt: React.Dispatch<React.SetStateAction<string>>;
-}
-
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
 export const AiProvider = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth();
   const [novels, setNovels] = useState<Novel[]>([]);
-  const [currentNovel, setCurrentNovel] = useState<Novel | null>(null);
   const [currentContent, setCurrentContent] = useState<string>('');
-  const [currentChapter, setCurrentChapter] = useState<Chapter | null>(null);
+  const [currentChapter, setCurrentChapter] = useState<NovelChapter | null>(null);
   const [summary, setSummary] = useState<string>('');
 
   // 从设置中获取 prompt
@@ -72,13 +28,24 @@ export const AiProvider = ({ children }: { children: React.ReactNode }) => {
 
   // 使用 useNovelState 和 useNovelOperations 钩子
   const { 
-    
+    currentNovel,
+    selectNovel 
   } = useNovelState();
+
+  // 创建和处理小说操作
+  const {
+    createNovel,
+    addChapter,
+    updateChapter,
+    deleteChapter,
+    moveChapterUp,
+    moveChapterDown
+  } = useNovelOperations(novels, setNovels);
 
   // 使用 useAiOperations 和 useSupabaseSync 钩子
   const { 
-    generateTags, 
-    generateContent, 
+    generateTags: generateTagDimensions, 
+    generateContent: generateNextChapter, 
     generateSummary, 
     isAiGenerating 
   } = useAiOperations(
@@ -99,11 +66,14 @@ export const AiProvider = ({ children }: { children: React.ReactNode }) => {
     novels,
     setNovels,
     currentNovel,
-    setCurrentNovel,
+    selectNovel,
     user?.supabaseUser // 使用 supabaseUser 属性传递原始 Supabase 用户对象
   );
 
-  // 其他函数
+  // 处理状态
+  const isWritingProcessing = false; // 这里可以根据需要实现
+  const isTagsProcessing = false; // 这里可以根据需要实现
+  const isSummaryProcessing = false; // 这里可以根据需要实现
 
   return (
     <AiContext.Provider value={{
@@ -112,17 +82,25 @@ export const AiProvider = ({ children }: { children: React.ReactNode }) => {
       currentContent,
       currentChapter,
       summary,
-      setNovels,
-      setCurrentNovel,
       setCurrentContent,
       setCurrentChapter,
       setSummary,
-      generateTags,
-      generateContent,
+      createNovel,
+      selectNovel,
+      addChapter,
+      updateChapter,
+      deleteChapter,
+      moveChapterUp,
+      moveChapterDown,
+      generateTagDimensions,
+      generateNextChapter,
       generateSummary,
       syncToSupabase,
       loadFromSupabase,
       isAiGenerating,
+      isWritingProcessing,
+      isTagsProcessing,
+      isSummaryProcessing,
       isSyncing,
       tagsContextPrompt,
       writingContextPrompt,
@@ -149,3 +127,6 @@ export function useAi() {
   }
   return context;
 }
+
+// Export NovelChapter and Novel types for use in components
+export type { Novel, NovelChapter };
