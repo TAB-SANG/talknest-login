@@ -33,7 +33,7 @@ const NovelSummary = ({
           ) : (
             <RefreshCcw className="h-4 w-4" />
           )}
-          生成总结
+          摘要
         </Button>
       </div>
       <Card className="flex-1 overflow-hidden">
@@ -62,7 +62,7 @@ const NovelSummary = ({
                     onClick={onGenerateSummary}
                     variant="outline"
                   >
-                    生成摘要
+                    摘要
                   </Button>
                 </>
               )}
