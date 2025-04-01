@@ -2,7 +2,7 @@
 import React from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Pencil, User as UserIcon } from 'lucide-react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Message } from '@/contexts/ApiContext';
 
 interface ChatMessageProps {
@@ -27,8 +27,8 @@ const ChatMessage = ({ message }: ChatMessageProps) => {
               <Pencil className="h-4 w-4" />
             </div>
           ) : (
-            user && user.user_metadata?.avatar_url ? (
-              <img src={user.user_metadata.avatar_url} alt={user.user_metadata?.display_name || '用户'} />
+            user && user.avatarUrl ? (
+              <img src={user.avatarUrl} alt={user.displayName || '用户'} />
             ) : (
               <div className="bg-secondary h-full w-full flex items-center justify-center">
                 <UserIcon className="h-4 w-4" />
@@ -40,7 +40,7 @@ const ChatMessage = ({ message }: ChatMessageProps) => {
       
       <div className="flex-1 message-container">
         <div className="font-medium mb-1">
-          {message.role === 'assistant' ? 'AI 写作助手' : (user?.user_metadata?.display_name || '用户')}
+          {message.role === 'assistant' ? 'AI 写作助手' : (user?.displayName || '用户')}
         </div>
         <div className="text-foreground whitespace-pre-wrap">
           {message.content}
