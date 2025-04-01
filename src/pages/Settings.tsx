@@ -12,9 +12,10 @@ import ContextSettings from '@/components/settings/ContextSettings';
 import ImportDialog from '@/components/settings/ImportDialog';
 
 const Settings = () => {
-  const { settings, updateSettings, isLoading } = useSettings();
+  const { settings, updateSettings, isLoading, getSettings } = useSettings();
   const { novels } = useNovelState();
   
+  // 本地状态
   const [tagsPrompt, setTagsPrompt] = useState('');
   const [writingPrompt, setWritingPrompt] = useState('');
   const [summaryPrompt, setSummaryPrompt] = useState('');
@@ -28,6 +29,27 @@ const Settings = () => {
   const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<{id: string, type: string}[]>([]);
 
+  // 在组件挂载时加载最新设置
+  useEffect(() => {
+    const loadLatestSettings = async () => {
+      try {
+        const latestSettings = await getSettings();
+        setTagsPrompt(latestSettings.tagsPrompt || '');
+        setWritingPrompt(latestSettings.writingPrompt || '');
+        setSummaryPrompt(latestSettings.summaryPrompt || '');
+        setTagsContext(latestSettings.tagsContext || '');
+        setWritingContext(latestSettings.writingContext || '');
+        setSummaryContext(latestSettings.summaryContext || '');
+      } catch (error) {
+        console.error('加载设置失败:', error);
+        toast.error('加载设置失败');
+      }
+    };
+
+    loadLatestSettings();
+  }, [getSettings]);
+
+  // 当settings更新时，更新本地状态
   useEffect(() => {
     if (settings) {
       setTagsPrompt(settings.tagsPrompt || '');

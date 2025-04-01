@@ -14,6 +14,21 @@ interface PromptCardProps {
 }
 
 const PromptCard = ({ title, description, value, onChange, onReset }: PromptCardProps) => {
+  // 使用本地状态来跟踪文本区域的值
+  const [localValue, setLocalValue] = React.useState(value);
+
+  // 当props中的value更新时，同步更新本地状态
+  React.useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  // 处理文本区域的变化
+  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    setLocalValue(newValue);
+    onChange(newValue);
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -36,8 +51,8 @@ const PromptCard = ({ title, description, value, onChange, onReset }: PromptCard
       <CardContent>
         <Textarea
           placeholder={`输入${title}...`}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
+          value={localValue}
+          onChange={handleChange}
           className="min-h-[150px]"
         />
       </CardContent>
