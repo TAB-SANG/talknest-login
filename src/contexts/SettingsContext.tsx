@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext'; // Updated import path
 import { useSettingsStorage } from '@/hooks/useSettingsStorage';
 import { AISettings, defaultSettings } from '@/types/settings';
 

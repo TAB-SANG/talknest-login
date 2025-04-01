@@ -6,7 +6,7 @@ import { Save, RefreshCw, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useNovelState } from '@/hooks/useNovelState';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext'; // Updated import path
 import { useNavigate } from 'react-router-dom';
 import Header from '@/components/settings/Header';
 import PromptSettings from '@/components/settings/PromptSettings';

@@ -3,7 +3,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, CloudUpload, CloudOff, Loader2 } from 'lucide-react';
-import { User } from '@supabase/supabase-js';
+import { User } from '@/contexts/AuthContext'; // Updated to use our User type
 
 interface NovelHeaderProps {
   title: string;
