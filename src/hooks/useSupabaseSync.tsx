@@ -113,7 +113,7 @@ export function useSupabaseSync(novels: Novel[], setNovels: React.Dispatch<React
         }));
 
         // 确保tags是字符串数组类型
-        const tags = Array.isArray(novelData.tags) ? novelData.tags : [];
+        const tags = Array.isArray(novelData.tags) ? novelData.tags.map(tag => String(tag)) : [];
 
         loadedNovels.push({
           id: novelData.id,
