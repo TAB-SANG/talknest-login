@@ -2,136 +2,143 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Novel } from '@/types/novel';
-import { useSettings } from '@/contexts/SettingsContext';
+import { User } from '@supabase/supabase-js';
 
-export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
-  const [isWritingProcessing, setIsWritingProcessing] = useState(false);
-  const [isTagsProcessing, setIsTagsProcessing] = useState(false);
-  const { getSettings } = useSettings();
+export function useAiOperations(
+  tagsContextPrompt: string,
+  writingContextPrompt: string,
+  summaryContextPrompt: string,
+  tagsPrompt: string,
+  writingPrompt: string,
+  summaryPrompt: string,
+  user: User | undefined
+) {
+  const [isAiGenerating, setIsAiGenerating] = useState(false);
 
-  const generateSummary = async (novelId: string): Promise<string> => {
-    setIsSummaryProcessing(true);
-    
+  // 生成标签的函数
+  const generateTags = async (
+    lastChapterContent: string,
+    lastChapterTitle: string,
+    currentSummary: string,
+  ) => {
+    if (!user) {
+      toast.error('请先登录');
+      return null;
+    }
+
+    setIsAiGenerating(true);
     try {
-      const novel = novels.find(n => n.id === novelId);
-      if (!novel) {
-        throw new Error('小说不存在');
-      }
-      
-      // 获取AI设置
-      const settings = await getSettings();
-      
-      const lastChapterIndex = novel.chapters.length - 1;
-      const content = novel.chapters.slice(0, lastChapterIndex + 1).map(c => c.content).join('\n\n');
-      
-      const { data, error } = await supabase.functions.invoke('summary-ai', {
+      const { data, error } = await supabase.functions.invoke('tags-ai', {
         body: {
-          content,
-          lastSummary: novel.summary,
-          summaryPrompt: settings.summaryPrompt,
-          summaryContext: settings.summaryContext
-        }
+          userId: user.id,
+          tagsContext: tagsContextPrompt,
+          tagsPrompt: tagsPrompt,
+          lastChapterContent,
+          lastChapterTitle,
+          currentSummary,
+        },
       });
-      
+
       if (error) {
-        throw error;
+        console.error('生成标签失败:', error);
+        toast.error('生成标签失败');
+        return null;
       }
-      
-      const summary = data.summary;
-      
-      setNovels(prev => prev.map(n => 
-        n.id === novelId ? 
-          { ...n, summary, updatedAt: new Date() } : 
-          n
-      ));
-      
-      return summary;
+
+      return data;
     } catch (error) {
-      console.error('Error generating summary:', error);
-      toast.error('生成摘要失败，请重试');
-      return '';
+      console.error('生成标签过程中出错:', error);
+      toast.error('生成标签过程中出错');
+      return null;
     } finally {
-      setIsSummaryProcessing(false);
+      setIsAiGenerating(false);
     }
   };
 
-  const generateNextChapter = async (novelId: string, prompt: string): Promise<string> => {
-    setIsWritingProcessing(true);
-    
+  // 生成内容的函数
+  const generateContent = async (
+    lastChapterContent: string,
+    lastChapterTitle: string,
+    currentSummary: string,
+    selectedTags: string[],
+  ) => {
+    if (!user) {
+      toast.error('请先登录');
+      return null;
+    }
+
+    setIsAiGenerating(true);
     try {
-      const novel = novels.find(n => n.id === novelId);
-      if (!novel) {
-        throw new Error('小说不存在');
-      }
-      
-      // 获取AI设置
-      const settings = await getSettings();
-      
-      const lastChapter = novel.chapters.length > 0 ? 
-        novel.chapters[novel.chapters.length - 1] : 
-        null;
-      
       const { data, error } = await supabase.functions.invoke('writing-ai', {
         body: {
-          prompt,
-          summary: novel.summary,
-          lastChapter: lastChapter ? lastChapter.content : null,
-          writingPrompt: settings.writingPrompt,
-          writingContext: settings.writingContext
-        }
+          userId: user.id,
+          writingContext: writingContextPrompt,
+          writingPrompt: writingPrompt,
+          lastChapterContent,
+          lastChapterTitle,
+          currentSummary,
+          selectedTags,
+        },
       });
-      
+
       if (error) {
-        throw error;
+        console.error('生成内容失败:', error);
+        toast.error('生成内容失败');
+        return null;
       }
-      
-      return data.content;
+
+      return data;
     } catch (error) {
-      console.error('Error generating chapter:', error);
-      toast.error('生成章节失败，请重试');
-      return '';
+      console.error('生成内容过程中出错:', error);
+      toast.error('生成内容过程中出错');
+      return null;
     } finally {
-      setIsWritingProcessing(false);
+      setIsAiGenerating(false);
     }
   };
 
-  const generateTagDimensions = async (prompt: string): Promise<string[]> => {
-    setIsTagsProcessing(true);
-    
+  // 生成摘要的函数
+  const generateSummary = async (
+    lastId: string | null,
+    chapters: { title: string; content: string }[],
+  ) => {
+    if (!user) {
+      toast.error('请先登录');
+      return null;
+    }
+
+    setIsAiGenerating(true);
     try {
-      // 获取AI设置
-      const settings = await getSettings();
-      
-      const { data, error } = await supabase.functions.invoke('tags-ai', {
-        body: { 
-          prompt,
-          tagsPrompt: settings.tagsPrompt,
-          tagsContext: settings.tagsContext
-        }
+      const { data, error } = await supabase.functions.invoke('summary-ai', {
+        body: {
+          userId: user.id,
+          summaryContext: summaryContextPrompt,
+          summaryPrompt: summaryPrompt,
+          lastId,
+          chapters,
+        },
       });
-      
+
       if (error) {
-        throw error;
+        console.error('生成摘要失败:', error);
+        toast.error('生成摘要失败');
+        return null;
       }
-      
-      return data.tags;
+
+      return data;
     } catch (error) {
-      console.error('Error generating tags:', error);
-      toast.error('生成标签维度失败，请重试');
-      return [];
+      console.error('生成摘要过程中出错:', error);
+      toast.error('生成摘要过程中出错');
+      return null;
     } finally {
-      setIsTagsProcessing(false);
+      setIsAiGenerating(false);
     }
   };
 
   return {
+    generateTags,
+    generateContent,
     generateSummary,
-    generateNextChapter,
-    generateTagDimensions,
-    isSummaryProcessing,
-    isWritingProcessing,
-    isTagsProcessing
+    isAiGenerating,
   };
 }
