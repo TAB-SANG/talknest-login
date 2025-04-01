@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -79,8 +78,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setSettings(loadedSettings);
         setLocalSettings(loadedSettings);
       } else {
-        // 如果没有找到设置，则创建默认设置
-        await createDefaultSettingsInSupabase();
+        // 如果没有找到设置，则使用默认设置
         setSettings(defaultSettings);
         setLocalSettings(defaultSettings);
       }
@@ -125,27 +123,6 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const createDefaultSettingsInSupabase = async () => {
-    if (!user) return;
-    
-    try {
-      const { error } = await supabase.from('ai_settings').insert({
-        user_id: user.id,
-        tags_prompt: defaultSettings.tagsPrompt,
-        writing_prompt: defaultSettings.writingPrompt,
-        summary_prompt: defaultSettings.summaryPrompt,
-        tags_context: defaultSettings.tagsContext,
-        writing_context: defaultSettings.writingContext,
-        summary_context: defaultSettings.summaryContext,
-      });
-      
-      if (error) throw error;
-    } catch (error) {
-      console.error('创建默认设置失败:', error);
-      throw error;
-    }
-  };
-
   const getSettings = async (): Promise<AISettings> => {
     if (settings) return settings;
     
@@ -172,7 +149,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setIsSaving(true);
     try {
       if (user) {
-        // 保存到Supabase
+        // 使用upsert保存到Supabase - 这样无论记录是否存在都能正常工作
         const { error } = await supabase
           .from('ai_settings')
           .upsert({
@@ -184,7 +161,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
             writing_context: localSettings.writingContext,
             summary_context: localSettings.summaryContext,
             updated_at: new Date().toISOString(),
-          });
+          }, { onConflict: 'user_id' });
         
         if (error) throw error;
       } else {
