@@ -10,7 +10,7 @@ import {
   DialogDescription, 
   DialogFooter 
 } from '@/components/ui/dialog';
-import { Novel } from '@/types/novel';
+import { Novel } from '@/contexts/AiContext';
 
 interface ImportDialogProps {
   open: boolean;

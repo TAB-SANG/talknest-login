@@ -1,178 +1,138 @@
 
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Novel, NovelChapter } from '@/types/novel';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { Novel } from '@/types/novel';
 import { User } from '@supabase/supabase-js';
 
-export function useSupabaseSync(
-  novels: Novel[],
-  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>,
-  currentNovel: Novel | null,
-  selectNovel: (id: string) => void,
-  user: User | undefined
-) {
+export function useSupabaseSync(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // 从 Supabase 加载数据
-  const loadFromSupabase = async () => {
+  // 将小说同步到Supabase
+  const syncToSupabase = async (novelId: string, user: User | null) => {
     if (!user) {
       toast.error('请先登录');
       return;
     }
 
+    const novel = novels.find(n => n.id === novelId);
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+
     setIsSyncing(true);
+    
     try {
-      // 获取所有小说
-      const { data: novelsData, error: novelsError } = await supabase
+      // 首先同步小说
+      const { data: novelData, error: novelError } = await supabase
         .from('novels')
-        .select('*')
-        .eq('user_id', user.id)
-        .order('updated_at', { ascending: false });
+        .upsert({
+          id: novel.id,
+          user_id: user.id,
+          title: novel.title,
+          description: novel.description,
+          summary: novel.summary,
+          tags: novel.tags,
+          updated_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
 
-      if (novelsError) {
-        throw novelsError;
-      }
+      if (novelError) throw novelError;
 
-      if (!novelsData || novelsData.length === 0) {
-        setNovels([]);
-        selectNovel('');
-        toast.info('没有找到小说数据');
-        return;
-      }
-
-      // 获取所有章节
-      const { data: chaptersData, error: chaptersError } = await supabase
-        .from('novel_chapters')
-        .select('*')
-        .in('novel_id', novelsData.map(novel => novel.id))
-        .order('position', { ascending: true });
-
-      if (chaptersError) {
-        throw chaptersError;
-      }
-
-      // 组装数据
-      const loadedNovels: Novel[] = novelsData.map(novel => ({
-        id: novel.id,
-        title: novel.title,
-        description: novel.description || '',
-        summary: novel.summary || '',
-        tags: novel.tags || [],
-        chapters: chaptersData
-          .filter(chapter => chapter.novel_id === novel.id)
-          .map(chapter => ({
+      // 然后同步章节
+      for (let i = 0; i < novel.chapters.length; i++) {
+        const chapter = novel.chapters[i];
+        const { error: chapterError } = await supabase
+          .from('novel_chapters')
+          .upsert({
             id: chapter.id,
+            novel_id: novel.id,
             title: chapter.title,
-            content: chapter.content || '',
-            position: chapter.position,
-            createdAt: chapter.created_at,
-            updatedAt: chapter.updated_at,
-          })),
-        createdAt: novel.created_at,
-        updatedAt: novel.updated_at,
-      }));
+            content: chapter.content,
+            position: i,
+            updated_at: new Date().toISOString(),
+          });
 
-      setNovels(loadedNovels);
-      toast.success('从云端加载数据成功');
+        if (chapterError) throw chapterError;
+      }
+
+      toast.success('同步到云端成功');
     } catch (error) {
-      console.error('加载数据失败:', error);
-      toast.error('加载数据失败');
+      console.error('同步到Supabase失败:', error);
+      toast.error('同步到云端失败');
     } finally {
       setIsSyncing(false);
     }
   };
 
-  // 同步数据到 Supabase
-  const syncToSupabase = async () => {
+  // 从Supabase加载小说数据
+  const loadFromSupabase = async (user: User | null) => {
     if (!user) {
       toast.error('请先登录');
       return;
     }
 
-    if (!currentNovel) {
-      toast.error('没有选中的小说');
-      return;
-    }
-
     setIsSyncing(true);
+    
     try {
-      // 更新或插入小说
-      const { data: novelData, error: novelError } = await supabase
+      // 加载所有小说
+      const { data: novelsData, error: novelsError } = await supabase
         .from('novels')
-        .upsert(
-          {
-            id: currentNovel.id,
-            title: currentNovel.title,
-            description: currentNovel.description,
-            summary: currentNovel.summary,
-            tags: currentNovel.tags,
-            user_id: user.id,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: 'id' }
-        )
         .select('*')
-        .single();
+        .eq('user_id', user.id);
 
-      if (novelError) {
-        throw novelError;
+      if (novelsError) throw novelsError;
+
+      if (!novelsData || novelsData.length === 0) {
+        // 如果没有找到小说数据，使用本地数据
+        toast.info('云端没有小说数据');
+        setIsSyncing(false);
+        return;
       }
 
-      // 同步章节数据
-      for (const chapter of currentNovel.chapters) {
-        const { error: chapterError } = await supabase
+      const loadedNovels: Novel[] = [];
+
+      // 为每个小说加载章节
+      for (const novelData of novelsData) {
+        const { data: chaptersData, error: chaptersError } = await supabase
           .from('novel_chapters')
-          .upsert(
-            {
-              id: chapter.id,
-              novel_id: currentNovel.id,
-              title: chapter.title,
-              content: chapter.content,
-              position: chapter.position || 0, // 使用默认值处理可能不存在的position
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: 'id' }
-          );
+          .select('*')
+          .eq('novel_id', novelData.id)
+          .order('position', { ascending: true });
 
-        if (chapterError) {
-          throw chapterError;
-        }
+        if (chaptersError) throw chaptersError;
+
+        const chapters = (chaptersData || []).map(chapter => ({
+          id: chapter.id,
+          title: chapter.title,
+          content: chapter.content || '',
+          createdAt: new Date(chapter.created_at),
+          updatedAt: new Date(chapter.updated_at),
+        }));
+
+        // 确保tags是字符串数组类型
+        const tags = Array.isArray(novelData.tags) ? novelData.tags.map(tag => String(tag)) : [];
+
+        loadedNovels.push({
+          id: novelData.id,
+          title: novelData.title,
+          description: novelData.description || '',
+          summary: novelData.summary || '',
+          tags: tags,
+          chapters,
+          createdAt: new Date(novelData.created_at),
+          updatedAt: new Date(novelData.updated_at),
+        });
       }
 
-      // 检查是否有需要删除的章节
-      const { data: existingChapters, error: fetchError } = await supabase
-        .from('novel_chapters')
-        .select('id')
-        .eq('novel_id', currentNovel.id);
-
-      if (fetchError) {
-        throw fetchError;
-      }
-
-      // 找出需要删除的章节ID
-      const existingIds = existingChapters.map(ch => ch.id);
-      const currentIds = currentNovel.chapters.map(ch => ch.id);
-      const toDeleteIds = existingIds.filter(id => !currentIds.includes(id));
-
-      if (toDeleteIds.length > 0) {
-        const { error: deleteError } = await supabase
-          .from('novel_chapters')
-          .delete()
-          .in('id', toDeleteIds);
-
-        if (deleteError) {
-          throw deleteError;
-        }
-      }
-
-      toast.success('保存到云端成功');
-
-      // 刷新小说列表
-      loadFromSupabase();
+      // 保存到本地状态
+      setNovels(loadedNovels);
+      toast.success('从云端加载成功');
     } catch (error) {
-      console.error('同步数据失败:', error);
-      toast.error('同步数据失败');
+      console.error('从Supabase加载失败:', error);
+      toast.error('从云端加载失败');
     } finally {
       setIsSyncing(false);
     }
@@ -181,6 +141,6 @@ export function useSupabaseSync(
   return {
     syncToSupabase,
     loadFromSupabase,
-    isSyncing,
+    isSyncing
   };
 }

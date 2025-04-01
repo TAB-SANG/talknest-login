@@ -1,18 +1,14 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { User as SupabaseUser } from '@supabase/supabase-js';
 
-// 使用 Supabase 的 User 类型扩展我们自己的 User 类型
-export type User = {
+type User = {
   id: string;
   displayName: string;
   email?: string;
   avatarUrl?: string;
   isVip: boolean;
   vipExpiry?: Date;
-  supabaseUser?: SupabaseUser; // 添加 Supabase 原始用户对象，以便在需要时可以访问
 };
 
 type AuthContextType = {
@@ -48,7 +44,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isVip: session.user.user_metadata.is_vip || false,
                 vipExpiry: session.user.user_metadata.vip_expiry ? 
                   new Date(session.user.user_metadata.vip_expiry) : undefined,
-                supabaseUser: session.user, // 保存原始 Supabase 用户对象
               });
             } else {
               setUser(null);
@@ -68,7 +63,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             isVip: session.user.user_metadata.is_vip || false,
             vipExpiry: session.user.user_metadata.vip_expiry ? 
               new Date(session.user.user_metadata.vip_expiry) : undefined,
-            supabaseUser: session.user, // 保存原始 Supabase 用户对象
           });
         }
 
