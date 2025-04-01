@@ -14,6 +14,7 @@ import {
   User,
   LogOut,
   Settings,
+  Pencil,
   ChevronDown,
   Trash2
 } from 'lucide-react';
@@ -38,42 +39,58 @@ const ChatHeader = () => {
   const handleProfile = () => {
     navigate('/profile');
   };
+
+  const handleSettings = () => {
+    navigate('/settings');
+  };
   
   return (
     <div className="flex items-center justify-between py-2 px-4 border-b">
       <div className="flex items-center gap-2">
-        <h1 className="text-xl font-semibold">TalkNest</h1>
+        <h1 className="text-xl font-semibold">AI 写作助手</h1>
       </div>
       
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full">
-            <Avatar className="h-8 w-8">
-              <img src={user?.avatarUrl} alt={user?.displayName} />
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <div className="flex items-center gap-2 p-2">
-            <Avatar className="h-8 w-8">
-              <img src={user?.avatarUrl} alt={user?.displayName} />
-            </Avatar>
-            <div className="flex flex-col">
-              <span className="text-sm font-medium">{user?.displayName}</span>
-              <span className="text-xs text-muted-foreground">{user?.isVip ? '会员用户' : '免费用户'}</span>
+      <div className="flex items-center gap-2">
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={handleSettings}
+          className="flex items-center gap-1"
+        >
+          <Settings className="h-4 w-4" />
+          <span>设置</span>
+        </Button>
+        
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="rounded-full">
+              <Avatar className="h-8 w-8">
+                <img src={user?.avatarUrl} alt={user?.displayName} />
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <div className="flex items-center gap-2 p-2">
+              <Avatar className="h-8 w-8">
+                <img src={user?.avatarUrl} alt={user?.displayName} />
+              </Avatar>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">{user?.displayName}</span>
+                <span className="text-xs text-muted-foreground">{user?.isVip ? '会员用户' : '免费用户'}</span>
+              </div>
             </div>
-          </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleProfile}>
-            <User className="mr-2 h-4 w-4" />
-            <span>个人中心</span>
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleLogout}>
-            <LogOut className="mr-2 h-4 w-4" />
-            <span>退出登录</span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleProfile}>
+              <User className="mr-2 h-4 w-4" />
+              <span>个人中心</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout}>
+              <LogOut className="mr-2 h-4 w-4" />
+              <span>退出登录</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 };
@@ -149,7 +166,9 @@ const ChatMessage = ({ message }: { message: Message }) => {
       <div className="mr-4 mt-1">
         <Avatar className="h-8 w-8">
           {message.role === 'assistant' ? (
-            <div className="bg-primary h-full w-full flex items-center justify-center text-white text-xs font-medium">AI</div>
+            <div className="bg-primary h-full w-full flex items-center justify-center text-white text-xs font-medium">
+              <Pencil className="h-4 w-4" />
+            </div>
           ) : (
             <img src={user?.avatarUrl} alt={user?.displayName} />
           )}
@@ -158,7 +177,7 @@ const ChatMessage = ({ message }: { message: Message }) => {
       
       <div className="flex-1 message-container">
         <div className="font-medium mb-1">
-          {message.role === 'assistant' ? 'AI 助手' : user?.displayName}
+          {message.role === 'assistant' ? 'AI 写作助手' : user?.displayName}
         </div>
         <div className="text-foreground whitespace-pre-wrap">
           {message.content}
@@ -174,28 +193,15 @@ const EmptyChatState = () => {
   return (
     <div className="flex flex-col items-center justify-center h-full text-center px-4">
       <div className="mb-6 p-4 bg-primary/10 rounded-full">
-        <svg 
-          xmlns="http://www.w3.org/2000/svg" 
-          width="48" 
-          height="48" 
-          viewBox="0 0 24 24" 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2" 
-          strokeLinecap="round" 
-          strokeLinejoin="round"
-          className="text-primary"
-        >
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-        </svg>
+        <Pencil className="h-12 w-12 text-primary" />
       </div>
       <h2 className="text-2xl font-bold mb-2">开始一个新对话</h2>
       <p className="text-muted-foreground mb-6 max-w-md">
-        欢迎使用 TalkNest AI 助手。您可以向我询问任何问题，我会尽力帮助您。
+        欢迎使用 AI 写作助手。您可以向我提供写作需求，我会根据您的要求创作内容。
       </p>
       <Button onClick={createNewConversation}>
         <PlusCircle className="mr-2 h-4 w-4" />
-        <span>开始对话</span>
+        <span>开始创作</span>
       </Button>
     </div>
   );
@@ -206,7 +212,9 @@ const TypingIndicator = () => {
     <div className="p-6 flex bg-chat-assistant border-b">
       <div className="mr-4 mt-1">
         <Avatar className="h-8 w-8">
-          <div className="bg-primary h-full w-full flex items-center justify-center text-white text-xs font-medium">AI</div>
+          <div className="bg-primary h-full w-full flex items-center justify-center text-white text-xs font-medium">
+            <Pencil className="h-4 w-4" />
+          </div>
         </Avatar>
       </div>
       
@@ -299,7 +307,7 @@ const Chat = () => {
               <ScrollArea className="flex-1">
                 {currentConversation.messages.length === 0 ? (
                   <div className="p-8 text-center text-muted-foreground">
-                    开始一个新对话吧！
+                    请输入您的写作需求，AI 写作助手会根据您的要求创作内容。
                   </div>
                 ) : (
                   <>
@@ -316,11 +324,11 @@ const Chat = () => {
                 <div className="relative max-w-3xl mx-auto">
                   <Textarea
                     ref={textareaRef}
-                    placeholder="输入消息..."
+                    placeholder="输入您的写作需求..."
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    className="pr-12 min-h-[60px] max-h-[200px] resize-none"
+                    className="pr-12 min-h-[100px] max-h-[200px] resize-none"
                     disabled={isProcessing}
                   />
                   
@@ -339,7 +347,7 @@ const Chat = () => {
                 </div>
                 
                 <div className="text-xs text-muted-foreground text-center mt-2">
-                  TalkNest AI 助手随时为您提供帮助
+                  AI 写作助手将根据您在设置中的提示词和上下文环境进行创作
                 </div>
               </div>
             </>

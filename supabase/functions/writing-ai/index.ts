@@ -16,25 +16,23 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, summary, lastChapter } = await req.json();
+    const { prompt, context, writingPrompt, writingContext } = await req.json();
 
-    // Prepare the prompt for the writing AI
-    const systemPrompt = `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
-    你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
-    请注意，你需要继续故事的发展，而不是重写或总结已有的内容。
-    请创作出细节丰富、对话生动、情节引人入胜的章节内容。`;
+    // 使用用户设置的系统提示，如果没有则使用默认提示
+    const systemPrompt = writingPrompt || `你是一个小说写作专家。请根据用户的要求，结合上下文环境，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。`;
 
-    let userPrompt = `写作提示：${prompt}\n\n`;
+    // 构建用户提示
+    let userPrompt = `写作要求：${prompt}`;
     
-    if (summary) {
-      userPrompt += `故事摘要：${summary}\n\n`;
+    // 如果有上下文环境，添加到用户提示中
+    if (context) {
+      userPrompt = `${userPrompt}\n\n相关内容：${context}`;
     }
     
-    if (lastChapter) {
-      userPrompt += `最后一章内容：${lastChapter}\n\n`;
+    // 如果有设置库中的上下文环境，添加到用户提示中
+    if (writingContext) {
+      userPrompt = `参考资料：\n${writingContext}\n\n${userPrompt}`;
     }
-    
-    userPrompt += "请创作小说的下一章节：";
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -62,7 +60,7 @@ serve(async (req) => {
     const data = await response.json();
     const content = data.choices[0].message.content;
 
-    console.log('Chapter content generated successfully');
+    console.log('Content generated successfully');
 
     return new Response(
       JSON.stringify({ content }),
