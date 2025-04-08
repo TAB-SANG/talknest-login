@@ -1,61 +1,185 @@
 
-import React, { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 import NovelHeader from '@/components/novel/NovelHeader';
 import ChapterList from '@/components/novel/ChapterList';
 import NovelSummary from '@/components/novel/NoveSummary';
 import ChapterEditDialog from '@/components/novel/ChapterEditDialog';
 import DeleteChapterDialog from '@/components/novel/DeleteChapterDialog';
-import { useChapterOperations } from '@/hooks/useChapterOperations';
-import { useSyncOperations } from '@/hooks/useSyncOperations';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { user } = useAuth();
-  const { novels, currentNovel, isSummaryProcessing, moveChapterUp, moveChapterDown } = useAi();
+  const { 
+    novels, 
+    currentNovel, 
+    addChapter, 
+    updateChapter,
+    deleteChapter,
+    moveChapterUp,
+    moveChapterDown,
+    generateSummary, 
+    isSummaryProcessing,
+    syncToSupabase,
+    selectNovel 
+  } = useAi();
   
-  const {
-    // 状态
-    editChapterId,
-    editChapterTitle,
-    editChapterContent,
-    isEditChapterDialogOpen,
-    deleteChapterId,
-    isDeleteChapterDialogOpen,
-    
-    // 设置状态的方法
-    setEditChapterTitle,
-    setEditChapterContent,
-    setIsEditChapterDialogOpen,
-    setIsDeleteChapterDialogOpen,
-    
-    // 操作方法
-    selectCurrentNovel,
-    checkNovelExists,
-    handleGoBack,
-    handleAddChapter,
-    handleEditChapter,
-    handleUpdateChapter,
-    handleDeleteChapterConfirm,
-    handleDeleteChapter,
-    handleGenerateSummary
-  } = useChapterOperations(id);
+  // 编辑章节相关状态
+  const [editChapterId, setEditChapterId] = useState<string | null>(null);
+  const [editChapterTitle, setEditChapterTitle] = useState('');
+  const [editChapterContent, setEditChapterContent] = useState('');
+  const [isEditChapterDialogOpen, setIsEditChapterDialogOpen] = useState(false);
   
-  const { isSyncing, handleSyncToSupabase } = useSyncOperations(id);
+  // 删除章节相关状态
+  const [deleteChapterId, setDeleteChapterId] = useState<string | null>(null);
+  const [isDeleteChapterDialogOpen, setIsDeleteChapterDialogOpen] = useState(false);
+  
+  // 同步状态
+  const [isSyncing, setIsSyncing] = useState(false);
 
   // 确保选择正确的小说
   useEffect(() => {
-    selectCurrentNovel();
-  }, [id]);
+    if (id && selectNovel) {
+      selectNovel(id);
+    }
+  }, [id, selectNovel]);
 
   // 如果没有找到小说，返回小说库
   useEffect(() => {
-    checkNovelExists(novels);
-  }, [novels, id]);
+    if (novels.length > 0 && id && !novels.find(novel => novel.id === id)) {
+      toast.error('未找到指定小说');
+      navigate('/novel-editor');
+    }
+  }, [novels, id, navigate]);
+
+  // 处理返回按钮点击事件
+  const handleGoBack = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate('/novel-editor');
+  };
+
+  const handleAddChapter = async (title: string, content: string) => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+
+    try {
+      await addChapter(currentNovel.id, title, content);
+      toast.success('章节添加成功');
+    } catch (error) {
+      console.error('添加章节失败:', error);
+      toast.error('添加章节失败');
+    }
+  };
+
+  const handleEditChapter = (chapterId: string) => {
+    if (!currentNovel) return;
+    
+    const chapter = currentNovel.chapters.find(ch => ch.id === chapterId);
+    if (!chapter) return;
+    
+    setEditChapterId(chapterId);
+    setEditChapterTitle(chapter.title);
+    setEditChapterContent(chapter.content);
+    setIsEditChapterDialogOpen(true);
+  };
+
+  const handleUpdateChapter = async () => {
+    if (!currentNovel || !editChapterId) {
+      toast.error('小说或章节不存在');
+      return;
+    }
+
+    if (!editChapterTitle.trim()) {
+      toast.error('请输入章节标题');
+      return;
+    }
+
+    if (!editChapterContent.trim()) {
+      toast.error('请输入章节内容');
+      return;
+    }
+
+    try {
+      await updateChapter(currentNovel.id, editChapterId, editChapterTitle, editChapterContent);
+      toast.success('章节更新成功');
+      setEditChapterId(null);
+      setEditChapterTitle('');
+      setEditChapterContent('');
+      setIsEditChapterDialogOpen(false);
+    } catch (error) {
+      console.error('更新章节失败:', error);
+      toast.error('更新章节失败');
+    }
+  };
+
+  const handleDeleteChapterConfirm = (chapterId: string) => {
+    setDeleteChapterId(chapterId);
+    setIsDeleteChapterDialogOpen(true);
+  };
+
+  const handleDeleteChapter = async () => {
+    if (!currentNovel || !deleteChapterId) {
+      toast.error('小说或章节不存在');
+      return;
+    }
+
+    try {
+      await deleteChapter(currentNovel.id, deleteChapterId);
+      toast.success('章节删除成功');
+      setDeleteChapterId(null);
+      setIsDeleteChapterDialogOpen(false);
+    } catch (error) {
+      console.error('删除章节失败:', error);
+      toast.error('删除章节失败');
+    }
+  };
+
+  const handleGenerateSummary = async () => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+
+    try {
+      await generateSummary(currentNovel.id);
+      toast.success('摘要生成成功');
+    } catch (error) {
+      console.error('生成摘要失败:', error);
+      toast.error('生成摘要失败');
+    }
+  };
+
+  const handleSyncToSupabase = async () => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
+    if (!user) {
+      toast.error('请先登录');
+      navigate('/login');
+      return;
+    }
+    
+    setIsSyncing(true);
+    try {
+      await syncToSupabase(currentNovel.id);
+    } catch (error) {
+      console.error('同步到云端失败:', error);
+      toast.error('同步到云端失败');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
 
   if (!currentNovel) {
     return (
@@ -74,7 +198,7 @@ const NovelDetail = () => {
         title={currentNovel.title}
         user={user}
         isSyncing={isSyncing}
-        onSyncToSupabase={() => handleSyncToSupabase(user)}
+        onSyncToSupabase={handleSyncToSupabase}
         onGoBack={handleGoBack}
       />
 
@@ -86,8 +210,8 @@ const NovelDetail = () => {
             onAddChapter={handleAddChapter}
             onEditChapter={handleEditChapter}
             onDeleteChapterConfirm={handleDeleteChapterConfirm}
-            onMoveChapterUp={(chapterId) => moveChapterUp(currentNovel.id, chapterId)}
-            onMoveChapterDown={(chapterId) => moveChapterDown(currentNovel.id, chapterId)}
+            onMoveChapterUp={moveChapterUp.bind(null, currentNovel.id)}
+            onMoveChapterDown={moveChapterDown.bind(null, currentNovel.id)}
           />
 
           {/* 右侧摘要 */}

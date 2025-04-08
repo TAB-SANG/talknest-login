@@ -3,13 +3,11 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Novel } from '@/types/novel';
-import { useSettings } from '@/contexts/SettingsContext';
 
 export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
-  const { getSettings } = useSettings();
 
   const generateSummary = async (novelId: string): Promise<string> => {
     setIsSummaryProcessing(true);
@@ -20,18 +18,13 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
         throw new Error('小说不存在');
       }
       
-      // 获取AI设置
-      const settings = await getSettings();
-      
       const lastChapterIndex = novel.chapters.length - 1;
       const content = novel.chapters.slice(0, lastChapterIndex + 1).map(c => c.content).join('\n\n');
       
       const { data, error } = await supabase.functions.invoke('summary-ai', {
         body: {
           content,
-          lastSummary: novel.summary,
-          summaryPrompt: settings.summaryPrompt,
-          summaryContext: settings.summaryContext
+          lastSummary: novel.summary
         }
       });
       
@@ -66,9 +59,6 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
         throw new Error('小说不存在');
       }
       
-      // 获取AI设置
-      const settings = await getSettings();
-      
       const lastChapter = novel.chapters.length > 0 ? 
         novel.chapters[novel.chapters.length - 1] : 
         null;
@@ -77,9 +67,7 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
         body: {
           prompt,
           summary: novel.summary,
-          lastChapter: lastChapter ? lastChapter.content : null,
-          writingPrompt: settings.writingPrompt,
-          writingContext: settings.writingContext
+          lastChapter: lastChapter ? lastChapter.content : null
         }
       });
       
@@ -101,15 +89,8 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
     setIsTagsProcessing(true);
     
     try {
-      // 获取AI设置
-      const settings = await getSettings();
-      
       const { data, error } = await supabase.functions.invoke('tags-ai', {
-        body: { 
-          prompt,
-          tagsPrompt: settings.tagsPrompt,
-          tagsContext: settings.tagsContext
-        }
+        body: { prompt }
       });
       
       if (error) {
