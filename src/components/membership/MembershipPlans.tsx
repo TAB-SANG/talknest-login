@@ -124,7 +124,7 @@ export const MembershipPlans = ({ open, onOpenChange }: MembershipPlansProps) =>
   };
   
   const getCurrentTierId = () => {
-    return user?.membership_tier || null;
+    return user?.membershipTier || null;
   };
   
   return (
