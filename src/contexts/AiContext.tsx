@@ -1,12 +1,11 @@
-
 import React, { createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
-// 使用从hooks导入的useAuth，这样当其他组件从hooks导入时会使用相同的上下文
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { toStringArray } from '@/utils/markdownConverter';
 
 // Novel data types
 export type NovelChapter = {
@@ -169,8 +168,8 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           updatedAt: new Date(chapter.updated_at),
         }));
 
-        // 确保tags是字符串数组
-        const tags: string[] = Array.isArray(novelData.tags) ? novelData.tags : [];
+        // 使用toStringArray函数确保tags是字符串数组
+        const tags: string[] = toStringArray(novelData.tags);
 
         loadedNovels.push({
           id: novelData.id,
