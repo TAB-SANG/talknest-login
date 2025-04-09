@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -9,6 +10,9 @@ type User = {
   avatarUrl?: string;
   isVip: boolean;
   vipExpiry?: Date;
+  membershipTier?: string;
+  wordsQuota?: number;
+  membershipStartDate?: Date;
 };
 
 type AuthContextType = {
@@ -44,6 +48,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 isVip: session.user.user_metadata.is_vip || false,
                 vipExpiry: session.user.user_metadata.vip_expiry ? 
                   new Date(session.user.user_metadata.vip_expiry) : undefined,
+                membershipTier: session.user.user_metadata.membership_tier,
+                wordsQuota: session.user.user_metadata.words_quota,
+                membershipStartDate: session.user.user_metadata.membership_start_date ? 
+                  new Date(session.user.user_metadata.membership_start_date) : undefined,
               });
             } else {
               setUser(null);
@@ -63,6 +71,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             isVip: session.user.user_metadata.is_vip || false,
             vipExpiry: session.user.user_metadata.vip_expiry ? 
               new Date(session.user.user_metadata.vip_expiry) : undefined,
+            membershipTier: session.user.user_metadata.membership_tier,
+            wordsQuota: session.user.user_metadata.words_quota,
+            membershipStartDate: session.user.user_metadata.membership_start_date ? 
+              new Date(session.user.user_metadata.membership_start_date) : undefined,
           });
         }
 

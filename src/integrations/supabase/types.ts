@@ -156,9 +156,12 @@ export type Database = {
           display_name: string | null
           id: string
           is_vip: boolean | null
+          membership_start_date: string | null
+          membership_tier: string | null
           phone: string | null
           updated_at: string | null
           vip_expiry: string | null
+          words_quota: number | null
         }
         Insert: {
           avatar_url?: string | null
@@ -166,9 +169,12 @@ export type Database = {
           display_name?: string | null
           id: string
           is_vip?: boolean | null
+          membership_start_date?: string | null
+          membership_tier?: string | null
           phone?: string | null
           updated_at?: string | null
           vip_expiry?: string | null
+          words_quota?: number | null
         }
         Update: {
           avatar_url?: string | null
@@ -176,9 +182,12 @@ export type Database = {
           display_name?: string | null
           id?: string
           is_vip?: boolean | null
+          membership_start_date?: string | null
+          membership_tier?: string | null
           phone?: string | null
           updated_at?: string | null
           vip_expiry?: string | null
+          words_quota?: number | null
         }
         Relationships: []
       }
