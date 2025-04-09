@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 // Novel data types
@@ -168,12 +168,37 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           updatedAt: new Date(chapter.updated_at),
         }));
 
+        // 处理标签数据，确保它总是字符串数组
+        let tags: string[] = [];
+        if (novelData.tags) {
+          // 如果tags是字符串数组，直接使用
+          if (Array.isArray(novelData.tags) && novelData.tags.every(tag => typeof tag === 'string')) {
+            tags = novelData.tags as string[];
+          } 
+          // 如果tags是字符串，尝试解析JSON
+          else if (typeof novelData.tags === 'string') {
+            try {
+              const parsed = JSON.parse(novelData.tags);
+              if (Array.isArray(parsed)) {
+                tags = parsed.map(item => String(item));
+              }
+            } catch (e) {
+              // 如果解析失败，将字符串作为单个标签
+              tags = [novelData.tags as string];
+            }
+          }
+          // 处理其他格式（对象、数字等）
+          else if (typeof novelData.tags === 'object') {
+            tags = Object.values(novelData.tags).map(value => String(value));
+          }
+        }
+
         loadedNovels.push({
           id: novelData.id,
           title: novelData.title,
           description: novelData.description || '',
           summary: novelData.summary || '',
-          tags: novelData.tags || [],
+          tags: tags,
           chapters,
           createdAt: new Date(novelData.created_at),
           updatedAt: new Date(novelData.updated_at),
