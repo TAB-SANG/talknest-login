@@ -4,7 +4,8 @@ import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
-import { useAuth } from '@/contexts/AuthContext';
+// 使用从hooks导入的useAuth，这样当其他组件从hooks导入时会使用相同的上下文
+import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 
 // Novel data types
@@ -168,12 +169,15 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           updatedAt: new Date(chapter.updated_at),
         }));
 
+        // 确保tags是字符串数组
+        const tags: string[] = Array.isArray(novelData.tags) ? novelData.tags : [];
+
         loadedNovels.push({
           id: novelData.id,
           title: novelData.title,
           description: novelData.description || '',
           summary: novelData.summary || '',
-          tags: novelData.tags || [],
+          tags: tags,
           chapters,
           createdAt: new Date(novelData.created_at),
           updatedAt: new Date(novelData.updated_at),
