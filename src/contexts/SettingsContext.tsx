@@ -37,15 +37,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     // 初始化时从localStorage加载设置
     const loadSettings = async () => {
       try {
-        setIsLoading(true);
         const loadedSettings = await getSettings();
         setSettings(loadedSettings);
       } catch (error) {
         console.error('加载设置失败:', error);
-        toast.error('加载设置失败，使用默认设置');
-        setSettings(defaultSettings);
-      } finally {
-        setIsLoading(false);
       }
     };
 
@@ -56,18 +51,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedSettings = localStorage.getItem('aiSettings');
       if (savedSettings) {
-        try {
-          const parsedSettings = JSON.parse(savedSettings);
-          // 确保所有必要的字段都存在，不存在则使用默认值
-          return {
-            ...defaultSettings,
-            ...parsedSettings
-          };
-        } catch (parseError) {
-          console.error('解析设置失败:', parseError);
-          // 如果解析失败，返回默认设置
-          return defaultSettings;
-        }
+        return JSON.parse(savedSettings);
       }
       // 如果没有保存的设置，返回默认设置
       return defaultSettings;
@@ -89,11 +73,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       // 保存到localStorage
       localStorage.setItem('aiSettings', JSON.stringify(updatedSettings));
       setSettings(updatedSettings);
-      return Promise.resolve();
     } catch (error) {
       console.error('更新设置失败:', error);
       toast.error('更新设置失败');
-      return Promise.reject(error);
+      throw error;
     } finally {
       setIsLoading(false);
     }
