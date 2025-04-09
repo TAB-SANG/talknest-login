@@ -9,45 +9,6 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
-      ai_settings: {
-        Row: {
-          created_at: string | null
-          id: string
-          summary_context: string | null
-          summary_prompt: string | null
-          tags_context: string | null
-          tags_prompt: string | null
-          updated_at: string | null
-          user_id: string
-          writing_context: string | null
-          writing_prompt: string | null
-        }
-        Insert: {
-          created_at?: string | null
-          id?: string
-          summary_context?: string | null
-          summary_prompt?: string | null
-          tags_context?: string | null
-          tags_prompt?: string | null
-          updated_at?: string | null
-          user_id: string
-          writing_context?: string | null
-          writing_prompt?: string | null
-        }
-        Update: {
-          created_at?: string | null
-          id?: string
-          summary_context?: string | null
-          summary_prompt?: string | null
-          tags_context?: string | null
-          tags_prompt?: string | null
-          updated_at?: string | null
-          user_id?: string
-          writing_context?: string | null
-          writing_prompt?: string | null
-        }
-        Relationships: []
-      }
       knowledge_base: {
         Row: {
           axis: string
@@ -75,77 +36,6 @@ export type Database = {
           id?: number
           tag?: string
           updated_at?: string | null
-        }
-        Relationships: []
-      }
-      novel_chapters: {
-        Row: {
-          content: string | null
-          created_at: string | null
-          id: string
-          novel_id: string
-          position: number
-          title: string
-          updated_at: string | null
-        }
-        Insert: {
-          content?: string | null
-          created_at?: string | null
-          id?: string
-          novel_id: string
-          position: number
-          title: string
-          updated_at?: string | null
-        }
-        Update: {
-          content?: string | null
-          created_at?: string | null
-          id?: string
-          novel_id?: string
-          position?: number
-          title?: string
-          updated_at?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "novel_chapters_novel_id_fkey"
-            columns: ["novel_id"]
-            isOneToOne: false
-            referencedRelation: "novels"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      novels: {
-        Row: {
-          created_at: string | null
-          description: string | null
-          id: string
-          summary: string | null
-          tags: Json | null
-          title: string
-          updated_at: string | null
-          user_id: string
-        }
-        Insert: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          summary?: string | null
-          tags?: Json | null
-          title: string
-          updated_at?: string | null
-          user_id: string
-        }
-        Update: {
-          created_at?: string | null
-          description?: string | null
-          id?: string
-          summary?: string | null
-          tags?: Json | null
-          title?: string
-          updated_at?: string | null
-          user_id?: string
         }
         Relationships: []
       }

@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { Novel } from '@/types/novel';
+import { Novel } from '@/contexts/AiContext';
 
 export function useNovelState() {
   const [novels, setNovels] = useState<Novel[]>(() => {

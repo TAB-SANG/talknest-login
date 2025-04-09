@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Novel } from '@/types/novel';
+import { Novel } from '@/contexts/AiContext';
 
 export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);

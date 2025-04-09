@@ -1,36 +1,61 @@
 
 import React, { createContext, useContext } from 'react';
+import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
-import { useSupabaseSync } from '@/hooks/useSupabaseSync';
-import { useAuth } from '@/hooks/useAuth';
-import { AiContextType } from '@/types/novel';
 
-// 创建Context
+// Novel data types
+export type NovelChapter = {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type Novel = {
+  id: string;
+  title: string;
+  description: string;
+  chapters: NovelChapter[];
+  summary: string;
+  tags: string[];
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+// AI context types
+type AiContextType = {
+  // Novel management
+  novels: Novel[];
+  currentNovel: Novel | null;
+  createNovel: (title: string, description: string) => Promise<void>;
+  selectNovel: (id: string) => void;
+  
+  // Chapter operations
+  addChapter: (novelId: string, title: string, content: string) => Promise<void>;
+  updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
+  deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
+  moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
+  moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
+  
+  // AI operations
+  generateSummary: (novelId: string) => Promise<string>;
+  generateNextChapter: (novelId: string, prompt: string) => Promise<string>;
+  generateTagDimensions: (prompt: string) => Promise<string[]>;
+  
+  // Processing states
+  isSummaryProcessing: boolean;
+  isWritingProcessing: boolean;
+  isTagsProcessing: boolean;
+};
+
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
-/**
- * AI小说助手上下文提供者
- */
 export function AiProvider({ children }: { children: React.ReactNode }) {
-  // 获取用户身份信息
-  const { user } = useAuth();
-  
-  // 小说状态管理
   const { novels, setNovels, currentNovel, selectNovel } = useNovelState();
-  
-  // 小说操作相关钩子
-  const { 
-    createNovel, 
-    addChapter, 
-    updateChapter, 
-    deleteChapter, 
-    moveChapterUp, 
-    moveChapterDown 
-  } = useNovelOperations(novels, setNovels);
-  
-  // AI操作相关钩子
+  const { createNovel, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown } = useNovelOperations(novels, setNovels);
   const { 
     generateSummary, 
     generateNextChapter, 
@@ -39,50 +64,32 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     isWritingProcessing,
     isTagsProcessing
   } = useAiOperations(novels, setNovels);
-  
-  // Supabase同步操作
-  const { syncToSupabase, loadFromSupabase } = useSupabaseSync(novels, setNovels);
-
-  // 包装函数，确保用户状态传递给钩子函数
-  const handleSyncToSupabase = async (novelId: string) => {
-    await syncToSupabase(novelId, user);
-  };
-
-  const handleLoadFromSupabase = async () => {
-    await loadFromSupabase(user);
-  };
-
-  // 构建Context值
-  const contextValue: AiContextType = {
-    novels,
-    currentNovel,
-    createNovel,
-    selectNovel,
-    addChapter,
-    updateChapter,
-    deleteChapter,
-    moveChapterUp,
-    moveChapterDown,
-    generateSummary,
-    generateNextChapter,
-    generateTagDimensions,
-    isSummaryProcessing,
-    isWritingProcessing,
-    isTagsProcessing,
-    syncToSupabase: handleSyncToSupabase,
-    loadFromSupabase: handleLoadFromSupabase,
-  };
 
   return (
-    <AiContext.Provider value={contextValue}>
+    <AiContext.Provider
+      value={{
+        novels,
+        currentNovel,
+        createNovel,
+        selectNovel,
+        addChapter,
+        updateChapter,
+        deleteChapter,
+        moveChapterUp,
+        moveChapterDown,
+        generateSummary,
+        generateNextChapter,
+        generateTagDimensions,
+        isSummaryProcessing,
+        isWritingProcessing,
+        isTagsProcessing,
+      }}
+    >
       {children}
     </AiContext.Provider>
   );
 }
 
-/**
- * 使用AI小说助手的Hook
- */
 export function useAi() {
   const context = useContext(AiContext);
   if (context === undefined) {
@@ -90,6 +97,3 @@ export function useAi() {
   }
   return context;
 }
-
-// 重新导出类型，使用 export type 语法
-export type { Novel, NovelChapter } from '@/types/novel';

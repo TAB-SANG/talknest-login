@@ -2,21 +2,17 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Save, RefreshCw, LogIn } from 'lucide-react';
+import { Save, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useNovelState } from '@/hooks/useNovelState';
-import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
 import Header from '@/components/settings/Header';
 import PromptSettings from '@/components/settings/PromptSettings';
 import ContextSettings from '@/components/settings/ContextSettings';
 import ImportDialog from '@/components/settings/ImportDialog';
 
 const Settings = () => {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-  const { settings, updateSettings, isLoading, isSaving, saveSettings, getSettings } = useSettings();
+  const { settings, updateSettings, isLoading, getSettings } = useSettings();
   const { novels } = useNovelState();
   
   // 本地状态
@@ -67,7 +63,6 @@ const Settings = () => {
 
   const handleSaveSettings = async () => {
     try {
-      // 首先更新设置
       await updateSettings({
         tagsPrompt,
         writingPrompt,
@@ -76,9 +71,7 @@ const Settings = () => {
         writingContext,
         summaryContext,
       });
-      
-      // 然后保存设置
-      await saveSettings();
+      toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
@@ -184,40 +177,11 @@ const Settings = () => {
     }
   };
 
-  const handleLogin = () => {
-    navigate('/login');
-  };
-
   return (
     <div className="min-h-screen bg-background">
       <Header />
 
       <div className="max-w-screen-lg mx-auto p-4">
-        {!user && (
-          <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4">
-            <div className="flex">
-              <div className="flex-shrink-0">
-                <svg className="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
-                </svg>
-              </div>
-              <div className="ml-3">
-                <p className="text-sm text-yellow-700">
-                  您当前未登录，设置将保存在本地。
-                  <Button 
-                    variant="link" 
-                    className="p-0 h-auto text-yellow-700 underline" 
-                    onClick={handleLogin}
-                  >
-                    登录
-                  </Button>
-                  以保存设置到云端。
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
         <Tabs defaultValue="prompt" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="prompt">AI前缀提示词</TabsTrigger>
@@ -253,10 +217,10 @@ const Settings = () => {
         <div className="flex justify-end mt-6">
           <Button 
             onClick={handleSaveSettings} 
-            disabled={isLoading || isSaving}
+            disabled={isLoading}
             className="bg-purple-600 hover:bg-purple-700"
           >
-            {isSaving ? (
+            {isLoading ? (
               <>
                 <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
                 保存中...

@@ -1,187 +1,212 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { Loader2, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Login = () => {
+  const { login, signup, isAuthenticated, resetPassword, isLoading } = useAuth();
   const navigate = useNavigate();
-  const { user, signIn, signUp, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // 如果用户已登录，重定向到首页
+  // Redirect if already authenticated
   useEffect(() => {
-    if (user) {
-      navigate('/');
+    if (isAuthenticated) {
+      navigate('/chat');
     }
-  }, [user, navigate]);
+  }, [isAuthenticated, navigate]);
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!email || !password) {
-      toast.error('请输入邮箱和密码');
-      return;
-    }
-    
-    setIsProcessing(true);
+  const handleLogin = async () => {
+    setIsSubmitting(true);
     try {
-      await signIn(email, password);
-      toast.success('登录成功');
-      navigate('/');
+      await login(email, password);
+      navigate('/chat');
     } catch (error) {
-      console.error('登录失败:', error);
-      // 错误已在useAuth中处理
+      console.error('Login error:', error);
     } finally {
-      setIsProcessing(false);
+      setIsSubmitting(false);
     }
   };
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (!email || !password) {
-      toast.error('请输入邮箱和密码');
-      return;
-    }
-    
-    if (password.length < 6) {
-      toast.error('密码长度不能少于6位');
-      return;
-    }
-    
-    setIsProcessing(true);
+  const handleSignUp = async () => {
+    setIsSubmitting(true);
     try {
-      await signUp(email, password);
-      // 注册成功消息已在useAuth中处理
-      setEmail('');
-      setPassword('');
+      await signup(email, password);
+      // After signup, switch back to login view
+      setIsSignUp(false);
+      toast.success('注册成功，请登录');
     } catch (error) {
-      console.error('注册失败:', error);
-      // 错误已在useAuth中处理
+      console.error('Signup error:', error);
     } finally {
-      setIsProcessing(false);
+      setIsSubmitting(false);
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-600" />
-          <p>加载中...</p>
-        </div>
-      </div>
-    );
-  }
+  const handleResetPassword = async () => {
+    setIsSubmitting(true);
+    try {
+      const success = await resetPassword(email);
+      if (success) {
+        // After sending reset email, switch back to login view
+        setIsForgotPassword(false);
+      }
+    } catch (error) {
+      console.error('Reset password error:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <div className="w-full max-w-md">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold">TalkNest</h1>
+          <p className="text-muted-foreground mt-2">AI智能助手，为您解答各类问题</p>
+        </div>
+        
         <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl text-purple-600">AI小说助手</CardTitle>
-            <CardDescription>登录或注册账号以保存您的小说和设置</CardDescription>
+          <CardHeader>
+            <CardTitle>
+              {isForgotPassword 
+                ? '找回密码' 
+                : isSignUp 
+                  ? '注册账号' 
+                  : '欢迎使用'}
+            </CardTitle>
+            <CardDescription>
+              {isForgotPassword 
+                ? '请输入您的邮箱地址，我们将发送重置密码链接' 
+                : isSignUp 
+                  ? '请使用邮箱注册新账号' 
+                  : '请使用邮箱登录'}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="login">登录</TabsTrigger>
-                <TabsTrigger value="register">注册</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="login">
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">邮箱</label>
-                    <Input
-                      type="email"
-                      placeholder="请输入邮箱"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="email" className="text-sm font-medium">邮箱地址</label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                    <Mail className="h-4 w-4 text-muted-foreground" />
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">密码</label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="请输入邮箱地址"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              
+              {!isForgotPassword && (
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <label htmlFor="password" className="text-sm font-medium">密码</label>
+                    {!isSignUp && (
+                      <button 
+                        type="button" 
+                        onClick={() => setIsForgotPassword(true)}
+                        className="text-xs text-primary hover:underline"
+                      >
+                        忘记密码？
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                      <Lock className="h-4 w-4 text-muted-foreground" />
+                    </div>
                     <Input
+                      id="password"
                       type="password"
-                      placeholder="请输入密码"
+                      placeholder={isSignUp ? "设置6位以上密码" : "请输入密码"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      required
+                      className="pl-10"
                     />
                   </div>
-                  <Button 
-                    type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700"
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        登录中...
-                      </>
-                    ) : '登录'}
-                  </Button>
-                </form>
-              </TabsContent>
+                  {isSignUp && (
+                    <p className="text-xs text-muted-foreground">
+                      密码至少需要6个字符
+                    </p>
+                  )}
+                </div>
+              )}
               
-              <TabsContent value="register">
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">邮箱</label>
-                    <Input
-                      type="email"
-                      placeholder="请输入邮箱"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">密码</label>
-                    <Input
-                      type="password"
-                      placeholder="请输入密码"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                    <p className="text-xs text-gray-500">密码长度不能少于6位</p>
-                  </div>
-                  <Button 
-                    type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700"
-                    disabled={isProcessing}
-                  >
-                    {isProcessing ? (
+              <Button 
+                className="w-full mt-4" 
+                onClick={isForgotPassword ? handleResetPassword : isSignUp ? handleSignUp : handleLogin}
+                disabled={isSubmitting || isLoading}
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    {isForgotPassword ? '发送重置链接中...' : isSignUp ? '注册中...' : '登录中...'}
+                  </>
+                ) : (
+                  <>
+                    {isForgotPassword ? (
+                      <>发送重置邮件</>
+                    ) : isSignUp ? (
                       <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        注册中...
+                        <UserPlus className="mr-2 h-4 w-4" />
+                        注册新账号
                       </>
-                    ) : '注册'}
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
+                    ) : (
+                      <>
+                        <LogIn className="mr-2 h-4 w-4" />
+                        登录
+                      </>
+                    )}
+                  </>
+                )}
+              </Button>
+            </div>
           </CardContent>
-          <CardFooter className="flex justify-center">
-            <Button 
-              variant="link" 
-              onClick={() => navigate('/')}
-            >
-              返回首页
-            </Button>
+          <CardFooter className="flex flex-col space-y-4">
+            {isForgotPassword ? (
+              <Button
+                variant="ghost"
+                className="w-full"
+                onClick={() => setIsForgotPassword(false)}
+              >
+                返回登录
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setIsSignUp(!isSignUp);
+                  setPassword(''); // Clear password when switching modes
+                }}
+              >
+                {isSignUp ? '已有账号？点击登录' : '没有账号？点击注册'}
+              </Button>
+            )}
+            <p className="text-xs text-center text-muted-foreground">
+              {isForgotPassword ? 
+                '我们将发送重置密码链接到您的邮箱' : 
+                '登录即表示您同意我们的服务条款和隐私政策'}
+            </p>
           </CardFooter>
         </Card>
+        
+        <div className="mt-4 text-center text-sm text-muted-foreground">
+          <p>在真实环境中，验证链接将通过邮件发送。</p>
+          <p>为了测试，请在Supabase控制台中检查验证链接。</p>
+        </div>
       </div>
     </div>
   );
