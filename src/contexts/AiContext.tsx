@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 // Novel data types
