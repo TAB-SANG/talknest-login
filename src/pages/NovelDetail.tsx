@@ -1,11 +1,25 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ChevronLeft, ChevronUp, ChevronDown, MoreVertical, FileText, RefreshCcw, Loader2, Edit, Trash2 } from 'lucide-react';
+import { 
+  ChevronLeft, 
+  ChevronUp, 
+  ChevronDown, 
+  MoreVertical, 
+  FileText, 
+  RefreshCcw, 
+  Loader2, 
+  Edit, 
+  Trash2,
+  CloudUpload,
+  CloudOff
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -32,6 +46,7 @@ import {
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { 
     novels, 
     currentNovel, 
@@ -41,7 +56,8 @@ const NovelDetail = () => {
     moveChapterUp,
     moveChapterDown,
     generateSummary, 
-    isSummaryProcessing, 
+    isSummaryProcessing,
+    syncToSupabase,
     selectNovel 
   } = useAi();
   
@@ -49,6 +65,7 @@ const NovelDetail = () => {
   const [newChapterContent, setNewChapterContent] = useState('');
   const [isNewChapterDialogOpen, setIsNewChapterDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'chapters' | 'summary'>('chapters');
+  const [isSyncing, setIsSyncing] = useState(false);
   
   // 编辑章节相关状态
   const [editChapterId, setEditChapterId] = useState<string | null>(null);
@@ -210,6 +227,29 @@ const NovelDetail = () => {
     }
   };
 
+  const handleSyncToSupabase = async () => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
+    if (!user) {
+      toast.error('请先登录');
+      navigate('/login');
+      return;
+    }
+    
+    setIsSyncing(true);
+    try {
+      await syncToSupabase(currentNovel.id);
+    } catch (error) {
+      console.error('同步到云端失败:', error);
+      toast.error('同步到云端失败');
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
   if (!currentNovel) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -224,16 +264,50 @@ const NovelDetail = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* 头部导航 */}
-      <header className="flex items-center p-4 border-b">
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={handleGoBack}
-          className="mr-2"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <h1 className="text-xl font-bold text-purple-600">{currentNovel.title}</h1>
+      <header className="flex items-center justify-between p-4 border-b">
+        <div className="flex items-center">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={handleGoBack}
+            className="mr-2"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-xl font-bold text-purple-600">{currentNovel.title}</h1>
+        </div>
+        
+        {user && (
+          <Button
+            variant="outline"
+            onClick={handleSyncToSupabase}
+            disabled={isSyncing}
+            className="flex items-center gap-1"
+          >
+            {isSyncing ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                同步中...
+              </>
+            ) : (
+              <>
+                <CloudUpload className="h-4 w-4" />
+                保存到云端
+              </>
+            )}
+          </Button>
+        )}
+        
+        {!user && (
+          <Button
+            variant="outline"
+            onClick={() => navigate('/login')}
+            className="flex items-center gap-1"
+          >
+            <CloudOff className="h-4 w-4" />
+            未登录
+          </Button>
+        )}
       </header>
 
       <div className="flex-1 p-4 overflow-hidden">
@@ -371,7 +445,7 @@ const NovelDetail = () => {
             </div>
             <Card className="flex-1 overflow-hidden">
               <div className="p-4 bg-yellow-50 text-amber-800 rounded-t-md flex items-center">
-                <span className="font-medium">永久摘要 永久摘要文件</span>
+                <span className="font-medium">摘要内容</span>
                 <ChevronDown className="h-4 w-4 ml-auto" />
               </div>
               <Separator />
