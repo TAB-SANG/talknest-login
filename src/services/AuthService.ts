@@ -92,6 +92,12 @@ export class AuthService {
 
   // Logout
   async logout(): Promise<void> {
-    return await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    
+    if (error) {
+      console.error('Logout error:', error);
+      toast.error('退出登录失败: ' + error.message);
+      throw error;
+    }
   }
 }
