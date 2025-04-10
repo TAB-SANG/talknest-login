@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
@@ -26,6 +25,7 @@ export type Novel = {
   tags: string[];
   createdAt: Date;
   updatedAt: Date;
+  outline: NovelChapter | null; // 新增大纲属性
 };
 
 // AI context types

@@ -12,13 +12,7 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
       tags: [],
       createdAt: new Date(),
       updatedAt: new Date(),
-      outline: {
-        id: 'outline-' + Date.now(),
-        title: '大纲',
-        content: '',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }
+      outline: null
     };
     
     setNovels(prev => [newNovel, ...prev]);
