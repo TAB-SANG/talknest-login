@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
@@ -25,7 +26,7 @@ export type Novel = {
   tags: string[];
   createdAt: Date;
   updatedAt: Date;
-  outline: NovelChapter | null; // 新增大纲属性
+  outline: NovelChapter | null; // 大纲属性
 };
 
 // AI context types
@@ -192,7 +193,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         const tags: string[] = toStringArray(novelData.tags);
         
         // 处理大纲数据
-        let outline: NovelChapter | undefined = undefined;
+        let outline: NovelChapter | null = null;
         if (novelData.outline) {
           outline = {
             id: novelData.outline.id || `outline-${Date.now()}`,
@@ -210,7 +211,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           summary: novelData.summary || '',
           tags: tags,
           chapters,
-          outline,
+          outline: outline,
           createdAt: new Date(novelData.created_at),
           updatedAt: new Date(novelData.updated_at),
         });
