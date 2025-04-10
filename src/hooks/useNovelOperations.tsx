@@ -1,5 +1,5 @@
 
-import { Novel, NovelChapter } from '@/contexts/AiContext';
+import { Novel, NovelChapter } from '@/types/novel';
 import { useNovelCreate } from './novel/useNovelCreate';
 import { useChapterOperations } from './novel/useChapterOperations';
 import { useChapterOrder } from './novel/useChapterOrder';

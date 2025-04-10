@@ -1,6 +1,6 @@
 
 import { toast } from 'sonner';
-import { Novel } from '@/contexts/AiContext';
+import { Novel } from '@/types/novel';
 
 export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const moveChapterUp = async (novelId: string, chapterId: string) => {

@@ -1,6 +1,6 @@
 
 import { toast } from 'sonner';
-import { Novel, NovelChapter } from '@/contexts/AiContext';
+import { Novel, NovelChapter } from '@/types/novel';
 
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const addChapter = async (novelId: string, title: string, content: string) => {

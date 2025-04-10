@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { Novel } from '@/contexts/AiContext';
+import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 
 export function useNovelState() {

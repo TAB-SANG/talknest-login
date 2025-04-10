@@ -1,25 +1,12 @@
 
 import React, { createContext, useContext } from 'react';
-import { NovelProvider, useNovel, Novel, NovelChapter } from './NovelContext';
+import { NovelProvider, useNovel } from './NovelContext';
 import { AiGenerationProvider, useAiGeneration } from './AiGenerationContext';
 import { useNovelState } from '@/hooks/useNovelState';
+import { Novel, NovelChapter, NovelContextType } from '@/types/novel';
 
 // Integrated AI context type
-type AiContextType = {
-  // Novel management
-  novels: Novel[];
-  currentNovel: Novel | null;
-  createNovel: (title: string, description: string) => Promise<Novel>;
-  selectNovel: (id: string) => void;
-  
-  // Chapter operations
-  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
-  updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
-  deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
-  moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
-  moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
-  deleteNovel: (novelId: string) => Promise<void>;
-  
+type AiContextType = NovelContextType & {
   // AI operations
   generateSummary: (novelId: string) => Promise<string>;
   generateNextChapter: (novelId: string, prompt: string) => Promise<string>;
@@ -29,11 +16,6 @@ type AiContextType = {
   isSummaryProcessing: boolean;
   isWritingProcessing: boolean;
   isTagsProcessing: boolean;
-  
-  // Data operations
-  syncToSupabase: (novelId: string) => Promise<void>;
-  loadFromSupabase: () => Promise<void>;
-  clearLocalStorage: () => boolean;
 };
 
 const AiContext = createContext<AiContextType | undefined>(undefined);
