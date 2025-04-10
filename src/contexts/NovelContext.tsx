@@ -7,7 +7,7 @@ export interface NovelContextType {
   currentNovel: Novel | null;
   createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
-  addChapter: (novelId: string, title: string, content: string) => Promise<void>;
+  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;

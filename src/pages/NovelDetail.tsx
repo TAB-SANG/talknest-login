@@ -111,7 +111,8 @@ const NovelDetail = () => {
     }
 
     try {
-      await addChapter(currentNovel.id, newChapterTitle, newChapterContent);
+      const newChapter = await addChapter(currentNovel.id, newChapterTitle, newChapterContent);
+      console.info('章节添加成功:', newChapter);
       toast.success('章节添加成功');
       setNewChapterTitle('');
       setNewChapterContent('');

@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { uid } from '@/utils/uid';
@@ -31,7 +30,7 @@ export interface AiContextType {
   currentNovel: Novel | null;
   createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
-  addChapter: (novelId: string, title: string, content: string) => Promise<void>;
+  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
@@ -80,7 +79,6 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     isTagsProcessing
   } = useAiOperations(novels, setNovels);
 
-  // 从Supabase自动加载数据
   useEffect(() => {
     if (user) {
       console.info('用户已登录，尝试自动加载云端数据');
@@ -90,7 +88,6 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   }, [user]);
 
-  // 同步小说到Supabase
   const syncToSupabase = async (novelId: string) => {
     if (!user) {
       toast.error('请先登录');
@@ -114,7 +111,6 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   };
 
-  // 从Supabase加载小说
   const loadFromSupabase = async () => {
     if (!user) {
       toast.error('请先登录');
@@ -130,7 +126,6 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         return;
       }
 
-      // 合并云端和本地数据
       const mergedResult = mergeNovels(loadedNovels);
       console.info(`合并后的小说库包含 ${mergedResult.length} 本小说`);
       

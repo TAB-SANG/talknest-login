@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Novel, NovelChapter } from '@/types/novel';
 
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const addChapter = async (novelId: string, title: string, content: string) => {
+  const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
     try {
       if (!novelId) {
         throw new Error('小说ID不能为空');
