@@ -1,4 +1,3 @@
-
 import { toast } from 'sonner';
 import { Novel, NovelChapter } from '@/contexts/AiContext';
 
@@ -13,6 +12,13 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
       tags: [],
       createdAt: new Date(),
       updatedAt: new Date(),
+      outline: {
+        id: 'outline-' + Date.now(),
+        title: '大纲',
+        content: '',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
     };
     
     setNovels(prev => [newNovel, ...prev]);
@@ -135,12 +141,54 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
     }
   };
 
+  const createOutline = async (novelId: string, content: string) => {
+    const outlineChapter: NovelChapter = {
+      id: 'outline-' + Date.now(),
+      title: '大纲',
+      content,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    
+    setNovels(prev => prev.map(novel => 
+      novel.id === novelId ? 
+        { 
+          ...novel, 
+          outline: outlineChapter,
+          updatedAt: new Date()
+        } : 
+        novel
+    ));
+    
+    return Promise.resolve();
+  };
+
+  const updateOutline = async (novelId: string, content: string) => {
+    setNovels(prev => prev.map(novel => 
+      novel.id === novelId && novel.outline ? 
+        { 
+          ...novel, 
+          outline: {
+            ...novel.outline,
+            content,
+            updatedAt: new Date()
+          },
+          updatedAt: new Date()
+        } : 
+        novel
+    ));
+    
+    return Promise.resolve();
+  };
+
   return {
     createNovel,
     addChapter,
     updateChapter,
     deleteChapter,
     moveChapterUp,
-    moveChapterDown
+    moveChapterDown,
+    createOutline,
+    updateOutline
   };
 }

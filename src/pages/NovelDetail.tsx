@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
@@ -18,7 +17,8 @@ import {
   Edit, 
   Trash2,
   CloudUpload,
-  CloudOff
+  CloudOff,
+  FileLineChart
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -58,7 +58,9 @@ const NovelDetail = () => {
     generateSummary, 
     isSummaryProcessing,
     syncToSupabase,
-    selectNovel 
+    selectNovel,
+    createOutline,
+    updateOutline
   } = useAi();
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
@@ -76,15 +78,17 @@ const NovelDetail = () => {
   // 删除章节相关状态
   const [deleteChapterId, setDeleteChapterId] = useState<string | null>(null);
   const [isDeleteChapterDialogOpen, setIsDeleteChapterDialogOpen] = useState(false);
+  
+  // 编辑大纲相关状态
+  const [isEditOutlineDialogOpen, setIsEditOutlineDialogOpen] = useState(false);
+  const [outlineContent, setOutlineContent] = useState('');
 
-  // 确保选择正确的小说
   useEffect(() => {
     if (id && selectNovel) {
       selectNovel(id);
     }
   }, [id, selectNovel]);
 
-  // 如果没有找到小说，返回小说库
   useEffect(() => {
     if (novels.length > 0 && id && !novels.find(novel => novel.id === id)) {
       toast.error('未找到指定小说');
@@ -92,7 +96,6 @@ const NovelDetail = () => {
     }
   }, [novels, id, navigate]);
 
-  // 处理返回按钮点击事件
   const handleGoBack = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -250,6 +253,39 @@ const NovelDetail = () => {
     }
   };
 
+  const handleEditOutline = () => {
+    if (!currentNovel) return;
+    
+    if (currentNovel.outline) {
+      setOutlineContent(currentNovel.outline.content);
+    } else {
+      setOutlineContent('');
+    }
+    
+    setIsEditOutlineDialogOpen(true);
+  };
+
+  const handleSaveOutline = async () => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+
+    try {
+      if (currentNovel.outline) {
+        await updateOutline(currentNovel.id, outlineContent);
+      } else {
+        await createOutline(currentNovel.id, outlineContent);
+      }
+      
+      toast.success('大纲保存成功');
+      setIsEditOutlineDialogOpen(false);
+    } catch (error) {
+      console.error('保存大纲失败:', error);
+      toast.error('保存大纲失败');
+    }
+  };
+
   if (!currentNovel) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -263,7 +299,6 @@ const NovelDetail = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* 头部导航 */}
       <header className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center">
           <Button 
@@ -312,7 +347,6 @@ const NovelDetail = () => {
 
       <div className="flex-1 p-4 overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
-          {/* 左侧章节列表 */}
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-medium">章节列表</h2>
@@ -355,8 +389,25 @@ const NovelDetail = () => {
             </div>
             <Card className="flex-1 overflow-hidden">
               <ScrollArea className="h-full p-4">
+                <div className="space-y-2">
+                  <div className="flex items-center border rounded-md p-3 group bg-yellow-50">
+                    <FileLineChart className="h-4 w-4 mr-2 text-amber-600" />
+                    <div className="flex-1">
+                      <span className="font-medium">大纲</span>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={handleEditOutline}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+
                 {currentNovel.chapters.length > 0 ? (
-                  <div className="space-y-2">
+                  <div className="space-y-2 mt-2">
                     {currentNovel.chapters.map((chapter, index) => (
                       <div key={chapter.id} className="flex items-center border rounded-md p-3 group">
                         <FileText className="h-4 w-4 mr-2 text-gray-500" />
@@ -409,7 +460,7 @@ const NovelDetail = () => {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center h-full py-12 text-center text-gray-500">
+                  <div className="flex flex-col items-center justify-center h-full py-12 text-center text-gray-500 mt-2">
                     <FileText className="h-12 w-12 mb-4 opacity-30" />
                     <p className="mb-4">暂无章节</p>
                     <Button 
@@ -424,7 +475,6 @@ const NovelDetail = () => {
             </Card>
           </div>
 
-          {/* 右侧摘要 */}
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-medium">章节总结</h2>
@@ -481,7 +531,6 @@ const NovelDetail = () => {
         </div>
       </div>
 
-      {/* 编辑章节对话框 */}
       <Dialog open={isEditChapterDialogOpen} onOpenChange={setIsEditChapterDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -513,7 +562,6 @@ const NovelDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 删除章节确认对话框 */}
       <AlertDialog open={isDeleteChapterDialogOpen} onOpenChange={setIsDeleteChapterDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -532,6 +580,30 @@ const NovelDetail = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={isEditOutlineDialogOpen} onOpenChange={setIsEditOutlineDialogOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>编辑大纲</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">大纲内容</label>
+              <Textarea
+                placeholder="请输入大纲内容"
+                value={outlineContent}
+                onChange={(e) => setOutlineContent(e.target.value)}
+                rows={15}
+                className="font-mono text-sm"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditOutlineDialogOpen(false)}>取消</Button>
+            <Button onClick={handleSaveOutline} className="bg-purple-600 hover:bg-purple-700">保存</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

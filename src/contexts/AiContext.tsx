@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
@@ -42,6 +43,10 @@ type AiContextType = {
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
   
+  // Outline operations
+  createOutline: (novelId: string, content: string) => Promise<void>;
+  updateOutline: (novelId: string, content: string) => Promise<void>;
+  
   // AI operations
   generateSummary: (novelId: string) => Promise<string>;
   generateNextChapter: (novelId: string, prompt: string) => Promise<string>;
@@ -62,7 +67,17 @@ const AiContext = createContext<AiContextType | undefined>(undefined);
 export function AiProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { novels, setNovels, currentNovel, selectNovel } = useNovelState();
-  const { createNovel, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown } = useNovelOperations(novels, setNovels);
+  const { 
+    createNovel, 
+    addChapter, 
+    updateChapter, 
+    deleteChapter, 
+    moveChapterUp, 
+    moveChapterDown,
+    createOutline,
+    updateOutline
+  } = useNovelOperations(novels, setNovels);
+  
   const { 
     generateSummary, 
     generateNextChapter, 
@@ -96,6 +111,11 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           description: novel.description,
           summary: novel.summary,
           tags: novel.tags,
+          outline: novel.outline ? {
+            id: novel.outline.id,
+            title: novel.outline.title,
+            content: novel.outline.content,
+          } : null,
           updated_at: new Date().toISOString(),
         })
         .select()
@@ -170,6 +190,18 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
 
         // 使用toStringArray函数确保tags是字符串数组
         const tags: string[] = toStringArray(novelData.tags);
+        
+        // 处理大纲数据
+        let outline: NovelChapter | undefined = undefined;
+        if (novelData.outline) {
+          outline = {
+            id: novelData.outline.id || `outline-${Date.now()}`,
+            title: novelData.outline.title || '大纲',
+            content: novelData.outline.content || '',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
+        }
 
         loadedNovels.push({
           id: novelData.id,
@@ -178,6 +210,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
           summary: novelData.summary || '',
           tags: tags,
           chapters,
+          outline,
           createdAt: new Date(novelData.created_at),
           updatedAt: new Date(novelData.updated_at),
         });
@@ -204,6 +237,8 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         deleteChapter,
         moveChapterUp,
         moveChapterDown,
+        createOutline,
+        updateOutline,
         generateSummary,
         generateNextChapter,
         generateTagDimensions,
