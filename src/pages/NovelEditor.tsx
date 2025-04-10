@@ -3,36 +3,21 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
 import { useAuth } from '@/hooks/useAuth';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogFooter, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogTrigger,
-  DialogDescription 
-} from '@/components/ui/dialog';
-import { Textarea } from '@/components/ui/textarea';
-import { 
-  ChevronLeft, 
-  FolderIcon, 
-  PlusCircle, 
-  Search, 
-  CloudDownload, 
-  LogIn, 
-  Loader2,
-  Trash2
-} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Search } from 'lucide-react';
 import { toast } from 'sonner';
+
+// 导入重构后的组件
+import NovelHeader from '@/components/novel/NovelHeader';
+import NovelList from '@/components/novel/NovelList';
+import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
+import ResetConfirmDialog from '@/components/novel/ResetConfirmDialog';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage } = useAi();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -41,37 +26,33 @@ const NovelEditor = () => {
   // 首次加载时从Supabase加载数据
   useEffect(() => {
     if (user) {
+      console.info('用户已登录，自动从云端加载数据');
       handleLoadFromSupabase();
+    } else {
+      console.info('用户未登录，使用本地数据');
     }
   }, [user]);
 
   // 记录小说库中有什么小说，方便排查问题
   useEffect(() => {
-    console.info('当前小说库中的小说:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.info('当前小说库中的小说数量:', novels.length);
+    if (novels.length > 0) {
+      console.info('小说库中的小说清单:', novels.map(n => ({ id: n.id, title: n.title, 章节数: n.chapters.length })));
+    } else {
+      console.info('小说库为空');
+    }
   }, [novels]);
 
-  const filteredNovels = searchQuery
-    ? novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    : novels;
-
-  // 处理返回按钮点击事件
-  const handleGoBack = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    navigate('/');
-  };
-
-  const handleCreateNovel = async () => {
+  const handleCreateNovel = async (title: string, description: string) => {
     if (!title.trim()) {
       toast.error('请输入小说标题');
       return;
     }
 
     try {
-      await createNovel(title, description);
+      const newNovel = await createNovel(title, description);
+      console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
       toast.success('小说创建成功');
-      setTitle('');
-      setDescription('');
       setIsCreateDialogOpen(false);
     } catch (error) {
       console.error('创建小说失败:', error);
@@ -80,6 +61,7 @@ const NovelEditor = () => {
   };
 
   const handleNovelClick = (novelId: string) => {
+    console.info('选中小说:', novelId);
     selectNovel(novelId);
     navigate(`/novel-editor/detail/${novelId}`);
   };
@@ -92,7 +74,9 @@ const NovelEditor = () => {
     
     setIsLoading(true);
     try {
+      console.info('开始从云端加载数据');
       await loadFromSupabase();
+      console.info('从云端加载数据完成');
     } catch (error) {
       console.error('从云端加载失败:', error);
       toast.error('从云端加载失败');
@@ -102,76 +86,37 @@ const NovelEditor = () => {
   };
 
   const handleClearLocalStorage = () => {
+    console.info('开始清除本地数据');
     if (clearLocalStorage()) {
+      console.info('本地数据清除成功');
       toast.success('本地数据已清除');
       setIsResetDialogOpen(false);
       // 清除后立即从云端重新加载
       if (user) {
+        console.info('用户已登录，清除后自动从云端重新加载');
         handleLoadFromSupabase();
       }
     } else {
+      console.error('清除本地数据失败');
       toast.error('清除本地数据失败');
     }
+  };
+
+  const handleLogin = () => {
+    navigate('/login');
   };
 
   return (
     <div className="min-h-screen bg-background">
       {/* 头部导航 */}
-      <header className="flex items-center justify-between p-4 border-b">
-        <div className="flex items-center">
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={handleGoBack}
-            className="mr-2"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-xl font-bold text-purple-600">小说库</h1>
-        </div>
-        
-        <div className="flex gap-2">
-          {/* 清除本地数据按钮 */}
-          <Button
-            variant="outline"
-            onClick={() => setIsResetDialogOpen(true)}
-            className="flex items-center gap-1 text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-            清除本地数据
-          </Button>
-          
-          {user ? (
-            <Button
-              variant="outline"
-              onClick={handleLoadFromSupabase}
-              disabled={isLoading}
-              className="flex items-center gap-1"
-            >
-              {isLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  加载中...
-                </>
-              ) : (
-                <>
-                  <CloudDownload className="h-4 w-4" />
-                  从云端加载
-                </>
-              )}
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              onClick={() => navigate('/login')}
-              className="flex items-center gap-1"
-            >
-              <LogIn className="h-4 w-4" />
-              登录
-            </Button>
-          )}
-        </div>
-      </header>
+      <NovelHeader 
+        title="小说库"
+        isLoading={isLoading}
+        isUserLoggedIn={!!user}
+        onLoadFromCloud={handleLoadFromSupabase}
+        onClearLocalData={() => setIsResetDialogOpen(true)}
+        onLogin={handleLogin}
+      />
 
       {/* 搜索栏 */}
       <div className="max-w-screen-xl mx-auto p-4">
@@ -185,107 +130,36 @@ const NovelEditor = () => {
               className="pl-10"
             />
           </div>
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-purple-600 hover:bg-purple-700">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                新建小说
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>创建新小说</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">小说标题</label>
-                  <Input
-                    placeholder="请输入标题"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">小说简介 (选填)</label>
-                  <Textarea
-                    placeholder="请输入简介"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={4}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                  取消
-                </Button>
-                <Button onClick={handleCreateNovel} className="bg-purple-600 hover:bg-purple-700">
-                  创建
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-
-        {/* 清除本地数据确认对话框 */}
-        <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>确认清除本地数据</DialogTitle>
-              <DialogDescription>
-                这将清除所有存储在浏览器中的小说数据。如果您已登录，将会从云端重新加载数据。此操作不可撤销。
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsResetDialogOpen(false)}>
-                取消
-              </Button>
-              <Button variant="destructive" onClick={handleClearLocalStorage}>
-                确认清除
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* 小说网格 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {filteredNovels.map((novel) => (
-            <div
-              key={novel.id}
-              className="bg-white rounded-lg shadow-sm border p-6 flex flex-col items-center justify-center hover:shadow-md transition-all cursor-pointer"
-              onClick={() => handleNovelClick(novel.id)}
-            >
-              <FolderIcon className="h-16 w-16 text-yellow-400 mb-4" />
-              <p className="text-center font-medium truncate w-full">{novel.title}</p>
-              <p className="text-xs text-muted-foreground mt-1">
-                {novel.chapters.length} 章节
-              </p>
-            </div>
-          ))}
-
-          {/* 新建小说卡片 */}
-          <div
-            className="bg-purple-50 rounded-lg shadow-sm border border-dashed border-purple-200 p-6 flex flex-col items-center justify-center hover:shadow-md transition-all cursor-pointer"
+          <Button 
+            className="bg-purple-600 hover:bg-purple-700"
             onClick={() => setIsCreateDialogOpen(true)}
           >
-            <PlusCircle className="h-16 w-16 text-purple-400 mb-4" />
-            <p className="text-center font-medium text-purple-600">新建小说</p>
-          </div>
+            创建新小说
+          </Button>
         </div>
 
-        {/* 空状态 */}
-        {filteredNovels.length === 0 && searchQuery && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">未找到与 "{searchQuery}" 相关的小说</p>
-          </div>
-        )}
-        
-        {filteredNovels.length === 0 && !searchQuery && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">目前没有小说，点击"新建小说"开始创作</p>
-          </div>
-        )}
+        {/* 小说列表 */}
+        <NovelList 
+          novels={novels} 
+          onNovelClick={handleNovelClick} 
+          onCreateClick={() => setIsCreateDialogOpen(true)}
+          searchQuery={searchQuery}
+        />
       </div>
+
+      {/* 创建小说对话框 */}
+      <CreateNovelDialog 
+        isOpen={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onCreateNovel={handleCreateNovel}
+      />
+
+      {/* 重置确认对话框 */}
+      <ResetConfirmDialog 
+        isOpen={isResetDialogOpen}
+        onOpenChange={setIsResetDialogOpen}
+        onConfirm={handleClearLocalStorage}
+      />
     </div>
   );
 };

@@ -1,33 +1,11 @@
+
 import React, { createContext, useContext, useEffect } from 'react';
-import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
-import { useNovelOperations } from '@/hooks/useNovelOperations';
-import { useAiOperations } from '@/hooks/useAiOperations';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { toStringArray } from '@/utils/markdownConverter';
+import { NovelProvider, useNovel, Novel, NovelChapter } from './NovelContext';
+import { AiGenerationProvider, useAiGeneration } from './AiGenerationContext';
 
-// Novel data types
-export type NovelChapter = {
-  id: string;
-  title: string;
-  content: string;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-export type Novel = {
-  id: string;
-  title: string;
-  description: string;
-  chapters: NovelChapter[];
-  summary: string;
-  tags: string[];
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-// AI context types
+// 整合AI上下文类型
 type AiContextType = {
   // Novel management
   novels: Novel[];
@@ -61,192 +39,51 @@ type AiContextType = {
 
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
-export function AiProvider({ children }: { children: React.ReactNode }) {
+// 内部组件，桥接NovelContext和AiGenerationContext
+function AiContextBridge({ children }: { children: React.ReactNode }) {
+  const novel = useNovel();
+  const aiGeneration = useAiGeneration();
   const { user } = useAuth();
-  const { novels, setNovels, currentNovel, selectNovel, clearLocalStorage, mergeNovels } = useNovelState();
-  const { 
-    createNovel, 
-    addChapter, 
-    updateChapter, 
-    deleteChapter, 
-    moveChapterUp, 
-    moveChapterDown,
-    deleteNovel
-  } = useNovelOperations(novels, setNovels);
   
-  const { 
-    generateSummary, 
-    generateNextChapter, 
-    generateTagDimensions,
-    isSummaryProcessing,
-    isWritingProcessing,
-    isTagsProcessing
-  } = useAiOperations(novels, setNovels);
-
   // 自动加载用户数据
   useEffect(() => {
     if (user) {
       // 用户登录后尝试从Supabase加载数据
-      loadFromSupabase().catch(error => {
+      novel.loadFromSupabase().catch(error => {
         console.error('自动加载云端数据失败:', error);
       });
     }
   }, [user]);
-
-  // 将小说同步到Supabase
-  const syncToSupabase = async (novelId: string) => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    const novel = novels.find(n => n.id === novelId);
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-
-    try {
-      // 首先同步小说
-      const { data: novelData, error: novelError } = await supabase
-        .from('novels')
-        .upsert({
-          id: novel.id,
-          user_id: user.id,
-          title: novel.title,
-          description: novel.description,
-          summary: novel.summary,
-          tags: novel.tags,
-          updated_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-      if (novelError) throw novelError;
-
-      // 然后同步章节
-      for (let i = 0; i < novel.chapters.length; i++) {
-        const chapter = novel.chapters[i];
-        const { error: chapterError } = await supabase
-          .from('novel_chapters')
-          .upsert({
-            id: chapter.id,
-            novel_id: novel.id,
-            title: chapter.title,
-            content: chapter.content,
-            position: i,
-            updated_at: new Date().toISOString(),
-          });
-
-        if (chapterError) throw chapterError;
-      }
-
-      toast.success('同步到云端成功');
-    } catch (error) {
-      console.error('同步到Supabase失败:', error);
-      toast.error('同步到云端失败');
-    }
+  
+  // 合并两个上下文的所有功能
+  const combinedContext: AiContextType = {
+    ...novel,
+    ...aiGeneration,
   };
-
-  // 从Supabase加载小说数据
-  const loadFromSupabase = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    try {
-      // 加载所有小说
-      const { data: novelsData, error: novelsError } = await supabase
-        .from('novels')
-        .select('*')
-        .eq('user_id', user.id);
-
-      if (novelsError) throw novelsError;
-
-      if (!novelsData || novelsData.length === 0) {
-        // 如果没有找到小说数据，使用本地数据
-        toast.info('云端没有找到小说数据');
-        return;
-      }
-
-      console.info('加载的小说:', novelsData);
-      const loadedNovels: Novel[] = [];
-
-      // 为每个小说加载章节
-      for (const novelData of novelsData) {
-        const { data: chaptersData, error: chaptersError } = await supabase
-          .from('novel_chapters')
-          .select('*')
-          .eq('novel_id', novelData.id)
-          .order('position', { ascending: true });
-
-        if (chaptersError) throw chaptersError;
-
-        const chapters: NovelChapter[] = (chaptersData || []).map(chapter => ({
-          id: chapter.id,
-          title: chapter.title,
-          content: chapter.content || '',
-          createdAt: new Date(chapter.created_at),
-          updatedAt: new Date(chapter.updated_at),
-        }));
-
-        // 使用toStringArray函数确保tags是字符串数组
-        const tags: string[] = toStringArray(novelData.tags);
-
-        loadedNovels.push({
-          id: novelData.id,
-          title: novelData.title,
-          description: novelData.description || '',
-          summary: novelData.summary || '',
-          tags: tags,
-          chapters,
-          createdAt: new Date(novelData.created_at),
-          updatedAt: new Date(novelData.updated_at),
-        });
-      }
-
-      console.info('当前所有小说:', loadedNovels);
-
-      // 合并云端和本地数据，而不是直接覆盖
-      mergeNovels(loadedNovels);
-      
-      toast.success('从云端加载成功');
-    } catch (error) {
-      console.error('从Supabase加载失败:', error);
-      toast.error('从云端加载失败');
-    }
-  };
-
+  
   return (
-    <AiContext.Provider
-      value={{
-        novels,
-        currentNovel,
-        createNovel,
-        selectNovel,
-        addChapter,
-        updateChapter,
-        deleteChapter,
-        moveChapterUp,
-        moveChapterDown,
-        deleteNovel,
-        generateSummary,
-        generateNextChapter,
-        generateTagDimensions,
-        isSummaryProcessing,
-        isWritingProcessing,
-        isTagsProcessing,
-        syncToSupabase,
-        loadFromSupabase,
-        clearLocalStorage,
-      }}
-    >
+    <AiContext.Provider value={combinedContext}>
       {children}
     </AiContext.Provider>
   );
 }
 
+// 主AiProvider组件
+export function AiProvider({ children }: { children: React.ReactNode }) {
+  const { novels, setNovels } = useNovelState();
+  
+  return (
+    <NovelProvider>
+      <AiGenerationProvider novels={novels} setNovels={setNovels}>
+        <AiContextBridge>
+          {children}
+        </AiContextBridge>
+      </AiGenerationProvider>
+    </NovelProvider>
+  );
+}
+
+// 使用AiContext的hook
 export function useAi() {
   const context = useContext(AiContext);
   if (context === undefined) {
@@ -254,3 +91,6 @@ export function useAi() {
   }
   return context;
 }
+
+// 重新导出相关类型，以便其他文件可以从这里导入
+export type { Novel, NovelChapter };
