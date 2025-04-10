@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
@@ -33,11 +32,11 @@ type AiContextType = {
   // Novel management
   novels: Novel[];
   currentNovel: Novel | null;
-  createNovel: (title: string, description: string) => Promise<void>;
+  createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
   
   // Chapter operations
-  addChapter: (novelId: string, title: string, content: string) => Promise<void>;
+  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
