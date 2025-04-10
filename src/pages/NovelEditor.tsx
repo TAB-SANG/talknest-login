@@ -5,20 +5,38 @@ import { useAi } from '@/contexts/AiContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogFooter, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogDescription 
+} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
-import { ChevronLeft, FolderIcon, PlusCircle, Search, CloudDownload, LogIn, Loader2 } from 'lucide-react';
+import { 
+  ChevronLeft, 
+  FolderIcon, 
+  PlusCircle, 
+  Search, 
+  CloudDownload, 
+  LogIn, 
+  Loader2,
+  Trash2
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { novels, createNovel, selectNovel, loadFromSupabase } = useAi();
+  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage } = useAi();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   // 首次加载时从Supabase加载数据
   useEffect(() => {
@@ -26,6 +44,11 @@ const NovelEditor = () => {
       handleLoadFromSupabase();
     }
   }, [user]);
+
+  // 记录小说库中有什么小说，方便排查问题
+  useEffect(() => {
+    console.info('当前小说库中的小说:', novels.map(n => ({ id: n.id, title: n.title })));
+  }, [novels]);
 
   const filteredNovels = searchQuery
     ? novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -78,6 +101,19 @@ const NovelEditor = () => {
     }
   };
 
+  const handleClearLocalStorage = () => {
+    if (clearLocalStorage()) {
+      toast.success('本地数据已清除');
+      setIsResetDialogOpen(false);
+      // 清除后立即从云端重新加载
+      if (user) {
+        handleLoadFromSupabase();
+      }
+    } else {
+      toast.error('清除本地数据失败');
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
       {/* 头部导航 */}
@@ -94,35 +130,47 @@ const NovelEditor = () => {
           <h1 className="text-xl font-bold text-purple-600">小说库</h1>
         </div>
         
-        {user ? (
+        <div className="flex gap-2">
+          {/* 清除本地数据按钮 */}
           <Button
             variant="outline"
-            onClick={handleLoadFromSupabase}
-            disabled={isLoading}
-            className="flex items-center gap-1"
+            onClick={() => setIsResetDialogOpen(true)}
+            className="flex items-center gap-1 text-destructive"
           >
-            {isLoading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                加载中...
-              </>
-            ) : (
-              <>
-                <CloudDownload className="h-4 w-4" />
-                从云端加载
-              </>
-            )}
+            <Trash2 className="h-4 w-4" />
+            清除本地数据
           </Button>
-        ) : (
-          <Button
-            variant="outline"
-            onClick={() => navigate('/login')}
-            className="flex items-center gap-1"
-          >
-            <LogIn className="h-4 w-4" />
-            登录
-          </Button>
-        )}
+          
+          {user ? (
+            <Button
+              variant="outline"
+              onClick={handleLoadFromSupabase}
+              disabled={isLoading}
+              className="flex items-center gap-1"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  加载中...
+                </>
+              ) : (
+                <>
+                  <CloudDownload className="h-4 w-4" />
+                  从云端加载
+                </>
+              )}
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={() => navigate('/login')}
+              className="flex items-center gap-1"
+            >
+              <LogIn className="h-4 w-4" />
+              登录
+            </Button>
+          )}
+        </div>
       </header>
 
       {/* 搜索栏 */}
@@ -179,6 +227,26 @@ const NovelEditor = () => {
           </Dialog>
         </div>
 
+        {/* 清除本地数据确认对话框 */}
+        <Dialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>确认清除本地数据</DialogTitle>
+              <DialogDescription>
+                这将清除所有存储在浏览器中的小说数据。如果您已登录，将会从云端重新加载数据。此操作不可撤销。
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsResetDialogOpen(false)}>
+                取消
+              </Button>
+              <Button variant="destructive" onClick={handleClearLocalStorage}>
+                确认清除
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
         {/* 小说网格 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {filteredNovels.map((novel) => (
@@ -189,6 +257,9 @@ const NovelEditor = () => {
             >
               <FolderIcon className="h-16 w-16 text-yellow-400 mb-4" />
               <p className="text-center font-medium truncate w-full">{novel.title}</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {novel.chapters.length} 章节
+              </p>
             </div>
           ))}
 
@@ -206,6 +277,12 @@ const NovelEditor = () => {
         {filteredNovels.length === 0 && searchQuery && (
           <div className="text-center py-12">
             <p className="text-muted-foreground">未找到与 "{searchQuery}" 相关的小说</p>
+          </div>
+        )}
+        
+        {filteredNovels.length === 0 && !searchQuery && (
+          <div className="text-center py-12">
+            <p className="text-muted-foreground">目前没有小说，点击"新建小说"开始创作</p>
           </div>
         )}
       </div>

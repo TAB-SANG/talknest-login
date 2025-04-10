@@ -1,4 +1,5 @@
-import React, { createContext, useContext } from 'react';
+
+import React, { createContext, useContext, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
@@ -41,6 +42,7 @@ type AiContextType = {
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
+  deleteNovel: (novelId: string) => Promise<void>;
   
   // AI operations
   generateSummary: (novelId: string) => Promise<string>;
@@ -55,14 +57,24 @@ type AiContextType = {
   // Data operations
   syncToSupabase: (novelId: string) => Promise<void>;
   loadFromSupabase: () => Promise<void>;
+  clearLocalStorage: () => boolean;
 };
 
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
 export function AiProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
-  const { novels, setNovels, currentNovel, selectNovel } = useNovelState();
-  const { createNovel, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown } = useNovelOperations(novels, setNovels);
+  const { novels, setNovels, currentNovel, selectNovel, clearLocalStorage, mergeNovels } = useNovelState();
+  const { 
+    createNovel, 
+    addChapter, 
+    updateChapter, 
+    deleteChapter, 
+    moveChapterUp, 
+    moveChapterDown,
+    deleteNovel
+  } = useNovelOperations(novels, setNovels);
+  
   const { 
     generateSummary, 
     generateNextChapter, 
@@ -71,6 +83,16 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
     isWritingProcessing,
     isTagsProcessing
   } = useAiOperations(novels, setNovels);
+
+  // 自动加载用户数据
+  useEffect(() => {
+    if (user) {
+      // 用户登录后尝试从Supabase加载数据
+      loadFromSupabase().catch(error => {
+        console.error('自动加载云端数据失败:', error);
+      });
+    }
+  }, [user]);
 
   // 将小说同步到Supabase
   const syncToSupabase = async (novelId: string) => {
@@ -145,9 +167,11 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
 
       if (!novelsData || novelsData.length === 0) {
         // 如果没有找到小说数据，使用本地数据
+        toast.info('云端没有找到小说数据');
         return;
       }
 
+      console.info('加载的小说:', novelsData);
       const loadedNovels: Novel[] = [];
 
       // 为每个小说加载章节
@@ -183,8 +207,11 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
-      // 保存到本地状态
-      setNovels(loadedNovels);
+      console.info('当前所有小说:', loadedNovels);
+
+      // 合并云端和本地数据，而不是直接覆盖
+      mergeNovels(loadedNovels);
+      
       toast.success('从云端加载成功');
     } catch (error) {
       console.error('从Supabase加载失败:', error);
@@ -204,6 +231,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         deleteChapter,
         moveChapterUp,
         moveChapterDown,
+        deleteNovel,
         generateSummary,
         generateNextChapter,
         generateTagDimensions,
@@ -212,6 +240,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
         isTagsProcessing,
         syncToSupabase,
         loadFromSupabase,
+        clearLocalStorage,
       }}
     >
       {children}
