@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { FolderIcon } from 'lucide-react';
-import { Novel } from '@/contexts/AiContext';
+import { Novel } from '@/types/novel';
 
 interface NovelCardProps {
   novel: Novel;

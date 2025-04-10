@@ -6,24 +6,7 @@ import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { useAiOperations } from '@/hooks/useAiOperations';
 import { useAuth } from '@/hooks/useAuth';
 import { NovelSyncService } from '@/services/NovelSyncService';
-
-export interface Novel {
-  id: string;
-  title: string;
-  description: string;
-  chapters: NovelChapter[];
-  summary: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface NovelChapter {
-  id: string;
-  title: string;
-  content: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
+import { Novel, NovelChapter } from '@/types/novel';
 
 export interface AiContextType {
   novels: Novel[];
@@ -173,3 +156,5 @@ export const useAi = () => {
   }
   return context;
 };
+
+export type { Novel, NovelChapter };

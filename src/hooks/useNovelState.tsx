@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
