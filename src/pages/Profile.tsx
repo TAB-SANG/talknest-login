@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -10,16 +9,28 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from '@/components/ui/card';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
-import { CreditCard, Percent, Tag, User } from 'lucide-react';
+import { CreditCard, LogOut, Percent, Tag, User, UserPlus } from 'lucide-react';
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const Profile = () => {
-  const { user, isLoading, isAuthenticated } = useAuth();
+  const { user, isLoading, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
   
   const [activeTab, setActiveTab] = useState('profile');
@@ -57,6 +68,16 @@ const Profile = () => {
     // 假设已经使用了30%的额度
     // 在实际应用中，这应该从后端获取真实的使用数据
     return 30;
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const handleSwitchAccount = async () => {
+    await logout();
+    navigate('/login');
   };
   
   if (isLoading || !user) {
@@ -165,6 +186,52 @@ const Profile = () => {
                   </li>
                 </ul>
               </div>
+            </CardContent>
+          </Card>
+
+          {/* 账号操作 */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <User className="h-5 w-5" />
+                账号操作
+              </CardTitle>
+              <CardDescription>
+                管理您的登录状态
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" className="w-full flex items-center gap-2 text-destructive">
+                    <LogOut className="h-4 w-4" />
+                    退出登录
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>确认退出登录</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      您确定要退出当前账号吗？退出后需要重新登录才能使用完整功能。
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>取消</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleLogout}>
+                      确认退出
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+
+              <Button 
+                variant="outline" 
+                className="w-full flex items-center gap-2"
+                onClick={handleSwitchAccount}
+              >
+                <UserPlus className="h-4 w-4" />
+                切换账号
+              </Button>
             </CardContent>
           </Card>
         </div>
