@@ -9,7 +9,7 @@ import { NovelGrid } from '@/components/novel/NovelGrid';
 
 const NovelEditor = () => {
   const { user } = useAuth();
-  const { loadFromSupabase } = useAi();
+  const { loadFromSupabase, novels } = useAi();
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
@@ -20,6 +20,11 @@ const NovelEditor = () => {
     }
   }, [user]);
 
+  // 添加日志来帮助调试
+  useEffect(() => {
+    console.log('当前所有小说:', novels);
+  }, [novels]);
+
   const handleLoadFromSupabase = async () => {
     if (!user) {
       toast.error('请先登录');
@@ -29,6 +34,7 @@ const NovelEditor = () => {
     setIsLoading(true);
     try {
       await loadFromSupabase();
+      toast.success('从云端加载成功');
     } catch (error) {
       console.error('从云端加载失败:', error);
       toast.error('从云端加载失败');
