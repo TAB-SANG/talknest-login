@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 
 const Login = () => {
   const navigate = useNavigate();
-  const { user, signIn, signUp, isLoading } = useAuth();
+  const { user, login, signup, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -33,7 +33,7 @@ const Login = () => {
     
     setIsProcessing(true);
     try {
-      await signIn(email, password);
+      await login(email, password);
       toast.success('登录成功');
       navigate('/');
     } catch (error) {
@@ -59,7 +59,7 @@ const Login = () => {
     
     setIsProcessing(true);
     try {
-      await signUp(email, password);
+      await signup(email, password);
       // 注册成功消息已在useAuth中处理
       setEmail('');
       setPassword('');
