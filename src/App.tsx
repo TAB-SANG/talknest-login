@@ -7,6 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ApiProvider } from "@/contexts/ApiContext";
 import { AiProvider } from "@/contexts/AiContext";
+import { NovelProvider } from "@/contexts/NovelContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
 import Login from "@/pages/Login";
 import Chat from "@/pages/Chat";
@@ -27,21 +28,23 @@ const App = () => (
         <SettingsProvider>
           <ApiProvider>
             <AiProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <Routes>
-                  <Route path="/" element={<Index />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route path="/chat" element={<Chat />} />
-                  <Route path="/profile" element={<Profile />} />
-                  <Route path="/novel-editor" element={<NovelEditor />} />
-                  <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
-                  <Route path="/knowledge-base" element={<KnowledgeBase />} />
-                  <Route path="/settings" element={<Settings />} />
-                  <Route path="*" element={<NotFound />} />
-                </Routes>
-              </BrowserRouter>
+              <NovelProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <Routes>
+                    <Route path="/" element={<Index />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/chat" element={<Chat />} />
+                    <Route path="/profile" element={<Profile />} />
+                    <Route path="/novel-editor" element={<NovelEditor />} />
+                    <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
+                    <Route path="/knowledge-base" element={<KnowledgeBase />} />
+                    <Route path="/settings" element={<Settings />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </BrowserRouter>
+              </NovelProvider>
             </AiProvider>
           </ApiProvider>
         </SettingsProvider>

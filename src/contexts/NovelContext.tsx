@@ -1,22 +1,7 @@
 
 import React, { createContext, useContext } from 'react';
-import { useAi, Novel, NovelChapter } from '@/contexts/AiContext';
-
-export interface NovelContextType {
-  novels: Novel[];
-  currentNovel: Novel | null;
-  createNovel: (title: string, description: string) => Promise<Novel>;
-  selectNovel: (id: string) => void;
-  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
-  updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
-  deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
-  moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
-  moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
-  deleteNovel: (novelId: string) => Promise<void>;
-  syncToSupabase: (novelId: string) => Promise<void>;
-  loadFromSupabase: () => Promise<void>;
-  clearLocalStorage: () => boolean;
-}
+import { useAi } from '@/contexts/AiContext';
+import { Novel, NovelChapter, NovelContextType } from '@/types/novel';
 
 const NovelContext = createContext<NovelContextType | undefined>(undefined);
 
