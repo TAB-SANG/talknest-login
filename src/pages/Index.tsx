@@ -1,12 +1,36 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi, Conversation } from '@/contexts/ApiContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { PlusCircle, Send, FolderOpen, BookOpen, User, Database, PanelLeft, Settings } from 'lucide-react';
+import { 
+  PlusCircle, 
+  Send, 
+  FolderOpen, 
+  BookOpen, 
+  User, 
+  Database, 
+  PanelLeft, 
+  Settings,
+  Edit2,
+  Trash2,
+  Check,
+  X
+} from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -16,11 +40,16 @@ const Index = () => {
     createNewConversation, 
     selectConversation,
     sendMessage,
-    isProcessing
+    isProcessing,
+    deleteConversation,
+    updateConversationTitle
   } = useApi();
   
   const [message, setMessage] = useState('');
   const [sidebarVisible, setSidebarVisible] = useState(true);
+  const [editingConversationId, setEditingConversationId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +66,32 @@ const Index = () => {
 
   const toggleSidebar = () => {
     setSidebarVisible(!sidebarVisible);
+  };
+
+  const handleStartEdit = (conversation: Conversation) => {
+    setEditingConversationId(conversation.id);
+    setEditTitle(conversation.title);
+    // 使用setTimeout确保在DOM更新后聚焦
+    setTimeout(() => {
+      if (editInputRef.current) {
+        editInputRef.current.focus();
+      }
+    }, 0);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingConversationId(null);
+  };
+
+  const handleSaveEdit = () => {
+    if (editingConversationId && editTitle.trim()) {
+      updateConversationTitle(editingConversationId, editTitle);
+      setEditingConversationId(null);
+    }
+  };
+
+  const handleDeleteConversation = (id: string) => {
+    deleteConversation(id);
   };
 
   return (
@@ -96,16 +151,97 @@ const Index = () => {
           <div className="space-y-1 py-2">
             {sidebarVisible ? (
               conversations.map((conv) => (
-                <Button
-                  key={conv.id}
-                  variant="ghost"
-                  className={`w-full justify-start text-left truncate ${
-                    currentConversation?.id === conv.id ? 'bg-accent' : ''
-                  }`}
-                  onClick={() => selectConversation(conv.id)}
-                >
-                  <span className="truncate">{conv.title}</span>
-                </Button>
+                <div key={conv.id} className="flex items-center group">
+                  {editingConversationId === conv.id ? (
+                    <div className="flex items-center w-full space-x-1">
+                      <Input
+                        ref={editInputRef}
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        className="h-8 text-sm"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            handleSaveEdit();
+                          } else if (e.key === 'Escape') {
+                            handleCancelEdit();
+                          }
+                        }}
+                      />
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6" 
+                        onClick={handleSaveEdit}
+                      >
+                        <Check className="h-3 w-3" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="h-6 w-6" 
+                        onClick={handleCancelEdit}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <>
+                      <Button
+                        variant="ghost"
+                        className={`flex-1 justify-start text-left truncate ${
+                          currentConversation?.id === conv.id ? 'bg-accent' : ''
+                        }`}
+                        onClick={() => selectConversation(conv.id)}
+                      >
+                        <span className="truncate">{conv.title}</span>
+                      </Button>
+                      
+                      <div className="hidden group-hover:flex items-center">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-6 w-6" 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartEdit(conv);
+                          }}
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </Button>
+                        
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-6 w-6 text-destructive"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>确认删除对话</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                您确定要删除该对话吗？此操作无法撤销。
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogAction 
+                                onClick={() => handleDeleteConversation(conv.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                删除
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </>
+                  )}
+                </div>
               ))
             ) : (
               <div className="hidden md:flex flex-col items-center space-y-4">

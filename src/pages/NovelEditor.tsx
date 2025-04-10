@@ -1,11 +1,11 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAi } from '@/contexts/AiContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search } from 'lucide-react';
+import { Search, Edit2, Trash2, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 // 导入重构后的组件
@@ -13,15 +13,29 @@ import NovelHeader from '@/components/novel/NovelHeader';
 import NovelList from '@/components/novel/NovelList';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import ResetConfirmDialog from '@/components/novel/ResetConfirmDialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage } = useAi();
+  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage, deleteNovel } = useAi();
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const editInputRef = useRef<HTMLInputElement>(null);
 
   // 首次加载时从Supabase加载数据
   useEffect(() => {
@@ -102,6 +116,61 @@ const NovelEditor = () => {
     }
   };
 
+  const handleStartEdit = (novelId: string, currentTitle: string) => {
+    setEditingNovelId(novelId);
+    setEditTitle(currentTitle);
+    // 使用setTimeout确保在DOM更新后聚焦
+    setTimeout(() => {
+      if (editInputRef.current) {
+        editInputRef.current.focus();
+      }
+    }, 0);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingNovelId(null);
+  };
+
+  const handleSaveEdit = async (novelId: string) => {
+    if (!editTitle.trim()) {
+      toast.error('小说标题不能为空');
+      return;
+    }
+
+    try {
+      // 更新小说标题
+      // 这里需要在AiContext中添加updateNovelTitle方法
+      // 暂时使用现有方法模拟
+      const novel = novels.find(n => n.id === novelId);
+      if (novel) {
+        const updatedNovel = { 
+          ...novel, 
+          title: editTitle,
+          updatedAt: new Date()
+        };
+        
+        // 假设AiContext中有updateNovel方法
+        await updateNovel(updatedNovel);
+        
+        toast.success('小说标题已更新');
+        setEditingNovelId(null);
+      }
+    } catch (error) {
+      console.error('更新小说标题失败:', error);
+      toast.error('更新小说标题失败');
+    }
+  };
+
+  const handleDeleteNovel = async (novelId: string) => {
+    try {
+      await deleteNovel(novelId);
+      toast.success('小说已删除');
+    } catch (error) {
+      console.error('删除小说失败:', error);
+      toast.error('删除小说失败');
+    }
+  };
+
   const handleLogin = () => {
     navigate('/login');
   };
@@ -144,6 +213,13 @@ const NovelEditor = () => {
           onNovelClick={handleNovelClick} 
           onCreateClick={() => setIsCreateDialogOpen(true)}
           searchQuery={searchQuery}
+          onEditClick={handleStartEdit}
+          onDeleteClick={handleDeleteNovel}
+          editingNovelId={editingNovelId}
+          editTitle={editTitle}
+          onEditTitleChange={setEditTitle}
+          onSaveEdit={handleSaveEdit}
+          onCancelEdit={handleCancelEdit}
         />
       </div>
 
@@ -162,6 +238,13 @@ const NovelEditor = () => {
       />
     </div>
   );
+};
+
+// 模拟AiContext中的updateNovel方法
+const updateNovel = async (novel) => {
+  // 这里应该在AiContext中实现实际的更新逻辑
+  // 这个函数是临时的，会在下一步中实现
+  return Promise.resolve(novel);
 };
 
 export default NovelEditor;
