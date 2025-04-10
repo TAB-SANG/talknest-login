@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAi } from '@/contexts/AiContext';
+import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -28,7 +27,7 @@ import {
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage, deleteNovel } = useAi();
+  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage, deleteNovel } = useNovel();
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -131,6 +130,20 @@ const NovelEditor = () => {
     setEditingNovelId(null);
   };
 
+  const updateNovel = async (updatedNovel) => {
+    // 寻找小说在数组中的位置
+    const index = novels.findIndex(n => n.id === updatedNovel.id);
+    if (index === -1) return Promise.reject(new Error('小说不存在'));
+    
+    // 创建更新后的小说数组
+    const updatedNovels = [...novels];
+    updatedNovels[index] = updatedNovel;
+    
+    // 更新本地存储并返回结果
+    localStorage.setItem('novels', JSON.stringify(updatedNovels));
+    return Promise.resolve(updatedNovel);
+  };
+
   const handleSaveEdit = async (novelId: string) => {
     if (!editTitle.trim()) {
       toast.error('小说标题不能为空');
@@ -139,8 +152,6 @@ const NovelEditor = () => {
 
     try {
       // 更新小说标题
-      // 这里需要在AiContext中添加updateNovelTitle方法
-      // 暂时使用现有方法模拟
       const novel = novels.find(n => n.id === novelId);
       if (novel) {
         const updatedNovel = { 
@@ -149,7 +160,6 @@ const NovelEditor = () => {
           updatedAt: new Date()
         };
         
-        // 假设AiContext中有updateNovel方法
         await updateNovel(updatedNovel);
         
         toast.success('小说标题已更新');
@@ -238,13 +248,6 @@ const NovelEditor = () => {
       />
     </div>
   );
-};
-
-// 模拟AiContext中的updateNovel方法
-const updateNovel = async (novel) => {
-  // 这里应该在AiContext中实现实际的更新逻辑
-  // 这个函数是临时的，会在下一步中实现
-  return Promise.resolve(novel);
 };
 
 export default NovelEditor;

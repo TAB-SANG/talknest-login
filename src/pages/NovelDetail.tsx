@@ -1,7 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAi } from '@/contexts/AiContext';
+import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,6 +41,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog';
+import { useAi } from '@/contexts/AiContext';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -55,11 +55,11 @@ const NovelDetail = () => {
     deleteChapter,
     moveChapterUp,
     moveChapterDown,
-    generateSummary, 
-    isSummaryProcessing,
     syncToSupabase,
     selectNovel 
-  } = useAi();
+  } = useNovel();
+  
+  const { generateSummary, isSummaryProcessing } = useAi();
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [newChapterContent, setNewChapterContent] = useState('');
@@ -67,24 +67,20 @@ const NovelDetail = () => {
   const [selectedTab, setSelectedTab] = useState<'chapters' | 'summary'>('chapters');
   const [isSyncing, setIsSyncing] = useState(false);
   
-  // 编辑章节相关状态
   const [editChapterId, setEditChapterId] = useState<string | null>(null);
   const [editChapterTitle, setEditChapterTitle] = useState('');
   const [editChapterContent, setEditChapterContent] = useState('');
   const [isEditChapterDialogOpen, setIsEditChapterDialogOpen] = useState(false);
   
-  // 删除章节相关状态
   const [deleteChapterId, setDeleteChapterId] = useState<string | null>(null);
   const [isDeleteChapterDialogOpen, setIsDeleteChapterDialogOpen] = useState(false);
 
-  // 确保选择正确的小说
   useEffect(() => {
     if (id && selectNovel) {
       selectNovel(id);
     }
   }, [id, selectNovel]);
 
-  // 如果没有找到小说，返回小说库
   useEffect(() => {
     if (novels.length > 0 && id && !novels.find(novel => novel.id === id)) {
       toast.error('未找到指定小说');
@@ -92,7 +88,6 @@ const NovelDetail = () => {
     }
   }, [novels, id, navigate]);
 
-  // 处理返回按钮点击事件
   const handleGoBack = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -263,7 +258,6 @@ const NovelDetail = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* 头部导航 */}
       <header className="flex items-center justify-between p-4 border-b">
         <div className="flex items-center">
           <Button 
@@ -312,7 +306,6 @@ const NovelDetail = () => {
 
       <div className="flex-1 p-4 overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 h-full">
-          {/* 左侧章节列表 */}
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-medium">章节列表</h2>
@@ -424,7 +417,6 @@ const NovelDetail = () => {
             </Card>
           </div>
 
-          {/* 右侧摘要 */}
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-medium">章节总结</h2>
@@ -481,7 +473,6 @@ const NovelDetail = () => {
         </div>
       </div>
 
-      {/* 编辑章节对话框 */}
       <Dialog open={isEditChapterDialogOpen} onOpenChange={setIsEditChapterDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
@@ -513,7 +504,6 @@ const NovelDetail = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 删除章节确认对话框 */}
       <AlertDialog open={isDeleteChapterDialogOpen} onOpenChange={setIsDeleteChapterDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

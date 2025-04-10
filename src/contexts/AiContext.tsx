@@ -1,235 +1,144 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Novel } from '@/types/novel';
-import { uid } from '@/utils/uid'; // 假设我们有一个uid生成函数
+import { uid } from '@/utils/uid';
+import { useNovelState } from '@/hooks/useNovelState';
+import { useNovelOperations } from '@/hooks/useNovelOperations';
+import { useAiOperations } from '@/hooks/useAiOperations';
+import { useAuth } from '@/hooks/useAuth';
+import { NovelSyncService } from '@/services/NovelSyncService';
 
-// 定义类型
-export type { Novel };
+export interface Novel {
+  id: string;
+  title: string;
+  description: string;
+  chapters: NovelChapter[];
+  summary: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
-type AiContextType = {
+export interface NovelChapter {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface AiContextType {
   novels: Novel[];
   currentNovel: Novel | null;
   createNovel: (title: string, description: string) => Promise<Novel>;
-  updateNovel: (novel: Novel) => Promise<Novel>;
-  deleteNovel: (id: string) => Promise<void>;
   selectNovel: (id: string) => void;
-  loadFromSupabase: () => Promise<void>;
-  clearLocalStorage: () => boolean;
   addChapter: (novelId: string, title: string, content: string) => Promise<void>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
-};
+  moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
+  moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;
+  generateSummary: (novelId: string) => Promise<string>;
+  generateNextChapter: (novelId: string, prompt: string) => Promise<string>;
+  generateTagDimensions: (prompt: string) => Promise<string[]>;
+  deleteNovel: (novelId: string) => Promise<void>;
+  syncToSupabase: (novelId: string) => Promise<void>;
+  loadFromSupabase: () => Promise<void>;
+  clearLocalStorage: () => boolean;
+  isWritingProcessing: boolean;
+  isSummaryProcessing: boolean;
+  isTagsProcessing: boolean;
+}
 
-// 创建上下文
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
-// Provider组件
-export const AiProvider = ({ children }: { children: React.ReactNode }) => {
-  // 使用函数初始化以避免重复从localStorage读取
-  const [novels, setNovels] = useState<Novel[]>(() => {
-    try {
-      const saved = localStorage.getItem('novels');
-      return saved ? JSON.parse(saved) : [];
-    } catch (error) {
-      console.error('Error loading novels from localStorage:', error);
-      return [];
-    }
-  });
+export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const { 
+    novels, 
+    setNovels, 
+    currentNovel, 
+    selectNovel, 
+    clearLocalStorage,
+    mergeNovels 
+  } = useNovelState();
   
-  const [currentNovelId, setCurrentNovelId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('currentNovelId');
-    } catch (error) {
-      console.error('Error loading currentNovelId from localStorage:', error);
-      return null;
-    }
-  });
+  const { 
+    createNovel, 
+    addChapter, 
+    updateChapter, 
+    deleteChapter, 
+    moveChapterUp, 
+    moveChapterDown,
+    deleteNovel 
+  } = useNovelOperations(novels, setNovels);
+  
+  const { 
+    generateSummary, 
+    generateNextChapter,
+    generateTagDimensions,
+    isSummaryProcessing,
+    isWritingProcessing,
+    isTagsProcessing
+  } = useAiOperations(novels, setNovels);
 
-  // 计算当前小说
-  const currentNovel = novels.find(n => n.id === currentNovelId) || null;
-
-  // 存储小说到localStorage
+  // 从Supabase自动加载数据
   useEffect(() => {
-    try {
-      localStorage.setItem('novels', JSON.stringify(novels));
-    } catch (error) {
-      console.error('Error saving novels to localStorage:', error);
-      toast.error('小说数据保存失败');
+    if (user) {
+      console.info('用户已登录，尝试自动加载云端数据');
+      loadFromSupabase().catch(error => {
+        console.error('自动加载云端数据失败:', error);
+      });
     }
-  }, [novels]);
+  }, [user]);
 
-  // 存储当前小说ID到localStorage
-  useEffect(() => {
-    try {
-      if (currentNovelId) {
-        localStorage.setItem('currentNovelId', currentNovelId);
-      } else {
-        localStorage.removeItem('currentNovelId');
-      }
-    } catch (error) {
-      console.error('Error saving currentNovelId to localStorage:', error);
+  // 同步小说到Supabase
+  const syncToSupabase = async (novelId: string) => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
     }
-  }, [currentNovelId]);
 
-  // 创建新小说
-  const createNovel = async (title: string, description: string) => {
-    if (!title.trim()) {
-      toast.error('小说标题不能为空');
-      return Promise.reject(new Error('小说标题不能为空'));
+    const novel = novels.find(n => n.id === novelId);
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
     }
 
     try {
-      const newNovel: Novel = {
-        id: 'novel-' + Date.now(),
-        title,
-        description,
-        chapters: [],
-        summary: '',
-        tags: [],
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      
-      setNovels(prev => [newNovel, ...prev]);
-      return Promise.resolve(newNovel);
+      const syncService = new NovelSyncService(user.id);
+      await syncService.syncNovelToSupabase(novel);
+      toast.success('同步到云端成功');
     } catch (error) {
-      console.error('创建小说失败:', error);
-      toast.error('创建小说失败');
-      return Promise.reject(error);
+      console.error('同步到Supabase失败:', error);
+      toast.error('同步到云端失败');
+      throw error;
     }
-  };
-
-  // 更新小说
-  const updateNovel = async (updatedNovel: Novel) => {
-    try {
-      setNovels(prev => prev.map(novel => 
-        novel.id === updatedNovel.id ? updatedNovel : novel
-      ));
-      return Promise.resolve(updatedNovel);
-    } catch (error) {
-      console.error('更新小说失败:', error);
-      toast.error('更新小说失败');
-      return Promise.reject(error);
-    }
-  };
-
-  // 删除小说
-  const deleteNovel = async (id: string) => {
-    try {
-      setNovels(prev => prev.filter(novel => novel.id !== id));
-      
-      // 如果删除的是当前选中的小说，清除currentNovelId
-      if (currentNovelId === id) {
-        setCurrentNovelId(null);
-      }
-      
-      return Promise.resolve();
-    } catch (error) {
-      console.error('删除小说失败:', error);
-      toast.error('删除小说失败');
-      return Promise.reject(error);
-    }
-  };
-
-  // 选择小说
-  const selectNovel = (id: string) => {
-    setCurrentNovelId(id);
   };
 
   // 从Supabase加载小说
   const loadFromSupabase = async () => {
-    // 模拟从Supabase加载
-    // 在实际应用中，这里应该调用API获取云端数据
-    return Promise.resolve();
-  };
-
-  // 清除本地存储
-  const clearLocalStorage = () => {
-    try {
-      localStorage.removeItem('novels');
-      localStorage.removeItem('currentNovelId');
-      setNovels([]);
-      setCurrentNovelId(null);
-      return true;
-    } catch (error) {
-      console.error('清除本地存储失败:', error);
-      return false;
+    if (!user) {
+      toast.error('请先登录');
+      return;
     }
-  };
 
-  // 添加章节
-  const addChapter = async (novelId: string, title: string, content: string) => {
     try {
-      const newChapter = {
-        id: `chapter-${Date.now()}`,
-        title,
-        content,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
+      const syncService = new NovelSyncService(user.id);
+      const loadedNovels = await syncService.loadNovelsFromSupabase();
+      
+      if (loadedNovels.length === 0) {
+        console.info('从云端加载的小说数据为空，保留本地数据');
+        return;
+      }
 
-      setNovels(prev => prev.map(novel => 
-        novel.id === novelId 
-          ? { 
-              ...novel, 
-              chapters: [...novel.chapters, newChapter],
-              updatedAt: new Date()
-            } 
-          : novel
-      ));
-
-      return Promise.resolve();
+      // 合并云端和本地数据
+      const mergedResult = mergeNovels(loadedNovels);
+      console.info(`合并后的小说库包含 ${mergedResult.length} 本小说`);
+      
+      toast.success('从云端加载成功');
     } catch (error) {
-      console.error('添加章节失败:', error);
-      toast.error('添加章节失败');
-      return Promise.reject(error);
-    }
-  };
-
-  // 更新章节
-  const updateChapter = async (novelId: string, chapterId: string, title: string, content: string) => {
-    try {
-      setNovels(prev => prev.map(novel => 
-        novel.id === novelId 
-          ? { 
-              ...novel, 
-              chapters: novel.chapters.map(chapter => 
-                chapter.id === chapterId 
-                  ? { ...chapter, title, content, updatedAt: new Date() } 
-                  : chapter
-              ),
-              updatedAt: new Date()
-            } 
-          : novel
-      ));
-
-      return Promise.resolve();
-    } catch (error) {
-      console.error('更新章节失败:', error);
-      toast.error('更新章节失败');
-      return Promise.reject(error);
-    }
-  };
-
-  // 删除章节
-  const deleteChapter = async (novelId: string, chapterId: string) => {
-    try {
-      setNovels(prev => prev.map(novel => 
-        novel.id === novelId 
-          ? { 
-              ...novel, 
-              chapters: novel.chapters.filter(chapter => chapter.id !== chapterId),
-              updatedAt: new Date()
-            } 
-          : novel
-      ));
-
-      return Promise.resolve();
-    } catch (error) {
-      console.error('删除章节失败:', error);
-      toast.error('删除章节失败');
-      return Promise.reject(error);
+      console.error('从Supabase加载失败:', error);
+      toast.error('从云端加载失败');
+      throw error;
     }
   };
 
@@ -239,14 +148,22 @@ export const AiProvider = ({ children }: { children: React.ReactNode }) => {
         novels,
         currentNovel,
         createNovel,
-        updateNovel,
-        deleteNovel,
         selectNovel,
-        loadFromSupabase,
-        clearLocalStorage,
         addChapter,
         updateChapter,
         deleteChapter,
+        moveChapterUp,
+        moveChapterDown,
+        generateSummary,
+        generateNextChapter,
+        generateTagDimensions,
+        deleteNovel,
+        syncToSupabase,
+        loadFromSupabase,
+        clearLocalStorage,
+        isWritingProcessing,
+        isSummaryProcessing,
+        isTagsProcessing,
       }}
     >
       {children}
@@ -254,7 +171,6 @@ export const AiProvider = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-// 自定义Hook
 export const useAi = () => {
   const context = useContext(AiContext);
   if (context === undefined) {
