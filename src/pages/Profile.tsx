@@ -1,29 +1,32 @@
 
 import React, { useState } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { ProfileForm } from '@/components/profile/ProfileForm';
-import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
-import { Progress } from '@/components/ui/progress';
-import { Dialog, DialogTrigger } from '@/components/ui/dialog';
-import { MembershipPlans } from '@/components/membership/MembershipPlans';
-import { CreditCard, Percent, Tag, User } from 'lucide-react';
+import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
+} from '@/components/ui/avatar';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const Profile = () => {
   const { user, isLoading, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   
-  const [activeTab, setActiveTab] = useState('profile');
-  const [membershipDialogOpen, setMembershipDialogOpen] = useState(false);
+  const [displayName, setDisplayName] = useState(user?.displayName || '');
+  const [isUpdating, setIsUpdating] = useState(false);
   
   // Redirect if not authenticated
   React.useEffect(() => {
@@ -32,31 +35,29 @@ const Profile = () => {
     }
   }, [isLoading, isAuthenticated, navigate]);
   
-  const formatDate = (date?: Date) => {
-    if (!date) return '未设置';
-    return date.toLocaleDateString('zh-CN', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
-  };
-  
-  const getMembershipName = (tier?: string) => {
-    switch(tier) {
-      case 'basic': return '基础会员';
-      case 'premium': return '高级会员';
-      case 'ultimate': return '旗舰会员';
-      default: return '免费用户';
-    }
-  };
-  
-  // Calculate words usage percentage
-  const getWordsUsagePercentage = () => {
-    if (!user?.wordsQuota || user.wordsQuota <= 0) return 0;
+  const handleUpdateProfile = async () => {
+    if (!user) return;
     
-    // 假设已经使用了30%的额度
-    // 在实际应用中，这应该从后端获取真实的使用数据
-    return 30;
+    try {
+      setIsUpdating(true);
+      
+      const { error } = await supabase.auth.updateUser({
+        data: {
+          display_name: displayName,
+        }
+      });
+      
+      if (error) {
+        throw error;
+      }
+      
+      toast.success('个人资料已更新');
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      toast.error('更新个人资料失败，请重试');
+    } finally {
+      setIsUpdating(false);
+    }
   };
   
   if (isLoading || !user) {
@@ -71,134 +72,92 @@ const Profile = () => {
     <div className="container mx-auto py-8 px-4">
       <h1 className="text-2xl font-bold mb-6">个人中心</h1>
       
-      <div className="grid gap-6 md:grid-cols-3">
-        {/* 左侧: 会员信息 */}
-        <div className="md:col-span-1 space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
-                会员状态
-              </CardTitle>
-              <CardDescription>
-                管理您的会员方案
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+      <div className="grid gap-6 md:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>个人资料</CardTitle>
+            <CardDescription>
+              更新您的个人信息
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex justify-center mb-6">
+              <Avatar className="h-24 w-24">
+                <AvatarImage src={user.avatarUrl} alt={user.displayName} />
+                <AvatarFallback>{user.displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
+              </Avatar>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="email">邮箱</Label>
+              <Input
+                id="email"
+                value={user.email || ''}
+                disabled
+                className="bg-muted"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="displayName">显示名称</Label>
+              <Input
+                id="displayName"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+              />
+            </div>
+          </CardContent>
+          <CardFooter>
+            <Button 
+              onClick={handleUpdateProfile} 
+              disabled={isUpdating}
+              className="ml-auto"
+            >
+              {isUpdating ? '更新中...' : '更新资料'}
+            </Button>
+          </CardFooter>
+        </Card>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>会员状态</CardTitle>
+            <CardDescription>
+              查看您的会员权益
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div>
+                <p className="font-medium">当前状态</p>
+                <p className="text-sm text-muted-foreground">
+                  {user.isVip ? '会员用户' : '免费用户'}
+                </p>
+              </div>
+              <div className={`px-3 py-1 rounded-full text-sm ${
+                user.isVip ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
+              }`}>
+                {user.isVip ? '已激活' : '未激活'}
+              </div>
+            </div>
+            
+            {user.isVip && user.vipExpiry && (
               <div className="flex items-center justify-between p-4 border rounded-lg">
                 <div>
-                  <p className="font-medium">当前状态</p>
+                  <p className="font-medium">到期时间</p>
                   <p className="text-sm text-muted-foreground">
-                    {user.isVip ? getMembershipName(user.membershipTier) : '免费用户'}
+                    {new Date(user.vipExpiry).toLocaleDateString()}
                   </p>
                 </div>
-                <div className={`px-3 py-1 rounded-full text-sm ${
-                  user.isVip ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
-                }`}>
-                  {user.isVip ? '已激活' : '未激活'}
-                </div>
               </div>
-              
-              {user.isVip && user.vipExpiry && (
-                <>
-                  <div className="flex items-center justify-between p-4 border rounded-lg">
-                    <div>
-                      <p className="font-medium">到期时间</p>
-                      <p className="text-sm text-muted-foreground">
-                        {formatDate(user.vipExpiry)}
-                      </p>
-                    </div>
-                  </div>
-                  
-                  <div className="p-4 border rounded-lg space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Tag className="h-4 w-4 text-primary" />
-                        <p className="font-medium">字数使用情况</p>
-                      </div>
-                      <span className="text-sm font-medium">
-                        {getWordsUsagePercentage()}%
-                      </span>
-                    </div>
-                    <Progress value={getWordsUsagePercentage()} className="h-2" />
-                    <p className="text-xs text-muted-foreground">
-                      剩余字数: {Math.round(user.wordsQuota ? user.wordsQuota * (1 - getWordsUsagePercentage() / 100) : 0).toLocaleString()} 字
-                    </p>
-                  </div>
-                </>
-              )}
-              
-              <Dialog open={membershipDialogOpen} onOpenChange={setMembershipDialogOpen}>
-                <DialogTrigger asChild>
-                  <Button className="w-full" variant={user.isVip ? "outline" : "default"}>
-                    {user.isVip ? '升级会员' : '成为会员'}
-                  </Button>
-                </DialogTrigger>
-                <MembershipPlans open={membershipDialogOpen} onOpenChange={setMembershipDialogOpen} />
-              </Dialog>
-            </CardContent>
-          </Card>
-          
-          {/* 优惠信息 */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Percent className="h-5 w-5" />
-                优惠信息
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="p-4 bg-primary/10 border border-primary/20 rounded-lg">
-                <h4 className="font-medium mb-2">连续订阅优惠</h4>
-                <ul className="space-y-2 text-sm">
-                  <li className="flex gap-2 items-baseline">
-                    <span className="text-primary text-lg">•</span>
-                    <span>高级会员包含并覆盖基础会员所有功能</span>
-                  </li>
-                  <li className="flex gap-2 items-baseline">
-                    <span className="text-primary text-lg">•</span>
-                    <span>旗舰会员包含并覆盖前两档所有功能</span>
-                  </li>
-                  <li className="flex gap-2 items-baseline">
-                    <span className="text-primary text-lg">•</span>
-                    <span>连续订阅可额外享受5%优惠</span>
-                  </li>
-                </ul>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-        
-        {/* 右侧: 个人资料设置 */}
-        <div className="md:col-span-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>账号设置</CardTitle>
-              <CardDescription>
-                管理您的个人信息和账户安全设置
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs value={activeTab} onValueChange={setActiveTab}>
-                <TabsList className="grid w-full grid-cols-2 mb-6">
-                  <TabsTrigger value="profile" className="flex items-center gap-2">
-                    <User className="h-4 w-4" />
-                    个人资料
-                  </TabsTrigger>
-                  <TabsTrigger value="security" className="flex items-center gap-2">
-                    密码安全
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="profile">
-                  <ProfileForm />
-                </TabsContent>
-                <TabsContent value="security">
-                  <PasswordChangeForm />
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-        </div>
+            )}
+            
+            {!user.isVip && (
+              <Button className="w-full mt-4" variant="outline">
+                升级到会员
+              </Button>
+            )}
+          </CardContent>
+        </Card>
       </div>
       
       <div className="flex justify-center mt-8">

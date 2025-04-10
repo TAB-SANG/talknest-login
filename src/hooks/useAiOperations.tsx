@@ -2,8 +2,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Novel } from '@/contexts/AiContext';
-import { toStringArray } from '@/utils/markdownConverter';
+import { Novel } from '@/types/novel';
 
 export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
@@ -98,8 +97,7 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
         throw error;
       }
       
-      // 确保返回的标签是字符串数组
-      return toStringArray(data.tags);
+      return data.tags;
     } catch (error) {
       console.error('Error generating tags:', error);
       toast.error('生成标签维度失败，请重试');
