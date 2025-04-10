@@ -121,6 +121,7 @@ export type Database = {
           created_at: string | null
           description: string | null
           id: string
+          outline: Json | null
           summary: string | null
           tags: Json | null
           title: string
@@ -131,6 +132,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          outline?: Json | null
           summary?: string | null
           tags?: Json | null
           title: string
@@ -141,6 +143,7 @@ export type Database = {
           created_at?: string | null
           description?: string | null
           id?: string
+          outline?: Json | null
           summary?: string | null
           tags?: Json | null
           title?: string
