@@ -1,5 +1,5 @@
 
-import React, { createContext, useContext } from 'react';
+import React, { createContext, useContext, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
@@ -64,7 +64,17 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     deleteNovel
   } = useNovelOperations(novels, setNovels);
 
-  // 将小说同步到Supabase
+  // Auto-load data from Supabase when user signs in
+  useEffect(() => {
+    if (user) {
+      console.info('用户已登录，尝试自动加载云端数据');
+      loadFromSupabase().catch(error => {
+        console.error('自动加载云端数据失败:', error);
+      });
+    }
+  }, [user]);
+
+  // Sync novel to Supabase
   const syncToSupabase = async (novelId: string) => {
     if (!user) {
       toast.error('请先登录');
@@ -78,7 +88,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      // 首先同步小说
+      // First sync the novel
       const { data: novelData, error: novelError } = await supabase
         .from('novels')
         .upsert({
@@ -95,7 +105,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
 
       if (novelError) throw novelError;
 
-      // 然后同步章节
+      // Then sync all chapters
       for (let i = 0; i < novel.chapters.length; i++) {
         const chapter = novel.chapters[i];
         const { error: chapterError } = await supabase
@@ -119,7 +129,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // 从Supabase加载小说数据
+  // Load novels from Supabase
   const loadFromSupabase = async () => {
     if (!user) {
       toast.error('请先登录');
@@ -127,7 +137,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      // 加载所有小说
+      // Load all novels
       const { data: novelsData, error: novelsError } = await supabase
         .from('novels')
         .select('*')
@@ -136,7 +146,6 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
       if (novelsError) throw novelsError;
 
       if (!novelsData || novelsData.length === 0) {
-        // 如果没有找到小说数据，使用本地数据
         console.info('云端没有找到小说数据，保留本地数据');
         toast.info('云端没有找到小说数据');
         return;
@@ -145,7 +154,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
       console.info(`从云端加载了 ${novelsData.length} 本小说`);
       const loadedNovels: Novel[] = [];
 
-      // 为每个小说加载章节
+      // Load chapters for each novel
       for (const novelData of novelsData) {
         try {
           const { data: chaptersData, error: chaptersError } = await supabase
@@ -156,7 +165,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
 
           if (chaptersError) {
             console.error(`加载小说 "${novelData.title}" 的章节失败:`, chaptersError);
-            continue; // 跳过这本小说的章节加载，但继续处理其他小说
+            continue; // Skip this novel but continue with others
           }
 
           const chapters: NovelChapter[] = (chaptersData || []).map(chapter => ({
@@ -167,7 +176,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
             updatedAt: new Date(chapter.updated_at),
           }));
 
-          // 使用toStringArray函数确保tags是字符串数组
+          // Ensure tags is a string array
           const tags: string[] = toStringArray(novelData.tags);
 
           loadedNovels.push({
@@ -193,7 +202,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // 合并云端和本地数据，而不是直接覆盖
+      // Merge cloud and local data instead of overwriting
       const mergedResult = mergeNovels(loadedNovels);
       console.info(`合并后的小说库包含 ${mergedResult.length} 本小说`);
       

@@ -1,4 +1,4 @@
 
-// 重新导出AuthContext中的useAuth
+// Re-export useAuth from AuthContext
 import { useAuth } from '@/contexts/AuthContext';
 export { useAuth };

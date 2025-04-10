@@ -1,11 +1,10 @@
 
-import React, { createContext, useContext, useEffect } from 'react';
-import { useNovelState } from '@/hooks/useNovelState';
-import { useAuth } from '@/hooks/useAuth';
+import React, { createContext, useContext } from 'react';
 import { NovelProvider, useNovel, Novel, NovelChapter } from './NovelContext';
 import { AiGenerationProvider, useAiGeneration } from './AiGenerationContext';
+import { useNovelState } from '@/hooks/useNovelState';
 
-// 整合AI上下文类型
+// Integrated AI context type
 type AiContextType = {
   // Novel management
   novels: Novel[];
@@ -39,23 +38,12 @@ type AiContextType = {
 
 const AiContext = createContext<AiContextType | undefined>(undefined);
 
-// 内部组件，桥接NovelContext和AiGenerationContext
+// Internal bridge component that combines NovelContext and AiGenerationContext
 function AiContextBridge({ children }: { children: React.ReactNode }) {
   const novel = useNovel();
   const aiGeneration = useAiGeneration();
-  const { user } = useAuth();
   
-  // 自动加载用户数据
-  useEffect(() => {
-    if (user) {
-      // 用户登录后尝试从Supabase加载数据
-      novel.loadFromSupabase().catch(error => {
-        console.error('自动加载云端数据失败:', error);
-      });
-    }
-  }, [user]);
-  
-  // 合并两个上下文的所有功能
+  // Combine all context features
   const combinedContext: AiContextType = {
     ...novel,
     ...aiGeneration,
@@ -68,7 +56,7 @@ function AiContextBridge({ children }: { children: React.ReactNode }) {
   );
 }
 
-// 主AiProvider组件
+// Main AiProvider component
 export function AiProvider({ children }: { children: React.ReactNode }) {
   const { novels, setNovels } = useNovelState();
   
@@ -83,7 +71,7 @@ export function AiProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-// 使用AiContext的hook
+// Hook to use the AI context
 export function useAi() {
   const context = useContext(AiContext);
   if (context === undefined) {
@@ -92,5 +80,5 @@ export function useAi() {
   return context;
 }
 
-// 重新导出相关类型，以便其他文件可以从这里导入
+// Re-export types
 export type { Novel, NovelChapter };
