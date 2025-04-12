@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -29,8 +30,11 @@ import {
   Database, 
   PlusCircle, 
   ArrowLeft, 
-  Tags 
+  Tags,
+  Upload,
+  ChevronLeft
 } from 'lucide-react';
+import ImportDialog from '@/components/knowledge/ImportDialog';
 
 // Define the type for a knowledge base entry
 type KnowledgeEntry = {
@@ -61,6 +65,9 @@ const KnowledgeBase = () => {
     explanation: '',
     examples: ''
   });
+
+  // State for import dialog
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
 
   // State for tag generation dialog
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
@@ -210,6 +217,37 @@ const KnowledgeBase = () => {
     }
   };
 
+  // Handle bulk import of knowledge base entries
+  const handleBulkImport = async (entries: Array<{
+    axis: string;
+    tag: string;
+    explanation?: string;
+    examples?: string;
+  }>) => {
+    try {
+      const formattedEntries = entries.map(entry => ({
+        axis: entry.axis,
+        tag: entry.tag,
+        explanation: entry.explanation || null,
+        examples: entry.examples || null
+      }));
+
+      const { error } = await supabase
+        .from('knowledge_base')
+        .insert(formattedEntries);
+
+      if (error) throw error;
+
+      toast.success(`成功导入 ${entries.length} 条知识库条目`);
+      fetchEntries();
+      return Promise.resolve();
+    } catch (error) {
+      console.error('Error importing entries:', error);
+      toast.error('导入知识库条目失败');
+      return Promise.reject(error);
+    }
+  };
+
   // Generate tags using Tag Dimensions AI
   const generateTags = async () => {
     if (!promptText.trim()) {
@@ -247,23 +285,33 @@ const KnowledgeBase = () => {
       <div className="flex justify-between items-center mb-6">
         <div className="flex items-center gap-4">
           <Button 
-            variant="outline" 
+            variant="ghost" 
             size="icon" 
             onClick={() => navigate('/')}
-            className="rounded-full"
+            className="rounded-full hover:bg-accent hover:text-accent-foreground transition-colors"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ChevronLeft className="h-5 w-5" />
             <span className="sr-only">返回</span>
           </Button>
           <h1 className="text-2xl font-bold">标签维度知识库</h1>
         </div>
-        <Button 
-          onClick={() => setIsGenerateDialogOpen(true)} 
-          className="flex items-center gap-2"
-        >
-          <Tags className="h-4 w-4" />
-          生成标签维度
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button 
+            onClick={() => setIsImportDialogOpen(true)}
+            variant="outline"
+            className="flex items-center gap-2"
+          >
+            <Upload className="h-4 w-4" />
+            批量导入
+          </Button>
+          <Button 
+            onClick={() => setIsGenerateDialogOpen(true)} 
+            className="flex items-center gap-2"
+          >
+            <Tags className="h-4 w-4" />
+            生成标签维度
+          </Button>
+        </div>
       </div>
 
       <div className="flex justify-between items-center mb-4">
@@ -478,6 +526,13 @@ const KnowledgeBase = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Import Dialog */}
+      <ImportDialog 
+        open={isImportDialogOpen}
+        onOpenChange={setIsImportDialogOpen}
+        onImport={handleBulkImport}
+      />
 
       {/* Generate Tags Dialog */}
       <Dialog open={isGenerateDialogOpen} onOpenChange={setIsGenerateDialogOpen}>
