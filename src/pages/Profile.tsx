@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -16,7 +17,7 @@ import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
-import { CreditCard, LogOut, Percent, Tag, User, UserPlus } from 'lucide-react';
+import { ChevronLeft, CreditCard, LogOut, Percent, Tag, User, UserPlus } from 'lucide-react';
 import { 
   AlertDialog,
   AlertDialogAction,
@@ -80,6 +81,10 @@ const Profile = () => {
     navigate('/login');
   };
   
+  const handleBack = () => {
+    navigate('/');
+  };
+  
   if (isLoading || !user) {
     return (
       <div className="flex justify-center items-center min-h-screen">
@@ -90,7 +95,19 @@ const Profile = () => {
   
   return (
     <div className="container mx-auto py-8 px-4">
-      <h1 className="text-2xl font-bold mb-6">个人中心</h1>
+      {/* 添加返回按钮 */}
+      <div className="flex items-center mb-6">
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={handleBack}
+          className="mr-2 hover:bg-accent hover:text-accent-foreground transition-colors"
+          aria-label="返回"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </Button>
+        <h1 className="text-2xl font-bold">个人中心</h1>
+      </div>
       
       <div className="grid gap-6 md:grid-cols-3">
         {/* 左侧: 会员信息 */}
