@@ -1,6 +1,9 @@
 
 import React from 'react';
 import ContextCard from './ContextCard';
+import { Button } from '@/components/ui/button';
+import { RefreshCw } from 'lucide-react';
+import { useSettings } from '@/contexts/SettingsContext';
 
 interface ContextSettingsProps {
   tagsContext: string;
@@ -23,11 +26,37 @@ const ContextSettings = ({
   resetToDefault,
   openImportDialog
 }: ContextSettingsProps) => {
+  const { isLoadingKnowledgeBase, loadKnowledgeBase } = useSettings();
+
   return (
     <div className="space-y-4 mt-4">
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-sm text-muted-foreground">
+          标签维度上下文环境已自动包含知识库内容
+        </div>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={loadKnowledgeBase}
+          disabled={isLoadingKnowledgeBase}
+        >
+          {isLoadingKnowledgeBase ? (
+            <>
+              <RefreshCw className="mr-2 h-3 w-3 animate-spin" />
+              加载中...
+            </>
+          ) : (
+            <>
+              <RefreshCw className="mr-2 h-3 w-3" />
+              刷新知识库
+            </>
+          )}
+        </Button>
+      </div>
+      
       <ContextCard
         title="标签维度 AI 上下文环境"
-        description="此上下文环境将作为标签维度 AI 的知识来源"
+        description="此上下文环境包含知识库内容，将作为标签维度 AI 的知识来源"
         value={tagsContext}
         onChange={setTagsContext}
         onReset={() => resetToDefault('tagsContext')}

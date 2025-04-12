@@ -2,13 +2,15 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Novel } from '@/contexts/AiContext';
+import { Novel } from '@/types/novel';
 import { toStringArray } from '@/utils/markdownConverter';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
+  const { settings } = useSettings();
 
   const generateSummary = async (novelId: string): Promise<string> => {
     setIsSummaryProcessing(true);
@@ -90,8 +92,14 @@ export function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React
     setIsTagsProcessing(true);
     
     try {
+      // 获取标签维度上下文环境
+      const tagsContext = settings?.tagsContext || '';
+      
       const { data, error } = await supabase.functions.invoke('tags-ai', {
-        body: { prompt }
+        body: { 
+          prompt,
+          tagsContext
+        }
       });
       
       if (error) {

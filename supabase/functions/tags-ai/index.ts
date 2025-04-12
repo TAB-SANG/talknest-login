@@ -16,14 +16,37 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt } = await req.json();
+    const { prompt, tagsContext } = await req.json();
+    
+    // 检查是否包含知识库内容
+    const hasKnowledgeBase = tagsContext && tagsContext.includes('# 标签维度知识库');
+    console.log('标签维度上下文环境包含知识库:', hasKnowledgeBase);
 
     // Prepare the prompt for the tags AI
     const systemPrompt = `你是一个小说标签维度生成器。你的任务是根据用户提供的提示词，生成16-22个相关的标签维度，这些标签将用于引导AI生成小说内容。
+    
     标签维度可以包括但不限于：文学风格、情节类型、情感色彩、场景设定、角色类型、主题元素等。
+    
+    ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选择最相关的标签。' : ''}
+    
     你的输出应该只包含标签列表，每个标签用逗号分隔，不要添加任何额外的解释或描述。`;
 
     const userPrompt = `根据以下提示生成标签维度：${prompt}`;
+    
+    // 构建消息数组
+    const messages = [
+      { role: "system", content: systemPrompt },
+    ];
+    
+    // 如果有标签维度上下文，添加到消息中
+    if (tagsContext) {
+      messages.push({ role: "user", content: `这是我的标签维度知识库，请参考这些内容：\n\n${tagsContext}` });
+    }
+    
+    // 添加用户的具体提示
+    messages.push({ role: "user", content: userPrompt });
+
+    console.log('发送到DeepSeek的消息结构:', JSON.stringify(messages, null, 2));
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -33,10 +56,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: "deepseek-chat",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt }
-        ],
+        messages: messages,
         temperature: 0.7,
         max_tokens: 500
       })

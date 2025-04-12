@@ -17,9 +17,12 @@ type SettingsContextType = {
   settings: AISettings | null;
   isLoading: boolean;
   isSaving: boolean;
+  isLoadingKnowledgeBase: boolean;
+  knowledgeBaseContent: string;
   updateSettings: (newSettings: Partial<AISettings>) => Promise<void>;
   getSettings: () => Promise<AISettings>;
   saveSettings: () => Promise<void>;
+  loadKnowledgeBase: () => Promise<void>;
 };
 
 const defaultSettings: AISettings = {
@@ -38,17 +41,143 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [localSettings, setLocalSettings] = useState<AISettings | null>(null);
+  const [isLoadingKnowledgeBase, setIsLoadingKnowledgeBase] = useState(false);
+  const [knowledgeBaseContent, setKnowledgeBaseContent] = useState<string>('');
   const { user } = useAuth();
 
   // 在用户登录状态变化时加载设置
   useEffect(() => {
     if (user) {
       loadSettingsFromSupabase();
+      loadKnowledgeBase();
     } else {
       // 用户未登录，尝试从本地存储加载
       loadSettingsFromLocalStorage();
     }
   }, [user]);
+
+  const loadKnowledgeBase = async () => {
+    try {
+      setIsLoadingKnowledgeBase(true);
+      
+      const { data, error } = await supabase
+        .from('knowledge_base')
+        .select('axis, tag, explanation, examples')
+        .order('axis', { ascending: true });
+      
+      if (error) throw error;
+      
+      if (data && data.length > 0) {
+        // 将知识库数据格式化为易于AI理解的形式
+        const formattedContent = formatKnowledgeBaseForAI(data);
+        setKnowledgeBaseContent(formattedContent);
+        
+        // 自动将知识库内容添加到tagsContext中
+        if (localSettings) {
+          const updatedTagsContext = appendKnowledgeBaseToContext(localSettings.tagsContext, formattedContent);
+          setLocalSettings({
+            ...localSettings,
+            tagsContext: updatedTagsContext
+          });
+          
+          // 如果用户已登录，将更新保存到Supabase
+          if (user) {
+            const { error } = await supabase
+              .from('ai_settings')
+              .update({
+                tags_context: updatedTagsContext,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('user_id', user.id);
+            
+            if (error) throw error;
+          } else {
+            // 保存到localStorage
+            const savedSettings = localStorage.getItem('aiSettings');
+            if (savedSettings) {
+              const parsedSettings = JSON.parse(savedSettings);
+              localStorage.setItem('aiSettings', JSON.stringify({
+                ...parsedSettings,
+                tagsContext: updatedTagsContext
+              }));
+            }
+          }
+          
+          // 更新当前设置状态
+          setSettings(prev => prev ? {
+            ...prev,
+            tagsContext: updatedTagsContext
+          } : null);
+        }
+        
+        console.info('知识库已加载，包含', data.length, '条记录');
+      } else {
+        console.info('知识库为空');
+      }
+      
+      return Promise.resolve();
+    } catch (error) {
+      console.error('加载知识库失败:', error);
+      toast.error('加载知识库失败');
+      return Promise.reject(error);
+    } finally {
+      setIsLoadingKnowledgeBase(false);
+    }
+  };
+
+  // 格式化知识库数据为AI可用的格式
+  const formatKnowledgeBaseForAI = (data: any[]) => {
+    // 按轴分组整理数据
+    const axisDictionary: Record<string, any[]> = {};
+    
+    data.forEach(item => {
+      if (!axisDictionary[item.axis]) {
+        axisDictionary[item.axis] = [];
+      }
+      axisDictionary[item.axis].push(item);
+    });
+    
+    // 构建格式化的文本
+    let formattedText = '# 标签维度知识库\n\n';
+    
+    Object.entries(axisDictionary).forEach(([axis, items]) => {
+      formattedText += `## ${axis}\n\n`;
+      
+      items.forEach(item => {
+        formattedText += `### ${item.tag}\n`;
+        
+        if (item.explanation) {
+          formattedText += `${item.explanation}\n\n`;
+        }
+        
+        if (item.examples) {
+          formattedText += `**示例**: ${item.examples}\n\n`;
+        }
+      });
+      
+      formattedText += '\n';
+    });
+    
+    return formattedText;
+  };
+
+  // 将知识库内容添加到上下文中，避免重复
+  const appendKnowledgeBaseToContext = (existingContext: string, knowledgeBaseContent: string) => {
+    // 检查现有上下文是否已包含知识库内容（基于标题检查）
+    if (existingContext.includes('# 标签维度知识库')) {
+      // 如果已包含，则替换旧的知识库内容
+      const beforeKnowledgeBase = existingContext.split('# 标签维度知识库')[0];
+      const updatedContext = beforeKnowledgeBase.trim() + '\n\n' + knowledgeBaseContent;
+      return updatedContext;
+    } else {
+      // 如果不包含，则添加到现有内容之后
+      const updatedContext = existingContext
+        ? existingContext.trim() + '\n\n' + knowledgeBaseContent
+        : knowledgeBaseContent;
+      
+      return updatedContext;
+    }
+  };
 
   const loadSettingsFromSupabase = async () => {
     if (!user) return;
@@ -210,9 +339,12 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         settings,
         isLoading,
         isSaving,
+        isLoadingKnowledgeBase,
+        knowledgeBaseContent,
         updateSettings,
         getSettings,
         saveSettings,
+        loadKnowledgeBase,
       }}
     >
       {children}
