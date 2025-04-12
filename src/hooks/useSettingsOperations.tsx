@@ -187,15 +187,18 @@ export function useSettingsOperations(user: any | null) {
     if (!user) return;
     
     try {
-      const { error } = await supabase.from('ai_settings').insert({
-        user_id: user.id,
-        tags_prompt: defaultSettings.tagsPrompt,
-        writing_prompt: defaultSettings.writingPrompt,
-        summary_prompt: defaultSettings.summaryPrompt,
-        tags_context: defaultSettings.tagsContext,
-        writing_context: defaultSettings.writingContext,
-        summary_context: defaultSettings.summaryContext,
-      });
+      // 使用upsert而不是insert，这样即使已存在记录也不会报错
+      const { error } = await supabase
+        .from('ai_settings')
+        .upsert({
+          user_id: user.id,
+          tags_prompt: defaultSettings.tagsPrompt,
+          writing_prompt: defaultSettings.writingPrompt,
+          summary_prompt: defaultSettings.summaryPrompt,
+          tags_context: defaultSettings.tagsContext,
+          writing_context: defaultSettings.writingContext,
+          summary_context: defaultSettings.summaryContext,
+        });
       
       if (error) throw error;
     } catch (error) {
@@ -239,7 +242,7 @@ export function useSettingsOperations(user: any | null) {
     setIsSaving(true);
     try {
       if (user) {
-        // 保存到Supabase
+        // 保存到Supabase - 使用upsert而不是update
         const { error } = await supabase
           .from('ai_settings')
           .upsert({
