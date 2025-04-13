@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
@@ -10,6 +10,7 @@ import { ChevronLeft } from 'lucide-react';
 
 export default function Profile() {
   const navigate = useNavigate();
+  const [isMembershipOpen, setIsMembershipOpen] = useState(false);
   
   const handleBack = () => {
     navigate('/');
@@ -34,11 +35,20 @@ export default function Profile() {
         <div className="md:col-span-2 space-y-8">
           <ProfileForm />
           <PasswordChangeForm />
-          <MembershipPlans />
+          <MembershipPlans 
+            open={isMembershipOpen}
+            onOpenChange={setIsMembershipOpen}
+          />
         </div>
         
         <div className="space-y-6">
           <CharacterUsageDisplay />
+          <Button 
+            className="w-full" 
+            onClick={() => setIsMembershipOpen(true)}
+          >
+            升级会员
+          </Button>
         </div>
       </div>
     </div>

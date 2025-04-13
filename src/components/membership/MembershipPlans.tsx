@@ -51,7 +51,7 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   }
 ];
 
-interface MembershipPlansProps {
+export interface MembershipPlansProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

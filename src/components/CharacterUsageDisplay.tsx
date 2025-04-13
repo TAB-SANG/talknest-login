@@ -82,7 +82,10 @@ export function CharacterUsageDisplay() {
             </Badge>
           </div>
 
-          <Progress value={totalUsage} className="h-2" variant={isLimitExceeded ? "destructive" : "default"} />
+          <Progress 
+            value={totalUsage} 
+            className={`h-2 ${isLimitExceeded ? 'bg-destructive/20' : ''}`} 
+          />
 
           <p className="text-xs text-muted-foreground mt-2">
             {isLimitExceeded 

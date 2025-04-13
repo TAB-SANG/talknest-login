@@ -33,8 +33,10 @@ export function useCharacterCount() {
       if (profileError) throw profileError;
 
       // 获取用户的字符使用统计
+      // 由于 character_usage 表刚刚创建，我们需要处理可能不存在记录的情况
+      // 使用 any 作为临时解决方案，直到 Supabase 类型自动更新
       const { data: usageData, error: usageError } = await supabase
-        .from('character_usage')
+        .from('character_usage' as any)
         .select('total_characters')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -42,6 +44,7 @@ export function useCharacterCount() {
       if (usageError && usageError.code !== 'PGRST116') throw usageError;
 
       const limit = profile?.words_quota || 10000;
+      // 若找不到记录则默认为0
       const usage = usageData?.total_characters || 0;
       
       setCharacterLimit(limit);
@@ -67,8 +70,9 @@ export function useCharacterCount() {
 
     try {
       // 使用 upsert 更新用户的字符使用统计
+      // 使用 any 作为临时解决方案，直到 Supabase 类型自动更新
       const { error } = await supabase
-        .from('character_usage')
+        .from('character_usage' as any)
         .upsert({
           user_id: user.id,
           total_characters: updatedTotal,
