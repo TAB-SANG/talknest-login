@@ -6,8 +6,10 @@
 
 // 字符使用统计表接口
 export interface CharacterUsage {
+  id: string;
   user_id: string;
   total_characters: number;
+  created_at: string;
   updated_at: string;
 }
 
