@@ -2,10 +2,13 @@
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
+import { useCharacterCount } from '@/hooks/useCharacterCount';
+import { toast } from 'sonner';
 
 export function useApiMessages() {
   const { getSettings } = useSettings();
   const [isProcessing, setIsProcessing] = useState(false);
+  const { updateCharacterCount, checkLimit } = useCharacterCount();
 
   const sendMessageToAI = async (content: string): Promise<Message> => {
     setIsProcessing(true);
@@ -13,6 +16,14 @@ export function useApiMessages() {
     try {
       // 获取最新设置
       const currentSettings = await getSettings();
+      
+      // 计算预估响应字符数（基于输入的字符数，通常AI回复会更长）
+      const estimatedResponseLength = content.length * 2;
+      
+      // 检查是否会超出字符限制
+      if (checkLimit(estimatedResponseLength)) {
+        throw new Error('您的字符使用配额已耗尽，请升级会员计划获取更多配额');
+      }
       
       // 模拟API延迟
       await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
@@ -36,12 +47,19 @@ export function useApiMessages() {
         responseText += "\n\n(已使用您配置的上下文环境作为参考)";
       }
       
+      // 更新字符使用统计
+      await updateCharacterCount(responseText.length);
+      
       return {
         id: 'msg-' + (Date.now() + 1),
         role: 'assistant',
         content: responseText,
         timestamp: new Date(),
       };
+    } catch (error) {
+      console.error('生成回复失败:', error);
+      toast.error(error.message || '生成回复失败，请重试');
+      throw error;
     } finally {
       setIsProcessing(false);
     }

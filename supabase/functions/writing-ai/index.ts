@@ -16,7 +16,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, summary, lastChapter } = await req.json();
+    const { prompt, summary, lastChapter, userId } = await req.json();
 
     // Prepare the prompt for the writing AI
     const systemPrompt = `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
@@ -61,6 +61,55 @@ serve(async (req) => {
 
     const data = await response.json();
     const content = data.choices[0].message.content;
+
+    // 统计字符使用量并记录
+    if (userId) {
+      try {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL');
+        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        
+        if (supabaseUrl && supabaseKey) {
+          const supabaseClient = { 
+            url: supabaseUrl, 
+            key: supabaseKey 
+          };
+          
+          // 获取当前用户的字符使用情况
+          const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey
+            }
+          }).then(res => res.json());
+          
+          const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
+          const newTotal = currentUsage + content.length;
+          
+          // 更新字符使用统计
+          await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey,
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({
+              user_id: userId,
+              total_characters: newTotal,
+              updated_at: new Date().toISOString()
+            })
+          });
+          
+          console.log(`Updated character count for user ${userId}: +${content.length} = ${newTotal}`);
+        }
+      } catch (usageError) {
+        console.error('Error updating character usage:', usageError);
+        // 继续执行，不要因为统计错误影响主要功能
+      }
+    }
 
     console.log('Chapter content generated successfully');
 
