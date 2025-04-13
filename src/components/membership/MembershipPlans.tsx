@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { MembershipCard, MembershipTier } from './MembershipCard';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -56,7 +56,10 @@ export interface MembershipPlansProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export const MembershipPlans = ({ open, onOpenChange }: MembershipPlansProps) => {
+export const MembershipPlans = ({ 
+  open, 
+  onOpenChange 
+}: MembershipPlansProps) => {
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   
@@ -152,3 +155,5 @@ export const MembershipPlans = ({ open, onOpenChange }: MembershipPlansProps) =>
     </Sheet>
   );
 };
+
+export default MembershipPlans;
