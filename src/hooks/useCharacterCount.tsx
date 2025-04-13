@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { CharacterUsage, isCharacterUsage } from '@/types/supabase-extensions';
 
 export function useCharacterCount() {
   const { user } = useAuth();
@@ -33,10 +34,9 @@ export function useCharacterCount() {
       if (profileError) throw profileError;
 
       // 获取用户的字符使用统计
-      // 由于 character_usage 表刚刚创建，我们需要处理可能不存在记录的情况
-      // 使用 any 作为临时解决方案，直到 Supabase 类型自动更新
+      // 使用类型安全的方式处理character_usage表
       const { data: usageData, error: usageError } = await supabase
-        .from('character_usage' as any)
+        .from('character_usage')
         .select('total_characters')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -45,7 +45,7 @@ export function useCharacterCount() {
 
       const limit = profile?.words_quota || 10000;
       // 若找不到记录则默认为0
-      const usage = usageData?.total_characters || 0;
+      const usage = usageData ? Number(usageData.total_characters) || 0 : 0;
       
       setCharacterLimit(limit);
       setTotalCharacters(usage);
@@ -69,10 +69,9 @@ export function useCharacterCount() {
     setIsLimitExceeded(updatedTotal >= characterLimit);
 
     try {
-      // 使用 upsert 更新用户的字符使用统计
-      // 使用 any 作为临时解决方案，直到 Supabase 类型自动更新
+      // 使用类型安全的方式更新字符使用统计
       const { error } = await supabase
-        .from('character_usage' as any)
+        .from('character_usage')
         .upsert({
           user_id: user.id,
           total_characters: updatedTotal,
