@@ -34,9 +34,9 @@ export function useCharacterCount() {
       if (profileError) throw profileError;
 
       // 获取用户的字符使用统计
-      // 使用类型安全的方式处理character_usage表
+      // 使用类型断言，因为character_usage表尚未在Supabase类型定义中
       const { data: usageData, error: usageError } = await supabase
-        .from('character_usage')
+        .from('character_usage' as any)
         .select('total_characters')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -45,7 +45,7 @@ export function useCharacterCount() {
 
       const limit = profile?.words_quota || 10000;
       // 若找不到记录则默认为0
-      const usage = usageData ? Number(usageData.total_characters) || 0 : 0;
+      const usage = usageData ? Number((usageData as any).total_characters) || 0 : 0;
       
       setCharacterLimit(limit);
       setTotalCharacters(usage);
@@ -69,9 +69,9 @@ export function useCharacterCount() {
     setIsLimitExceeded(updatedTotal >= characterLimit);
 
     try {
-      // 使用类型安全的方式更新字符使用统计
+      // 使用类型断言，因为character_usage表尚未在Supabase类型定义中
       const { error } = await supabase
-        .from('character_usage')
+        .from('character_usage' as any)
         .upsert({
           user_id: user.id,
           total_characters: updatedTotal,
