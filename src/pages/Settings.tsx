@@ -1,14 +1,12 @@
 
 import React from 'react';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
 import SettingsHeader from '@/components/settings/SettingsHeader';
-import PromptSettings from '@/components/settings/PromptSettings';
-import ContextSettings from '@/components/settings/ContextSettings';
 import SaveButton from '@/components/settings/SaveButton';
 import ImportPanel from '@/components/settings/ImportPanel';
+import SettingsTabs from '@/components/settings/SettingsTabs';
 import { useSettingsState } from '@/components/settings/useSettingsState';
 
 const Settings = () => {
@@ -50,37 +48,22 @@ const Settings = () => {
       <SettingsHeader user={user} onLogin={handleLogin} />
 
       <div className="max-w-screen-lg mx-auto p-4">
-        <Tabs defaultValue="prompt" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="prompt">AI前缀提示词</TabsTrigger>
-            <TabsTrigger value="context">上下文环境</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="prompt">
-            <PromptSettings 
-              tagsPrompt={tagsPrompt}
-              writingPrompt={writingPrompt}
-              summaryPrompt={summaryPrompt}
-              setTagsPrompt={setTagsPrompt}
-              setWritingPrompt={setWritingPrompt}
-              setSummaryPrompt={setSummaryPrompt}
-              resetToDefault={resetToDefault}
-            />
-          </TabsContent>
-          
-          <TabsContent value="context">
-            <ContextSettings 
-              tagsContext={tagsContext}
-              writingContext={writingContext}
-              summaryContext={summaryContext}
-              setTagsContext={setTagsContext}
-              setWritingContext={setWritingContext}
-              setSummaryContext={setSummaryContext}
-              resetToDefault={resetToDefault}
-              openImportDialog={openImportDialog}
-            />
-          </TabsContent>
-        </Tabs>
+        <SettingsTabs 
+          tagsPrompt={tagsPrompt}
+          writingPrompt={writingPrompt}
+          summaryPrompt={summaryPrompt}
+          tagsContext={tagsContext}
+          writingContext={writingContext}
+          summaryContext={summaryContext}
+          setTagsPrompt={setTagsPrompt}
+          setWritingPrompt={setWritingPrompt}
+          setSummaryPrompt={setSummaryPrompt}
+          setTagsContext={setTagsContext}
+          setWritingContext={setWritingContext}
+          setSummaryContext={setSummaryContext}
+          resetToDefault={resetToDefault}
+          openImportDialog={openImportDialog}
+        />
         
         <div className="flex justify-end mt-6">
           <SaveButton 

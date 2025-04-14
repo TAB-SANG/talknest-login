@@ -75,19 +75,19 @@ const ImportPanel = ({
     if (combinedContent) {
       switch (importType) {
         case 'tagsContext':
-          setTagsContext(prevContext => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
-          );
+          const updatedTagsContext = (prevContext: string) => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
+          setTagsContext(updatedTagsContext(""));
           break;
         case 'writingContext':
-          setWritingContext(prevContext => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
-          );
+          const updatedWritingContext = (prevContext: string) => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
+          setWritingContext(updatedWritingContext(""));
           break;
         case 'summaryContext':
-          setSummaryContext(prevContext => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent
-          );
+          const updatedSummaryContext = (prevContext: string) => 
+            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
+          setSummaryContext(updatedSummaryContext(""));
           break;
       }
 
