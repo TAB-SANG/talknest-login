@@ -24,14 +24,14 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <AuthProvider>
-        <SettingsProvider>
-          <ApiProvider>
-            <AiProvider>
-              <NovelProvider>
-                <Toaster />
-                <Sonner />
-                <BrowserRouter>
+      <BrowserRouter>
+        <AuthProvider>
+          <SettingsProvider>
+            <ApiProvider>
+              <AiProvider>
+                <NovelProvider>
+                  <Toaster />
+                  <Sonner />
                   <Routes>
                     <Route path="/" element={<Index />} />
                     <Route path="/login" element={<Login />} />
@@ -43,12 +43,12 @@ const App = () => (
                     <Route path="/settings" element={<Settings />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
-                </BrowserRouter>
-              </NovelProvider>
-            </AiProvider>
-          </ApiProvider>
-        </SettingsProvider>
-      </AuthProvider>
+                </NovelProvider>
+              </AiProvider>
+            </ApiProvider>
+          </SettingsProvider>
+        </AuthProvider>
+      </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );
