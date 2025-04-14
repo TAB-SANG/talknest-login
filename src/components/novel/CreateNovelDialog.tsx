@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -11,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import WritingPromptDialog from './WritingPromptDialog';
 import { PenLine } from 'lucide-react';
+import { useMediaQuery } from '@/hooks/use-mobile';
 
 interface CreateNovelDialogProps {
   isOpen: boolean;
@@ -43,6 +45,7 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
   });
 
   const [isPromptDialogOpen, setIsPromptDialogOpen] = useState(false);
+  const isMobile = useMediaQuery("(max-width: 640px)");
 
   const handleCreateNovel = async () => {
     await onCreateNovel(title, description, promptText, selectedTags);
@@ -84,14 +87,14 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
       <div className="mt-2">
         <div className="text-xs text-gray-500 mb-1">{selectedTags.genre}：已选择 {allTags.length} 个标签</div>
         <div className="flex flex-wrap gap-1">
-          {allTags.slice(0, 8).map((item, index) => (
+          {allTags.slice(0, 6).map((item, index) => (
             <span key={index} className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
               {item.tag}
             </span>
           ))}
-          {allTags.length > 8 && (
+          {allTags.length > 6 && (
             <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
-              +{allTags.length - 8}个
+              +{allTags.length - 6}个
             </span>
           )}
         </div>
@@ -102,11 +105,11 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onOpenChange}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>创建新小说</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 overflow-y-auto">
             <div className="space-y-2">
               <label className="text-sm font-medium">小说标题</label>
               <Input
@@ -121,7 +124,7 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
                 placeholder="请输入简介"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                rows={4}
+                rows={3}
               />
             </div>
             <div className="space-y-2">
@@ -141,7 +144,7 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
                 placeholder="写作提示词将帮助AI更好地理解您的创作风格和需求..."
                 value={promptText}
                 onChange={(e) => setPromptText(e.target.value)}
-                rows={3}
+                rows={2}
                 className="resize-none"
               />
               {renderSelectedTags()}
@@ -165,6 +168,7 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
         onPromptChange={setPromptText}
         onSubmit={handlePromptSubmit}
         initialTags={selectedTags}
+        variant={isMobile ? 'sheet' : 'dialog'}
       />
     </>
   );

@@ -8,6 +8,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogDescription
 } from '@/components/ui/dialog';
 import {
   Tabs,
@@ -16,8 +17,9 @@ import {
   TabsTrigger,
 } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 
 // 男频选项
 const maleOptions = {
@@ -84,13 +86,13 @@ interface CategorySelectionProps {
 // 类别选择组件
 const CategorySelection: React.FC<CategorySelectionProps> = ({ options, selectedItems, onSelect }) => {
   return (
-    <ScrollArea className="h-[220px] rounded-md border p-4">
-      <div className="grid grid-cols-4 gap-2">
+    <ScrollArea className="h-[140px] rounded-md border p-2">
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-1">
         {options.map((option) => (
           <div 
             key={option}
             className={cn(
-              "flex items-center justify-center px-3 py-2 rounded-md text-sm font-medium cursor-pointer border transition-colors",
+              "flex items-center justify-between px-2 py-1 rounded-md text-xs font-medium cursor-pointer border transition-colors",
               selectedItems.includes(option)
                 ? "bg-purple-100 border-purple-300 text-purple-800"
                 : "bg-white hover:bg-gray-50 border-gray-200"
@@ -99,7 +101,7 @@ const CategorySelection: React.FC<CategorySelectionProps> = ({ options, selected
           >
             <span className="truncate">{option}</span>
             {selectedItems.includes(option) && (
-              <Check className="ml-1 h-3 w-3 text-purple-600" />
+              <Check className="h-3 w-3 text-purple-600 shrink-0" />
             )}
           </div>
         ))}
@@ -127,6 +129,7 @@ interface WritingPromptDialogProps {
     character: string[];
     plot: string[];
   };
+  variant?: 'dialog' | 'sheet';
 }
 
 const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
@@ -135,7 +138,8 @@ const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
   promptText,
   onPromptChange,
   onSubmit,
-  initialTags
+  initialTags,
+  variant = 'dialog'
 }) => {
   const [genre, setGenre] = useState<'male' | 'female'>('male');
   const [selectedMainCategory, setSelectedMainCategory] = useState<string[]>([]);
@@ -211,113 +215,132 @@ const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
     }
   };
 
-  return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
-        <DialogHeader>
-          <DialogTitle className="text-xl text-center">写作提示词设置</DialogTitle>
-        </DialogHeader>
-        
-        <div className="space-y-4 py-4">
-          <Tabs defaultValue={genre} onValueChange={(value) => setGenre(value as 'male' | 'female')} className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="male">男频</TabsTrigger>
-              <TabsTrigger value="female">女频</TabsTrigger>
-            </TabsList>
-            
-            <TabsContent value="male" className="space-y-4 mt-4">
-              {Object.entries(maleOptions).map(([category, options]) => (
-                <div key={category} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-medium">{categoryMap[category as keyof typeof categoryMap]} ({
-                      category === 'mainCategory' ? selectedMainCategory.length :
-                      category === 'theme' ? selectedTheme.length :
-                      category === 'character' ? selectedCharacter.length :
-                      selectedPlot.length
-                    })</h3>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => handleClear(category as 'mainCategory' | 'theme' | 'character' | 'plot')}
-                    >
-                      清空选择
-                    </Button>
-                  </div>
-                  <CategorySelection 
-                    options={options}
-                    selectedItems={
-                      category === 'mainCategory' ? selectedMainCategory :
-                      category === 'theme' ? selectedTheme :
-                      category === 'character' ? selectedCharacter :
-                      selectedPlot
-                    }
-                    onSelect={(item) => handleToggleItem(
-                      category as 'mainCategory' | 'theme' | 'character' | 'plot',
-                      item
-                    )}
-                  />
-                </div>
-              ))}
-            </TabsContent>
-            
-            <TabsContent value="female" className="space-y-4 mt-4">
-              {Object.entries(femaleOptions).map(([category, options]) => (
-                <div key={category} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-medium">{categoryMap[category as keyof typeof categoryMap]} ({
-                      category === 'mainCategory' ? selectedMainCategory.length :
-                      category === 'theme' ? selectedTheme.length :
-                      category === 'character' ? selectedCharacter.length :
-                      selectedPlot.length
-                    })</h3>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={() => handleClear(category as 'mainCategory' | 'theme' | 'character' | 'plot')}
-                    >
-                      清空选择
-                    </Button>
-                  </div>
-                  <CategorySelection 
-                    options={options}
-                    selectedItems={
-                      category === 'mainCategory' ? selectedMainCategory :
-                      category === 'theme' ? selectedTheme :
-                      category === 'character' ? selectedCharacter :
-                      selectedPlot
-                    }
-                    onSelect={(item) => handleToggleItem(
-                      category as 'mainCategory' | 'theme' | 'character' | 'plot',
-                      item
-                    )}
-                  />
-                </div>
-              ))}
-            </TabsContent>
-          </Tabs>
+  const renderContent = () => (
+    <>
+      <DialogHeader className="space-y-2">
+        <DialogTitle className="text-xl text-center">写作提示词设置</DialogTitle>
+        <DialogDescription className="text-center text-xs">
+          选择合适的标签来指导AI生成小说内容
+        </DialogDescription>
+      </DialogHeader>
+      
+      <div className="flex flex-col space-y-4 py-3 overflow-y-auto max-h-[calc(90vh-200px)]">
+        <Tabs defaultValue={genre} onValueChange={(value) => setGenre(value as 'male' | 'female')} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-2">
+            <TabsTrigger value="male">男频</TabsTrigger>
+            <TabsTrigger value="female">女频</TabsTrigger>
+          </TabsList>
           
-          <div className="space-y-2">
-            <label className="text-sm font-medium">自定义提示词</label>
-            <Textarea
-              placeholder="请输入自定义提示词..."
-              value={promptText}
-              onChange={(e) => onPromptChange(e.target.value)}
-              rows={4}
-              className="resize-none"
-            />
-          </div>
-        </div>
+          <TabsContent value="male" className="space-y-3">
+            {Object.entries(maleOptions).map(([category, options]) => (
+              <div key={category} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium">{categoryMap[category as keyof typeof categoryMap]} ({
+                    category === 'mainCategory' ? selectedMainCategory.length :
+                    category === 'theme' ? selectedTheme.length :
+                    category === 'character' ? selectedCharacter.length :
+                    selectedPlot.length
+                  })</h3>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => handleClear(category as 'mainCategory' | 'theme' | 'character' | 'plot')}
+                    className="h-7 px-2 text-xs"
+                  >
+                    清空选择
+                  </Button>
+                </div>
+                <CategorySelection 
+                  options={options}
+                  selectedItems={
+                    category === 'mainCategory' ? selectedMainCategory :
+                    category === 'theme' ? selectedTheme :
+                    category === 'character' ? selectedCharacter :
+                    selectedPlot
+                  }
+                  onSelect={(item) => handleToggleItem(
+                    category as 'mainCategory' | 'theme' | 'character' | 'plot',
+                    item
+                  )}
+                />
+              </div>
+            ))}
+          </TabsContent>
+          
+          <TabsContent value="female" className="space-y-3">
+            {Object.entries(femaleOptions).map(([category, options]) => (
+              <div key={category} className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium">{categoryMap[category as keyof typeof categoryMap]} ({
+                    category === 'mainCategory' ? selectedMainCategory.length :
+                    category === 'theme' ? selectedTheme.length :
+                    category === 'character' ? selectedCharacter.length :
+                    selectedPlot.length
+                  })</h3>
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    onClick={() => handleClear(category as 'mainCategory' | 'theme' | 'character' | 'plot')}
+                    className="h-7 px-2 text-xs"
+                  >
+                    清空选择
+                  </Button>
+                </div>
+                <CategorySelection 
+                  options={options}
+                  selectedItems={
+                    category === 'mainCategory' ? selectedMainCategory :
+                    category === 'theme' ? selectedTheme :
+                    category === 'character' ? selectedCharacter :
+                    selectedPlot
+                  }
+                  onSelect={(item) => handleToggleItem(
+                    category as 'mainCategory' | 'theme' | 'character' | 'plot',
+                    item
+                  )}
+                />
+              </div>
+            ))}
+          </TabsContent>
+        </Tabs>
         
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            取消
-          </Button>
-          <Button onClick={handleSubmit} className="bg-purple-600 hover:bg-purple-700">
-            确定
-          </Button>
-        </DialogFooter>
+        <div className="space-y-1">
+          <label className="text-xs font-medium">自定义提示词</label>
+          <Textarea
+            placeholder="请输入自定义提示词..."
+            value={promptText}
+            onChange={(e) => onPromptChange(e.target.value)}
+            rows={3}
+            className="resize-none text-sm"
+          />
+        </div>
+      </div>
+      
+      <DialogFooter className="flex justify-end space-x-2 pt-2">
+        <Button variant="outline" onClick={() => onOpenChange(false)} size="sm">
+          取消
+        </Button>
+        <Button onClick={handleSubmit} className="bg-purple-600 hover:bg-purple-700" size="sm">
+          确定
+        </Button>
+      </DialogFooter>
+    </>
+  );
+
+  return variant === 'dialog' ? (
+    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-hidden">
+        {renderContent()}
       </DialogContent>
     </Dialog>
+  ) : (
+    <Sheet open={isOpen} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="h-[80vh] overflow-y-auto">
+        <div className="max-w-md mx-auto">
+          {renderContent()}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 };
 
