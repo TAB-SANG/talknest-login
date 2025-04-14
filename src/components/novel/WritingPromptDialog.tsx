@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -8,7 +8,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import {
   Tabs,
@@ -16,13 +15,8 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // 男频选项
@@ -126,6 +120,13 @@ interface WritingPromptDialogProps {
     character: string[];
     plot: string[];
   }) => void;
+  initialTags?: {
+    genre: string;
+    mainCategory: string[];
+    theme: string[];
+    character: string[];
+    plot: string[];
+  };
 }
 
 const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
@@ -133,13 +134,25 @@ const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
   onOpenChange,
   promptText,
   onPromptChange,
-  onSubmit
+  onSubmit,
+  initialTags
 }) => {
   const [genre, setGenre] = useState<'male' | 'female'>('male');
   const [selectedMainCategory, setSelectedMainCategory] = useState<string[]>([]);
   const [selectedTheme, setSelectedTheme] = useState<string[]>([]);
   const [selectedCharacter, setSelectedCharacter] = useState<string[]>([]);
   const [selectedPlot, setSelectedPlot] = useState<string[]>([]);
+  
+  // 使用initialTags初始化状态
+  useEffect(() => {
+    if (initialTags) {
+      setGenre(initialTags.genre === '男频' ? 'male' : 'female');
+      setSelectedMainCategory(initialTags.mainCategory || []);
+      setSelectedTheme(initialTags.theme || []);
+      setSelectedCharacter(initialTags.character || []);
+      setSelectedPlot(initialTags.plot || []);
+    }
+  }, [initialTags]);
   
   const currentOptions = genre === 'male' ? maleOptions : femaleOptions;
   
@@ -206,7 +219,7 @@ const WritingPromptDialog: React.FC<WritingPromptDialogProps> = ({
         </DialogHeader>
         
         <div className="space-y-4 py-4">
-          <Tabs defaultValue="male" onValueChange={(value) => setGenre(value as 'male' | 'female')} className="w-full">
+          <Tabs defaultValue={genre} onValueChange={(value) => setGenre(value as 'male' | 'female')} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="male">男频</TabsTrigger>
               <TabsTrigger value="female">女频</TabsTrigger>

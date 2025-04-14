@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +46,6 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
 
   const handleCreateNovel = async () => {
     await onCreateNovel(title, description, promptText, selectedTags);
-    // 清空表单
     setTitle('');
     setDescription('');
     setPromptText('');
@@ -72,7 +70,6 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
     setIsPromptDialogOpen(false);
   };
 
-  // 生成已选标签的汇总展示
   const renderSelectedTags = () => {
     const allTags = [
       ...selectedTags.mainCategory.map(tag => ({ type: '主分类', tag })),
@@ -167,6 +164,7 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
         promptText={promptText}
         onPromptChange={setPromptText}
         onSubmit={handlePromptSubmit}
+        initialTags={selectedTags}
       />
     </>
   );
