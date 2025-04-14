@@ -1,0 +1,124 @@
+
+import { useState, useEffect } from 'react';
+import { AISettings } from '@/types/settings';
+import { useSettings } from '@/contexts/SettingsContext';
+
+/**
+ * Hook to manage settings state in the Settings page
+ * @returns Settings state and functions
+ */
+export function useSettingsState() {
+  const { 
+    settings, 
+    updateSettings, 
+    isLoading, 
+    isSaving, 
+    saveSettings, 
+    getSettings 
+  } = useSettings();
+  
+  // Local state
+  const [tagsPrompt, setTagsPrompt] = useState('');
+  const [writingPrompt, setWritingPrompt] = useState('');
+  const [summaryPrompt, setSummaryPrompt] = useState('');
+  
+  const [tagsContext, setTagsContext] = useState('');
+  const [writingContext, setWritingContext] = useState('');
+  const [summaryContext, setSummaryContext] = useState('');
+  
+  // Load settings on mount
+  useEffect(() => {
+    const loadLatestSettings = async () => {
+      try {
+        const latestSettings = await getSettings();
+        setTagsPrompt(latestSettings.tagsPrompt || '');
+        setWritingPrompt(latestSettings.writingPrompt || '');
+        setSummaryPrompt(latestSettings.summaryPrompt || '');
+        setTagsContext(latestSettings.tagsContext || '');
+        setWritingContext(latestSettings.writingContext || '');
+        setSummaryContext(latestSettings.summaryContext || '');
+      } catch (error) {
+        console.error('加载设置失败:', error);
+      }
+    };
+
+    loadLatestSettings();
+  }, [getSettings]);
+
+  // Update local state when settings change
+  useEffect(() => {
+    if (settings) {
+      setTagsPrompt(settings.tagsPrompt || '');
+      setWritingPrompt(settings.writingPrompt || '');
+      setSummaryPrompt(settings.summaryPrompt || '');
+      setTagsContext(settings.tagsContext || '');
+      setWritingContext(settings.writingContext || '');
+      setSummaryContext(settings.summaryContext || '');
+    }
+  }, [settings]);
+
+  // Handle saving settings
+  const handleSaveSettings = async () => {
+    try {
+      // First update settings
+      await updateSettings({
+        tagsPrompt,
+        writingPrompt,
+        summaryPrompt,
+        tagsContext,
+        writingContext,
+        summaryContext,
+      });
+      
+      // Then save settings
+      await saveSettings();
+    } catch (error) {
+      console.error('保存设置失败:', error);
+    }
+  };
+
+  // Reset setting to default
+  const resetToDefault = (setting: string) => {
+    switch (setting) {
+      case 'tagsPrompt':
+        setTagsPrompt('你是一个标签维度专家。请根据用户提供的作品类型和主题，从知识库中选择16-22个最适合的标签维度。这些标签将用于指导小说写作。请确保标签覆盖多个方面且相互配合。');
+        break;
+      case 'writingPrompt':
+        setWritingPrompt('你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。');
+        break;
+      case 'summaryPrompt':
+        setSummaryPrompt('你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。');
+        break;
+      case 'tagsContext':
+        setTagsContext('');
+        break;
+      case 'writingContext':
+        setWritingContext('');
+        break;
+      case 'summaryContext':
+        setSummaryContext('');
+        break;
+      default:
+        break;
+    }
+  };
+
+  return {
+    isLoading,
+    isSaving,
+    tagsPrompt,
+    writingPrompt,
+    summaryPrompt,
+    tagsContext,
+    writingContext,
+    summaryContext,
+    setTagsPrompt,
+    setWritingPrompt,
+    setSummaryPrompt,
+    setTagsContext,
+    setWritingContext,
+    setSummaryContext,
+    handleSaveSettings,
+    resetToDefault
+  };
+}
