@@ -1,8 +1,9 @@
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { AISettings, defaultSettings } from '@/types/settings';
+import { useSettingsLocalStorage } from './useSettingsLocalStorage';
+import { useSettingsDatabase } from './useSettingsDatabase';
 import { appendKnowledgeBaseToContext } from '@/utils/knowledgeBaseUtils';
 
 /**
@@ -15,6 +16,17 @@ export function useSettingsStorage(user: any | null) {
   const [isSaving, setIsSaving] = useState(false);
   const [settings, setSettings] = useState<AISettings | null>(null);
   const [localSettings, setLocalSettings] = useState<AISettings | null>(null);
+
+  // Local storage and database hooks
+  const { saveToLocalStorage, loadFromLocalStorage } = useSettingsLocalStorage();
+  const { 
+    isDbLoading, 
+    isDbSaving, 
+    loadFromDatabase, 
+    createDefaultInDatabase, 
+    saveToDatabase,
+    updateTagsContextInDatabase 
+  } = useSettingsDatabase(user);
 
   /**
    * Load settings from Supabase or localStorage
@@ -31,36 +43,18 @@ export function useSettingsStorage(user: any | null) {
    * Load settings from Supabase for logged-in user
    */
   const loadSettingsFromSupabase = async () => {
-    if (!user) return;
-    
     try {
       setIsLoading(true);
       
-      // Load settings from Supabase
-      const { data, error } = await supabase
-        .from('ai_settings')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
+      // Load settings from database
+      const loadedSettings = await loadFromDatabase();
       
-      if (error) throw error;
-      
-      if (data) {
-        // Convert stored settings to application format
-        const loadedSettings: AISettings = {
-          tagsPrompt: data.tags_prompt || defaultSettings.tagsPrompt,
-          writingPrompt: data.writing_prompt || defaultSettings.writingPrompt,
-          summaryPrompt: data.summary_prompt || defaultSettings.summaryPrompt,
-          tagsContext: data.tags_context || defaultSettings.tagsContext,
-          writingContext: data.writing_context || defaultSettings.writingContext,
-          summaryContext: data.summary_context || defaultSettings.summaryContext,
-        };
-        
+      if (loadedSettings) {
         setSettings(loadedSettings);
         setLocalSettings(loadedSettings);
       } else {
         // Create default settings if none found
-        await createDefaultSettingsInSupabase();
+        await createDefaultInDatabase();
         setSettings(defaultSettings);
         setLocalSettings(defaultSettings);
       }
@@ -80,58 +74,11 @@ export function useSettingsStorage(user: any | null) {
   const loadSettingsFromLocalStorage = () => {
     try {
       setIsLoading(true);
-      const savedSettings = localStorage.getItem('aiSettings');
-      if (savedSettings) {
-        try {
-          const parsedSettings = JSON.parse(savedSettings);
-          const loadedSettings = {
-            ...defaultSettings,
-            ...parsedSettings
-          };
-          setSettings(loadedSettings);
-          setLocalSettings(loadedSettings);
-        } catch (parseError) {
-          console.error('解析设置失败:', parseError);
-          setSettings(defaultSettings);
-          setLocalSettings(defaultSettings);
-        }
-      } else {
-        setSettings(defaultSettings);
-        setLocalSettings(defaultSettings);
-      }
-    } catch (error) {
-      console.error('获取设置失败:', error);
-      setSettings(defaultSettings);
-      setLocalSettings(defaultSettings);
+      const loadedSettings = loadFromLocalStorage();
+      setSettings(loadedSettings);
+      setLocalSettings(loadedSettings);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  /**
-   * Create default settings in Supabase for new user
-   */
-  const createDefaultSettingsInSupabase = async () => {
-    if (!user) return;
-    
-    try {
-      // Use upsert to avoid errors if record already exists
-      const { error } = await supabase
-        .from('ai_settings')
-        .upsert({
-          user_id: user.id,
-          tags_prompt: defaultSettings.tagsPrompt,
-          writing_prompt: defaultSettings.writingPrompt,
-          summary_prompt: defaultSettings.summaryPrompt,
-          tags_context: defaultSettings.tagsContext,
-          writing_context: defaultSettings.writingContext,
-          summary_context: defaultSettings.summaryContext,
-        });
-      
-      if (error) throw error;
-    } catch (error) {
-      console.error('创建默认设置失败:', error);
-      throw error;
     }
   };
 
@@ -170,27 +117,16 @@ export function useSettingsStorage(user: any | null) {
       
       setLocalSettings(updatedSettings);
       
-      // Save to storage if user is logged in
+      // Save to storage based on user status
       if (user) {
-        const { error } = await supabase
-          .from('ai_settings')
-          .update({
-            tags_context: updatedTagsContext,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', user.id);
-        
-        if (error) throw error;
+        const success = await updateTagsContextInDatabase(updatedTagsContext);
+        if (!success) throw new Error('更新数据库标签上下文失败');
       } else {
         // Save to localStorage
-        const savedSettings = localStorage.getItem('aiSettings');
-        if (savedSettings) {
-          const parsedSettings = JSON.parse(savedSettings);
-          localStorage.setItem('aiSettings', JSON.stringify({
-            ...parsedSettings,
-            tagsContext: updatedTagsContext
-          }));
-        }
+        saveToLocalStorage({
+          ...localSettings,
+          tagsContext: updatedTagsContext
+        });
       }
       
       // Update current settings state
@@ -216,23 +152,11 @@ export function useSettingsStorage(user: any | null) {
     try {
       if (user) {
         // Save to Supabase
-        const { error } = await supabase
-          .from('ai_settings')
-          .upsert({
-            user_id: user.id,
-            tags_prompt: localSettings.tagsPrompt,
-            writing_prompt: localSettings.writingPrompt,
-            summary_prompt: localSettings.summaryPrompt,
-            tags_context: localSettings.tagsContext,
-            writing_context: localSettings.writingContext,
-            summary_context: localSettings.summaryContext,
-            updated_at: new Date().toISOString(),
-          });
-        
-        if (error) throw error;
+        const success = await saveToDatabase(localSettings);
+        if (!success) throw new Error('保存到数据库失败');
       } else {
         // Save to localStorage
-        localStorage.setItem('aiSettings', JSON.stringify(localSettings));
+        saveToLocalStorage(localSettings);
       }
       
       // Update current settings state
@@ -250,18 +174,18 @@ export function useSettingsStorage(user: any | null) {
   /**
    * Get current settings
    */
-  const getSettings = async (): Promise<AISettings> => {
+  const getSettings = useCallback(async (): Promise<AISettings> => {
     if (settings) return settings;
     
     // Return default settings if none loaded
     return defaultSettings;
-  };
+  }, [settings]);
 
   return {
     settings,
     localSettings,
-    isLoading,
-    isSaving,
+    isLoading: isLoading || isDbLoading,
+    isSaving: isSaving || isDbSaving,
     loadSettings,
     getSettings,
     updateSettings,

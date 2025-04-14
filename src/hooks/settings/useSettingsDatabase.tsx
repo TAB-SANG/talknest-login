@@ -1,0 +1,160 @@
+
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { AISettings, defaultSettings } from '@/types/settings';
+import { toast } from 'sonner';
+
+/**
+ * Hook for database operations for settings
+ * @param user Current authenticated user
+ * @returns Settings database operations
+ */
+export function useSettingsDatabase(user: any | null) {
+  const [isDbLoading, setIsDbLoading] = useState(false);
+  const [isDbSaving, setIsDbSaving] = useState(false);
+
+  /**
+   * Load settings from Supabase
+   * @returns Loaded settings or null if failed
+   */
+  const loadFromDatabase = async (): Promise<AISettings | null> => {
+    if (!user) return null;
+    
+    try {
+      setIsDbLoading(true);
+      
+      // Load settings from Supabase
+      const { data, error } = await supabase
+        .from('ai_settings')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (error) throw error;
+      
+      if (data) {
+        // Convert stored settings to application format
+        const loadedSettings: AISettings = {
+          tagsPrompt: data.tags_prompt || defaultSettings.tagsPrompt,
+          writingPrompt: data.writing_prompt || defaultSettings.writingPrompt,
+          summaryPrompt: data.summary_prompt || defaultSettings.summaryPrompt,
+          tagsContext: data.tags_context || defaultSettings.tagsContext,
+          writingContext: data.writing_context || defaultSettings.writingContext,
+          summaryContext: data.summary_context || defaultSettings.summaryContext,
+        };
+        
+        return loadedSettings;
+      } 
+      return null;
+    } catch (error) {
+      console.error('从Supabase加载设置失败:', error);
+      toast.error('加载设置失败');
+      return null;
+    } finally {
+      setIsDbLoading(false);
+    }
+  };
+
+  /**
+   * Create default settings in Supabase
+   * @returns Success status
+   */
+  const createDefaultInDatabase = async (): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      setIsDbSaving(true);
+      // Use upsert to avoid errors if record already exists
+      const { error } = await supabase
+        .from('ai_settings')
+        .upsert({
+          user_id: user.id,
+          tags_prompt: defaultSettings.tagsPrompt,
+          writing_prompt: defaultSettings.writingPrompt,
+          summary_prompt: defaultSettings.summaryPrompt,
+          tags_context: defaultSettings.tagsContext,
+          writing_context: defaultSettings.writingContext,
+          summary_context: defaultSettings.summaryContext,
+        });
+      
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error('创建默认设置失败:', error);
+      return false;
+    } finally {
+      setIsDbSaving(false);
+    }
+  };
+
+  /**
+   * Save settings to Supabase
+   * @param settings Settings to save
+   * @returns Success status
+   */
+  const saveToDatabase = async (settings: AISettings): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      setIsDbSaving(true);
+      // Save to Supabase
+      const { error } = await supabase
+        .from('ai_settings')
+        .upsert({
+          user_id: user.id,
+          tags_prompt: settings.tagsPrompt,
+          writing_prompt: settings.writingPrompt,
+          summary_prompt: settings.summaryPrompt,
+          tags_context: settings.tagsContext,
+          writing_context: settings.writingContext,
+          summary_context: settings.summaryContext,
+          updated_at: new Date().toISOString(),
+        });
+      
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error('保存设置到Supabase失败:', error);
+      return false;
+    } finally {
+      setIsDbSaving(false);
+    }
+  };
+
+  /**
+   * Update tags context in database
+   * @param tagsContext New tags context
+   * @returns Success status
+   */
+  const updateTagsContextInDatabase = async (tagsContext: string): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      setIsDbSaving(true);
+      const { error } = await supabase
+        .from('ai_settings')
+        .update({
+          tags_context: tagsContext,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error('更新标签上下文失败:', error);
+      return false;
+    } finally {
+      setIsDbSaving(false);
+    }
+  };
+
+  return {
+    isDbLoading,
+    isDbSaving,
+    loadFromDatabase,
+    createDefaultInDatabase,
+    saveToDatabase,
+    updateTagsContextInDatabase
+  };
+}
