@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { AISettings } from '@/types/settings';
 import { useSettings } from '@/contexts/SettingsContext';
+import { toast } from 'sonner';
 
 /**
  * Hook to manage settings state in the Settings page
@@ -39,6 +40,7 @@ export function useSettingsState() {
         setSummaryContext(latestSettings.summaryContext || '');
       } catch (error) {
         console.error('加载设置失败:', error);
+        toast.error('加载设置失败');
       }
     };
 
@@ -72,8 +74,10 @@ export function useSettingsState() {
       
       // Then save settings
       await saveSettings();
+      toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);
+      toast.error('保存设置失败');
     }
   };
 

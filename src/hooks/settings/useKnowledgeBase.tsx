@@ -7,12 +7,12 @@ import { formatKnowledgeBaseForAI } from '@/utils/knowledgeBaseUtils';
 /**
  * Hook for knowledge base operations
  * @param {object} user - Current authenticated user
- * @param {function} updateLocalSettings - Function to update local settings
+ * @param {function} updateTagsContext - Function to update tags context
  * @returns Knowledge base operations
  */
 export function useKnowledgeBase(
   user: any | null,
-  updateLocalSettings: (newTagsContext: string) => Promise<void>
+  updateTagsContext: (knowledgeBaseContent: string) => Promise<void>
 ) {
   const [isLoadingKnowledgeBase, setIsLoadingKnowledgeBase] = useState(false);
   const [knowledgeBaseContent, setKnowledgeBaseContent] = useState<string>('');
@@ -37,7 +37,7 @@ export function useKnowledgeBase(
         setKnowledgeBaseContent(formattedContent);
         
         // Update tags context with knowledge base content
-        await updateLocalSettings(formattedContent);
+        await updateTagsContext(formattedContent);
         
         console.info('知识库已加载，包含', data.length, '条记录');
       } else {

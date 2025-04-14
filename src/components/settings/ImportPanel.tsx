@@ -1,7 +1,8 @@
 
 import React, { useState } from 'react';
-import ImportDialog from '@/components/settings/ImportDialog';
-import { useNovelState } from '@/hooks/useNovelState';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface ImportPanelProps {
@@ -11,105 +12,139 @@ interface ImportPanelProps {
 }
 
 const ImportPanel = ({ 
-  setTagsContext, 
-  setWritingContext, 
+  setTagsContext,
+  setWritingContext,
   setSummaryContext 
 }: ImportPanelProps) => {
-  const { novels } = useNovelState();
+  const [isOpen, setIsOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [importTarget, setImportTarget] = useState<'tagsContext' | 'writingContext' | 'summaryContext'>('tagsContext');
   
-  const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [importType, setImportType] = useState<'tagsContext' | 'writingContext' | 'summaryContext' | null>(null);
-  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
-  const [selectedItems, setSelectedItems] = useState<{id: string, type: string}[]>([]);
-
-  const openImportDialog = (type: 'tagsContext' | 'writingContext' | 'summaryContext') => {
-    setImportType(type);
-    setImportDialogOpen(true);
-    setSelectedNovelId(null);
-    setSelectedItems([]);
-  };
-
-  const handleNovelSelect = (id: string) => {
-    setSelectedNovelId(id);
-    setSelectedItems([]);
-  };
-
-  const handleItemSelection = (id: string, type: string) => {
-    setSelectedItems(prev => {
-      const existingItem = prev.find(item => item.id === id && item.type === type);
+  // 触发导入面板打开
+  React.useEffect(() => {
+    const trigger = document.getElementById('import-panel-trigger');
+    if (trigger) {
+      const originalClick = trigger.onclick;
+      trigger.onclick = () => {
+        setIsOpen(true);
+      };
       
-      if (existingItem) {
-        // Remove if already selected
-        return prev.filter(item => !(item.id === id && item.type === type));
-      } else {
-        // Add if not selected
-        return [...prev, { id, type }];
-      }
-    });
+      return () => {
+        trigger.onclick = originalClick;
+      };
+    }
+  }, []);
+  
+  // 处理文件选择
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
   };
-
-  const handleImportContent = () => {
-    if (!selectedNovelId || !importType || selectedItems.length === 0) return;
+  
+  // 处理文件导入
+  const handleImport = async () => {
+    if (!selectedFile) {
+      toast.error('请先选择文件');
+      return;
+    }
     
-    const novel = novels.find(n => n.id === selectedNovelId);
-    if (!novel) return;
-
-    let contentsToImport: string[] = [];
-    
-    selectedItems.forEach(item => {
-      if (item.type === 'summary') {
-        if (novel.summary) {
-          contentsToImport.push(novel.summary);
-        }
-      } else if (item.type === 'chapter') {
-        const chapter = novel.chapters.find(c => c.id === item.id);
-        if (chapter && chapter.content) {
-          contentsToImport.push(chapter.content);
-        }
-      }
-    });
-
-    // Combine all selected content
-    const combinedContent = contentsToImport.join('\n\n---\n\n');
-
-    if (combinedContent) {
-      switch (importType) {
+    try {
+      const fileContent = await selectedFile.text();
+      
+      switch (importTarget) {
         case 'tagsContext':
-          const updatedTagsContext = (prevContext: string) => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
-          setTagsContext(updatedTagsContext(""));
+          setTagsContext(fileContent);
           break;
         case 'writingContext':
-          const updatedWritingContext = (prevContext: string) => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
-          setWritingContext(updatedWritingContext(""));
+          setWritingContext(fileContent);
           break;
         case 'summaryContext':
-          const updatedSummaryContext = (prevContext: string) => 
-            prevContext ? `${prevContext}\n\n---\n\n${combinedContent}` : combinedContent;
-          setSummaryContext(updatedSummaryContext(""));
+          setSummaryContext(fileContent);
           break;
       }
-
-      setImportDialogOpen(false);
-      toast.success(`已导入 ${selectedItems.length} 个内容项`);
+      
+      toast.success('导入成功');
+      setIsOpen(false);
+      setSelectedFile(null);
+    } catch (error) {
+      console.error('导入文件失败:', error);
+      toast.error('导入文件失败');
     }
   };
 
   return (
-    <>
-      <ImportDialog 
-        open={importDialogOpen}
-        onOpenChange={setImportDialogOpen}
-        novels={novels}
-        selectedNovelId={selectedNovelId}
-        onNovelSelect={handleNovelSelect}
-        selectedItems={selectedItems}
-        onItemSelection={handleItemSelection}
-        onImport={handleImportContent}
-      />
-    </>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent>
+        <DialogTitle>导入文件内容</DialogTitle>
+        <DialogDescription>
+          选择一个文本文件，将其内容导入到上下文环境中
+        </DialogDescription>
+        
+        <div className="mt-4 space-y-4">
+          <div className="space-y-2">
+            <label className="text-sm font-medium">导入目标</label>
+            <select 
+              className="w-full p-2 border rounded"
+              value={importTarget}
+              onChange={(e) => setImportTarget(e.target.value as 'tagsContext' | 'writingContext' | 'summaryContext')}
+            >
+              <option value="tagsContext">标签维度上下文</option>
+              <option value="writingContext">写作上下文</option>
+              <option value="summaryContext">摘要上下文</option>
+            </select>
+          </div>
+          
+          <div className="border-2 border-dashed border-gray-300 rounded-md p-6 flex flex-col items-center">
+            <input
+              type="file"
+              id="file-upload"
+              className="hidden"
+              accept=".txt,.md,.text"
+              onChange={handleFileChange}
+            />
+            {!selectedFile ? (
+              <>
+                <Upload className="h-10 w-10 text-gray-400" />
+                <p className="mt-2 text-sm text-gray-500">
+                  点击或拖拽文件到此区域
+                </p>
+                <label
+                  htmlFor="file-upload"
+                  className="mt-4 px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 cursor-pointer"
+                >
+                  选择文件
+                </label>
+              </>
+            ) : (
+              <div className="w-full">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium truncate max-w-[200px]">
+                    {selectedFile.name}
+                  </span>
+                  <button 
+                    onClick={() => setSelectedFile(null)}
+                    className="p-1 hover:bg-gray-100 rounded"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+          
+          <div className="flex justify-end space-x-2">
+            <Button variant="outline" onClick={() => setIsOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handleImport} disabled={!selectedFile}>
+              导入
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
-}
+};
 
 export default ImportPanel;
