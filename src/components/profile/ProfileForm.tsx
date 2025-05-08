@@ -1,8 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ export const ProfileForm = () => {
   const { user } = useAuth();
   const [isUpdating, setIsUpdating] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [successTimeout, setSuccessTimeout] = useState<number | null>(null);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -33,8 +35,27 @@ export const ProfileForm = () => {
     },
   });
   
+  // Clean up the timeout when the component unmounts or when isSuccess changes
+  useEffect(() => {
+    return () => {
+      if (successTimeout) {
+        clearTimeout(successTimeout);
+      }
+    };
+  }, [successTimeout]);
+
+  // Effect to update form values when user data changes
+  useEffect(() => {
+    if (user?.displayName) {
+      form.setValue('displayName', user.displayName);
+    }
+  }, [user, form]);
+  
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    if (!user) return;
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
     
     try {
       setIsUpdating(true);
@@ -63,10 +84,13 @@ export const ProfileForm = () => {
       toast.success('个人资料已更新');
       setIsSuccess(true);
       
-      // 3秒后重置成功状态
-      setTimeout(() => {
+      // 3秒后重置成功状态，并存储timeout ID以便清理
+      const timeoutId = window.setTimeout(() => {
         setIsSuccess(false);
+        setSuccessTimeout(null);
       }, 3000);
+      
+      setSuccessTimeout(timeoutId);
       
     } catch (error) {
       console.error('Error updating profile:', error);
@@ -158,6 +182,3 @@ export const ProfileForm = () => {
     </div>
   );
 };
-
-// 工具函数
-import { cn } from '@/lib/utils';
