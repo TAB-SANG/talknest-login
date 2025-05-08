@@ -10,7 +10,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
-import { User } from 'lucide-react';
+import { User, Camera, Check } from 'lucide-react';
 
 const formSchema = z.object({
   displayName: z.string().min(2, {
@@ -21,6 +21,7 @@ const formSchema = z.object({
 export const ProfileForm = () => {
   const { user } = useAuth();
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -37,6 +38,7 @@ export const ProfileForm = () => {
     
     try {
       setIsUpdating(true);
+      setIsSuccess(false);
       
       const { error } = await supabase.auth.updateUser({
         data: {
@@ -59,6 +61,13 @@ export const ProfileForm = () => {
       }
       
       toast.success('个人资料已更新');
+      setIsSuccess(true);
+      
+      // 3秒后重置成功状态
+      setTimeout(() => {
+        setIsSuccess(false);
+      }, 3000);
+      
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error('更新个人资料失败，请重试');
@@ -71,14 +80,19 @@ export const ProfileForm = () => {
     <div className="space-y-8">
       <div className="flex justify-center">
         <div className="relative group">
-          <Avatar className="h-28 w-28 border-4 border-background shadow-xl">
-            <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-            <AvatarFallback className="bg-gradient-to-br from-primary/80 to-primary/40 text-xl font-bold text-white">
-              {user?.displayName?.slice(0, 2).toUpperCase() || <User className="h-10 w-10" />}
-            </AvatarFallback>
-          </Avatar>
+          <div className="relative">
+            <Avatar className="h-32 w-32 border-4 border-white shadow-xl ring-2 ring-primary/20">
+              <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
+              <AvatarFallback className="bg-gradient-to-br from-primary-400 to-primary-600 text-2xl font-bold text-white">
+                {user?.displayName?.slice(0, 2).toUpperCase() || <User className="h-12 w-12" />}
+              </AvatarFallback>
+            </Avatar>
+            <span className="absolute bottom-0 right-1 w-6 h-6 bg-green-500 border-2 border-white rounded-full"></span>
+          </div>
           <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer">
-            <span className="text-white text-xs font-medium">更换头像</span>
+            <div className="bg-white/90 rounded-full p-2 shadow-lg">
+              <Camera className="h-5 w-5 text-primary" />
+            </div>
           </div>
         </div>
       </div>
@@ -91,9 +105,12 @@ export const ProfileForm = () => {
               name="displayName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="text-base">显示名称</FormLabel>
+                  <FormLabel className="text-base font-medium text-gray-800">显示名称</FormLabel>
                   <FormControl>
-                    <Input {...field} className="h-11" />
+                    <Input 
+                      {...field} 
+                      className="h-12 bg-slate-50 border-slate-200 focus:border-primary/50 focus:ring focus:ring-primary/20 transition-all shadow-sm" 
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -102,24 +119,45 @@ export const ProfileForm = () => {
           </div>
 
           <div className="space-y-2">
-            <FormLabel htmlFor="email" className="text-base">邮箱</FormLabel>
+            <FormLabel htmlFor="email" className="text-base font-medium text-gray-800">邮箱</FormLabel>
             <Input
               id="email"
               value={user?.email || ''}
               disabled
-              className="bg-muted h-11"
+              className="h-12 bg-slate-100/50 border-slate-200 text-slate-500 shadow-inner"
             />
+            <p className="text-xs text-muted-foreground mt-1">邮箱地址不可修改，用于账号登录</p>
           </div>
           
           <Button 
             type="submit" 
-            disabled={isUpdating}
-            className="w-full h-11 mt-4"
+            disabled={isUpdating || isSuccess}
+            className={cn(
+              "w-full h-12 mt-6 font-medium text-white transition-all duration-500",
+              isSuccess 
+                ? "bg-green-500 hover:bg-green-600" 
+                : "bg-gradient-to-r from-primary to-primary-700 hover:shadow-lg hover:shadow-primary/20"
+            )}
           >
-            {isUpdating ? '更新中...' : '更新资料'}
+            {isUpdating ? (
+              <span className="flex items-center gap-2">
+                <span className="h-4 w-4 border-2 border-white/30 border-t-white/90 rounded-full animate-spin"></span>
+                更新中...
+              </span>
+            ) : isSuccess ? (
+              <span className="flex items-center gap-2">
+                <Check className="h-5 w-5" />
+                已更新
+              </span>
+            ) : (
+              '更新资料'
+            )}
           </Button>
         </form>
       </Form>
     </div>
   );
 };
+
+// 工具函数
+import { cn } from '@/lib/utils';

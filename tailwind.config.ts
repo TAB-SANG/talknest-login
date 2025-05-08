@@ -90,6 +90,11 @@ export default {
 				'button': '0px 2px 6px rgba(0, 0, 0, 0.05)',
 				'button-hover': '0px 4px 12px rgba(0, 0, 0, 0.1)',
 				'purple-glow': '0px 0px 20px rgba(155, 135, 245, 0.25)',
+				'purple-glow-lg': '0px 0px 30px rgba(155, 135, 245, 0.35)',
+				'inner-glow': 'inset 0px 0px 8px rgba(0, 0, 0, 0.06)',
+				'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.15)',
+				'3d-hover': '0 10px 20px rgba(0, 0, 0, 0.07), 0 6px 6px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.05)',
+				'3d': '0 5px 10px rgba(0, 0, 0, 0.05), 0 3px 3px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.03)',
 			},
 			keyframes: {
 				'accordion-down': {
@@ -123,13 +128,50 @@ export default {
 					'50%': {
 						transform: 'translateY(-5px)'
 					}
+				},
+				'shimmer': {
+					'0%': { 
+						backgroundPosition: '-200% 0' 
+					},
+					'100%': { 
+						backgroundPosition: '200% 0' 
+					},
+				},
+				'soft-bounce': {
+					'0%, 100%': {
+						transform: 'translateY(0)',
+						animationTimingFunction: 'cubic-bezier(0.8, 0, 1, 1)'
+					},
+					'50%': {
+						transform: 'translateY(-15px)',
+						animationTimingFunction: 'cubic-bezier(0, 0, 0.2, 1)'
+					}
+				},
+				'text-gradient': {
+					'0%, 100%': {
+						'background-size': '200% 200%',
+						'background-position': 'left center'
+					},
+					'50%': {
+						'background-size': '200% 200%',
+						'background-position': 'right center'
+					}
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'pulse-slow': 'pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-				'float': 'float 3s ease-in-out infinite'
+				'float': 'float 3s ease-in-out infinite',
+				'shimmer': 'shimmer 2s linear infinite',
+				'soft-bounce': 'soft-bounce 2s infinite',
+				'text-gradient': 'text-gradient 3s ease infinite'
+			},
+			backgroundImage: {
+				'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+				'gradient-conic': 'conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))',
+				'shimmer': 'linear-gradient(to right, #f6f7f8 0%, #edeef1 20%, #f6f7f8 40%, #f6f7f8 100%)',
+				'glass': 'linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%)',
 			}
 		}
 	},
