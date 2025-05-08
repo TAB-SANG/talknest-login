@@ -27,7 +27,17 @@ export default {
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))'
+					foreground: 'hsl(var(--primary-foreground))',
+					50: '#F3F0FF',
+					100: '#E9E3FF',
+					200: '#D4C8FF',
+					300: '#B8A5FF',
+					400: '#9B87F5',
+					500: '#7E69AB',
+					600: '#6E59A5',
+					700: '#5A3E9D',
+					800: '#4A308F', 
+					900: '#392275'
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
@@ -74,6 +84,13 @@ export default {
 				md: 'calc(var(--radius) - 2px)',
 				sm: 'calc(var(--radius) - 4px)'
 			},
+			boxShadow: {
+				'card': '0px 4px 20px rgba(0, 0, 0, 0.05)',
+				'card-hover': '0px 8px 30px rgba(0, 0, 0, 0.12)',
+				'button': '0px 2px 6px rgba(0, 0, 0, 0.05)',
+				'button-hover': '0px 4px 12px rgba(0, 0, 0, 0.1)',
+				'purple-glow': '0px 0px 20px rgba(155, 135, 245, 0.25)',
+			},
 			keyframes: {
 				'accordion-down': {
 					from: {
@@ -98,12 +115,21 @@ export default {
 					'50%': {
 						opacity: '0.5'
 					}
+				},
+				'float': {
+					'0%, 100%': {
+						transform: 'translateY(0)'
+					},
+					'50%': {
+						transform: 'translateY(-5px)'
+					}
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
-				'pulse-slow': 'pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'
+				'pulse-slow': 'pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+				'float': 'float 3s ease-in-out infinite'
 			}
 		}
 	},
