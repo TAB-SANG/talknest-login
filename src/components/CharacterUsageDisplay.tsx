@@ -3,7 +3,7 @@ import React from 'react';
 import { useCharacterCount } from '@/hooks/useCharacterCount';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { Badge } from '@/components/ui/badge';
@@ -41,24 +41,32 @@ export function CharacterUsageDisplay() {
   }
 
   return (
-    <Card className={isLimitExceeded ? 'border-destructive' : ''}>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <div>
-          <CardTitle className="text-lg">字符使用统计</CardTitle>
-          <CardDescription>
-            监控您的AI生成内容字符使用情况
-          </CardDescription>
+    <div className="space-y-2">
+      <div className={cn(
+        "rounded-xl border p-4",
+        isLimitExceeded 
+          ? "bg-gradient-to-r from-destructive/20 to-destructive/5 border-destructive/30" 
+          : "bg-gradient-to-r from-primary/10 to-background/80"
+      )}>
+        <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className={cn(
+              "h-5 w-5",
+              isLimitExceeded ? "text-destructive" : "text-primary"
+            )} />
+            <h3 className="font-medium">使用情况</h3>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleRefresh}
+            disabled={isLoading}
+            className="h-8 w-8"
+          >
+            <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+          </Button>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={handleRefresh}
-          disabled={isLoading}
-        >
-          <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
-        </Button>
-      </CardHeader>
-      <CardContent>
+
         {isLimitExceeded && (
           <div className="mb-4 flex items-center gap-2 rounded-md bg-destructive/15 p-3 text-destructive">
             <AlertCircle className="h-5 w-5" />
@@ -77,14 +85,27 @@ export function CharacterUsageDisplay() {
                 <span className="text-sm text-muted-foreground">/ {formatNumber(characterLimit)}</span>
               </div>
             </div>
-            <Badge variant={isLimitExceeded ? "destructive" : "outline"} className="py-1">
+            <Badge 
+              variant={isLimitExceeded ? "destructive" : "outline"} 
+              className={cn(
+                "py-1",
+                !isLimitExceeded && totalUsage > 80 ? "bg-amber-100 text-amber-800 hover:bg-amber-100" : ""
+              )}
+            >
               {totalUsage}%
             </Badge>
           </div>
 
           <Progress 
             value={totalUsage} 
-            className={`h-2 ${isLimitExceeded ? 'bg-destructive/20' : ''}`} 
+            className={cn(
+              "h-2",
+              isLimitExceeded 
+                ? "bg-destructive/20" 
+                : totalUsage > 80 
+                  ? "bg-amber-100" 
+                  : "bg-primary/20"
+            )} 
           />
 
           <p className="text-xs text-muted-foreground mt-2">
@@ -93,7 +114,10 @@ export function CharacterUsageDisplay() {
               : `还可以使用约 ${formatNumber(characterLimit - totalCharacters)} 个字符`}
           </p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 }
+
+// 工具函数
+import { cn } from '@/lib/utils';

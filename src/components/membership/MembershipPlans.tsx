@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { CreditCard, Stars, Shield } from 'lucide-react';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
   {
@@ -132,15 +133,18 @@ export const MembershipPlans = ({
   
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="h-[85vh] md:h-auto">
-        <SheetHeader className="mb-4">
-          <SheetTitle>选择会员方案</SheetTitle>
-          <SheetDescription>
-            选择适合您需求的会员方案，立即提升写作效率
+      <SheetContent side="bottom" className="h-[92vh] md:h-auto">
+        <SheetHeader className="mb-8">
+          <div className="flex items-center justify-center gap-2">
+            <Stars className="h-6 w-6 text-primary" />
+            <SheetTitle className="text-2xl">会员方案</SheetTitle>
+          </div>
+          <SheetDescription className="text-center max-w-lg mx-auto">
+            选择适合您需求的会员方案，立即提升写作效率和AI生成能力
           </SheetDescription>
         </SheetHeader>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 pb-16">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 pb-20">
           {MEMBERSHIP_TIERS.map((tier) => (
             <MembershipCard
               key={tier.id}
@@ -150,6 +154,13 @@ export const MembershipPlans = ({
               isLoading={isProcessing}
             />
           ))}
+        </div>
+        
+        <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent">
+          <div className="max-w-lg mx-auto flex items-center gap-3 bg-primary/10 p-3 rounded-lg">
+            <Shield className="h-5 w-5 text-primary" />
+            <p className="text-sm">会员费用支持随时取消，为您提供最大的灵活性。付款安全由银联、支付宝和微信支付提供保障。</p>
+          </div>
         </div>
       </SheetContent>
     </Sheet>

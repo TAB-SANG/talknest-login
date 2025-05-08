@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
+import { User } from 'lucide-react';
 
 const formSchema = z.object({
   displayName: z.string().min(2, {
@@ -69,23 +70,30 @@ export const ProfileForm = () => {
   return (
     <div className="space-y-8">
       <div className="flex justify-center">
-        <Avatar className="h-24 w-24">
-          <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-          <AvatarFallback>{user?.displayName?.slice(0, 2).toUpperCase() || 'UN'}</AvatarFallback>
-        </Avatar>
+        <div className="relative group">
+          <Avatar className="h-28 w-28 border-4 border-background shadow-xl">
+            <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
+            <AvatarFallback className="bg-gradient-to-br from-primary/80 to-primary/40 text-xl font-bold text-white">
+              {user?.displayName?.slice(0, 2).toUpperCase() || <User className="h-10 w-10" />}
+            </AvatarFallback>
+          </Avatar>
+          <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer">
+            <span className="text-white text-xs font-medium">更换头像</span>
+          </div>
+        </div>
       </div>
       
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <div className="space-y-4">
             <FormField
               control={form.control}
               name="displayName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>显示名称</FormLabel>
+                  <FormLabel className="text-base">显示名称</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} className="h-11" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -94,18 +102,19 @@ export const ProfileForm = () => {
           </div>
 
           <div className="space-y-2">
-            <FormLabel htmlFor="email">邮箱</FormLabel>
+            <FormLabel htmlFor="email" className="text-base">邮箱</FormLabel>
             <Input
               id="email"
               value={user?.email || ''}
               disabled
-              className="bg-muted"
+              className="bg-muted h-11"
             />
           </div>
           
           <Button 
             type="submit" 
             disabled={isUpdating}
+            className="w-full h-11 mt-4"
           >
             {isUpdating ? '更新中...' : '更新资料'}
           </Button>
