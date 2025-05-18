@@ -37,7 +37,7 @@
 
     --radius: 0.75rem;
 
-    --sidebar-background: 220 20% 97%;
+    --sidebar: 220 33% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 255 83% 65%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -76,13 +76,13 @@
     --input: 217.2 32.6% 17.5%;
     --ring: 255 83% 65%;
     
-    --sidebar-background: 222 47% 11%;
+    --sidebar: 240 21% 15%;
     --sidebar-foreground: 240 4.8% 95.9%;
     --sidebar-primary: 255 83% 65%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent: 240 10% 20%;
     --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-border: 240 12% 24%;
     --sidebar-ring: 255 83% 65%;
   }
 }
@@ -109,12 +109,35 @@
   
   /* 紫色渐变文字 */
   .purple-gradient-text {
-    @apply bg-gradient-to-r from-primary to-purple-700 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-purple-600 to-purple-400 bg-clip-text text-transparent;
   }
   
   /* 内容区渐变背景 */
   .content-gradient {
     @apply bg-gradient-to-br from-white to-purple-50;
+  }
+
+  /* 毛玻璃效果 */
+  .glass-effect {
+    @apply backdrop-blur-sm bg-white/60 border border-white/40 shadow-lg;
+  }
+  
+  /* 侧边栏专用样式 */
+  .sidebar {
+    @apply bg-sidebar text-sidebar-foreground border-sidebar-border shadow-lg;
+  }
+
+  /* 缩放悬停效果 */
+  .hover-scale {
+    @apply transition-transform hover:scale-105;
+  }
+  
+  /* 下划线动画效果 */
+  .hover-underline {
+    @apply relative after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 
+           after:bg-purple-500 after:origin-bottom-right after:scale-x-0
+           hover:after:scale-x-100 hover:after:origin-bottom-left
+           after:transition-transform after:duration-300;
   }
 }
 
@@ -204,7 +227,73 @@
   box-shadow: 0 0 15px rgba(155, 135, 245, 0.5);
 }
 
-/* 毛玻璃效果 */
-.glass-effect {
-  @apply backdrop-blur-md bg-white/70 border border-white/20;
+/* 悬浮按钮效果 */
+.float-button {
+  @apply shadow-md hover:shadow-lg transform hover:-translate-y-1 transition-all;
+}
+
+/* 侧边栏项目动画效果 */
+.sidebar-item {
+  @apply transition-all duration-200 relative overflow-hidden;
+}
+
+.sidebar-item::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.5s ease;
+}
+
+.sidebar-item:hover::before {
+  left: 100%;
+}
+
+/* 高级渐变按钮 */
+.gradient-button {
+  @apply bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 
+         shadow-md hover:shadow-lg transition-all;
+}
+
+/* 活动项波纹效果 */
+@keyframes ripple {
+  0% {
+    transform: scale(0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+.ripple-effect {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-effect::after {
+  content: "";
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #fff 10%, transparent 10%);
+  background-repeat: no-repeat;
+  background-position: 50%;
+  transform: scale(10, 10);
+  opacity: 0;
+  transition: transform .5s, opacity 1s;
+}
+
+.ripple-effect:active::after {
+  transform: scale(0, 0);
+  opacity: .3;
+  transition: 0s;
 }
