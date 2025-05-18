@@ -4,11 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
+import { useAuth } from '@/hooks/useAuth';
 
 export function useNovelEditing() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { 
     novels,
+    createNovel,
     selectNovel, 
     deleteNovel,
     clearLocalStorage,

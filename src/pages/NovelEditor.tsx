@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -16,7 +16,6 @@ const NovelEditor = () => {
   const { user } = useAuth();
   const { 
     novels, 
-    setNovels,
     createNovel, 
     selectNovel, 
     loadFromSupabase, 
@@ -30,10 +29,10 @@ const NovelEditor = () => {
   } = useNovel();
   
   // 状态管理
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false);
   
   // 使用标题编辑器钩子
   const {
@@ -43,7 +42,7 @@ const NovelEditor = () => {
     handleStartEdit,
     handleCancelEdit,
     handleSaveEdit
-  } = useNovelTitleEditor(novels, setNovels);
+  } = useNovelTitleEditor();
 
   // 首次加载时从Supabase加载数据
   useEffect(() => {
