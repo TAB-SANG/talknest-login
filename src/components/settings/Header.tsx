@@ -19,7 +19,7 @@ const Header = () => {
         variant="ghost" 
         size="icon" 
         onClick={handleGoBack}
-        className="mr-2 hover:bg-purple-100 transition-colors"
+        className="mr-2 hover:bg-purple-100 transition-colors button-3d"
       >
         <ChevronLeft className="h-5 w-5" />
       </Button>

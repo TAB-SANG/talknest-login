@@ -95,14 +95,14 @@ const Index = () => {
   };
 
   return (
-    <div className="flex h-screen bg-background">
+    <div className="flex h-screen bg-background window-3d">
       {/* 侧边栏按钮 - 移动端可见 */}
       <div className="md:hidden absolute z-10 top-4 left-4">
         <Button
           variant="outline"
           size="icon"
           onClick={toggleSidebar}
-          className="h-8 w-8"
+          className="h-8 w-8 button-3d"
         >
           <PanelLeft className="h-4 w-4" />
         </Button>
@@ -114,7 +114,7 @@ const Index = () => {
           transition-all duration-300 flex flex-col 
           border-r bg-sidebar shadow-lg
           dark:bg-sidebar
-          relative overflow-hidden`}
+          relative overflow-hidden sidebar-3d-separator`}
         style={{
           boxShadow: '0 0 15px rgba(0, 0, 0, 0.1)',
           backgroundImage: sidebarVisible ? 'linear-gradient(180deg, rgba(247,249,255,1) 0%, rgba(240,240,255,1) 100%)' : 'none',
@@ -128,7 +128,7 @@ const Index = () => {
             variant="ghost"
             size="icon"
             onClick={toggleSidebar}
-            className="h-8 w-8 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors"
+            className="h-8 w-8 hover:bg-purple-100 dark:hover:bg-purple-900/40 transition-colors button-3d"
           >
             <PanelLeft className="h-4 w-4" />
           </Button>
@@ -146,7 +146,7 @@ const Index = () => {
         <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>
           <Button 
             onClick={createNewConversation} 
-            className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all"
+            className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
           >
             <PlusCircle className="mr-2 h-4 w-4" />
             {sidebarVisible && <span>开始新对话</span>}
@@ -156,7 +156,7 @@ const Index = () => {
         {/* 我的对话标题 */}
         <div className={`px-4 py-3 flex justify-between items-center ${!sidebarVisible && 'md:hidden'} relative z-10`}>
           <span className="text-sm font-semibold text-purple-800 dark:text-purple-300">我的对话</span>
-          <span className="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full font-medium dark:bg-purple-800/40 dark:text-purple-200">
+          <span className="text-xs bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full font-medium dark:bg-purple-800/40 dark:text-purple-200 card-3d">
             {conversations.length}/15
           </span>
         </div>
@@ -173,7 +173,7 @@ const Index = () => {
                         ref={editInputRef}
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="h-8 text-sm bg-white/80 focus:bg-white transition-colors"
+                        className="h-8 text-sm bg-white/80 focus:bg-white transition-colors input-3d"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
                             handleSaveEdit();
@@ -185,7 +185,7 @@ const Index = () => {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-6 w-6 hover:bg-green-100 hover:text-green-600 transition-colors" 
+                        className="h-6 w-6 hover:bg-green-100 hover:text-green-600 transition-colors button-3d" 
                         onClick={handleSaveEdit}
                       >
                         <Check className="h-3 w-3" />
@@ -193,7 +193,7 @@ const Index = () => {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        className="h-6 w-6 hover:bg-red-100 hover:text-red-600 transition-colors" 
+                        className="h-6 w-6 hover:bg-red-100 hover:text-red-600 transition-colors button-3d" 
                         onClick={handleCancelEdit}
                       >
                         <X className="h-3 w-3" />
@@ -205,7 +205,7 @@ const Index = () => {
                         variant="ghost"
                         className={`flex-1 justify-start text-left truncate relative overflow-hidden transition-all ${
                           currentConversation?.id === conv.id 
-                            ? 'bg-gradient-to-r from-purple-100 to-purple-50 text-purple-700 dark:from-purple-800/30 dark:to-purple-900/20 dark:text-purple-200' 
+                            ? 'bg-gradient-to-r from-purple-100 to-purple-50 text-purple-700 dark:from-purple-800/30 dark:to-purple-900/20 dark:text-purple-200 card-3d' 
                             : 'hover:bg-purple-50 dark:hover:bg-purple-900/20'
                         }`}
                         onClick={() => selectConversation(conv.id)}
@@ -220,7 +220,7 @@ const Index = () => {
                         <Button 
                           variant="ghost" 
                           size="icon" 
-                          className="h-6 w-6 hover:bg-blue-100 hover:text-blue-600 transition-colors" 
+                          className="h-6 w-6 hover:bg-blue-100 hover:text-blue-600 transition-colors button-3d" 
                           onClick={(e) => {
                             e.stopPropagation();
                             handleStartEdit(conv);
@@ -234,13 +234,13 @@ const Index = () => {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              className="h-6 w-6 hover:bg-red-100 hover:text-red-600 transition-colors"
+                              className="h-6 w-6 hover:bg-red-100 hover:text-red-600 transition-colors button-3d"
                               onClick={(e) => e.stopPropagation()}
                             >
                               <Trash2 className="h-3 w-3" />
                             </Button>
                           </AlertDialogTrigger>
-                          <AlertDialogContent>
+                          <AlertDialogContent className="card-3d">
                             <AlertDialogHeader>
                               <AlertDialogTitle>确认删除对话</AlertDialogTitle>
                               <AlertDialogDescription>
@@ -248,10 +248,10 @@ const Index = () => {
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
-                              <AlertDialogCancel>取消</AlertDialogCancel>
+                              <AlertDialogCancel className="button-3d">取消</AlertDialogCancel>
                               <AlertDialogAction 
                                 onClick={() => handleDeleteConversation(conv.id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90 button-3d"
                               >
                                 删除
                               </AlertDialogAction>
@@ -270,7 +270,7 @@ const Index = () => {
                     key={conv.id}
                     variant="ghost"
                     size="icon"
-                    className={`${currentConversation?.id === conv.id ? 'bg-purple-100 text-purple-700 dark:bg-purple-800/30 dark:text-purple-200' : ''} h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all`}
+                    className={`${currentConversation?.id === conv.id ? 'bg-purple-100 text-purple-700 dark:bg-purple-800/30 dark:text-purple-200' : ''} h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all button-3d`}
                     onClick={() => selectConversation(conv.id)}
                     title={conv.title}
                   >
@@ -294,7 +294,7 @@ const Index = () => {
             <>
               <Button 
                 variant="ghost" 
-                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all"
+                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
                 onClick={() => navigate('/knowledge-base')}
               >
                 <Database className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
@@ -302,7 +302,7 @@ const Index = () => {
               </Button>
               <Button 
                 variant="ghost" 
-                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all"
+                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
                 onClick={() => navigate('/novel-editor')}
               >
                 <FolderOpen className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
@@ -310,7 +310,7 @@ const Index = () => {
               </Button>
               <Button 
                 variant="ghost" 
-                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all"
+                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
                 onClick={() => navigate('/settings')}
               >
                 <Settings className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
@@ -324,7 +324,7 @@ const Index = () => {
                 size="icon" 
                 onClick={() => navigate('/knowledge-base')}
                 title="知识库"
-                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
               >
                 <Database className="h-4 w-4 text-purple-400" />
               </Button>
@@ -333,7 +333,7 @@ const Index = () => {
                 size="icon" 
                 onClick={() => navigate('/novel-editor')}
                 title="小说库"
-                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
               >
                 <FolderOpen className="h-4 w-4 text-purple-400" />
               </Button>
@@ -342,7 +342,7 @@ const Index = () => {
                 size="icon" 
                 onClick={() => navigate('/settings')}
                 title="设置库"
-                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
               >
                 <Settings className="h-4 w-4 text-purple-400" />
               </Button>
@@ -354,7 +354,7 @@ const Index = () => {
           {sidebarVisible ? (
             <Button 
               variant="ghost" 
-              className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all"
+              className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
               onClick={() => navigate('/profile')}
             >
               <User className="mr-2 h-4 w-4 group-hover:text-purple-600 transition-colors" />
@@ -367,7 +367,7 @@ const Index = () => {
                 size="icon" 
                 onClick={() => navigate('/profile')}
                 title="个人信息"
-                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
               >
                 <User className="h-4 w-4" />
               </Button>
@@ -384,7 +384,7 @@ const Index = () => {
       </div>
       
       {/* 聊天区域 */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 flex flex-col content-3d">
         {/* 聊天历史 */}
         <ScrollArea className="flex-1 p-4">
           {currentConversation ? (
@@ -399,8 +399,8 @@ const Index = () => {
                   <div
                     className={`max-w-[80%] rounded-lg p-3 ${
                       msg.role === 'user'
-                        ? 'bg-primary text-primary-foreground shadow-md'
-                        : 'bg-muted shadow-sm'
+                        ? 'message-3d user'
+                        : 'message-3d assistant'
                     }`}
                   >
                     <div className="whitespace-pre-wrap">{msg.content}</div>
@@ -418,7 +418,7 @@ const Index = () => {
               ))}
               {isProcessing && (
                 <div className="flex justify-start">
-                  <div className="max-w-[80%] rounded-lg p-3 bg-muted">
+                  <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
                     <div className="flex items-center space-x-2">
                       <span>正在输入</span>
                       <div className="typing-indicator">
@@ -433,7 +433,7 @@ const Index = () => {
             </div>
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center px-4">
-              <div className="w-20 h-20 rounded-full bg-purple-100 flex items-center justify-center mb-4">
+              <div className="w-20 h-20 rounded-full bg-purple-100 flex items-center justify-center mb-4 card-3d">
                 <BookOpen className="h-10 w-10 text-purple-500" />
               </div>
               <h2 className="text-2xl font-semibold tracking-tight purple-gradient-text">
@@ -444,7 +444,7 @@ const Index = () => {
               </p>
               <Button 
                 onClick={createNewConversation}
-                className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all"
+                className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
               >
                 <PlusCircle className="mr-2 h-4 w-4" />
                 开始新对话
@@ -460,14 +460,14 @@ const Index = () => {
               placeholder="输入小说创作指令..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm"
+              className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
               disabled={isProcessing || !currentConversation}
             />
             <Button 
               type="submit" 
               size="icon" 
               disabled={isProcessing || !message.trim() || !currentConversation}
-              className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all"
+              className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
             >
               <Send className="h-4 w-4" />
             </Button>
@@ -482,4 +482,3 @@ const Index = () => {
 };
 
 export default Index;
-

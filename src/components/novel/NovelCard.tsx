@@ -11,7 +11,7 @@ interface NovelCardProps {
 const NovelCard = ({ novel, onClick }: NovelCardProps) => {
   return (
     <div
-      className="bg-white rounded-lg shadow-sm border p-6 flex flex-col items-center justify-center hover:shadow-md transition-all cursor-pointer"
+      className="bg-white rounded-lg shadow-sm border p-6 flex flex-col items-center justify-center hover:shadow-md transition-all cursor-pointer card-3d"
       onClick={(e) => {
         // 只有在直接点击卡片时才触发onClick事件
         // 检查点击的元素是否是卡片本身或卡片内的不是按钮的元素

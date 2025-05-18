@@ -139,6 +139,149 @@
            hover:after:scale-x-100 hover:after:origin-bottom-left
            after:transition-transform after:duration-300;
   }
+  
+  /* 立体边框效果 - 新增 */
+  .app-3d-border {
+    @apply border-0 relative overflow-hidden;
+    box-shadow: 
+      0 0 0 1px rgba(155, 135, 245, 0.3),
+      0 0 0 3px rgba(255, 255, 255, 0.8),
+      0 0 0 4px rgba(155, 135, 245, 0.2),
+      0 8px 24px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  }
+  
+  /* 暗模式的立体边框 */
+  .dark .app-3d-border {
+    box-shadow: 
+      0 0 0 1px rgba(155, 135, 245, 0.5),
+      0 0 0 3px rgba(30, 30, 40, 0.8),
+      0 0 0 4px rgba(155, 135, 245, 0.3),
+      0 8px 24px rgba(0, 0, 0, 0.25),
+      inset 0 1px 0 rgba(70, 70, 90, 0.6);
+  }
+  
+  /* 卡片立体边框 */
+  .card-3d {
+    @apply relative rounded-lg bg-gradient-to-b from-white to-gray-50 border-0;
+    box-shadow: 
+      0 1px 2px rgba(0, 0, 0, 0.05),
+      0 1px 5px rgba(0, 0, 0, 0.1),
+      0 0 0 1px rgba(155, 135, 245, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    transform: translateZ(0);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  
+  .card-3d:hover {
+    transform: translateY(-2px);
+    box-shadow: 
+      0 3px 10px rgba(0, 0, 0, 0.08),
+      0 0 0 1px rgba(155, 135, 245, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+  
+  .dark .card-3d {
+    @apply from-gray-800 to-gray-900;
+    box-shadow: 
+      0 1px 2px rgba(0, 0, 0, 0.2),
+      0 1px 5px rgba(0, 0, 0, 0.3),
+      0 0 0 1px rgba(155, 135, 245, 0.3),
+      inset 0 1px 0 rgba(70, 70, 90, 0.6);
+  }
+  
+  /* 侧边栏分隔立体感 */
+  .sidebar-3d-separator {
+    position: relative;
+  }
+  
+  .sidebar-3d-separator::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, 
+      rgba(155, 135, 245, 0.05), 
+      rgba(155, 135, 245, 0.2) 50%, 
+      rgba(155, 135, 245, 0.05)
+    );
+    box-shadow: 
+      -1px 0 2px rgba(0, 0, 0, 0.03), 
+      1px 0 0 rgba(255, 255, 255, 0.1);
+  }
+  
+  /* 消息边框立体感 */
+  .message-3d {
+    @apply relative rounded-lg overflow-hidden;
+    box-shadow: 
+      0 1px 3px rgba(0, 0, 0, 0.08),
+      0 0 0 1px rgba(155, 135, 245, 0.15),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    transform: translateZ(0);
+  }
+  
+  .message-3d.user {
+    background: linear-gradient(to bottom, #a78bfa, #9b87f5);
+    box-shadow: 
+      0 2px 4px rgba(0, 0, 0, 0.1),
+      0 0 0 1px rgba(155, 135, 245, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  
+  .message-3d.assistant {
+    background: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+    box-shadow: 
+      0 1px 3px rgba(0, 0, 0, 0.05),
+      0 0 0 1px rgba(0, 0, 0, 0.03),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
+  
+  /* 输入框立体感 */
+  .input-3d {
+    @apply relative rounded-md;
+    background: linear-gradient(to bottom, #f9fafb, #ffffff);
+    box-shadow: 
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      0 0 0 1px rgba(155, 135, 245, 0.2),
+      inset 0 2px 4px rgba(0, 0, 0, 0.02);
+    transition: all 0.2s;
+  }
+  
+  .input-3d:focus-within {
+    box-shadow: 
+      0 0 0 2px rgba(155, 135, 245, 0.3),
+      0 1px 2px rgba(0, 0, 0, 0.04),
+      inset 0 1px 2px rgba(0, 0, 0, 0.01);
+  }
+  
+  /* 按钮立体感 */
+  .button-3d {
+    @apply relative overflow-hidden rounded-md;
+    box-shadow: 
+      0 1px 2px rgba(0, 0, 0, 0.1),
+      0 2px 4px rgba(0, 0, 0, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transform: translateZ(0);
+    transition: all 0.2s;
+  }
+  
+  .button-3d:hover {
+    transform: translateY(-1px);
+    box-shadow: 
+      0 2px 5px rgba(0, 0, 0, 0.15),
+      0 3px 8px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  
+  .button-3d:active {
+    transform: translateY(1px);
+    box-shadow: 
+      0 1px 1px rgba(0, 0, 0, 0.05),
+      0 1px 2px rgba(0, 0, 0, 0.1),
+      inset 0 1px 1px rgba(0, 0, 0, 0.03);
+  }
 }
 
 /* Custom scrollbar */
@@ -296,4 +439,44 @@
   transform: scale(0, 0);
   opacity: .3;
   transition: 0s;
+}
+
+/* 主窗口立体感 - 用于整个应用容器 */
+.window-3d {
+  @apply rounded-xl overflow-hidden;
+  box-shadow: 
+    0 0 0 1px rgba(155, 135, 245, 0.2),
+    0 0 0 4px rgba(255, 255, 255, 0.8),
+    0 0 0 5px rgba(155, 135, 245, 0.05),
+    0 10px 30px rgba(0, 0, 0, 0.08),
+    0 20px 60px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  transform: translateZ(0);
+}
+
+.dark .window-3d {
+  box-shadow: 
+    0 0 0 1px rgba(155, 135, 245, 0.3),
+    0 0 0 4px rgba(30, 30, 40, 0.8),
+    0 0 0 5px rgba(155, 135, 245, 0.1),
+    0 10px 30px rgba(0, 0, 0, 0.15),
+    0 20px 60px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(70, 70, 90, 0.6);
+}
+
+/* 内容区域与桌面分离的立体感 */
+.content-3d {
+  @apply relative bg-white rounded-lg overflow-hidden;
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.05),
+    0 0 0 1px rgba(155, 135, 245, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.dark .content-3d {
+  @apply bg-gray-900;
+  box-shadow: 
+    0 1px 3px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(155, 135, 245, 0.2),
+    inset 0 1px 0 rgba(70, 70, 90, 0.6);
 }
