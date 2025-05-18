@@ -1,0 +1,158 @@
+
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Novel } from '@/types/novel';
+import { toast } from 'sonner';
+import { useNovel } from '@/contexts/NovelContext';
+
+export function useNovelEditing() {
+  const navigate = useNavigate();
+  const { 
+    novels,
+    selectNovel, 
+    deleteNovel,
+    clearLocalStorage,
+    loadFromSupabase,
+    loadFromFileSystem,
+    enableFileSystem,
+    exportAllNovels,
+    importNovels,
+    isFileSystemEnabled
+  } = useNovel();
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+
+  const handleNovelClick = (novelId: string) => {
+    console.info('选中小说:', novelId);
+    selectNovel(novelId);
+    navigate(`/novel-editor/detail/${novelId}`);
+  };
+
+  const handleCreateNovel = async (title: string, description: string) => {
+    if (!title.trim()) {
+      toast.error('请输入小说标题');
+      return;
+    }
+
+    try {
+      const newNovel = await createNovel(title, description);
+      console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
+      toast.success('小说创建成功');
+      setIsCreateDialogOpen(false);
+    } catch (error) {
+      console.error('创建小说失败:', error);
+      toast.error('创建小说失败');
+    }
+  };
+
+  const handleLoadFromSupabase = async () => {
+    setIsLoading(true);
+    try {
+      console.info('开始从云端加载数据');
+      await loadFromSupabase();
+      console.info('从云端加载数据完成');
+    } catch (error) {
+      console.error('从云端加载失败:', error);
+      toast.error('从云端加载失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLoadFromFileSystem = async () => {
+    setIsLoading(true);
+    try {
+      await loadFromFileSystem();
+    } catch (error) {
+      console.error('从文件系统加载失败:', error);
+      toast.error('从文件系统加载失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleEnableFileSystem = async () => {
+    setIsLoading(true);
+    try {
+      await enableFileSystem();
+    } catch (error) {
+      console.error('启用文件系统失败:', error);
+      toast.error('启用文件系统失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleExportNovels = async () => {
+    setIsLoading(true);
+    try {
+      await exportAllNovels();
+    } catch (error) {
+      console.error('导出小说失败:', error);
+      toast.error('导出小说失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleImportNovels = async () => {
+    setIsLoading(true);
+    try {
+      await importNovels();
+    } catch (error) {
+      console.error('导入小说失败:', error);
+      toast.error('导入小说失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleClearLocalStorage = () => {
+    console.info('开始清除本地数据');
+    if (clearLocalStorage()) {
+      console.info('本地数据清除成功');
+      toast.success('本地数据已清除');
+      setIsResetDialogOpen(false);
+      // 清除后立即从云端重新加载
+      if (user) {
+        console.info('用户已登录，清除后自动从云端重新加载');
+        handleLoadFromSupabase();
+      } else if (isFileSystemEnabled) {
+        console.info('文件系统已启用，清除后自动从文件系统重新加载');
+        handleLoadFromFileSystem();
+      }
+    } else {
+      console.error('清除本地数据失败');
+      toast.error('清除本地数据失败');
+    }
+  };
+
+  return {
+    novels,
+    searchQuery,
+    setSearchQuery,
+    isCreateDialogOpen,
+    setIsCreateDialogOpen,
+    isLoading,
+    isResetDialogOpen,
+    setIsResetDialogOpen,
+    editingNovelId,
+    setEditingNovelId,
+    editTitle,
+    setEditTitle,
+    isFileSystemEnabled,
+    handleNovelClick,
+    handleCreateNovel,
+    handleLoadFromSupabase,
+    handleLoadFromFileSystem,
+    handleEnableFileSystem,
+    handleExportNovels,
+    handleImportNovels,
+    handleClearLocalStorage,
+  };
+}

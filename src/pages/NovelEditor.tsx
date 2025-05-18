@@ -1,35 +1,22 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Search, Edit2, Trash2, Check, X } from 'lucide-react';
 import { toast } from 'sonner';
-
-// 导入重构后的组件
 import NovelHeader from '@/components/novel/NovelHeader';
 import NovelList from '@/components/novel/NovelList';
+import NovelSearch from '@/components/novel/NovelSearch';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import ResetConfirmDialog from '@/components/novel/ResetConfirmDialog';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { 
     novels, 
+    setNovels,
     createNovel, 
     selectNovel, 
     loadFromSupabase, 
@@ -42,13 +29,21 @@ const NovelEditor = () => {
     importNovels
   } = useNovel();
   
+  // 状态管理
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-  const editInputRef = useRef<HTMLInputElement>(null);
+  
+  // 使用标题编辑器钩子
+  const {
+    editingNovelId,
+    editTitle,
+    setEditTitle,
+    handleStartEdit,
+    handleCancelEdit,
+    handleSaveEdit
+  } = useNovelTitleEditor(novels, setNovels);
 
   // 首次加载时从Supabase加载数据
   useEffect(() => {
@@ -185,62 +180,6 @@ const NovelEditor = () => {
     }
   };
 
-  const handleStartEdit = (novelId: string, currentTitle: string) => {
-    setEditingNovelId(novelId);
-    setEditTitle(currentTitle);
-    // 使用setTimeout确保在DOM更新后聚焦
-    setTimeout(() => {
-      if (editInputRef.current) {
-        editInputRef.current.focus();
-      }
-    }, 0);
-  };
-
-  const handleCancelEdit = () => {
-    setEditingNovelId(null);
-  };
-
-  const updateNovel = async (updatedNovel) => {
-    // 寻找小说在数组中的位置
-    const index = novels.findIndex(n => n.id === updatedNovel.id);
-    if (index === -1) return Promise.reject(new Error('小说不存在'));
-    
-    // 创建更新后的小说数组
-    const updatedNovels = [...novels];
-    updatedNovels[index] = updatedNovel;
-    
-    // 更新本地存储并返回结果
-    localStorage.setItem('novels', JSON.stringify(updatedNovels));
-    return Promise.resolve(updatedNovel);
-  };
-
-  const handleSaveEdit = async (novelId: string) => {
-    if (!editTitle.trim()) {
-      toast.error('小说标题不能为空');
-      return;
-    }
-
-    try {
-      // 更新小说标题
-      const novel = novels.find(n => n.id === novelId);
-      if (novel) {
-        const updatedNovel = { 
-          ...novel, 
-          title: editTitle,
-          updatedAt: new Date()
-        };
-        
-        await updateNovel(updatedNovel);
-        
-        toast.success('小说标题已更新');
-        setEditingNovelId(null);
-      }
-    } catch (error) {
-      console.error('更新小说标题失败:', error);
-      toast.error('更新小说标题失败');
-    }
-  };
-
   const handleDeleteNovel = async (novelId: string) => {
     try {
       await deleteNovel(novelId);
@@ -274,23 +213,11 @@ const NovelEditor = () => {
 
       {/* 搜索栏 */}
       <div className="max-w-screen-xl mx-auto p-4">
-        <div className="flex items-center mb-6 gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="搜索小说..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-          <Button 
-            className="bg-purple-600 hover:bg-purple-700"
-            onClick={() => setIsCreateDialogOpen(true)}
-          >
-            创建新小说
-          </Button>
-        </div>
+        <NovelSearch 
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onCreateClick={() => setIsCreateDialogOpen(true)}
+        />
 
         {/* 小说列表 */}
         <NovelList 
