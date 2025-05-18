@@ -37,4 +37,11 @@ export type NovelContextType = {
   syncToSupabase: (novelId: string) => Promise<void>;
   loadFromSupabase: () => Promise<void>;
   clearLocalStorage: () => boolean;
+  
+  // File system operations
+  isFileSystemEnabled: boolean;
+  enableFileSystem: () => Promise<boolean>;
+  loadFromFileSystem: () => Promise<boolean>;
+  exportAllNovels: () => Promise<boolean>;
+  importNovels: () => Promise<boolean>;
 };

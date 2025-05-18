@@ -19,7 +19,12 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     deleteNovel,
     syncToSupabase,
     loadFromSupabase,
-    clearLocalStorage
+    clearLocalStorage,
+    isFileSystemEnabled,
+    enableFileSystem,
+    loadFromFileSystem,
+    exportAllNovels,
+    importNovels
   } = useAi();
 
   return (
@@ -38,6 +43,11 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         syncToSupabase,
         loadFromSupabase,
         clearLocalStorage,
+        isFileSystemEnabled,
+        enableFileSystem,
+        loadFromFileSystem,
+        exportAllNovels,
+        importNovels
       }}
     >
       {children}

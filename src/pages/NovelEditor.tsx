@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNovel } from '@/contexts/NovelContext';
@@ -27,7 +28,20 @@ import {
 const NovelEditor = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { novels, createNovel, selectNovel, loadFromSupabase, clearLocalStorage, deleteNovel } = useNovel();
+  const { 
+    novels, 
+    createNovel, 
+    selectNovel, 
+    loadFromSupabase, 
+    clearLocalStorage, 
+    deleteNovel,
+    isFileSystemEnabled,
+    enableFileSystem,
+    loadFromFileSystem,
+    exportAllNovels,
+    importNovels
+  } = useNovel();
+  
   const [searchQuery, setSearchQuery] = useState('');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,8 +57,13 @@ const NovelEditor = () => {
       handleLoadFromSupabase();
     } else {
       console.info('用户未登录，使用本地数据');
+      // 检查是否有文件系统数据
+      if (isFileSystemEnabled) {
+        console.info('文件系统已启用，尝试从文件系统加载');
+        handleLoadFromFileSystem();
+      }
     }
-  }, [user]);
+  }, [user, isFileSystemEnabled]);
 
   // 记录小说库中有什么小说，方便排查问题
   useEffect(() => {
@@ -98,6 +117,54 @@ const NovelEditor = () => {
     }
   };
 
+  const handleLoadFromFileSystem = async () => {
+    setIsLoading(true);
+    try {
+      await loadFromFileSystem();
+    } catch (error) {
+      console.error('从文件系统加载失败:', error);
+      toast.error('从文件系统加载失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleEnableFileSystem = async () => {
+    setIsLoading(true);
+    try {
+      await enableFileSystem();
+    } catch (error) {
+      console.error('启用文件系统失败:', error);
+      toast.error('启用文件系统失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleExportNovels = async () => {
+    setIsLoading(true);
+    try {
+      await exportAllNovels();
+    } catch (error) {
+      console.error('导出小说失败:', error);
+      toast.error('导出小说失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleImportNovels = async () => {
+    setIsLoading(true);
+    try {
+      await importNovels();
+    } catch (error) {
+      console.error('导入小说失败:', error);
+      toast.error('导入小说失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleClearLocalStorage = () => {
     console.info('开始清除本地数据');
     if (clearLocalStorage()) {
@@ -108,6 +175,9 @@ const NovelEditor = () => {
       if (user) {
         console.info('用户已登录，清除后自动从云端重新加载');
         handleLoadFromSupabase();
+      } else if (isFileSystemEnabled) {
+        console.info('文件系统已启用，清除后自动从文件系统重新加载');
+        handleLoadFromFileSystem();
       }
     } else {
       console.error('清除本地数据失败');
@@ -195,6 +265,11 @@ const NovelEditor = () => {
         onLoadFromCloud={handleLoadFromSupabase}
         onClearLocalData={() => setIsResetDialogOpen(true)}
         onLogin={handleLogin}
+        onLoadFromFiles={handleLoadFromFileSystem}
+        onExportNovels={handleExportNovels}
+        onImportNovels={handleImportNovels}
+        isFileSystemEnabled={isFileSystemEnabled}
+        onEnableFileSystem={handleEnableFileSystem}
       />
 
       {/* 搜索栏 */}

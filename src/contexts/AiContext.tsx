@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { uid } from '@/utils/uid';
@@ -28,6 +29,13 @@ export interface AiContextType {
   isWritingProcessing: boolean;
   isSummaryProcessing: boolean;
   isTagsProcessing: boolean;
+  
+  // 文件系统相关功能
+  isFileSystemEnabled: boolean;
+  enableFileSystem: () => Promise<boolean>;
+  loadFromFileSystem: () => Promise<boolean>;
+  exportAllNovels: () => Promise<boolean>;
+  importNovels: () => Promise<boolean>;
 }
 
 const AiContext = createContext<AiContextType | undefined>(undefined);
@@ -40,7 +48,12 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     currentNovel, 
     selectNovel, 
     clearLocalStorage,
-    mergeNovels 
+    mergeNovels,
+    isFileSystemEnabled,
+    loadFromFileSystem,
+    enableFileSystem,
+    exportAllNovels,
+    importNovels
   } = useNovelState();
   
   const { 
@@ -142,6 +155,13 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         isWritingProcessing,
         isSummaryProcessing,
         isTagsProcessing,
+        
+        // 文件系统相关功能
+        isFileSystemEnabled,
+        enableFileSystem,
+        loadFromFileSystem,
+        exportAllNovels,
+        importNovels
       }}
     >
       {children}

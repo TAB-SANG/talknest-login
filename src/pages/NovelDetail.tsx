@@ -17,7 +17,8 @@ import {
   Edit, 
   Trash2,
   CloudUpload,
-  CloudOff
+  CloudOff,
+  Save
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -42,6 +43,7 @@ import {
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog';
 import { useAi } from '@/contexts/AiContext';
+import { NovelFileService } from '@/services/NovelFileService';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -56,7 +58,9 @@ const NovelDetail = () => {
     moveChapterUp,
     moveChapterDown,
     syncToSupabase,
-    selectNovel 
+    selectNovel,
+    isFileSystemEnabled,
+    enableFileSystem
   } = useNovel();
   
   const { generateSummary, isSummaryProcessing } = useAi();
@@ -66,6 +70,7 @@ const NovelDetail = () => {
   const [isNewChapterDialogOpen, setIsNewChapterDialogOpen] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'chapters' | 'summary'>('chapters');
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isSavingToFile, setIsSavingToFile] = useState(false);
   
   const [editChapterId, setEditChapterId] = useState<string | null>(null);
   const [editChapterTitle, setEditChapterTitle] = useState('');
@@ -246,6 +251,33 @@ const NovelDetail = () => {
     }
   };
 
+  const handleSaveToFile = async () => {
+    if (!currentNovel) {
+      toast.error('小说不存在');
+      return;
+    }
+
+    setIsSavingToFile(true);
+    try {
+      if (!isFileSystemEnabled) {
+        // 如果文件系统未启用，先尝试启用
+        const enabled = await enableFileSystem();
+        if (!enabled) {
+          toast.error('未能获取文件系统权限');
+          return;
+        }
+      }
+      
+      // 保存到文件系统
+      await NovelFileService.saveNovel(currentNovel);
+    } catch (error) {
+      console.error('保存到本地文件失败:', error);
+      toast.error('保存到本地文件失败');
+    } finally {
+      setIsSavingToFile(false);
+    }
+  };
+
   if (!currentNovel) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -272,37 +304,60 @@ const NovelDetail = () => {
           <h1 className="text-xl font-bold text-purple-600">{currentNovel.title}</h1>
         </div>
         
-        {user && (
+        <div className="flex gap-2">
+          {/* 保存到文件按钮 */}
           <Button
             variant="outline"
-            onClick={handleSyncToSupabase}
-            disabled={isSyncing}
+            onClick={handleSaveToFile}
+            disabled={isSavingToFile}
             className="flex items-center gap-1"
           >
-            {isSyncing ? (
+            {isSavingToFile ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                同步中...
+                保存中...
               </>
             ) : (
               <>
-                <CloudUpload className="h-4 w-4" />
-                保存到云端
+                <Save className="h-4 w-4" />
+                保存到本地文件
               </>
             )}
           </Button>
-        )}
-        
-        {!user && (
-          <Button
-            variant="outline"
-            onClick={() => navigate('/login')}
-            className="flex items-center gap-1"
-          >
-            <CloudOff className="h-4 w-4" />
-            未登录
-          </Button>
-        )}
+          
+          {/* 云端保存按钮 */}
+          {user && (
+            <Button
+              variant="outline"
+              onClick={handleSyncToSupabase}
+              disabled={isSyncing}
+              className="flex items-center gap-1"
+            >
+              {isSyncing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  同步中...
+                </>
+              ) : (
+                <>
+                  <CloudUpload className="h-4 w-4" />
+                  保存到云端
+                </>
+              )}
+            </Button>
+          )}
+          
+          {!user && (
+            <Button
+              variant="outline"
+              onClick={() => navigate('/login')}
+              className="flex items-center gap-1"
+            >
+              <CloudOff className="h-4 w-4" />
+              未登录
+            </Button>
+          )}
+        </div>
       </header>
 
       <div className="flex-1 p-4 overflow-hidden">
