@@ -1,4 +1,3 @@
-
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 
@@ -135,7 +134,8 @@ export class NovelFileService {
       for await (const [name, fileHandle] of this.directoryHandle!.entries()) {
         if (name.endsWith(this.FILE_EXTENSION) && fileHandle.kind === 'file') {
           try {
-            const file = await fileHandle.getFile();
+            // 修复：添加类型断言，明确告诉 TypeScript 这是一个 FileSystemFileHandle
+            const file = await (fileHandle as FileSystemFileHandle).getFile();
             const content = await file.text();
             const novel = JSON.parse(content) as Novel;
             
@@ -244,7 +244,8 @@ export class NovelFileService {
         multiple: false,
       });
       
-      const file = await fileHandle.getFile();
+      // 修复：添加类型断言，明确告诉 TypeScript 这是一个 FileSystemFileHandle
+      const file = await (fileHandle as FileSystemFileHandle).getFile();
       const content = await file.text();
       const importedNovels = JSON.parse(content) as Novel[];
       
