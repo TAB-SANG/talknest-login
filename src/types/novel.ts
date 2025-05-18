@@ -40,6 +40,7 @@ export type NovelContextType = {
   
   // File system operations
   isFileSystemEnabled: boolean;
+  isFileSystemSupported: boolean;
   enableFileSystem: () => Promise<boolean>;
   loadFromFileSystem: () => Promise<boolean>;
   exportAllNovels: () => Promise<boolean>;

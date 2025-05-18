@@ -27,19 +27,24 @@ export function useNovelState() {
   });
 
   const [isFileSystemEnabled, setIsFileSystemEnabled] = useState<boolean>(false);
+  const [isFileSystemSupported, setIsFileSystemSupported] = useState<boolean>(false);
+
+  // 检查文件系统API是否可用
+  useEffect(() => {
+    setIsFileSystemSupported(NovelFileService.isSupported());
+  }, []);
 
   // 检查文件系统权限
   useEffect(() => {
     async function checkFileSystemAccess() {
-      const hasPermission = await NovelFileService.checkPermission();
-      setIsFileSystemEnabled(hasPermission);
+      if (isFileSystemSupported) {
+        const hasPermission = await NovelFileService.checkPermission();
+        setIsFileSystemEnabled(hasPermission);
+      }
     }
     
-    // 检查浏览器是否支持File System Access API
-    if ('showDirectoryPicker' in window) {
-      checkFileSystemAccess();
-    }
-  }, []);
+    checkFileSystemAccess();
+  }, [isFileSystemSupported]);
 
   const currentNovel = novels.find(n => n.id === currentNovelId) || null;
 
@@ -97,6 +102,11 @@ export function useNovelState() {
 
   // 从文件系统加载小说
   const loadFromFileSystem = async (): Promise<boolean> => {
+    if (!isFileSystemSupported) {
+      toast.error('您的浏览器不支持文件系统访问，无法加载文件');
+      return false;
+    }
+
     try {
       const loadedNovels = await NovelFileService.loadAllNovels();
       if (loadedNovels.length > 0) {
@@ -114,6 +124,11 @@ export function useNovelState() {
 
   // 激活文件系统
   const enableFileSystem = async (): Promise<boolean> => {
+    if (!isFileSystemSupported) {
+      toast.error('您的浏览器不支持文件系统访问');
+      return false;
+    }
+
     const hasPermission = await NovelFileService.selectDirectory();
     if (hasPermission) {
       setIsFileSystemEnabled(true);
@@ -134,11 +149,21 @@ export function useNovelState() {
 
   // 导出所有小说
   const exportAllNovels = async (): Promise<boolean> => {
+    if (!isFileSystemSupported) {
+      toast.error('您的浏览器不支持文件系统访问，无法导出文件');
+      return false;
+    }
+    
     return await NovelFileService.exportAllNovels(novels);
   };
 
   // 导入小说
   const importNovels = async (): Promise<boolean> => {
+    if (!isFileSystemSupported) {
+      toast.error('您的浏览器不支持文件系统访问，无法导入文件');
+      return false;
+    }
+    
     const importedNovels = await NovelFileService.importNovels();
     if (importedNovels) {
       // 合并现有小说和导入的小说，以id为键
@@ -225,6 +250,7 @@ export function useNovelState() {
     clearLocalStorage,
     mergeNovels,
     isFileSystemEnabled,
+    isFileSystemSupported,
     loadFromFileSystem,
     enableFileSystem,
     exportAllNovels,

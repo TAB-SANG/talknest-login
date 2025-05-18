@@ -7,10 +7,25 @@ export class NovelFileService {
   private static directoryHandle: FileSystemDirectoryHandle | null = null;
 
   /**
+   * 检查浏览器是否支持File System Access API
+   */
+  static isSupported(): boolean {
+    return 'showDirectoryPicker' in window && 
+           'showSaveFilePicker' in window && 
+           'showOpenFilePicker' in window;
+  }
+
+  /**
    * 请求用户选择一个目录来存储小说文件
    */
   static async selectDirectory(): Promise<boolean> {
     try {
+      // 首先检查API可用性
+      if (!this.isSupported()) {
+        toast.error('您的浏览器不支持文件系统访问API，无法使用此功能');
+        return false;
+      }
+      
       // 请求用户选择一个目录
       const dirHandle = await window.showDirectoryPicker({
         id: 'novel-files',
@@ -31,6 +46,10 @@ export class NovelFileService {
    * 检查是否已经获取了目录访问权限
    */
   static async checkPermission(): Promise<boolean> {
+    if (!this.isSupported()) {
+      return false;
+    }
+
     if (!this.directoryHandle) {
       const granted = localStorage.getItem('novel-directory-granted') === 'true';
       if (granted) {
@@ -59,6 +78,11 @@ export class NovelFileService {
    * 保存小说到文件
    */
   static async saveNovel(novel: Novel): Promise<boolean> {
+    if (!this.isSupported()) {
+      toast.error('您的浏览器不支持文件系统访问API，无法保存文件');
+      return false;
+    }
+
     if (!await this.checkPermission()) {
       const selected = await this.selectDirectory();
       if (!selected) {
@@ -91,6 +115,11 @@ export class NovelFileService {
    * 从文件加载所有小说
    */
   static async loadAllNovels(): Promise<Novel[]> {
+    if (!this.isSupported()) {
+      toast.error('您的浏览器不支持文件系统访问API，无法加载文件');
+      return [];
+    }
+
     if (!await this.checkPermission()) {
       const selected = await this.selectDirectory();
       if (!selected) {
@@ -139,6 +168,11 @@ export class NovelFileService {
    * 删除小说文件
    */
   static async deleteNovel(novelId: string): Promise<boolean> {
+    if (!this.isSupported()) {
+      toast.error('您的浏览器不支持文件系统访问API，无法删除文件');
+      return false;
+    }
+
     if (!await this.checkPermission()) {
       toast.error('未获取文件访问权限，无法删除');
       return false;
@@ -160,6 +194,11 @@ export class NovelFileService {
    * 导出所有小说到单个文件
    */
   static async exportAllNovels(novels: Novel[]): Promise<boolean> {
+    if (!this.isSupported()) {
+      toast.error('您的浏览器不支持文件系统访问API，无法导出文件');
+      return false;
+    }
+
     try {
       const exportData = JSON.stringify(novels, null, 2);
       const blob = new Blob([exportData], { type: 'application/json' });
@@ -190,6 +229,11 @@ export class NovelFileService {
    * 导入小说数据
    */
   static async importNovels(): Promise<Novel[] | null> {
+    if (!this.isSupported()) {
+      toast.error('您的浏览器不支持文件系统访问API，无法导入文件');
+      return null;
+    }
+
     try {
       // 让用户选择要导入的文件
       const [fileHandle] = await window.showOpenFilePicker({

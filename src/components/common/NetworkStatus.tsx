@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 
 export const NetworkStatus: React.FC = () => {
   const { isOffline, syncUserData } = useAuth();
-  const { isFileSystemEnabled, enableFileSystem } = useNovel();
+  const { isFileSystemEnabled, isFileSystemSupported, enableFileSystem } = useNovel();
   const [isSyncing, setIsSyncing] = React.useState(false);
 
   const handleSync = async () => {
@@ -64,7 +64,7 @@ export const NetworkStatus: React.FC = () => {
               <HardDrive className="h-4 w-4 mr-1" />
               <span>文件系统已启用</span>
             </div>
-          ) : (
+          ) : isFileSystemSupported ? (
             <Button 
               variant="outline" 
               size="sm" 
@@ -74,6 +74,11 @@ export const NetworkStatus: React.FC = () => {
               <HardDrive className="h-4 w-4 mr-1" />
               启用文件系统
             </Button>
+          ) : (
+            <div className="flex items-center text-amber-500" title="文件系统不可用">
+              <HardDrive className="h-4 w-4 mr-1" />
+              <span>文件系统不支持</span>
+            </div>
           )}
         </div>
       </div>

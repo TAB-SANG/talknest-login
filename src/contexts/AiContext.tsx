@@ -32,6 +32,7 @@ export interface AiContextType {
   
   // 文件系统相关功能
   isFileSystemEnabled: boolean;
+  isFileSystemSupported: boolean;
   enableFileSystem: () => Promise<boolean>;
   loadFromFileSystem: () => Promise<boolean>;
   exportAllNovels: () => Promise<boolean>;
@@ -50,6 +51,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     clearLocalStorage,
     mergeNovels,
     isFileSystemEnabled,
+    isFileSystemSupported,
     loadFromFileSystem,
     enableFileSystem,
     exportAllNovels,
@@ -158,6 +160,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         
         // 文件系统相关功能
         isFileSystemEnabled,
+        isFileSystemSupported,
         enableFileSystem,
         loadFromFileSystem,
         exportAllNovels,
