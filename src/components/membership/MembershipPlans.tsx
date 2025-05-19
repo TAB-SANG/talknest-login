@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCharacterCount } from '@/hooks/useCharacterCount';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [{
   id: 'basic',
@@ -57,7 +58,7 @@ export const MembershipPlans = ({
   const [validationError, setValidationError] = useState('');
   const [showReferralField, setShowReferralField] = useState(false);
   
-  // 获取所有代理列表
+  // 生成01-99的代理编码列表
   useEffect(() => {
     if (open) {
       const fetchAgents = async () => {
@@ -75,21 +76,37 @@ export const MembershipPlans = ({
               name: agent.display_name || '代理' 
             })));
           } else {
-            // 如果没有找到代理，设置一个默认代理
-            setAgents([{ code: '001', name: '官方代理' }]);
+            // 如果没有找到代理，生成01-99的代码列表
+            const generatedAgents = [];
+            for (let i = 1; i <= 99; i++) {
+              const code = i.toString().padStart(2, '0');
+              generatedAgents.push({
+                code: code,
+                name: `代理${code}`
+              });
+            }
+            setAgents(generatedAgents);
           }
           
           // 默认选择第一个代理
           if (data && data.length > 0) {
-            setAgentCode(data[0].agent_code || '001');
+            setAgentCode(data[0].agent_code || '01');
           } else {
-            setAgentCode('001');
+            setAgentCode('01');
           }
         } catch (error) {
           console.error('获取代理列表失败:', error);
-          // 设置默认代理
-          setAgents([{ code: '001', name: '官方代理' }]);
-          setAgentCode('001');
+          // 生成默认的01-99代理列表
+          const defaultAgents = [];
+          for (let i = 1; i <= 99; i++) {
+            const code = i.toString().padStart(2, '0');
+            defaultAgents.push({
+              code: code,
+              name: `代理${code}`
+            });
+          }
+          setAgents(defaultAgents);
+          setAgentCode('01');
         }
       };
       
@@ -298,7 +315,7 @@ export const MembershipPlans = ({
             <SheetTitle className="text-2xl">会员方案</SheetTitle>
           </div>
           <SheetDescription className="text-center max-w-lg mx-auto">
-            选择适合您需求的会员方案，立即提升写作效率和AI生成能力
+            选择适合您需求的会员方案，立��提升写作效率和AI生成能力
           </SheetDescription>
         </SheetHeader>
         
@@ -309,7 +326,7 @@ export const MembershipPlans = ({
               <SelectTrigger id="agent-select" className="mt-1">
                 <SelectValue placeholder="选择代理" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[300px]">
                 {agents.map((agent) => (
                   <SelectItem key={agent.code} value={agent.code}>
                     {agent.name} ({agent.code})
