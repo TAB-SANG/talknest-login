@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -7,14 +6,17 @@ import { UserCacheService } from '@/services/UserCacheService';
 
 type User = {
   id: string;
-  displayName: string;
   email?: string;
+  phone?: string;
+  displayName?: string;
   avatarUrl?: string;
-  isVip: boolean;
-  vipExpiry?: Date;
+  isVip?: boolean;
+  vipExpiry?: string;
   membershipTier?: string;
   wordsQuota?: number;
-  membershipStartDate?: Date;
+  userCode?: string;
+  isAgent?: boolean;
+  agentCode?: string;
 };
 
 type AuthContextType = {
@@ -63,15 +65,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // 基本用户数据
       const userData: User = {
         id: supabaseUser.id,
+        email: supabaseUser.email || '',
+        phone: supabaseUser.user_metadata?.phone,
         displayName: supabaseUser.user_metadata?.display_name || 
           `用户${supabaseUser.email?.split('@')[0]}`,
-        email: supabaseUser.email || '',
         avatarUrl: supabaseUser.user_metadata?.avatar_url,
         isVip: supabaseUser.user_metadata?.is_vip || false,
         vipExpiry: supabaseUser.user_metadata?.vip_expiry ? 
           new Date(supabaseUser.user_metadata.vip_expiry) : undefined,
         membershipTier: supabaseUser.user_metadata?.membership_tier,
         wordsQuota: supabaseUser.user_metadata?.words_quota,
+        userCode: supabaseUser.user_metadata?.user_code,
+        isAgent: supabaseUser.user_metadata?.is_agent,
+        agentCode: supabaseUser.user_metadata?.agent_code,
         membershipStartDate: supabaseUser.user_metadata?.membership_start_date ? 
           new Date(supabaseUser.user_metadata.membership_start_date) : undefined,
       };
@@ -92,6 +98,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           userData.vipExpiry = profile.vip_expiry ? new Date(profile.vip_expiry) : undefined;
           userData.membershipTier = profile.membership_tier;
           userData.wordsQuota = profile.words_quota;
+          userData.userCode = profile.user_code;
+          userData.isAgent = profile.is_agent;
+          userData.agentCode = profile.agent_code;
           userData.membershipStartDate = profile.membership_start_date ? 
             new Date(profile.membership_start_date) : undefined;
         }
@@ -105,6 +114,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isVip: userData.isVip,
           vipExpiry: userData.vipExpiry?.toISOString() || null,
           membershipTier: userData.membershipTier || null,
+          userCode: userData.userCode || null,
+          isAgent: userData.isAgent,
+          agentCode: userData.agentCode || null,
           cachedAt: new Date().toISOString(),
         });
       }
@@ -130,12 +142,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // 设置用户数据（使用缓存）
         const userData: User = {
           id: cachedProfile.id,
-          displayName: cachedProfile.displayName || '用户',
           email: cachedProfile.email || '',
+          phone: cachedProfile.phone,
+          displayName: cachedProfile.displayName || '用户',
           avatarUrl: cachedProfile.avatarUrl || undefined,
           isVip: cachedProfile.isVip,
           vipExpiry: cachedProfile.vipExpiry ? new Date(cachedProfile.vipExpiry) : undefined,
           membershipTier: cachedProfile.membershipTier || undefined,
+          userCode: cachedProfile.userCode || null,
+          isAgent: cachedProfile.isAgent,
+          agentCode: cachedProfile.agentCode || null,
         };
         
         setUser(userData);
@@ -247,6 +263,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               isVip: cachedProfile.isVip,
               vipExpiry: cachedProfile.vipExpiry ? new Date(cachedProfile.vipExpiry) : prev.vipExpiry,
               membershipTier: cachedProfile.membershipTier || prev.membershipTier,
+              userCode: cachedProfile.userCode || prev.userCode,
+              isAgent: cachedProfile.isAgent,
+              agentCode: cachedProfile.agentCode || prev.agentCode,
             };
           });
         }

@@ -18,8 +18,10 @@ import {
   Edit2,
   Trash2,
   Check,
-  X
+  X,
+  Tag
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +36,7 @@ import {
 
 const Index = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { 
     conversations, 
     currentConversation, 
@@ -133,6 +136,18 @@ const Index = () => {
             <PanelLeft className="h-4 w-4" />
           </Button>
         </div>
+        
+        {/* 用户编码 - 付费用户可见 */}
+        {user?.isVip && user?.userCode && sidebarVisible && (
+          <div className="px-4 pt-3 relative z-10">
+            <div className="flex items-center gap-2 bg-gradient-to-r from-primary/20 to-purple-50 rounded-md p-2 shadow-sm">
+              <Tag className="h-4 w-4 text-primary" />
+              <span className="text-sm font-medium text-primary">
+                推荐码: {user.userCode}
+              </span>
+            </div>
+          </div>
+        )}
         
         {/* 标题 */}
         <div className={`p-4 ${!sidebarVisible && 'md:hidden'} relative z-10`}>

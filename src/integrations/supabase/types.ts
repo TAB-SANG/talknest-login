@@ -178,43 +178,109 @@ export type Database = {
       }
       profiles: {
         Row: {
+          agent_code: string | null
           avatar_url: string | null
           created_at: string | null
           display_name: string | null
           id: string
+          is_agent: boolean | null
           is_vip: boolean | null
           membership_start_date: string | null
           membership_tier: string | null
           phone: string | null
           updated_at: string | null
+          user_code: string | null
           vip_expiry: string | null
           words_quota: number | null
         }
         Insert: {
+          agent_code?: string | null
           avatar_url?: string | null
           created_at?: string | null
           display_name?: string | null
           id: string
+          is_agent?: boolean | null
           is_vip?: boolean | null
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
           updated_at?: string | null
+          user_code?: string | null
           vip_expiry?: string | null
           words_quota?: number | null
         }
         Update: {
+          agent_code?: string | null
           avatar_url?: string | null
           created_at?: string | null
           display_name?: string | null
           id?: string
+          is_agent?: boolean | null
           is_vip?: boolean | null
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
           updated_at?: string | null
+          user_code?: string | null
           vip_expiry?: string | null
           words_quota?: number | null
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          created_at: string | null
+          id: string
+          membership_tier: string
+          referred_id: string
+          referrer_id: string
+          reward_amount: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          membership_tier: string
+          referred_id: string
+          referrer_id: string
+          reward_amount?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          membership_tier?: string
+          referred_id?: string
+          referrer_id?: string
+          reward_amount?: number | null
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          agent_code: string | null
+          amount: number
+          created_at: string | null
+          id: string
+          membership_tier: string
+          referral_code: string | null
+          user_id: string
+        }
+        Insert: {
+          agent_code?: string | null
+          amount: number
+          created_at?: string | null
+          id?: string
+          membership_tier: string
+          referral_code?: string | null
+          user_id: string
+        }
+        Update: {
+          agent_code?: string | null
+          amount?: number
+          created_at?: string | null
+          id?: string
+          membership_tier?: string
+          referral_code?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -223,7 +289,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      generate_padded_user_code: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
