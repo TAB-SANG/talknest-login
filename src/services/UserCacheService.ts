@@ -10,6 +10,9 @@ export type CachedUserProfile = {
   isVip: boolean;
   vipExpiry: string | null;
   membershipTier: string | null;
+  userCode: string | null;
+  isAgent: boolean | null;
+  agentCode: string | null;
   cachedAt: string;
 };
 
@@ -116,6 +119,9 @@ export class UserCacheService {
             isVip: profile.is_vip || false,
             vipExpiry: profile.vip_expiry,
             membershipTier: profile.membership_tier,
+            userCode: profile.user_code,
+            isAgent: profile.is_agent || false,
+            agentCode: profile.agent_code,
             cachedAt: new Date().toISOString()
           });
           return true;

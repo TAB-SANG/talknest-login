@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { MembershipCard, MembershipTier } from './MembershipCard';
 import { useAuth } from '@/contexts/AuthContext';
@@ -110,7 +109,7 @@ export const MembershipPlans = ({
   const validateReferralCode = async (code: string) => {
     if (!code) return true;
     
-    // 不能自我推荐
+    // 不能��我推荐
     if (user?.userCode === code) {
       setValidationError('不能使用自己的推荐码');
       return false;
@@ -262,20 +261,22 @@ export const MembershipPlans = ({
       }
       
       // 为推荐人增加字符额度
-      const { error: referrerUpdateError } = await supabase.rpc(
-        'add_character_quota',
-        { user_id_param: referrer.id, amount_param: 5000 }
-      );
+      const { error: referrerUpdateError } = await supabase
+        .rpc('add_character_quota', {
+          user_id_param: referrer.id,
+          amount_param: 5000
+        });
       
       if (referrerUpdateError) {
         console.error('为推荐人增加字符额度失败:', referrerUpdateError);
       }
       
       // 为被推荐人增加字符额度
-      const { error: referredUpdateError } = await supabase.rpc(
-        'add_character_quota',
-        { user_id_param: referredId, amount_param: 5000 }
-      );
+      const { error: referredUpdateError } = await supabase
+        .rpc('add_character_quota', {
+          user_id_param: referredId,
+          amount_param: 5000
+        });
       
       if (referredUpdateError) {
         console.error('为被推荐人增加字符额度失败:', referredUpdateError);

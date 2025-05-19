@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -71,15 +72,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           `用户${supabaseUser.email?.split('@')[0]}`,
         avatarUrl: supabaseUser.user_metadata?.avatar_url,
         isVip: supabaseUser.user_metadata?.is_vip || false,
-        vipExpiry: supabaseUser.user_metadata?.vip_expiry ? 
-          new Date(supabaseUser.user_metadata.vip_expiry) : undefined,
+        vipExpiry: supabaseUser.user_metadata?.vip_expiry || undefined,
         membershipTier: supabaseUser.user_metadata?.membership_tier,
         wordsQuota: supabaseUser.user_metadata?.words_quota,
         userCode: supabaseUser.user_metadata?.user_code,
         isAgent: supabaseUser.user_metadata?.is_agent,
         agentCode: supabaseUser.user_metadata?.agent_code,
-        membershipStartDate: supabaseUser.user_metadata?.membership_start_date ? 
-          new Date(supabaseUser.user_metadata.membership_start_date) : undefined,
       };
 
       // 如果在线，从数据库获取更多详细信息
@@ -95,27 +93,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           userData.displayName = profile.display_name || userData.displayName;
           userData.avatarUrl = profile.avatar_url || userData.avatarUrl;
           userData.isVip = profile.is_vip || false;
-          userData.vipExpiry = profile.vip_expiry ? new Date(profile.vip_expiry) : undefined;
+          userData.vipExpiry = profile.vip_expiry || undefined;
           userData.membershipTier = profile.membership_tier;
           userData.wordsQuota = profile.words_quota;
           userData.userCode = profile.user_code;
           userData.isAgent = profile.is_agent;
           userData.agentCode = profile.agent_code;
-          userData.membershipStartDate = profile.membership_start_date ? 
-            new Date(profile.membership_start_date) : undefined;
         }
 
         // 缓存用户详细资料
         UserCacheService.cacheUserProfile({
           id: userData.id,
-          displayName: userData.displayName,
+          displayName: userData.displayName || null,
           email: userData.email || null,
           avatarUrl: userData.avatarUrl || null,
-          isVip: userData.isVip,
-          vipExpiry: userData.vipExpiry?.toISOString() || null,
+          isVip: userData.isVip || false,
+          vipExpiry: userData.vipExpiry || null,
           membershipTier: userData.membershipTier || null,
           userCode: userData.userCode || null,
-          isAgent: userData.isAgent,
+          isAgent: userData.isAgent || null,
           agentCode: userData.agentCode || null,
           cachedAt: new Date().toISOString(),
         });
@@ -143,15 +139,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const userData: User = {
           id: cachedProfile.id,
           email: cachedProfile.email || '',
-          phone: cachedProfile.phone,
           displayName: cachedProfile.displayName || '用户',
           avatarUrl: cachedProfile.avatarUrl || undefined,
           isVip: cachedProfile.isVip,
-          vipExpiry: cachedProfile.vipExpiry ? new Date(cachedProfile.vipExpiry) : undefined,
+          vipExpiry: cachedProfile.vipExpiry || undefined,
           membershipTier: cachedProfile.membershipTier || undefined,
-          userCode: cachedProfile.userCode || null,
-          isAgent: cachedProfile.isAgent,
-          agentCode: cachedProfile.agentCode || null,
+          userCode: cachedProfile.userCode || undefined,
+          isAgent: cachedProfile.isAgent || false,
+          agentCode: cachedProfile.agentCode || undefined,
         };
         
         setUser(userData);
@@ -261,10 +256,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               displayName: cachedProfile.displayName || prev.displayName,
               avatarUrl: cachedProfile.avatarUrl || prev.avatarUrl,
               isVip: cachedProfile.isVip,
-              vipExpiry: cachedProfile.vipExpiry ? new Date(cachedProfile.vipExpiry) : prev.vipExpiry,
+              vipExpiry: cachedProfile.vipExpiry || prev.vipExpiry,
               membershipTier: cachedProfile.membershipTier || prev.membershipTier,
               userCode: cachedProfile.userCode || prev.userCode,
-              isAgent: cachedProfile.isAgent,
+              isAgent: cachedProfile.isAgent || prev.isAgent,
               agentCode: cachedProfile.agentCode || prev.agentCode,
             };
           });
