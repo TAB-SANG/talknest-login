@@ -9,6 +9,7 @@ import { SettingsProvider } from "@/contexts/SettingsContext";
 import { ApiProvider } from "@/contexts/ApiContext";
 import { AiProvider } from "@/contexts/AiContext";
 import { NovelProvider } from "@/contexts/NovelContext";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/Login";
 import Chat from "@/pages/Chat";
 import Profile from "@/pages/Profile";
@@ -18,6 +19,8 @@ import NovelDetail from "@/pages/NovelDetail";
 import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Settings from "@/pages/Settings";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -33,14 +36,19 @@ const App = () => (
                   <Toaster />
                   <Sonner />
                   <Routes>
-                    <Route path="/" element={<Index />} />
+                    {/* 公开路由 */}
                     <Route path="/login" element={<Login />} />
-                    <Route path="/chat" element={<Chat />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route path="/novel-editor" element={<NovelEditor />} />
-                    <Route path="/novel-editor/detail/:id" element={<NovelDetail />} />
-                    <Route path="/knowledge-base" element={<KnowledgeBase />} />
-                    <Route path="/settings" element={<Settings />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
+                    
+                    {/* 受保护的路由 */}
+                    <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+                    <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
+                    <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                    <Route path="/novel-editor" element={<ProtectedRoute><NovelEditor /></ProtectedRoute>} />
+                    <Route path="/novel-editor/detail/:id" element={<ProtectedRoute><NovelDetail /></ProtectedRoute>} />
+                    <Route path="/knowledge-base" element={<ProtectedRoute><KnowledgeBase /></ProtectedRoute>} />
+                    <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </NovelProvider>

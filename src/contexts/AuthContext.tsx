@@ -1,9 +1,8 @@
 
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { AuthService } from '@/services/AuthService';
-import { UserCacheService } from '@/services/UserCacheService';
 
 type User = {
   id: string;
@@ -38,25 +37,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const syncIntervalRef = useRef<number | null>(null);
   const authService = new AuthService();
-
+  
   // 监听网络状态
   useEffect(() => {
     const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
+    const handleOffline = () => {
+      setIsOffline(true);
+      // 如果离线则自动登出
+      if (user) {
+        toast.error('网络连接已断开，请重新连接后登录');
+        setUser(null);
+      }
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
+    // 启动定时检查网络状态的任务
+    const networkCheckInterval = setInterval(() => {
+      if (!navigator.onLine && user) {
+        toast.error('网络连接已断开，请重新连接后登录');
+        setUser(null);
+      }
+    }, 30000); // 每30秒检查一次
+
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      clearInterval(networkCheckInterval);
     };
-  }, []);
+  }, [user]);
 
-  // 设置用户数据（支持离线和在线模式）
-  const setUserData = async (supabaseUser: any, offlineMode: boolean = false) => {
+  // 设置用户数据（只支持在线模式）
+  const setUserData = async (supabaseUser: any) => {
     if (!supabaseUser) {
       setUser(null);
       return;
@@ -80,101 +94,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         agentCode: supabaseUser.user_metadata?.agent_code,
       };
 
-      // 如果在线，从数据库获取更多详细信息
-      if (!offlineMode && navigator.onLine) {
-        // 获取更多用户资料
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', supabaseUser.id)
-          .maybeSingle();
-        
-        if (profile) {
-          userData.displayName = profile.display_name || userData.displayName;
-          userData.avatarUrl = profile.avatar_url || userData.avatarUrl;
-          userData.isVip = profile.is_vip || false;
-          userData.vipExpiry = profile.vip_expiry || undefined;
-          userData.membershipTier = profile.membership_tier;
-          userData.wordsQuota = profile.words_quota;
-          userData.userCode = profile.user_code;
-          userData.isAgent = profile.is_agent;
-          userData.agentCode = profile.agent_code;
-        }
-
-        // 缓存用户详细资料
-        UserCacheService.cacheUserProfile({
-          id: userData.id,
-          displayName: userData.displayName || null,
-          email: userData.email || null,
-          avatarUrl: userData.avatarUrl || null,
-          isVip: userData.isVip || false,
-          vipExpiry: userData.vipExpiry || null,
-          membershipTier: userData.membershipTier || null,
-          userCode: userData.userCode || null,
-          isAgent: userData.isAgent || null,
-          agentCode: userData.agentCode || null,
-          cachedAt: new Date().toISOString(),
-        });
+      // 从数据库获取更多详细信息
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', supabaseUser.id)
+        .maybeSingle();
+      
+      if (profile) {
+        userData.displayName = profile.display_name || userData.displayName;
+        userData.avatarUrl = profile.avatar_url || userData.avatarUrl;
+        userData.isVip = profile.is_vip || false;
+        userData.vipExpiry = profile.vip_expiry || undefined;
+        userData.membershipTier = profile.membership_tier;
+        userData.wordsQuota = profile.words_quota;
+        userData.userCode = profile.user_code;
+        userData.isAgent = profile.is_agent;
+        userData.agentCode = profile.agent_code;
       }
 
       setUser(userData);
-      
-      // 设置定期同步
-      if (!offlineMode && userData.id && !syncIntervalRef.current) {
-        const intervalId = UserCacheService.initPeriodicSync(userData.id);
-        syncIntervalRef.current = intervalId;
-      }
     } catch (error) {
       console.error('设置用户数据时出错:', error);
-    }
-  };
-
-  // 检查是否有缓存的用户数据
-  const checkCachedUser = () => {
-    try {
-      const cachedProfile = UserCacheService.getCachedProfile();
-      
-      if (cachedProfile) {
-        // 设置用户数据（使用缓存）
-        const userData: User = {
-          id: cachedProfile.id,
-          email: cachedProfile.email || '',
-          displayName: cachedProfile.displayName || '用户',
-          avatarUrl: cachedProfile.avatarUrl || undefined,
-          isVip: cachedProfile.isVip,
-          vipExpiry: cachedProfile.vipExpiry || undefined,
-          membershipTier: cachedProfile.membershipTier || undefined,
-          userCode: cachedProfile.userCode || undefined,
-          isAgent: cachedProfile.isAgent || false,
-          agentCode: cachedProfile.agentCode || undefined,
-        };
-        
-        setUser(userData);
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('检查缓存用户数据失败:', error);
-      return false;
+      setUser(null);
+      toast.error('加载用户数据失败，请刷新页面重试');
     }
   };
 
   // 处理认证状态变化
   const handleAuthStateChange = (event: string, session: any) => {
     if (session?.user) {
-      // 缓存会话信息
-      UserCacheService.cacheSession(session);
-      
       // 设置用户数据
       setUserData(session.user);
     } else {
       setUser(null);
-      
-      // 清除同步间隔
-      if (syncIntervalRef.current) {
-        UserCacheService.stopPeriodicSync(syncIntervalRef.current);
-        syncIntervalRef.current = null;
-      }
     }
   };
 
@@ -183,6 +136,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const setupAuth = async () => {
       try {
         setIsLoading(true);
+        
+        // 检查网络连接，如果离线则无法登录
+        if (!navigator.onLine) {
+          setIsLoading(false);
+          return;
+        }
         
         // 设置认证状态变化监听器
         const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -195,35 +154,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session?.user) {
           // 有活跃会话，设置用户数据
           await setUserData(session.user);
-        } else if (!navigator.onLine) {
-          // 离线模式：尝试使用缓存数据
-          const hasCachedUser = checkCachedUser();
-          if (hasCachedUser) {
-            const cachedSession = UserCacheService.getCachedSession();
-            if (cachedSession && cachedSession.refreshToken) {
-              try {
-                // 尝试使用刷新令牌恢复会话
-                const { data: { session } } = await supabase.auth.refreshSession({
-                  refresh_token: cachedSession.refreshToken
-                });
-                
-                if (session) {
-                  handleAuthStateChange('SIGNED_IN', session);
-                }
-              } catch (error) {
-                console.error('刷新会话失败:', error);
-              }
-            }
-          }
         }
 
         return () => {
           subscription.unsubscribe();
-          
-          // 清除同步间隔
-          if (syncIntervalRef.current) {
-            UserCacheService.stopPeriodicSync(syncIntervalRef.current);
-          }
         };
       } catch (error) {
         console.error('认证错误:', error);
@@ -238,38 +172,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // 手动同步用户数据
   const syncUserData = async (): Promise<boolean> => {
     if (!user?.id || !navigator.onLine) {
+      toast.error('网络连接不可用，无法同步数据');
       return false;
     }
     
     try {
       setIsLoading(true);
-      const success = await UserCacheService.syncProfileFromServer(user.id);
       
-      if (success) {
-        // 刷新当前用户状态
-        const cachedProfile = UserCacheService.getCachedProfile();
-        if (cachedProfile) {
-          setUser(prev => {
-            if (!prev) return null;
-            return {
-              ...prev,
-              displayName: cachedProfile.displayName || prev.displayName,
-              avatarUrl: cachedProfile.avatarUrl || prev.avatarUrl,
-              isVip: cachedProfile.isVip,
-              vipExpiry: cachedProfile.vipExpiry || prev.vipExpiry,
-              membershipTier: cachedProfile.membershipTier || prev.membershipTier,
-              userCode: cachedProfile.userCode || prev.userCode,
-              isAgent: cachedProfile.isAgent || prev.isAgent,
-              agentCode: cachedProfile.agentCode || prev.agentCode,
-            };
-          });
-        }
-        toast.success('用户数据同步成功');
-      } else {
-        toast.error('同步失败，请稍后再试');
+      // 获取最新用户数据
+      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      
+      if (!currentUser) {
+        toast.error('获取用户信息失败');
+        return false;
       }
       
-      return success;
+      await setUserData(currentUser);
+      toast.success('用户数据同步成功');
+      
+      return true;
     } catch (error) {
       console.error('同步用户数据失败:', error);
       toast.error('数据同步失败');
@@ -283,6 +204,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signup = async (email: string, password: string) => {
     setIsLoading(true);
     try {
+      if (!navigator.onLine) {
+        toast.error('网络连接不可用，无法注册');
+        throw new Error('No network connection');
+      }
       await authService.signup(email, password);
     } catch (error) {
       throw error;
@@ -295,6 +220,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     try {
+      if (!navigator.onLine) {
+        toast.error('网络连接不可用，无法登录');
+        throw new Error('No network connection');
+      }
       await authService.login(email, password);
     } catch (error) {
       throw error;
@@ -307,6 +236,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const resetPassword = async (email: string): Promise<boolean> => {
     try {
       setIsLoading(true);
+      if (!navigator.onLine) {
+        toast.error('网络连接不可用，无法发送重置密码邮件');
+        return false;
+      }
       return await authService.resetPassword(email);
     } catch (error) {
       console.error('重置密码错误:', error);
@@ -320,22 +253,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // 登出
   const logout = async () => {
     try {
-      await authService.logout();
-      setUser(null);
-      
-      // 清除缓存
-      UserCacheService.clearCache();
-      
-      // 清除同步间隔
-      if (syncIntervalRef.current) {
-        UserCacheService.stopPeriodicSync(syncIntervalRef.current);
-        syncIntervalRef.current = null;
+      if (!navigator.onLine) {
+        toast.error('网络连接不可用，无法安全登出');
+        // 强制清除本地状态
+        setUser(null);
+        return;
       }
       
+      await authService.logout();
+      setUser(null);
       toast.info('已退出登录');
     } catch (error) {
       console.error('登出错误:', error);
-      toast.error('退出登录失败，请重试');
+      // 即使出错也尝试清除本地状态
+      setUser(null);
     }
   };
 

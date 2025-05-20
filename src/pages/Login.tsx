@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,20 +11,43 @@ import { toast } from 'sonner';
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string })?.from || '/';
+  
   const { user, login, signup, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [networkStatus, setNetworkStatus] = useState(navigator.onLine);
 
-  // 如果用户已登录，重定向到首页
+  // 检查网络状态
+  useEffect(() => {
+    const handleOnline = () => setNetworkStatus(true);
+    const handleOffline = () => setNetworkStatus(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  // 如果用户已登录，重定向到之前想要访问的页面
   useEffect(() => {
     if (user) {
-      navigate('/');
+      navigate(from, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!networkStatus) {
+      toast.error('网络连接不可用，请检查您的网络设置');
+      return;
+    }
     
     if (!email || !password) {
       toast.error('请输入邮箱和密码');
@@ -35,7 +58,7 @@ const Login = () => {
     try {
       await login(email, password);
       toast.success('登录成功');
-      navigate('/');
+      navigate(from, { replace: true });
     } catch (error) {
       console.error('登录失败:', error);
       // 错误已在useAuth中处理
@@ -46,6 +69,11 @@ const Login = () => {
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (!networkStatus) {
+      toast.error('网络连接不可用，请检查您的网络设置');
+      return;
+    }
     
     if (!email || !password) {
       toast.error('请输入邮箱和密码');
@@ -63,6 +91,7 @@ const Login = () => {
       // 注册成功消息已在useAuth中处理
       setEmail('');
       setPassword('');
+      toast.success('注册成功！请检查您的邮箱完成验证');
     } catch (error) {
       console.error('注册失败:', error);
       // 错误已在useAuth中处理
@@ -77,6 +106,33 @@ const Login = () => {
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto mb-4 text-purple-600" />
           <p>加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 显示网络错误
+  if (!networkStatus) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-full max-w-md p-4">
+          <Card>
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl text-red-600">网络连接已断开</CardTitle>
+              <CardDescription>
+                您必须保持网络连接才能登录和使用本应用
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="text-center">
+              <p className="mb-4">请检查您的网络设置并重试</p>
+              <Button 
+                onClick={() => window.location.reload()}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                重试连接
+              </Button>
+            </CardContent>
+          </Card>
         </div>
       </div>
     );
@@ -110,7 +166,17 @@ const Login = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">密码</label>
+                    <div className="flex justify-between items-center">
+                      <label className="text-sm font-medium">密码</label>
+                      <Button 
+                        type="button"
+                        variant="link" 
+                        className="p-0 h-auto text-xs" 
+                        onClick={() => navigate('/forgot-password')}
+                      >
+                        忘记密码?
+                      </Button>
+                    </div>
                     <Input
                       type="password"
                       placeholder="请输入密码"
@@ -145,6 +211,7 @@ const Login = () => {
                       onChange={(e) => setEmail(e.target.value)}
                       required
                     />
+                    <p className="text-xs text-gray-500">支持QQ邮箱、163邮箱、126邮箱等中国常用邮箱</p>
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">密码</label>
@@ -169,6 +236,9 @@ const Login = () => {
                       </>
                     ) : '注册'}
                   </Button>
+                  <p className="text-xs text-center text-gray-500 mt-2">
+                    注册即表示您同意我们的服务条款和隐私政策
+                  </p>
                 </form>
               </TabsContent>
             </Tabs>
