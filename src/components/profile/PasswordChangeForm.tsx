@@ -127,7 +127,7 @@ export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFo
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {!isPasswordReset && (
               <FormField
-                control={form.control}
+                control={changeForm.control}
                 name="currentPassword"
                 render={({ field }) => (
                   <FormItem>

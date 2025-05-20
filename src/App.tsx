@@ -19,6 +19,7 @@ import NovelDetail from "@/pages/NovelDetail";
 import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Settings from "@/pages/Settings";
+import ResetPassword from "@/pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -36,6 +37,7 @@ const App = () => (
                   <Routes>
                     {/* 公开路由 */}
                     <Route path="/login" element={<Login />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
                     
                     {/* 受保护的路由 */}
                     <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
