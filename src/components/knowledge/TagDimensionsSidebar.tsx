@@ -1,9 +1,10 @@
 
 import React, { useState } from 'react';
-import { ChevronRight, ChevronLeft, X, Save, Trash2, Folder } from 'lucide-react';
+import { ChevronRight, ChevronLeft, X, Save, Trash2, Folder, FileText, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { toast } from 'sonner';
@@ -13,6 +14,7 @@ interface TagDimensionsSidebarProps {
   onFileSelect: (file: TagDimensionsFile) => void;
   onFileDelete: (id: string) => void;
   onFileRename: (id: string, newName: string) => void;
+  onFileContentEdit?: (id: string, newContent: string, tags: string[]) => void;
   selectedFileId: string | null;
   onRefreshFiles: () => void;
 }
@@ -22,6 +24,7 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
   onFileSelect,
   onFileDelete,
   onFileRename,
+  onFileContentEdit,
   selectedFileId,
   onRefreshFiles
 }) => {
@@ -30,6 +33,10 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
   const [newFileName, setNewFileName] = useState('');
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [fileToDelete, setFileToDelete] = useState<string | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingContent, setEditingContent] = useState('');
+  const [editingTags, setEditingTags] = useState<string[]>([]);
+  const [fileToEdit, setFileToEdit] = useState<TagDimensionsFile | null>(null);
 
   const handleRenameStart = (file: TagDimensionsFile, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -56,6 +63,55 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
       setIsDeleteDialogOpen(false);
       setFileToDelete(null);
     }
+  };
+
+  const handleEditClick = (file: TagDimensionsFile, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFileToEdit(file);
+    setEditingContent(file.content);
+    setEditingTags(file.tags || []);
+    setIsEditDialogOpen(true);
+  };
+
+  const confirmEdit = () => {
+    if (fileToEdit && onFileContentEdit) {
+      onFileContentEdit(fileToEdit.id, editingContent, editingTags);
+      setIsEditDialogOpen(false);
+      setFileToEdit(null);
+    }
+  };
+
+  // Extract tags from content
+  const extractTagsFromContent = (content: string) => {
+    const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
+    if (tagMatch && tagMatch[1]) {
+      return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+    }
+    return [];
+  };
+
+  // Update content based on tags
+  const updateContentFromTags = () => {
+    const newContent = `以下是生成的标签维度，请在写作时参考这些维度：\n${editingTags.join('，')}`;
+    setEditingContent(newContent);
+  };
+
+  // Add a tag to the editing tags
+  const addTag = (tag: string) => {
+    if (tag && !editingTags.includes(tag)) {
+      const newTags = [...editingTags, tag];
+      setEditingTags(newTags);
+      // Update content after adding tag
+      setEditingContent(`以下是生成的标签维度，请在写作时参考这些维度：\n${newTags.join('，')}`);
+    }
+  };
+
+  // Remove a tag from the editing tags
+  const removeTag = (tag: string) => {
+    const newTags = editingTags.filter(t => t !== tag);
+    setEditingTags(newTags);
+    // Update content after removing tag
+    setEditingContent(`以下是生成的标签维度，请在写作时参考这些维度：\n${newTags.join('，')}`);
   };
 
   return (
@@ -103,19 +159,32 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
                         className="h-6 text-xs py-0 px-1"
                       />
                     ) : (
-                      <span 
-                        className="flex-1 truncate" 
-                        onDoubleClick={(e) => handleRenameStart(file, e)}
-                      >
-                        {file.name}
-                      </span>
+                      <div className="flex items-center gap-2 flex-1 truncate">
+                        <FileText className="h-4 w-4 flex-shrink-0" />
+                        <span 
+                          className="flex-1 truncate" 
+                          onDoubleClick={(e) => handleRenameStart(file, e)}
+                        >
+                          {file.name}
+                        </span>
+                      </div>
                     )}
                     <div className="flex items-center space-x-1">
                       <Button
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6 opacity-50 hover:opacity-100"
+                        onClick={(e) => handleEditClick(file, e)}
+                        title="编辑文件内容"
+                      >
+                        <Edit className="h-3 w-3" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-6 w-6 opacity-50 hover:opacity-100"
                         onClick={(e) => handleDeleteClick(file.id, e)}
+                        title="删除文件"
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -146,6 +215,70 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
             </Button>
             <Button variant="destructive" onClick={confirmDelete}>
               删除
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 编辑文件内容对话框 */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>编辑文件内容</DialogTitle>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">文件名</label>
+              <Input
+                value={fileToEdit?.name || ''}
+                readOnly
+                className="bg-muted"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">标签</label>
+              <div className="flex flex-wrap gap-2 p-2 border rounded-md">
+                {editingTags.map((tag, index) => (
+                  <div key={index} className="flex items-center bg-primary/10 text-primary rounded-full px-3 py-1 text-sm">
+                    <span>{tag}</span>
+                    <button
+                      onClick={() => removeTag(tag)}
+                      className="ml-1 w-4 h-4 flex items-center justify-center rounded-full hover:bg-primary/20"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+                <Input
+                  placeholder="添加新标签..."
+                  className="text-sm h-8"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      addTag((e.target as HTMLInputElement).value);
+                      (e.target as HTMLInputElement).value = '';
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">文件内容</label>
+              <Textarea
+                value={editingContent}
+                onChange={(e) => setEditingContent(e.target.value)}
+                rows={5}
+              />
+              <p className="text-xs text-muted-foreground">提示：您可以直接编辑内容，也可以通过添加或删除标签来自动更新内容。</p>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={confirmEdit}>
+              保存
             </Button>
           </div>
         </DialogContent>

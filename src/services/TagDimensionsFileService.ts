@@ -88,6 +88,26 @@ export class TagDimensionsFileService {
   }
 
   /**
+   * 更新文件内容
+   */
+  static updateFileContent(id: string, newContent: string, tags: string[]): boolean {
+    try {
+      const files = this.getAllFiles();
+      const fileIndex = files.findIndex(file => file.id === id);
+      
+      if (fileIndex === -1) return false;
+      
+      files[fileIndex].content = newContent;
+      files[fileIndex].tags = tags;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      return true;
+    } catch (error) {
+      console.error('更新标签维度文件内容失败:', error);
+      return false;
+    }
+  }
+
+  /**
    * 检查是否达到最大文件数量
    */
   static isMaxFilesReached(): boolean {
@@ -99,5 +119,18 @@ export class TagDimensionsFileService {
    */
   static getFileCount(): number {
     return this.getAllFiles().length;
+  }
+
+  /**
+   * 获取文件详情
+   */
+  static getFileById(id: string): TagDimensionsFile | null {
+    try {
+      const files = this.getAllFiles();
+      return files.find(file => file.id === id) || null;
+    } catch (error) {
+      console.error('获取标签维度文件详情失败:', error);
+      return null;
+    }
   }
 }
