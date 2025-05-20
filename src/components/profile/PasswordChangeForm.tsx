@@ -39,6 +39,10 @@ const passwordChangeSchema = z.object({
   path: ['confirmPassword'],
 });
 
+// 为每个表单定义类型
+type PasswordResetFormValues = z.infer<typeof passwordResetSchema>;
+type PasswordChangeFormValues = z.infer<typeof passwordChangeSchema>;
+
 interface PasswordChangeFormProps {
   isPasswordReset?: boolean;
 }
@@ -46,22 +50,27 @@ interface PasswordChangeFormProps {
 export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFormProps) => {
   const [isComplete, setIsComplete] = useState(false);
   
-  // 根据是否是密码重置模式选择不同的表单验证规则
-  const formSchema = isPasswordReset ? passwordResetSchema : passwordChangeSchema;
-  
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    // 根据不同模式提供对应的默认值
-    defaultValues: isPasswordReset ? {
+  // 密码重置模式的表单
+  const resetForm = useForm<PasswordResetFormValues>({
+    resolver: zodResolver(passwordResetSchema),
+    defaultValues: {
       newPassword: '',
       confirmPassword: '',
-    } : {
+    },
+  });
+  
+  // 密码修改模式的表单
+  const changeForm = useForm<PasswordChangeFormValues>({
+    resolver: zodResolver(passwordChangeSchema),
+    defaultValues: {
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
     },
   });
   
+  // 根据当前模式选择使用的表单
+  const form = isPasswordReset ? resetForm : changeForm;
   const { isSubmitting } = form.formState;
 
   // 如果是密码重置模式，自动聚焦到新密码输入框
@@ -74,7 +83,7 @@ export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFo
     }
   }, [isPasswordReset]);
   
-  const onSubmit = async (values: any) => {
+  const onSubmit = async (values: PasswordResetFormValues | PasswordChangeFormValues) => {
     try {
       const { newPassword } = values;
       
@@ -180,4 +189,3 @@ export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFo
     </div>
   );
 };
-
