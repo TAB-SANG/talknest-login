@@ -51,7 +51,11 @@ export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFo
   
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
+    // 根据不同模式提供对应的默认值
+    defaultValues: isPasswordReset ? {
+      newPassword: '',
+      confirmPassword: '',
+    } : {
       currentPassword: '',
       newPassword: '',
       confirmPassword: '',
@@ -176,3 +180,4 @@ export const PasswordChangeForm = ({ isPasswordReset = false }: PasswordChangeFo
     </div>
   );
 };
+
