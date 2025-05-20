@@ -116,21 +116,60 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
       ) : (
         <ul className="space-y-1 p-2">
           {files.map(file => (
-            <FileItem 
+            <li 
               key={file.id}
-              id={file.id}
-              name={file.name}
-              isSelected={selectedFileId === file.id}
-              createdAt={file.createdAt}
-              isEditing={editingFileId === file.id}
-              newFileName={newFileName}
-              onSelect={() => onFileSelect(file)}
-              onEditClick={(e) => handleRenameStart(file, e)}
-              onDeleteClick={(e) => handleDeleteClick(file.id, e)}
-              onFileNameChange={(e) => setNewFileName(e.target.value)}
-              onRenameSubmit={() => handleRenameSubmit(file.id)}
-              onRenameCancel={handleRenameCancel}
-            />
+              className={`rounded-md p-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${
+                selectedFileId === file.id ? 'bg-accent text-accent-foreground' : ''
+              }`}
+              onClick={() => onFileSelect(file)}
+            >
+              <div className="flex items-center justify-between">
+                {editingFileId === file.id ? (
+                  <Input
+                    value={newFileName}
+                    onChange={(e) => setNewFileName(e.target.value)}
+                    onBlur={() => handleRenameSubmit(file.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleRenameSubmit(file.id);
+                      if (e.key === 'Escape') handleRenameCancel();
+                    }}
+                    autoFocus
+                    className="h-6 text-xs py-0 px-1"
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                ) : (
+                  <div className="flex items-center gap-2 flex-1 truncate">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="flex-1 truncate" onDoubleClick={(e) => handleRenameStart(file, e)}>
+                      {file.name}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center space-x-1">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 opacity-50 hover:opacity-100"
+                    onClick={(e) => handleEditClick(file, e)}
+                    title="编辑文件内容"
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-6 w-6 opacity-50 hover:opacity-100"
+                    onClick={(e) => handleDeleteClick(file.id, e)}
+                    title="删除文件"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </Button>
+                </div>
+              </div>
+              <div className="mt-1 text-xs text-muted-foreground">
+                {new Date(file.createdAt).toLocaleDateString()}
+              </div>
+            </li>
           ))}
         </ul>
       )}

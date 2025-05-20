@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Tags, Save } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -9,27 +9,37 @@ import { toast } from 'sonner';
 import DeletableTag from './DeletableTag';
 import { supabase } from '@/integrations/supabase/client';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { TagDimensionsFile } from '@/types/tagDimensionsFile';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface TagGenerationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   tagsContext?: string;
   tagsPrompt?: string;
+  existingFiles?: TagDimensionsFile[];
+  onFileCreated?: () => void;
+  onFileUpdated?: (fileId: string, content: string, tags: string[]) => void;
 }
 
 const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   open,
   onOpenChange,
   tagsContext,
-  tagsPrompt
+  tagsPrompt,
+  existingFiles = [],
+  onFileCreated,
+  onFileUpdated
 }) => {
   const [promptText, setPromptText] = useState('');
   const [generatedTags, setGeneratedTags] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSaveDialogOpen, setIsSaveDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [saveMode, setSaveMode] = useState<'new' | 'existing'>('new');
+  const [selectedFileId, setSelectedFileId] = useState<string>('');
 
-  // Generate tags using Tag Dimensions AI
+  // 生成标签维度
   const generateTags = async () => {
     if (!promptText.trim()) {
       toast.error('请输入提示词');
@@ -59,26 +69,26 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
     }
   };
 
-  // Format tags for other AI systems
+  // 格式化标签
   const getFormattedTags = () => {
     if (generatedTags.length === 0) return '';
     
     return `以下是生成的标签维度，请在写作时参考这些维度：\n${generatedTags.join('，')}`;
   };
 
-  // Delete a single tag from the generated tags
+  // 删除标签
   const handleTagDelete = (tagToDelete: string) => {
     setGeneratedTags(prev => prev.filter(tag => tag !== tagToDelete));
   };
 
-  // Save generated tags to file
+  // 保存到文件
   const handleSaveToFile = () => {
     if (generatedTags.length === 0) {
       toast.error('没有可保存的标签维度');
       return;
     }
 
-    if (TagDimensionsFileService.isMaxFilesReached()) {
+    if (saveMode === 'new' && TagDimensionsFileService.isMaxFilesReached()) {
       toast.error(`已达到最大文件数量限制(${20})，请先删除一些文件`);
       return;
     }
@@ -87,26 +97,48 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
     setIsSaveDialogOpen(true);
   };
 
-  // Confirm save to file
+  // 确认保存文件
   const confirmSaveToFile = () => {
-    if (!newFileName.trim()) {
-      toast.error('请输入文件名');
-      return;
-    }
-
     const content = getFormattedTags();
-    const savedFile = TagDimensionsFileService.saveFile(newFileName, content, [...generatedTags]);
     
-    if (savedFile) {
-      setIsSaveDialogOpen(false);
-      toast.success('标签维度已保存到文件');
-      // Clear the dialog state after saving
-      if (!open) {
-        setGeneratedTags([]);
-        setPromptText('');
+    if (saveMode === 'new') {
+      // 保存到新文件
+      if (!newFileName.trim()) {
+        toast.error('请输入文件名');
+        return;
+      }
+      
+      const savedFile = TagDimensionsFileService.saveFile(newFileName, content, [...generatedTags]);
+      
+      if (savedFile) {
+        setIsSaveDialogOpen(false);
+        toast.success('标签维度已保存到新文件');
+        if (onFileCreated) onFileCreated();
+      } else {
+        toast.error('保存文件失败');
       }
     } else {
-      toast.error('保存文件失败');
+      // 保存到现有文件
+      if (!selectedFileId) {
+        toast.error('请选择一个文件');
+        return;
+      }
+      
+      const success = TagDimensionsFileService.updateFileContent(selectedFileId, content, [...generatedTags]);
+      
+      if (success) {
+        setIsSaveDialogOpen(false);
+        toast.success('标签维度已更新到文件');
+        if (onFileUpdated) onFileUpdated(selectedFileId, content, [...generatedTags]);
+      } else {
+        toast.error('更新文件内容失败');
+      }
+    }
+
+    // 清除对话框状态
+    if (!open) {
+      setGeneratedTags([]);
+      setPromptText('');
     }
   };
 
@@ -199,7 +231,7 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
         </DialogContent>
       </Dialog>
 
-      {/* Save to File Dialog */}
+      {/* 保存文件对话框 */}
       <Dialog open={isSaveDialogOpen} onOpenChange={setIsSaveDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
@@ -207,16 +239,55 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
           </DialogHeader>
           <div className="py-4 space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">文件名</label>
-              <Input
-                value={newFileName}
-                onChange={(e) => setNewFileName(e.target.value)}
-                placeholder="输入文件名..."
-              />
+              <label className="text-sm font-medium">保存模式</label>
+              <div className="flex gap-4">
+                <Button 
+                  variant={saveMode === 'new' ? "default" : "outline"}
+                  onClick={() => setSaveMode('new')}
+                  className="flex-1"
+                >
+                  创建新文件
+                </Button>
+                <Button 
+                  variant={saveMode === 'existing' ? "default" : "outline"}
+                  onClick={() => setSaveMode('existing')}
+                  className="flex-1"
+                  disabled={existingFiles.length === 0}
+                >
+                  更新现有文件
+                </Button>
+              </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-              文件将保存在本地，最多可保存20个文件
-            </p>
+
+            {saveMode === 'new' ? (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">文件名</label>
+                <Input
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="输入文件名..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  文件将保存在本地，最多可保存20个文件
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <label className="text-sm font-medium">选择文件</label>
+                <Select value={selectedFileId} onValueChange={setSelectedFileId}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="选择要更新的文件..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {existingFiles.map((file) => (
+                      <SelectItem key={file.id} value={file.id}>
+                        {file.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setIsSaveDialogOpen(false)}>

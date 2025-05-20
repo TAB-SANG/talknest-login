@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Upload, Tags, ChevronLeft, PlusCircle } from 'lucide-react';
+import { Search, Upload, Tags, ChevronLeft, PlusCircle, FileText } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from '@/components/knowledge/ImportDialog';
 import TagDimensionsSidebar from '@/components/knowledge/TagDimensionsSidebar';
@@ -14,6 +14,8 @@ import { useSettings } from '@/contexts/SettingsContext';
 import TagGenerationDialog from '@/components/knowledge/TagGenerationDialog';
 import KnowledgeEntryForm from '@/components/knowledge/KnowledgeEntryForm';
 import KnowledgeTable from '@/components/knowledge/KnowledgeTable';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Textarea } from '@/components/ui/textarea';
 
 // Define the type for a knowledge base entry
 type KnowledgeEntry = {
@@ -49,11 +51,30 @@ const KnowledgeBase = () => {
   // State for tag dimensions files
   const [tagDimensionsFiles, setTagDimensionsFiles] = useState<TagDimensionsFile[]>([]);
   const [selectedFile, setSelectedFile] = useState<TagDimensionsFile | null>(null);
+  
+  // State for file content view dialog
+  const [isViewFileContentOpen, setIsViewFileContentOpen] = useState(false);
+  const [viewingFile, setViewingFile] = useState<TagDimensionsFile | null>(null);
+  const [editingFileContent, setEditingFileContent] = useState('');
+  const [editingFileTags, setEditingFileTags] = useState<string[]>([]);
 
   // Load tag dimensions files
   useEffect(() => {
+    refreshFiles();
+  }, []);
+
+  // Refresh files list
+  const refreshFiles = () => {
     const files = TagDimensionsFileService.getAllFiles();
     setTagDimensionsFiles(files);
+  };
+
+  // 当组件卸载时清除状态
+  useEffect(() => {
+    return () => {
+      setSelectedFile(null);
+      setViewingFile(null);
+    };
   }, []);
 
   // Fetch knowledge base entries
@@ -165,8 +186,10 @@ const KnowledgeBase = () => {
     if (success) {
       if (selectedFile?.id === id) {
         setSelectedFile(null);
+        setViewingFile(null);
+        setIsViewFileContentOpen(false);
       }
-      setTagDimensionsFiles(TagDimensionsFileService.getAllFiles());
+      refreshFiles();
       toast.success('文件已删除');
     } else {
       toast.error('删除文件失败');
@@ -177,9 +200,12 @@ const KnowledgeBase = () => {
   const handleFileRename = (id: string, newName: string) => {
     const success = TagDimensionsFileService.renameFile(id, newName);
     if (success) {
-      setTagDimensionsFiles(TagDimensionsFileService.getAllFiles());
+      refreshFiles();
       if (selectedFile?.id === id) {
         setSelectedFile(prev => prev ? {...prev, name: newName} : null);
+      }
+      if (viewingFile?.id === id) {
+        setViewingFile(prev => prev ? {...prev, name: newName} : null);
       }
     }
   };
@@ -188,9 +214,12 @@ const KnowledgeBase = () => {
   const handleFileContentEdit = (id: string, newContent: string, tags: string[]) => {
     const success = TagDimensionsFileService.updateFileContent(id, newContent, tags);
     if (success) {
-      setTagDimensionsFiles(TagDimensionsFileService.getAllFiles());
+      refreshFiles();
       if (selectedFile?.id === id) {
         setSelectedFile(prev => prev ? {...prev, content: newContent, tags} : null);
+      }
+      if (viewingFile?.id === id) {
+        setViewingFile(prev => prev ? {...prev, content: newContent, tags} : null);
       }
       toast.success('文件内容已更新');
     } else {
@@ -201,15 +230,51 @@ const KnowledgeBase = () => {
   // Handle file selection
   const handleFileSelect = (file: TagDimensionsFile) => {
     setSelectedFile(file);
-    // Extract tags from file content if needed
-    if (file.tags && file.tags.length > 0) {
-      // You can do something with the tags here if needed
+    setViewingFile(file);
+    setEditingFileContent(file.content);
+    setEditingFileTags(file.tags || []);
+    setIsViewFileContentOpen(true);
+  };
+
+  // Save file content changes
+  const saveFileContentChanges = () => {
+    if (viewingFile) {
+      handleFileContentEdit(viewingFile.id, editingFileContent, editingFileTags);
     }
   };
 
-  // Refresh files list
-  const refreshFiles = () => {
-    setTagDimensionsFiles(TagDimensionsFileService.getAllFiles());
+  // Extract tags from content
+  const extractTagsFromContent = (content: string): string[] => {
+    const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
+    if (tagMatch && tagMatch[1]) {
+      return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+    }
+    return [];
+  };
+
+  // Update file content and extract tags
+  const updateFileContentAndTags = (content: string) => {
+    setEditingFileContent(content);
+    const tags = extractTagsFromContent(content);
+    setEditingFileTags(tags);
+  };
+
+  // Handle file creation from tag generation
+  const handleFileCreated = () => {
+    refreshFiles();
+  };
+
+  // Handle file update from tag generation
+  const handleFileUpdated = (fileId: string, content: string, tags: string[]) => {
+    refreshFiles();
+    if (selectedFile?.id === fileId) {
+      setSelectedFile(prev => prev ? {...prev, content, tags} : null);
+    }
+    if (viewingFile?.id === fileId) {
+      setViewingFile(prev => prev ? {...prev, content, tags} : null);
+      setEditingFileContent(content);
+      setEditingFileTags(tags);
+    }
   };
 
   return (
@@ -295,7 +360,55 @@ const KnowledgeBase = () => {
           onOpenChange={setIsGenerateDialogOpen}
           tagsContext={settings?.tagsContext}
           tagsPrompt={settings?.tagsPrompt}
+          existingFiles={tagDimensionsFiles}
+          onFileCreated={handleFileCreated}
+          onFileUpdated={handleFileUpdated}
         />
+
+        {/* 查看/编辑文件内容对话框 */}
+        <Dialog open={isViewFileContentOpen} onOpenChange={setIsViewFileContentOpen}>
+          <DialogContent className="sm:max-w-[700px]">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                {viewingFile?.name || '标签维度文件'}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="py-4 space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">文件内容</label>
+                <Textarea
+                  value={editingFileContent}
+                  onChange={(e) => updateFileContentAndTags(e.target.value)}
+                  rows={10}
+                  className="font-mono text-sm"
+                />
+              </div>
+
+              {editingFileTags.length > 0 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">包含的标签</label>
+                  <div className="flex flex-wrap gap-2 p-2 border rounded-md">
+                    {editingFileTags.map((tag, index) => (
+                      <div key={index} className="bg-primary/10 text-primary rounded-full px-3 py-1 text-sm">
+                        {tag}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setIsViewFileContentOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={saveFileContentChanges}>
+                <Save className="mr-2 h-4 w-4" />
+                保存更改
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       {/* 标签维度文件侧边栏 */}

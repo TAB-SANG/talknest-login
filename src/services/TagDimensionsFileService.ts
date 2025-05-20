@@ -60,11 +60,26 @@ export class TagDimensionsFileService {
    * 从内容中提取标签
    */
   static extractTagsFromContent(content: string): string[] {
-    const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
-    if (tagMatch && tagMatch[1]) {
-      return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+    try {
+      const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
+      if (tagMatch && tagMatch[1]) {
+        return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+      }
+      
+      // 如果没有找到标准格式，尝试另一种格式或者直接按逗号分割
+      if (content.includes('，')) {
+        return content.split('，').map(tag => tag.trim()).filter(Boolean);
+      }
+      
+      if (content.includes(',')) {
+        return content.split(',').map(tag => tag.trim()).filter(Boolean);
+      }
+      
+      return [];
+    } catch (e) {
+      console.error('提取标签失败:', e);
+      return [];
     }
-    return [];
   }
 
   /**
@@ -111,8 +126,11 @@ export class TagDimensionsFileService {
       
       if (fileIndex === -1) return false;
       
+      // 如果没有传入标签，尝试从内容中提取
+      const tagsToUse = tags.length > 0 ? tags : this.extractTagsFromContent(newContent);
+      
       files[fileIndex].content = newContent;
-      files[fileIndex].tags = tags;
+      files[fileIndex].tags = tagsToUse;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       return true;
     } catch (error) {

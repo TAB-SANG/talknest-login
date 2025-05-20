@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { X, Edit, Trash2 } from 'lucide-react';
+import { X, Edit, Trash2, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -58,6 +58,7 @@ export const FileItem: React.FC<FileItemProps> = ({
           />
         ) : (
           <div className="flex items-center gap-2 flex-1 truncate">
+            <FileText className="h-4 w-4 text-muted-foreground" />
             <span className="flex-1 truncate" onDoubleClick={onEditClick}>
               {name}
             </span>
