@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
 
 export function useNovelTitleEditor() {
-  const { updateNovel, novels } = useNovel();
+  const { novels, selectNovel } = useNovel();
   const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +41,13 @@ export function useNovelTitleEditor() {
           updatedAt: new Date()
         };
         
-        await updateNovel(updatedNovel);
+        // 找到小说并更新它
+        const updatedNovels = novels.map(n => 
+          n.id === novelId ? updatedNovel : n
+        );
+        
+        // 通过selectNovel触发状态更新
+        selectNovel(novelId);
         
         toast.success('小说标题已更新');
         setEditingNovelId(null);
