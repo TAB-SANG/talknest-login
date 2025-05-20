@@ -1,18 +1,40 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
 import { CharacterUsageDisplay } from '@/components/CharacterUsageDisplay';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, CreditCard, Shield, Lock } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 export default function Profile() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [isMembershipOpen, setIsMembershipOpen] = useState(false);
+  const [isPasswordReset, setIsPasswordReset] = useState(false);
+  const [activeTab, setActiveTab] = useState('profile');
+  
+  // 检查URL中是否有密码重置令牌
+  useEffect(() => {
+    // 检查URL中是否有#access_token参数（Supabase重置密码后的回调格式）
+    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+    const accessToken = hashParams.get('access_token');
+    const type = hashParams.get('type');
+    
+    if (accessToken && type === 'recovery') {
+      setIsPasswordReset(true);
+      setActiveTab('security');
+      toast.info('请设置您的新密码');
+      
+      // 清除URL中的参数，但保留当前路径
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+  }, [location]);
   
   const handleBack = () => {
     navigate('/');
@@ -35,7 +57,7 @@ export default function Profile() {
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="md:col-span-2">
-          <Tabs defaultValue="profile" className="w-full">
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="profile" className="flex items-center gap-2">
                 <Shield className="h-4 w-4" />
@@ -66,7 +88,7 @@ export default function Profile() {
                   <CardDescription>更新您的登录凭据，保障账户安全</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <PasswordChangeForm />
+                  <PasswordChangeForm isPasswordReset={isPasswordReset} />
                 </CardContent>
               </Card>
             </TabsContent>
