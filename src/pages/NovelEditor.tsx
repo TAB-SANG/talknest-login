@@ -10,6 +10,8 @@ import NovelSearch from '@/components/novel/NovelSearch';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import ResetConfirmDialog from '@/components/novel/ResetConfirmDialog';
 import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
+import { Button } from '@/components/ui/button';
+import { ChevronLeft } from 'lucide-react';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
@@ -192,9 +194,26 @@ const NovelEditor = () => {
   const handleLogin = () => {
     navigate('/login');
   };
+  
+  // 新增：返回到仪表盘
+  const handleBackToDashboard = () => {
+    navigate('/dashboard');
+  };
 
   return (
     <div className="min-h-screen bg-background">
+      {/* 返回按钮 */}
+      <div className="max-w-screen-xl mx-auto pt-4 px-4">
+        <Button 
+          variant="ghost" 
+          className="flex items-center gap-1 mb-2" 
+          onClick={handleBackToDashboard}
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span>返回仪表盘</span>
+        </Button>
+      </div>
+      
       {/* 头部导航 */}
       <NovelHeader 
         title="小说库"

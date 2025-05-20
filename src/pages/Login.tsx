@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -42,12 +41,12 @@ const Login = () => {
     };
   }, []);
 
-  // 如果用户已登录，重定向到之前想要访问的页面
+  // 如果用户已登录，重定向到仪表盘
   useEffect(() => {
     if (user) {
-      navigate(from, { replace: true });
+      navigate('/dashboard', { replace: true });
     }
-  }, [user, navigate, from]);
+  }, [user, navigate]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +65,7 @@ const Login = () => {
     try {
       await login(email, password);
       toast.success('登录成功');
-      navigate(from, { replace: true });
+      navigate('/dashboard', { replace: true });
     } catch (error) {
       console.error('登录失败:', error);
       // 错误已在useAuth中处理
