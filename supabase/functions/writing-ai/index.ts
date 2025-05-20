@@ -16,10 +16,10 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, summary, lastChapter, userId } = await req.json();
+    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
 
-    // Prepare the prompt for the writing AI
-    const systemPrompt = `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
+    // 使用从前端传来的提示词，如果没有则使用默认值
+    const systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
     你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
     请注意，你需要继续故事的发展，而不是重写或总结已有的内容。
     请创作出细节丰富、对话生动、情节引人入胜的章节内容。`;
@@ -32,6 +32,11 @@ serve(async (req) => {
     
     if (lastChapter) {
       userPrompt += `最后一章内容：${lastChapter}\n\n`;
+    }
+    
+    // 如果有写作上下文环境，添加到用户提示中
+    if (writingContext) {
+      userPrompt += `写作上下文环境：${writingContext}\n\n`;
     }
     
     userPrompt += "请创作小说的下一章节：";

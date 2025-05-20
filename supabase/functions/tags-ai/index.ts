@@ -16,14 +16,14 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, tagsContext } = await req.json();
+    const { prompt, tagsContext, tagsPrompt, userId } = await req.json();
     
     // 检查是否包含知识库内容
     const hasKnowledgeBase = tagsContext && tagsContext.includes('# 标签维度知识库');
     console.log('标签维度上下文环境包含知识库:', hasKnowledgeBase);
 
-    // Prepare the prompt for the tags AI
-    const systemPrompt = `你是一个小说标签维度生成器。你的任务是根据用户提供的提示词，生成16-22个相关的标签维度，这些标签将用于引导AI生成小说内容。
+    // 使用从前端传来的提示词，如果没有则使用默认值
+    const systemPrompt = tagsPrompt || `你是一个小说标签维度生成器。你的任务是根据用户提供的提示词，生成16-22个相关的标签维度，这些标签将用于引导AI生成小说内容。
     
     标签维度可以包括但不限于：文学风格、情节类型、情感色彩、场景设定、角色类型、主题元素等。
     
@@ -78,6 +78,50 @@ serve(async (req) => {
       .filter(tag => tag.length > 0);
 
     console.log('Tags generated successfully:', tags);
+
+    // 统计字符使用量并记录
+    if (userId) {
+      try {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL');
+        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        
+        if (supabaseUrl && supabaseKey) {
+          // 获取当前用户的字符使用情况
+          const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey
+            }
+          }).then(res => res.json());
+          
+          const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
+          const newTotal = currentUsage + tagsText.length;
+          
+          // 更新字符使用统计
+          await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey,
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({
+              user_id: userId,
+              total_characters: newTotal,
+              updated_at: new Date().toISOString()
+            })
+          });
+          
+          console.log(`Updated character count for user ${userId}: +${tagsText.length} = ${newTotal}`);
+        }
+      } catch (usageError) {
+        console.error('Error updating character usage:', usageError);
+        // 继续执行，不要因为统计错误影响主要功能
+      }
+    }
 
     return new Response(
       JSON.stringify({ tags }),
