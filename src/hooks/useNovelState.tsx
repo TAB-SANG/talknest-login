@@ -1,6 +1,5 @@
 
 import { useEffect } from 'react';
-import { Novel } from '@/types/novel';
 import { useNovelStorage } from './novel/useNovelStorage';
 import { useNovelFileSystem } from './novel/useNovelFileSystem';
 

@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
 
 export function useNovelTitleEditor() {
-  const { novels } = useNovel();
+  const { updateNovel, novels } = useNovel();
   const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const editInputRef = useRef<HTMLInputElement>(null);
@@ -23,25 +23,6 @@ export function useNovelTitleEditor() {
 
   const handleCancelEdit = () => {
     setEditingNovelId(null);
-  };
-
-  const updateNovel = async (updatedNovel: Novel) => {
-    try {
-      // 实际使用时，这里应该调用 NovelContext 提供的方法来更新小说标题
-      // 这里先简单地存到 localStorage 中，仅作演示
-      const storedNovels = localStorage.getItem('novels');
-      const novelArray = storedNovels ? JSON.parse(storedNovels) : [];
-      const index = novelArray.findIndex((n: Novel) => n.id === updatedNovel.id);
-      
-      if (index === -1) return Promise.reject(new Error('小说不存在'));
-      
-      novelArray[index] = updatedNovel;
-      localStorage.setItem('novels', JSON.stringify(novelArray));
-      
-      return Promise.resolve(updatedNovel);
-    } catch (error) {
-      return Promise.reject(error);
-    }
   };
 
   const handleSaveEdit = async (novelId: string) => {

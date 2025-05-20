@@ -6,18 +6,21 @@ import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
 import { CharacterUsageDisplay } from '@/components/CharacterUsageDisplay';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Shield, Lock } from 'lucide-react';
+import { ChevronLeft, CreditCard, Shield, Lock, LogOut } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function Profile() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { logout } = useAuth();
   const [isMembershipOpen, setIsMembershipOpen] = useState(false);
   const [isPasswordReset, setIsPasswordReset] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   
   // 检查URL中是否有密码重置令牌
   useEffect(() => {
@@ -37,7 +40,19 @@ export default function Profile() {
   }, [location]);
   
   const handleBack = () => {
-    navigate('/');
+    navigate('/dashboard');
+  };
+  
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      navigate('/login');
+    } catch (error) {
+      console.error('退出登录失败:', error);
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
   
   return (
@@ -93,6 +108,19 @@ export default function Profile() {
               </Card>
             </TabsContent>
           </Tabs>
+          
+          {/* 退出登录按钮 */}
+          <div className="mt-8">
+            <Button 
+              variant="outline"
+              className="w-full border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive flex items-center gap-2"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+            >
+              <LogOut className="h-4 w-4" />
+              {isLoggingOut ? "正在退出..." : "退出登录"}
+            </Button>
+          </div>
         </div>
         
         <div className="space-y-6">

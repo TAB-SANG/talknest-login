@@ -1,7 +1,6 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,9 +26,7 @@ export function useNovelEditing() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
-  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
-  const [editTitle, setEditTitle] = useState('');
-
+  
   const handleNovelClick = (novelId: string) => {
     console.info('选中小说:', novelId);
     selectNovel(novelId);
@@ -121,6 +118,7 @@ export function useNovelEditing() {
       console.info('本地数据清除成功');
       toast.success('本地数据已清除');
       setIsResetDialogOpen(false);
+      
       // 清除后立即从云端重新加载
       if (user) {
         console.info('用户已登录，清除后自动从云端重新加载');
@@ -134,6 +132,24 @@ export function useNovelEditing() {
       toast.error('清除本地数据失败');
     }
   };
+  
+  const handleDeleteNovel = async (novelId: string) => {
+    try {
+      await deleteNovel(novelId);
+      toast.success('小说已删除');
+    } catch (error) {
+      console.error('删除小说失败:', error);
+      toast.error('删除小说失败');
+    }
+  };
+
+  const handleLogin = () => {
+    navigate('/login');
+  };
+  
+  const handleBackToDashboard = () => {
+    navigate('/dashboard');
+  };
 
   return {
     novels,
@@ -144,10 +160,6 @@ export function useNovelEditing() {
     isLoading,
     isResetDialogOpen,
     setIsResetDialogOpen,
-    editingNovelId,
-    setEditingNovelId,
-    editTitle,
-    setEditTitle,
     isFileSystemEnabled,
     handleNovelClick,
     handleCreateNovel,
@@ -157,5 +169,8 @@ export function useNovelEditing() {
     handleExportNovels,
     handleImportNovels,
     handleClearLocalStorage,
+    handleDeleteNovel,
+    handleLogin,
+    handleBackToDashboard
   };
 }

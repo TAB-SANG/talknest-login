@@ -1,40 +1,40 @@
 
 import React, { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
 import NovelHeader from '@/components/novel/NovelHeader';
 import NovelList from '@/components/novel/NovelList';
 import NovelSearch from '@/components/novel/NovelSearch';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import ResetConfirmDialog from '@/components/novel/ResetConfirmDialog';
 import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
+import { useNovelEditing } from '@/hooks/useNovelEditing';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
 
 const NovelEditor = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const { 
-    novels, 
-    createNovel, 
-    selectNovel, 
-    loadFromSupabase, 
-    clearLocalStorage, 
-    deleteNovel,
+  const {
+    novels,
+    searchQuery,
+    setSearchQuery,
+    isCreateDialogOpen,
+    setIsCreateDialogOpen,
+    isLoading,
+    isResetDialogOpen,
+    setIsResetDialogOpen,
     isFileSystemEnabled,
-    enableFileSystem,
-    loadFromFileSystem,
-    exportAllNovels,
-    importNovels
-  } = useNovel();
-  
-  // 状态管理
-  const [searchQuery, setSearchQuery] = React.useState('');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false);
+    handleNovelClick,
+    handleCreateNovel,
+    handleLoadFromSupabase,
+    handleLoadFromFileSystem,
+    handleEnableFileSystem,
+    handleExportNovels,
+    handleImportNovels,
+    handleClearLocalStorage,
+    handleDeleteNovel,
+    handleLogin,
+    handleBackToDashboard
+  } = useNovelEditing();
   
   // 使用标题编辑器钩子
   const {
@@ -70,135 +70,6 @@ const NovelEditor = () => {
       console.info('小说库为空');
     }
   }, [novels]);
-
-  const handleCreateNovel = async (title: string, description: string) => {
-    if (!title.trim()) {
-      toast.error('请输入小说标题');
-      return;
-    }
-
-    try {
-      const newNovel = await createNovel(title, description);
-      console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
-      toast.success('小说创建成功');
-      setIsCreateDialogOpen(false);
-    } catch (error) {
-      console.error('创建小说失败:', error);
-      toast.error('创建小说失败');
-    }
-  };
-
-  const handleNovelClick = (novelId: string) => {
-    console.info('选中小说:', novelId);
-    selectNovel(novelId);
-    navigate(`/novel-editor/detail/${novelId}`);
-  };
-
-  const handleLoadFromSupabase = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-    
-    setIsLoading(true);
-    try {
-      console.info('开始从云端加载数据');
-      await loadFromSupabase();
-      console.info('从云端加载数据完成');
-    } catch (error) {
-      console.error('从云端加载失败:', error);
-      toast.error('从云端加载失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleLoadFromFileSystem = async () => {
-    setIsLoading(true);
-    try {
-      await loadFromFileSystem();
-    } catch (error) {
-      console.error('从文件系统加载失败:', error);
-      toast.error('从文件系统加载失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleEnableFileSystem = async () => {
-    setIsLoading(true);
-    try {
-      await enableFileSystem();
-    } catch (error) {
-      console.error('启用文件系统失败:', error);
-      toast.error('启用文件系统失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleExportNovels = async () => {
-    setIsLoading(true);
-    try {
-      await exportAllNovels();
-    } catch (error) {
-      console.error('导出小说失败:', error);
-      toast.error('导出小说失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleImportNovels = async () => {
-    setIsLoading(true);
-    try {
-      await importNovels();
-    } catch (error) {
-      console.error('导入小说失败:', error);
-      toast.error('导入小说失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleClearLocalStorage = () => {
-    console.info('开始清除本地数据');
-    if (clearLocalStorage()) {
-      console.info('本地数据清除成功');
-      toast.success('本地数据已清除');
-      setIsResetDialogOpen(false);
-      // 清除后立即从云端重新加载
-      if (user) {
-        console.info('用户已登录，清除后自动从云端重新加载');
-        handleLoadFromSupabase();
-      } else if (isFileSystemEnabled) {
-        console.info('文件系统已启用，清除后自动从文件系统重新加载');
-        handleLoadFromFileSystem();
-      }
-    } else {
-      console.error('清除本地数据失败');
-      toast.error('清除本地数据失败');
-    }
-  };
-
-  const handleDeleteNovel = async (novelId: string) => {
-    try {
-      await deleteNovel(novelId);
-      toast.success('小说已删除');
-    } catch (error) {
-      console.error('删除小说失败:', error);
-      toast.error('删除小说失败');
-    }
-  };
-
-  const handleLogin = () => {
-    navigate('/login');
-  };
-  
-  // 新增：返回到仪表盘
-  const handleBackToDashboard = () => {
-    navigate('/dashboard');
-  };
 
   return (
     <div className="min-h-screen bg-background">
