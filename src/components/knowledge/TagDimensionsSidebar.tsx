@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { X, Save, Trash2, Folder, FileText } from 'lucide-react';
+import { X, Save, Trash2, Folder, FileText, Edit } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -116,60 +116,21 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
       ) : (
         <ul className="space-y-1 p-2">
           {files.map(file => (
-            <li 
+            <FileItem
               key={file.id}
-              className={`rounded-md p-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${
-                selectedFileId === file.id ? 'bg-accent text-accent-foreground' : ''
-              }`}
-              onClick={() => onFileSelect(file)}
-            >
-              <div className="flex items-center justify-between">
-                {editingFileId === file.id ? (
-                  <Input
-                    value={newFileName}
-                    onChange={(e) => setNewFileName(e.target.value)}
-                    onBlur={() => handleRenameSubmit(file.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleRenameSubmit(file.id);
-                      if (e.key === 'Escape') handleRenameCancel();
-                    }}
-                    autoFocus
-                    className="h-6 text-xs py-0 px-1"
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                ) : (
-                  <div className="flex items-center gap-2 flex-1 truncate">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    <span className="flex-1 truncate" onDoubleClick={(e) => handleRenameStart(file, e)}>
-                      {file.name}
-                    </span>
-                  </div>
-                )}
-                <div className="flex items-center space-x-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 opacity-50 hover:opacity-100"
-                    onClick={(e) => handleEditClick(file, e)}
-                    title="编辑文件内容"
-                  >
-                    <X className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-6 w-6 opacity-50 hover:opacity-100"
-                    onClick={(e) => handleDeleteClick(file.id, e)}
-                    title="删除文件"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                {new Date(file.createdAt).toLocaleDateString()}
-              </div>
-            </li>
+              id={file.id}
+              name={file.name}
+              isSelected={selectedFileId === file.id}
+              createdAt={file.createdAt}
+              isEditing={editingFileId === file.id}
+              newFileName={newFileName}
+              onSelect={() => onFileSelect(file)}
+              onEditClick={(e) => handleRenameStart(file, e)}
+              onDeleteClick={(e) => handleDeleteClick(file.id, e)}
+              onFileNameChange={(e) => setNewFileName(e.target.value)}
+              onRenameSubmit={() => handleRenameSubmit(file.id)}
+              onRenameCancel={handleRenameCancel}
+            />
           ))}
         </ul>
       )}
@@ -214,15 +175,11 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
               <label className="text-sm font-medium">标签</label>
               <div className="flex flex-wrap gap-2 p-2 border rounded-md">
                 {editingTags.map((tag, index) => (
-                  <div key={index} className="flex items-center bg-primary/10 text-primary rounded-full px-3 py-1 text-sm">
-                    <span>{tag}</span>
-                    <button
-                      onClick={() => removeTag(tag)}
-                      className="ml-1 w-4 h-4 flex items-center justify-center rounded-full hover:bg-primary/20"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </div>
+                  <TagItem 
+                    key={index}
+                    tag={tag}
+                    onDelete={removeTag}
+                  />
                 ))}
                 <div className="flex items-center">
                   <Input
@@ -263,6 +220,7 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
               取消
             </Button>
             <Button onClick={confirmEdit}>
+              <Save className="mr-2 h-4 w-4" />
               保存
             </Button>
           </div>

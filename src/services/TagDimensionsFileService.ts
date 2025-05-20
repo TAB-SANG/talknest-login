@@ -61,6 +61,7 @@ export class TagDimensionsFileService {
    */
   static extractTagsFromContent(content: string): string[] {
     try {
+      // 首先尝试匹配标准格式
       const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
       if (tagMatch && tagMatch[1]) {
         return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
