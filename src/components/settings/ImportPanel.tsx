@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Upload, X } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from './ImportDialog';
+import { ImportContextType } from './import/types';
 
 interface ImportPanelProps {
   setTagsContext: (value: string) => void;
@@ -19,7 +20,7 @@ const ImportPanel = ({
 }: ImportPanelProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [importTarget, setImportTarget] = useState<'tagsContext' | 'writingContext' | 'summaryContext'>('tagsContext');
+  const [importTarget, setImportTarget] = useState<ImportContextType>('tagsContext');
   const [isNovelDialogOpen, setIsNovelDialogOpen] = useState(false);
   const [importMethod, setImportMethod] = useState<'file' | 'novel'>('file');
   
@@ -83,7 +84,7 @@ const ImportPanel = ({
   };
 
   // 处理从小说库导入的内容
-  const handleImportFromNovel = (content: string, type: 'tagsContext' | 'writingContext' | 'summaryContext') => {
+  const handleImportFromNovel = (content: string, type: ImportContextType) => {
     switch (type) {
       case 'tagsContext':
         setTagsContext(content);
@@ -130,7 +131,7 @@ const ImportPanel = ({
               <select 
                 className="w-full p-2 border rounded"
                 value={importTarget}
-                onChange={(e) => setImportTarget(e.target.value as 'tagsContext' | 'writingContext' | 'summaryContext')}
+                onChange={(e) => setImportTarget(e.target.value as ImportContextType)}
               >
                 <option value="tagsContext">标签维度上下文</option>
                 <option value="writingContext">写作上下文</option>
