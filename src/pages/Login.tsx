@@ -1,12 +1,12 @@
 
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
 
 const Login = () => {
@@ -17,8 +17,10 @@ const Login = () => {
   const { user, login, signup, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [networkStatus, setNetworkStatus] = useState(navigator.onLine);
+  const [activeTab, setActiveTab] = useState('login');
 
   // 检查网络状态
   useEffect(() => {
@@ -92,6 +94,7 @@ const Login = () => {
       setEmail('');
       setPassword('');
       toast.success('注册成功！请检查您的邮箱完成验证');
+      setActiveTab('login');
     } catch (error) {
       console.error('注册失败:', error);
       // 错误已在useAuth中处理
@@ -117,20 +120,17 @@ const Login = () => {
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="w-full max-w-md p-4">
           <Card>
-            <CardHeader className="text-center">
-              <CardTitle className="text-2xl text-red-600">网络连接已断开</CardTitle>
-              <CardDescription>
-                您必须保持网络连接才能登录和使用本应用
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="text-center">
-              <p className="mb-4">请检查您的网络设置并重试</p>
-              <Button 
-                onClick={() => window.location.reload()}
-                className="bg-purple-600 hover:bg-purple-700"
-              >
-                重试连接
-              </Button>
+            <CardContent className="pt-6">
+              <div className="text-center">
+                <h2 className="text-2xl font-semibold text-red-600 mb-4">网络连接已断开</h2>
+                <p className="text-gray-600 mb-6">您必须保持网络连接才能登录和使用本应用</p>
+                <Button 
+                  onClick={() => window.location.reload()}
+                  className="bg-purple-600 hover:bg-purple-700 w-full"
+                >
+                  重试连接
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -139,55 +139,60 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md p-4">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl text-purple-600">AI小说助手</CardTitle>
-            <CardDescription>登录或注册账号以保存您的小说和设置</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="login">登录</TabsTrigger>
-                <TabsTrigger value="register">注册</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="login">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-4">
+      <div className="mb-8">
+        <div className="w-12 h-12 bg-black rounded flex items-center justify-center mx-auto">
+          <div className="w-6 h-6 bg-white rounded-sm relative left-1"></div>
+        </div>
+      </div>
+      
+      <div className="w-full max-w-md">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="hidden">
+            <TabsTrigger value="login">登录</TabsTrigger>
+            <TabsTrigger value="register">注册</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="login">
+            <h1 className="text-2xl font-semibold text-center mb-6">登录</h1>
+            <Card>
+              <CardContent className="pt-6">
                 <form onSubmit={handleSignIn} className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">邮箱</label>
                     <Input
                       type="email"
-                      placeholder="请输入邮箱"
+                      placeholder="邮箱地址"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      className="h-12"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <label className="text-sm font-medium">密码</label>
-                      <Button 
-                        type="button"
-                        variant="link" 
-                        className="p-0 h-auto text-xs" 
-                        onClick={() => navigate('/forgot-password')}
-                      >
-                        忘记密码?
-                      </Button>
-                    </div>
+                  <div className="space-y-2 relative">
                     <Input
-                      type="password"
-                      placeholder="请输入密码"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="密码"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
+                      className="h-12 pr-10"
                     />
+                    <button 
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-5 w-5 text-gray-400" />
+                      ) : (
+                        <Eye className="h-5 w-5 text-gray-400" />
+                      )}
+                    </button>
                   </div>
                   <Button 
                     type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700"
+                    className="w-full h-12 bg-blue-500 hover:bg-blue-600 mt-2"
                     disabled={isProcessing}
                   >
                     {isProcessing ? (
@@ -198,35 +203,67 @@ const Login = () => {
                     ) : '登录'}
                   </Button>
                 </form>
-              </TabsContent>
-              
-              <TabsContent value="register">
+                <div className="mt-4 text-center">
+                  <Link to="/forgot-password" className="text-sm text-gray-500 hover:text-gray-700">
+                    忘记密码?
+                  </Link>
+                </div>
+                <div className="mt-8 text-center">
+                  <p className="text-gray-600 mb-4">还没有账号?</p>
+                  <Button 
+                    variant="outline"
+                    onClick={() => setActiveTab('register')}
+                    className="w-full border-gray-300"
+                  >
+                    创建新账号
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="register">
+            <h1 className="text-2xl font-semibold text-center mb-6">注册新账号</h1>
+            <Card>
+              <CardContent className="pt-6">
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">邮箱</label>
                     <Input
                       type="email"
-                      placeholder="请输入邮箱"
+                      placeholder="邮箱地址"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      className="h-12"
                     />
                     <p className="text-xs text-gray-500">支持QQ邮箱、163邮箱、126邮箱等中国常用邮箱</p>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">密码</label>
+                  <div className="space-y-2 relative">
                     <Input
-                      type="password"
-                      placeholder="请输入密码"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="密码"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
+                      className="h-12 pr-10"
                     />
+                    <button 
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-5 w-5 text-gray-400" />
+                      ) : (
+                        <Eye className="h-5 w-5 text-gray-400" />
+                      )}
+                    </button>
                     <p className="text-xs text-gray-500">密码长度不能少于6位</p>
                   </div>
                   <Button 
                     type="submit" 
-                    className="w-full bg-purple-600 hover:bg-purple-700"
+                    className="w-full h-12 bg-blue-500 hover:bg-blue-600 mt-2"
                     disabled={isProcessing}
                   >
                     {isProcessing ? (
@@ -240,18 +277,20 @@ const Login = () => {
                     注册即表示您同意我们的服务条款和隐私政策
                   </p>
                 </form>
-              </TabsContent>
-            </Tabs>
-          </CardContent>
-          <CardFooter className="flex justify-center">
-            <Button 
-              variant="link" 
-              onClick={() => navigate('/')}
-            >
-              返回首页
-            </Button>
-          </CardFooter>
-        </Card>
+                <div className="mt-8 text-center">
+                  <p className="text-gray-600 mb-4">已有账号?</p>
+                  <Button 
+                    variant="outline"
+                    onClick={() => setActiveTab('login')}
+                    className="w-full border-gray-300"
+                  >
+                    返回登录
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
     </div>
   );
