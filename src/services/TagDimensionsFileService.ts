@@ -36,12 +36,15 @@ export class TagDimensionsFileService {
         return null;
       }
 
+      // 如果没有传入标签，尝试从内容中提取
+      const tagsToUse = tags.length > 0 ? tags : this.extractTagsFromContent(content);
+
       const newFile: TagDimensionsFile = {
         id: crypto.randomUUID(),
         name: name || `标签维度-${files.length + 1}`,
         content,
         createdAt: new Date().toISOString(),
-        tags
+        tags: tagsToUse
       };
 
       files.push(newFile);
@@ -51,6 +54,17 @@ export class TagDimensionsFileService {
       console.error('保存标签维度文件失败:', error);
       return null;
     }
+  }
+
+  /**
+   * 从内容中提取标签
+   */
+  static extractTagsFromContent(content: string): string[] {
+    const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
+    if (tagMatch && tagMatch[1]) {
+      return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+    }
+    return [];
   }
 
   /**
@@ -132,5 +146,15 @@ export class TagDimensionsFileService {
       console.error('获取标签维度文件详情失败:', error);
       return null;
     }
+  }
+
+  /**
+   * 按照创建时间排序文件列表
+   */
+  static getSortedFiles(): TagDimensionsFile[] {
+    const files = this.getAllFiles();
+    return files.sort((a, b) => 
+      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
   }
 }

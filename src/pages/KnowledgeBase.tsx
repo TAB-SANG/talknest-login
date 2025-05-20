@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Upload, Tags, ChevronLeft } from 'lucide-react';
+import { Search, Upload, Tags, ChevronLeft, PlusCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from '@/components/knowledge/ImportDialog';
 import TagDimensionsSidebar from '@/components/knowledge/TagDimensionsSidebar';
