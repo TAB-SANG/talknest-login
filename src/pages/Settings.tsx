@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
@@ -30,13 +30,15 @@ const Settings = () => {
     handleSaveSettings,
     resetToDefault
   } = useSettingsState();
+  const [importContextType, setImportContextType] = useState<'tagsContext' | 'writingContext' | 'summaryContext'>('tagsContext');
 
   const handleLogin = () => {
     navigate('/login');
   };
 
   const openImportDialog = (type: 'tagsContext' | 'writingContext' | 'summaryContext') => {
-    // Handle opening the import dialog through ImportPanel
+    setImportContextType(type);
+    // 触发导入面板打开
     const importPanelElement = document.getElementById('import-panel-trigger');
     if (importPanelElement) {
       importPanelElement.click();
@@ -74,7 +76,7 @@ const Settings = () => {
         </div>
       </div>
 
-      {/* Hidden trigger for the import panel */}
+      {/* 隐藏的导入面板触发器 */}
       <span id="import-panel-trigger" className="hidden" />
       
       <ImportPanel
