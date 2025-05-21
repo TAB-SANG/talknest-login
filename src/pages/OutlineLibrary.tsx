@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Table, 
@@ -28,18 +28,22 @@ import {
   Loader2, 
   Save,
   Check,
-  Database
+  Database,
+  Download
 } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
 import { OutlineRule } from '@/types/outline';
+import DeletableTag from '@/components/knowledge/DeletableTag';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [selectedNovelForSave, setSelectedNovelForSave] = useState<string>('');
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportFileName, setExportFileName] = useState('outline-rules.json');
   const {
     rules,
     fileName,
@@ -80,6 +84,25 @@ const OutlineLibrary = () => {
       saveRulesToNovel(selectedNovelForSave);
       setSaveDialogOpen(false);
     }
+  };
+
+  const handleExportRules = () => {
+    if (rules.length === 0) {
+      toast.error('没有可导出的大纲规则');
+      return;
+    }
+    
+    const dataStr = JSON.stringify(rules, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const a = document.createElement('a');
+    a.setAttribute('href', dataUri);
+    a.setAttribute('download', exportFileName);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    
+    setExportDialogOpen(false);
   };
 
   return (
@@ -130,6 +153,17 @@ const OutlineLibrary = () => {
             accept=".json"
             onChange={handleFileUpload}
           />
+          
+          {rules.length > 0 && (
+            <Button 
+              onClick={() => setExportDialogOpen(true)}
+              variant="outline"
+              className="gap-2 button-3d"
+            >
+              <Download className="h-4 w-4" />
+              导出规则
+            </Button>
+          )}
           
           {user && rules.length > 0 && (
             <Button 
@@ -190,7 +224,15 @@ const OutlineLibrary = () => {
                   {rules.map((rule, index) => (
                     <TableRow key={index}>
                       <TableCell className="font-medium">{rule.rule_name}</TableCell>
-                      <TableCell>{rule.parameters.join(', ')}</TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-2">
+                          {rule.parameters.map((param, i) => (
+                            <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
+                              {param}
+                            </span>
+                          ))}
+                        </div>
+                      </TableCell>
                       <TableCell>{rule.explanation}</TableCell>
                     </TableRow>
                   ))}
@@ -271,6 +313,38 @@ const OutlineLibrary = () => {
         </DialogContent>
       </Dialog>
 
+      {/* 导出对话框 */}
+      <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>导出大纲规则</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <label htmlFor="exportFileName" className="text-sm col-span-1">
+                文件名
+              </label>
+              <Input 
+                id="exportFileName"
+                className="col-span-3"
+                value={exportFileName}
+                onChange={(e) => setExportFileName(e.target.value)}
+                placeholder="outline-rules.json"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExportDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handleExportRules}>
+              <Download className="mr-2 h-4 w-4" />
+              导出
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* 规则选择对话框 */}
       <Dialog open={isRuleSelectOpen} onOpenChange={cancelRuleSelection}>
         <DialogContent className="sm:max-w-[500px]">
@@ -296,6 +370,13 @@ const OutlineLibrary = () => {
                     <p className="text-xs text-muted-foreground">
                       {rule.explanation}
                     </p>
+                    <div className="flex flex-wrap gap-1 mt-1">
+                      {rule.parameters.map((param, i) => (
+                        <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
+                          {param}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ))}

@@ -65,7 +65,16 @@ export const useOutlineOperations = () => {
       if (error) throw error;
       
       if (data && data.outline) {
-        setRules(data.outline as OutlineRule[]);
+        // 确保类型转换正确
+        const outlineData = data.outline as any[];
+        // 验证是否为有效的 OutlineRule 数组
+        const validRules = outlineData.filter(rule => 
+          rule.rule_name && 
+          Array.isArray(rule.parameters) && 
+          rule.explanation
+        ) as OutlineRule[];
+        
+        setRules(validRules);
         setSelectedNovelId(novelId);
         toast.success('大纲规则已加载');
       } else {
@@ -109,7 +118,7 @@ export const useOutlineOperations = () => {
             toast.warning('有些规则格式不正确，已被过滤');
           }
           
-          setRules(validRules);
+          setRules(validRules as OutlineRule[]);
           toast.success('大纲规则已成功加载');
         } else {
           toast.error('文件格式不正确，应为包含规则的数组');
@@ -195,7 +204,7 @@ export const useOutlineOperations = () => {
       const { error } = await supabase
         .from('novels')
         .update({
-          outline: rules,
+          outline: rules as any, // 类型转换为 JSON 兼容格式
           updated_at: new Date().toISOString()
         })
         .eq('id', novelId)
