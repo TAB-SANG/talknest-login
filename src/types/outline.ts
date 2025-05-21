@@ -10,3 +10,22 @@ export interface OutlineFile {
   name: string;
   rules: OutlineRule[];
 }
+
+export interface NovelOutline {
+  title: string;
+  description: string;
+  chapters: OutlineChapter[];
+}
+
+export interface OutlineChapter {
+  title: string;
+  description: string;
+  scenes?: OutlineScene[];
+}
+
+export interface OutlineScene {
+  description: string;
+  characters?: string[];
+  setting?: string;
+  purpose?: string;
+}

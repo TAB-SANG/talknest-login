@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   Table, 
@@ -12,28 +12,74 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Upload, FileText, Loader2, Save } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Checkbox } from '@/components/ui/checkbox';
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { 
+  ArrowLeft, 
+  Upload, 
+  FileText, 
+  Loader2, 
+  Save,
+  Check,
+  Database
+} from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
+import { OutlineRule } from '@/types/outline';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [selectedNovelForSave, setSelectedNovelForSave] = useState<string>('');
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
   const {
     rules,
     fileName,
     loading,
     saveLoading,
+    savedOutlines,
+    selectedNovelId,
+    selectedRules,
+    isGenerating,
+    isRuleSelectOpen,
     fileInputRef,
     handleFileUpload,
     handleUploadClick,
     handleGenerateOutline,
-    saveRulesToContext
+    loadOutlineRules,
+    saveRulesToNovel,
+    saveRulesToContext,
+    toggleRuleSelection,
+    startOutlineGeneration,
+    cancelRuleSelection
   } = useOutlineOperations();
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');
+  };
+
+  const handleOpenSaveDialog = () => {
+    if (savedOutlines.length === 0) {
+      // 如果没有小说，直接保存到设置
+      saveRulesToContext();
+      return;
+    }
+    setSaveDialogOpen(true);
+  };
+
+  const handleSaveToNovel = () => {
+    if (selectedNovelForSave) {
+      saveRulesToNovel(selectedNovelForSave);
+      setSaveDialogOpen(false);
+    }
   };
 
   return (
@@ -53,6 +99,21 @@ const OutlineLibrary = () => {
         </div>
         
         <div className="flex items-center space-x-3">
+          {savedOutlines.length > 0 && (
+            <Select onValueChange={(value) => loadOutlineRules(value)} value={selectedNovelId || ''}>
+              <SelectTrigger className="w-[180px] button-3d">
+                <SelectValue placeholder="选择已保存大纲" />
+              </SelectTrigger>
+              <SelectContent>
+                {savedOutlines.map((outline) => (
+                  <SelectItem key={outline.id} value={outline.id}>
+                    {outline.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+          
           <Button 
             onClick={handleUploadClick} 
             variant="outline"
@@ -72,7 +133,7 @@ const OutlineLibrary = () => {
           
           {user && rules.length > 0 && (
             <Button 
-              onClick={saveRulesToContext}
+              onClick={handleOpenSaveDialog}
               variant="outline"
               className="gap-2 button-3d"
               disabled={saveLoading}
@@ -82,7 +143,7 @@ const OutlineLibrary = () => {
               ) : (
                 <Save className="mr-2 h-4 w-4" />
               )}
-              保存到设置
+              保存规则
             </Button>
           )}
           
@@ -108,7 +169,9 @@ const OutlineLibrary = () => {
           <CardDescription>
             {fileName 
               ? `当前文件: ${fileName} (${rules.length}条规则)` 
-              : '请上传JSON格式的大纲规则文件'
+              : selectedNovelId
+                ? `已加载小说大纲 (${rules.length}条规则)`
+                : '请上传JSON格式的大纲规则文件'
             }
           </CardDescription>
         </CardHeader>
@@ -143,18 +206,119 @@ const OutlineLibrary = () => {
               <p className="text-muted-foreground max-w-md mb-6">
                 上传JSON格式的大纲规则文件，或者使用AI功能生成新的大纲
               </p>
-              <Button 
-                onClick={handleUploadClick}
-                variant="outline" 
-                className="gap-2 button-3d"
-              >
-                <Upload className="h-4 w-4" />
-                上传规则文件
-              </Button>
+              <div className="flex gap-4">
+                <Button 
+                  onClick={handleUploadClick}
+                  variant="outline" 
+                  className="gap-2 button-3d"
+                >
+                  <Upload className="h-4 w-4" />
+                  上传规则文件
+                </Button>
+                {savedOutlines.length > 0 && (
+                  <Button 
+                    variant="outline" 
+                    className="gap-2 button-3d"
+                    onClick={() => {
+                      if (savedOutlines.length > 0) {
+                        loadOutlineRules(savedOutlines[0].id);
+                      }
+                    }}
+                  >
+                    <Database className="h-4 w-4" />
+                    加载已保存大纲
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </CardContent>
       </Card>
+
+      {/* 保存大纲对话框 */}
+      <Dialog open={saveDialogOpen} onOpenChange={setSaveDialogOpen}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>保存大纲规则</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Select 
+                onValueChange={setSelectedNovelForSave}
+                value={selectedNovelForSave}
+              >
+                <SelectTrigger className="col-span-4">
+                  <SelectValue placeholder="选择要保存到的小说" />
+                </SelectTrigger>
+                <SelectContent>
+                  {savedOutlines.map((outline) => (
+                    <SelectItem key={outline.id} value={outline.id}>
+                      {outline.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => saveRulesToContext()}>
+              保存到设置
+            </Button>
+            <Button onClick={handleSaveToNovel} disabled={!selectedNovelForSave}>
+              保存到小说
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 规则选择对话框 */}
+      <Dialog open={isRuleSelectOpen} onOpenChange={cancelRuleSelection}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>选择要使用的规则</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <ScrollArea className="h-[300px] pr-4">
+              {rules.map((rule, index) => (
+                <div key={index} className="flex items-start space-x-2 py-2 border-b last:border-b-0">
+                  <Checkbox 
+                    id={`rule-${index}`}
+                    checked={selectedRules.some(r => r.rule_name === rule.rule_name)}
+                    onCheckedChange={() => toggleRuleSelection(rule)}
+                  />
+                  <div className="grid gap-1.5 leading-none">
+                    <label
+                      htmlFor={`rule-${index}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      {rule.rule_name}
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      {rule.explanation}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </ScrollArea>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={cancelRuleSelection}>
+              取消
+            </Button>
+            <Button 
+              onClick={startOutlineGeneration} 
+              disabled={isGenerating || selectedRules.length === 0}
+            >
+              {isGenerating ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Check className="mr-2 h-4 w-4" />
+              )}
+              生成大纲
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

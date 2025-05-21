@@ -12,6 +12,10 @@ export const useOutlineOperations = () => {
   const [loading, setLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
   const [savedOutlines, setSavedOutlines] = useState<{id: string, name: string}[]>([]);
+  const [selectedRules, setSelectedRules] = useState<OutlineRule[]>([]);
+  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isRuleSelectOpen, setIsRuleSelectOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // 加载已保存的大纲规则集合
@@ -44,6 +48,34 @@ export const useOutlineOperations = () => {
     } catch (error) {
       console.error('加载大纲失败:', error);
       toast.error('无法加载已保存的大纲');
+    }
+  };
+
+  const loadOutlineRules = async (novelId: string) => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('novels')
+        .select('outline')
+        .eq('id', novelId)
+        .single();
+      
+      if (error) throw error;
+      
+      if (data && data.outline) {
+        setRules(data.outline as OutlineRule[]);
+        setSelectedNovelId(novelId);
+        toast.success('大纲规则已加载');
+      } else {
+        toast.warning('该小说没有大纲规则');
+      }
+    } catch (error) {
+      console.error('加载大纲规则失败:', error);
+      toast.error('无法加载大纲规则');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -101,21 +133,86 @@ export const useOutlineOperations = () => {
 
   const handleGenerateOutline = async () => {
     if (rules.length === 0) {
-      toast.warning('请先上传大纲规则文件');
+      toast.warning('请先上传大纲规则文件或选择已有大纲');
       return;
     }
     
-    setLoading(true);
+    setIsRuleSelectOpen(true);
+  };
+
+  // 选择/取消选择规则
+  const toggleRuleSelection = (rule: OutlineRule) => {
+    setSelectedRules(prev => {
+      const isSelected = prev.some(r => r.rule_name === rule.rule_name);
+      if (isSelected) {
+        return prev.filter(r => r.rule_name !== rule.rule_name);
+      } else {
+        return [...prev, rule];
+      }
+    });
+  };
+
+  // 开始生成大纲
+  const startOutlineGeneration = async () => {
+    if (selectedRules.length === 0) {
+      toast.warning('请至少选择一条规则');
+      return;
+    }
+
+    setIsGenerating(true);
     try {
       // 这里将来可以集成AI生成大纲的功能
       // 目前模拟一个延迟
       await new Promise(resolve => setTimeout(resolve, 1500));
       toast.success('大纲生成功能正在开发中');
+      
+      // 关闭规则选择对话框
+      setIsRuleSelectOpen(false);
+      setSelectedRules([]);
     } catch (error) {
       console.error('生成大纲失败:', error);
       toast.error('生成大纲失败');
     } finally {
-      setLoading(false);
+      setIsGenerating(false);
+    }
+  };
+
+  // 取消规则选择
+  const cancelRuleSelection = () => {
+    setIsRuleSelectOpen(false);
+    setSelectedRules([]);
+  };
+
+  // 保存大纲规则到用户的小说中
+  const saveRulesToNovel = async (novelId: string) => {
+    if (!user || rules.length === 0) {
+      toast.warning('请先上传大纲规则文件并登录');
+      return;
+    }
+
+    setSaveLoading(true);
+    try {
+      const { error } = await supabase
+        .from('novels')
+        .update({
+          outline: rules,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', novelId)
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      
+      setSelectedNovelId(novelId);
+      toast.success('大纲规则已保存到小说');
+      
+      // 重新加载大纲列表
+      loadSavedOutlines();
+    } catch (error) {
+      console.error('保存大纲规则失败:', error);
+      toast.error('保存规则到小说失败');
+    } finally {
+      setSaveLoading(false);
     }
   };
 
@@ -141,10 +238,10 @@ export const useOutlineOperations = () => {
       if (error) throw error;
       
       toast.success('大纲规则已保存到设置');
-      setSaveLoading(false);
     } catch (error) {
       console.error('保存大纲规则失败:', error);
       toast.error('保存规则到设置失败');
+    } finally {
       setSaveLoading(false);
     }
   };
@@ -155,10 +252,19 @@ export const useOutlineOperations = () => {
     loading,
     saveLoading,
     savedOutlines,
+    selectedNovelId,
+    selectedRules,
+    isGenerating,
+    isRuleSelectOpen,
     fileInputRef,
     handleFileUpload,
     handleUploadClick,
     handleGenerateOutline,
-    saveRulesToContext
+    loadOutlineRules,
+    saveRulesToNovel,
+    saveRulesToContext,
+    toggleRuleSelection,
+    startOutlineGeneration,
+    cancelRuleSelection
   };
 };
