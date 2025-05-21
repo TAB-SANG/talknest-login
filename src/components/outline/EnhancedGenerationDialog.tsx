@@ -14,6 +14,7 @@ import { Loader2, Check, ArrowRight } from 'lucide-react';
 import { OutlineRule } from '@/types/outline';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface EnhancedGenerationDialogProps {
@@ -200,8 +201,5 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     </Dialog>
   );
 };
-
-// Must add this import at the top
-import { Input } from '@/components/ui/input';
 
 export default EnhancedGenerationDialog;

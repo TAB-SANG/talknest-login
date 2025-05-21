@@ -14,7 +14,10 @@ import {
   Save, 
   Download, 
   Database,
-  Plus
+  Plus,
+  FileUp,
+  FileQuestion,
+  Wand2
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +33,8 @@ import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import SaveDialog from '@/components/outline/SaveDialog';
 import ExportDialog from '@/components/outline/ExportDialog';
+import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
+import TagGenerationDialog from '@/components/outline/TagGenerationDialog';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
@@ -81,7 +86,8 @@ const OutlineLibrary = () => {
     handlePageChange,
     openRuleForm,
     editRule,
-    closeRuleForm
+    closeRuleForm,
+    importRules
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -90,6 +96,14 @@ const OutlineLibrary = () => {
   // 编辑规则的状态
   const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
   const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
+  
+  // 导入对话框状态
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  
+  // 标签生成对话框状态
+  const [isTagGenDialogOpen, setIsTagGenDialogOpen] = useState(false);
+  const [generatedTags, setGeneratedTags] = useState<string[]>([]);
+  const [isTagsGenerating, setIsTagsGenerating] = useState(false);
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');
@@ -127,6 +141,48 @@ const OutlineLibrary = () => {
       addRule(rule);
     }
     setIsRuleFormOpen(false);
+  };
+  
+  const handleImportRules = (importedRules: OutlineRule[], fileName: string) => {
+    importRules(importedRules, fileName);
+  };
+  
+  const handleGenerateTags = async (prompt: string) => {
+    setIsTagsGenerating(true);
+    try {
+      // 模拟API调用，将来可以接入真实的标签生成API
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
+      // 生成10个随机标签用于演示
+      const demoTags = [
+        "场景数量", "角色数量", "主线剧情", "支线任务",
+        "情感冲突", "世界观设定", "战斗场景", "对话比例",
+        "叙事视角", "关键转折", "章节长度", "时间跨度"
+      ];
+      
+      // 随机选择6-10个标签
+      const count = Math.floor(Math.random() * 5) + 6;
+      const shuffled = [...demoTags].sort(() => 0.5 - Math.random());
+      const selectedTags = shuffled.slice(0, count);
+      
+      setGeneratedTags(selectedTags);
+    } catch (error) {
+      console.error('生成标签失败:', error);
+      toast.error('生成标签失败');
+    } finally {
+      setIsTagsGenerating(false);
+    }
+  };
+  
+  const handleSaveGeneratedTags = (fileName: string, tags: string[]) => {
+    const tagRules = tags.map(tag => ({
+      rule_name: tag,
+      parameters: [Math.floor(Math.random() * 10) + 1], // 添加随机参数作为示例
+      explanation: `这是关于${tag}的规则说明`
+    }));
+    
+    importRules(tagRules, fileName);
+    toast.success('标签维度已保存为大纲规则');
   };
 
   // 如果没有规则，显示空状态提示
@@ -207,6 +263,24 @@ const OutlineLibrary = () => {
               </SelectContent>
             </Select>
           )}
+          
+          <Button 
+            onClick={() => setIsImportDialogOpen(true)} 
+            variant="outline"
+            className="gap-2 button-3d"
+          >
+            <FileUp className="h-4 w-4" />
+            导入规则
+          </Button>
+          
+          <Button 
+            onClick={() => setIsTagGenDialogOpen(true)}
+            variant="outline"
+            className="gap-2 button-3d"
+          >
+            <Wand2 className="h-4 w-4" />
+            生成标签维度
+          </Button>
           
           <Button 
             onClick={handleUploadClick} 
@@ -293,68 +367,70 @@ const OutlineLibrary = () => {
         
         {/* 右侧内容区域 */}
         <div className="flex-1">
-          <TabsContent value="file" className="mt-0">
-            <Card className="h-full card-3d">
-              <CardHeader>
-                <CardTitle className="text-xl">大纲规则</CardTitle>
-                <CardDescription>
-                  {fileName 
-                    ? `当前文件: ${fileName} (${rules.length}条规则)` 
-                    : selectedNovelId
-                      ? `已加载小说大纲 (${rules.length}条规则)`
-                      : selectedFileId
-                        ? `已加载本地大纲 (${rules.length}条规则)`
-                        : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
-                  }
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {rules.length > 0 ? (
-                  <OutlineRulesTable rules={rules} />
-                ) : (
-                  <NoRulesContent />
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="entry" className="mt-0">
-            {rules.length > 0 ? (
-              <OutlineRuleTable 
-                rules={rules}
-                loading={loading}
-                currentPage={currentPage}
-                totalPages={totalPages}
-                onPageChange={handlePageChange}
-                onEdit={handleEditRule}
-                onDelete={deleteRule}
-                onCreate={handleAddRule}
-                onGenerate={openGenerateDialog}
-              />
-            ) : (
+          <Tabs value={viewMode} defaultValue="file" className="w-full">
+            <TabsContent value="file" className="mt-0">
               <Card className="h-full card-3d">
                 <CardHeader>
-                  <div className="flex justify-between items-center">
-                    <CardTitle className="text-xl">大纲规则条目</CardTitle>
-                    <Button 
-                      onClick={handleAddRule}
-                      variant="outline"
-                      className="gap-2 button-3d"
-                    >
-                      <Plus className="h-4 w-4" />
-                      添加规则
-                    </Button>
-                  </div>
+                  <CardTitle className="text-xl">大纲规则</CardTitle>
                   <CardDescription>
-                    管理单条大纲规则
+                    {fileName 
+                      ? `当前文件: ${fileName} (${rules.length}条规则)` 
+                      : selectedNovelId
+                        ? `已加载小说大纲 (${rules.length}条规则)`
+                        : selectedFileId
+                          ? `已加载本地大纲 (${rules.length}条规则)`
+                          : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
+                    }
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <NoRulesContent />
+                  {rules.length > 0 ? (
+                    <OutlineRulesTable rules={rules} />
+                  ) : (
+                    <NoRulesContent />
+                  )}
                 </CardContent>
               </Card>
-            )}
-          </TabsContent>
+            </TabsContent>
+            
+            <TabsContent value="entry" className="mt-0">
+              {rules.length > 0 ? (
+                <OutlineRuleTable 
+                  rules={rules}
+                  loading={loading}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={handlePageChange}
+                  onEdit={handleEditRule}
+                  onDelete={deleteRule}
+                  onCreate={handleAddRule}
+                  onGenerate={openGenerateDialog}
+                />
+              ) : (
+                <Card className="h-full card-3d">
+                  <CardHeader>
+                    <div className="flex justify-between items-center">
+                      <CardTitle className="text-xl">大纲规则条目</CardTitle>
+                      <Button 
+                        onClick={handleAddRule}
+                        variant="outline"
+                        className="gap-2 button-3d"
+                      >
+                        <Plus className="h-4 w-4" />
+                        添加规则
+                      </Button>
+                    </div>
+                    <CardDescription>
+                      管理单条大纲规则
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <NoRulesContent />
+                  </CardContent>
+                </Card>
+              )}
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
 
@@ -397,6 +473,23 @@ const OutlineLibrary = () => {
         fileName={exportFileName}
         onFileNameChange={setExportFileName}
         onExport={exportRules}
+      />
+      
+      {/* 导入对话框 */}
+      <OutlineImportDialog
+        open={isImportDialogOpen}
+        onOpenChange={setIsImportDialogOpen}
+        onImport={handleImportRules}
+      />
+      
+      {/* 标签生成对话框 */}
+      <TagGenerationDialog
+        open={isTagGenDialogOpen}
+        onOpenChange={setIsTagGenDialogOpen}
+        onGenerate={handleGenerateTags}
+        isGenerating={isTagsGenerating}
+        generatedTags={generatedTags}
+        onSave={handleSaveGeneratedTags}
       />
     </div>
   );

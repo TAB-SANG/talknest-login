@@ -197,6 +197,31 @@ export const useOutlineOperations = () => {
     
     reader.readAsText(file);
   };
+  
+  // 导入规则 - 支持从批量导入对话框导入
+  const importRules = (importedRules: OutlineRule[], fileName: string) => {
+    if (importedRules.length === 0) {
+      toast.error('没有可导入的规则');
+      return;
+    }
+    
+    setRules(prevRules => {
+      // 检查是否有重复规则
+      const existingRuleNames = new Set(prevRules.map(r => r.rule_name));
+      const newRules = importedRules.filter(rule => !existingRuleNames.has(rule.rule_name));
+      
+      if (newRules.length !== importedRules.length) {
+        toast.warning(`有${importedRules.length - newRules.length}条规则与现有规则重复，已过滤`);
+      }
+      
+      return [...prevRules, ...newRules];
+    });
+    
+    setFileName(fileName);
+    setSelectedFileId(null); // 重置选中的本地文件
+    setSelectedNovelId(null); // 重置选中的小说
+    toast.success(`已导入${importedRules.length}条规则`);
+  };
 
   // 处理上传按钮点击
   const handleUploadClick = () => {
@@ -619,6 +644,7 @@ export const useOutlineOperations = () => {
     closeRuleForm,
     addRule,
     updateRule,
-    deleteRule
+    deleteRule,
+    importRules
   };
 };
