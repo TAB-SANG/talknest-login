@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { Button } from '@/components/ui/button';
 import { Upload, Book, Database, FileBadge, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import ImportDialog from './ImportDialog';
+import ImportDialog from '../ImportDialog';  // Fixed import path
 import { ImportContextType } from './types';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import ImportSourceOption from './components/ImportSourceOption';
