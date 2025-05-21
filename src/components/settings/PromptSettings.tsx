@@ -10,9 +10,11 @@ interface PromptSettingsProps {
   tagsPrompt: string;
   writingPrompt: string;
   summaryPrompt: string;
+  outlinePrompt: string;
   setTagsPrompt: (value: string) => void;
   setWritingPrompt: (value: string) => void;
   setSummaryPrompt: (value: string) => void;
+  setOutlinePrompt: (value: string) => void;
   resetToDefault: (setting: string) => void;
 }
 
@@ -20,9 +22,11 @@ const PromptSettings = ({
   tagsPrompt,
   writingPrompt,
   summaryPrompt,
+  outlinePrompt,
   setTagsPrompt,
   setWritingPrompt,
   setSummaryPrompt,
+  setOutlinePrompt,
   resetToDefault
 }: PromptSettingsProps) => {
   const [isPromptDialogOpen, setIsPromptDialogOpen] = useState(false);
@@ -131,6 +135,14 @@ const PromptSettings = ({
         value={summaryPrompt}
         onChange={setSummaryPrompt}
         onReset={() => resetToDefault('summaryPrompt')}
+      />
+
+      <PromptCard
+        title="大纲 AI 提示词"
+        description="此提示词用于指导 AI 生成小说大纲"
+        value={outlinePrompt}
+        onChange={setOutlinePrompt}
+        onReset={() => resetToDefault('outlinePrompt')}
       />
 
       <WritingPromptDialog

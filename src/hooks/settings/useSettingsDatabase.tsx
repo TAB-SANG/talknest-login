@@ -38,9 +38,11 @@ export function useSettingsDatabase(user: any | null) {
           tagsPrompt: data.tags_prompt || defaultSettings.tagsPrompt,
           writingPrompt: data.writing_prompt || defaultSettings.writingPrompt,
           summaryPrompt: data.summary_prompt || defaultSettings.summaryPrompt,
+          outlinePrompt: data.outline_prompt || defaultSettings.outlinePrompt,
           tagsContext: data.tags_context || defaultSettings.tagsContext,
           writingContext: data.writing_context || defaultSettings.writingContext,
           summaryContext: data.summary_context || defaultSettings.summaryContext,
+          outlineContext: data.outline_context || defaultSettings.outlineContext,
         };
         
         return loadedSettings;
@@ -72,9 +74,11 @@ export function useSettingsDatabase(user: any | null) {
           tags_prompt: defaultSettings.tagsPrompt,
           writing_prompt: defaultSettings.writingPrompt,
           summary_prompt: defaultSettings.summaryPrompt,
+          outline_prompt: defaultSettings.outlinePrompt,
           tags_context: defaultSettings.tagsContext,
           writing_context: defaultSettings.writingContext,
           summary_context: defaultSettings.summaryContext,
+          outline_context: defaultSettings.outlineContext,
         });
       
       if (error) throw error;
@@ -105,9 +109,11 @@ export function useSettingsDatabase(user: any | null) {
           tags_prompt: settings.tagsPrompt,
           writing_prompt: settings.writingPrompt,
           summary_prompt: settings.summaryPrompt,
+          outline_prompt: settings.outlinePrompt,
           tags_context: settings.tagsContext,
           writing_context: settings.writingContext,
           summary_context: settings.summaryContext,
+          outline_context: settings.outlineContext,
           updated_at: new Date().toISOString(),
         });
       

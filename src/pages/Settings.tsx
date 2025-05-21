@@ -19,15 +19,19 @@ const Settings = () => {
     tagsPrompt,
     writingPrompt,
     summaryPrompt,
+    outlinePrompt,
     tagsContext,
     writingContext,
     summaryContext,
+    outlineContext,
     setTagsPrompt,
     setWritingPrompt,
     setSummaryPrompt,
+    setOutlinePrompt,
     setTagsContext,
     setWritingContext,
     setSummaryContext,
+    setOutlineContext,
     handleSaveSettings,
     resetToDefault
   } = useSettingsState();
@@ -57,15 +61,19 @@ const Settings = () => {
           tagsPrompt={tagsPrompt}
           writingPrompt={writingPrompt}
           summaryPrompt={summaryPrompt}
+          outlinePrompt={outlinePrompt}
           tagsContext={tagsContext}
           writingContext={writingContext}
           summaryContext={summaryContext}
+          outlineContext={outlineContext}
           setTagsPrompt={setTagsPrompt}
           setWritingPrompt={setWritingPrompt}
           setSummaryPrompt={setSummaryPrompt}
+          setOutlinePrompt={setOutlinePrompt}
           setTagsContext={setTagsContext}
           setWritingContext={setWritingContext}
           setSummaryContext={setSummaryContext}
+          setOutlineContext={setOutlineContext}
           resetToDefault={resetToDefault}
           openImportDialog={openImportDialog}
         />
@@ -86,6 +94,7 @@ const Settings = () => {
         setTagsContext={setTagsContext}
         setWritingContext={setWritingContext}
         setSummaryContext={setSummaryContext}
+        setOutlineContext={setOutlineContext}
       />
     </div>
   );
