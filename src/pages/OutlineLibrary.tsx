@@ -12,20 +12,24 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ArrowLeft, Upload, FileText, Loader2 } from 'lucide-react';
+import { ArrowLeft, Upload, FileText, Loader2, Save } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
+import { useAuth } from '@/hooks/useAuth';
 
 const OutlineLibrary = () => {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const {
     rules,
     fileName,
     loading,
+    saveLoading,
     fileInputRef,
     handleFileUpload,
     handleUploadClick,
-    handleGenerateOutline
+    handleGenerateOutline,
+    saveRulesToContext
   } = useOutlineOperations();
 
   const handleBackToDashboard = () => {
@@ -65,6 +69,22 @@ const OutlineLibrary = () => {
             accept=".json"
             onChange={handleFileUpload}
           />
+          
+          {user && rules.length > 0 && (
+            <Button 
+              onClick={saveRulesToContext}
+              variant="outline"
+              className="gap-2 button-3d"
+              disabled={saveLoading}
+            >
+              {saveLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              保存到设置
+            </Button>
+          )}
           
           <Button 
             onClick={handleGenerateOutline}

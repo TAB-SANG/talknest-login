@@ -13,6 +13,8 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
+          outline_context: string | null
+          outline_prompt: string | null
           summary_context: string | null
           summary_prompt: string | null
           tags_context: string | null
@@ -25,6 +27,8 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
+          outline_context?: string | null
+          outline_prompt?: string | null
           summary_context?: string | null
           summary_prompt?: string | null
           tags_context?: string | null
@@ -37,6 +41,8 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
+          outline_context?: string | null
+          outline_prompt?: string | null
           summary_context?: string | null
           summary_prompt?: string | null
           tags_context?: string | null

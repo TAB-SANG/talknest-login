@@ -155,12 +155,41 @@ export function useSettingsDatabase(user: any | null) {
     }
   };
 
+  /**
+   * Update outline context in database
+   * @param outlineContext New outline context
+   * @returns Success status
+   */
+  const updateOutlineContextInDatabase = async (outlineContext: string): Promise<boolean> => {
+    if (!user) return false;
+    
+    try {
+      setIsDbSaving(true);
+      const { error } = await supabase
+        .from('ai_settings')
+        .update({
+          outline_context: outlineContext,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('user_id', user.id);
+      
+      if (error) throw error;
+      return true;
+    } catch (error) {
+      console.error('更新大纲上下文失败:', error);
+      return false;
+    } finally {
+      setIsDbSaving(false);
+    }
+  };
+
   return {
     isDbLoading,
     isDbSaving,
     loadFromDatabase,
     createDefaultInDatabase,
     saveToDatabase,
-    updateTagsContextInDatabase
+    updateTagsContextInDatabase,
+    updateOutlineContextInDatabase
   };
 }
