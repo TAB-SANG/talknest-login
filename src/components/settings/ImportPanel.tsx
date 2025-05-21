@@ -12,12 +12,14 @@ interface ImportPanelProps {
   setTagsContext: (value: string) => void;
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
+  setOutlineContext: (value: string) => void;
 }
 
 const ImportPanel = ({ 
   setTagsContext,
   setWritingContext,
-  setSummaryContext 
+  setSummaryContext,
+  setOutlineContext
 }: ImportPanelProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -73,6 +75,9 @@ const ImportPanel = ({
         case 'summaryContext':
           setSummaryContext(fileContent);
           break;
+        case 'outlineContext':
+          setOutlineContext(fileContent);
+          break;
       }
       
       toast.success('导入成功');
@@ -125,6 +130,9 @@ const ImportPanel = ({
       case 'summaryContext':
         setSummaryContext(content);
         break;
+      case 'outlineContext':
+        setOutlineContext(content);
+        break;
     }
   };
 
@@ -137,6 +145,8 @@ const ImportPanel = ({
         return '写作上下文';
       case 'summaryContext':
         return '摘要上下文';
+      case 'outlineContext':
+        return '大纲上下文';
       default:
         return '上下文';
     }
