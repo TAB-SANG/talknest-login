@@ -8,11 +8,14 @@ import { useSettings } from '@/contexts/SettingsContext';
 import NovelSelector from './NovelSelector';
 import NovelContentList from './NovelContentList';
 import KnowledgeBaseList from './KnowledgeBaseList';
+import TagDimensionsFileList from './TagDimensionsFileList';
 import TabSelector from './TabSelector';
 import { ImportContextType, ImportedItem } from './types';
+import { TagDimensionsFile, TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 
 interface ImportDialogContentProps {
   targetContext: ImportContextType;
+  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles';
   novels: Novel[];
   onOpenChange: (open: boolean) => void;
   onImportForContext: (content: string, type: ImportContextType) => void;
@@ -20,6 +23,7 @@ interface ImportDialogContentProps {
 
 const ImportDialogContent = ({
   targetContext,
+  dialogType,
   novels,
   onOpenChange,
   onImportForContext
@@ -27,7 +31,19 @@ const ImportDialogContent = ({
   const { knowledgeBaseContent, isLoadingKnowledgeBase } = useSettings();
   const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<ImportedItem[]>([]);
-  const [activeTab, setActiveTab] = useState<'novels' | 'knowledgeBase'>(targetContext === 'tagsContext' ? 'novels' : 'novels');
+  const [tagDimensionsFiles, setTagDimensionsFiles] = useState<TagDimensionsFile[]>([]);
+  const [isLoadingTagFiles, setIsLoadingTagFiles] = useState(true);
+  const [activeTab, setActiveTab] = useState<'novels' | 'knowledgeBase'>('novels');
+  
+  // 加载标签维度文件
+  useEffect(() => {
+    if (dialogType === 'tagFiles') {
+      setIsLoadingTagFiles(true);
+      const files = TagDimensionsFileService.getSortedFiles();
+      setTagDimensionsFiles(files);
+      setIsLoadingTagFiles(false);
+    }
+  }, [dialogType]);
   
   // 解析知识库内容为条目数组
   const parseKnowledgeBaseEntries = () => {
@@ -106,7 +122,7 @@ const ImportDialogContent = ({
     try {
       let importContent = '';
 
-      if (activeTab === 'novels') {
+      if (dialogType === 'novel') {
         if (!selectedNovelId) {
           toast.error('请选择一部小说');
           return;
@@ -134,7 +150,7 @@ const ImportDialogContent = ({
             importContent += `## 第${index + 1}章: ${chapter.title}\n\n${chapter.content || '无内容'}\n\n`;
           }
         });
-      } else if (activeTab === 'knowledgeBase') {
+      } else if (dialogType === 'knowledgeBase') {
         // 处理知识库内容
         const selectedKnowledgeItems = selectedItems.filter(item => item.type === "knowledge");
         
@@ -146,6 +162,18 @@ const ImportDialogContent = ({
             importContent += `## ${entry.axis}: ${entry.tag}\n\n`;
             importContent += `### 解释\n${entry.explanation}\n`;
             importContent += `### 示例\n${entry.examples}\n\n`;
+          }
+        });
+      } else if (dialogType === 'tagFiles') {
+        // 处理标签维度文件内容
+        const selectedTagFileItems = selectedItems.filter(item => item.type === "tagFile");
+        
+        selectedTagFileItems.forEach(item => {
+          const fileId = item.id.replace('tf-', '');
+          const file = tagDimensionsFiles.find(f => f.id === fileId);
+          
+          if (file) {
+            importContent += `# 标签维度: ${file.name}\n\n${file.content}\n\n`;
           }
         });
       }
@@ -160,46 +188,72 @@ const ImportDialogContent = ({
   };
 
   const selectedNovel = novels.find(n => n.id === selectedNovelId);
+  
+  // 根据对话框类型渲染不同的内容
+  const renderDialogContent = () => {
+    switch (dialogType) {
+      case 'novel':
+        return (
+          <>
+            <NovelSelector 
+              novels={novels}
+              selectedNovelId={selectedNovelId}
+              onNovelSelect={handleNovelSelect}
+            />
+            
+            {selectedNovelId && (
+              <NovelContentList
+                selectedNovel={selectedNovel}
+                selectedItems={selectedItems}
+                onItemSelection={handleItemSelection}
+              />
+            )}
+          </>
+        );
+      
+      case 'knowledgeBase':
+        return (
+          <KnowledgeBaseList
+            knowledgeBaseEntries={knowledgeBaseEntries}
+            selectedItems={selectedItems}
+            onItemSelection={handleItemSelection}
+            isLoadingKnowledgeBase={isLoadingKnowledgeBase}
+          />
+        );
+      
+      case 'tagFiles':
+        return (
+          <TagDimensionsFileList
+            tagDimensionsFiles={tagDimensionsFiles}
+            selectedItems={selectedItems}
+            onItemSelection={handleItemSelection}
+            isLoading={isLoadingTagFiles}
+          />
+        );
+      
+      default:
+        return <div>未支持的对话框类型</div>;
+    }
+  };
+
+  // 获取对话框标题
+  const getDialogTitle = () => {
+    switch (dialogType) {
+      case 'novel':
+        return '从小说库导入';
+      case 'knowledgeBase':
+        return '从知识库导入';
+      case 'tagFiles':
+        return '从标签维度文件导入';
+      default:
+        return '导入内容';
+    }
+  };
 
   return (
     <div className="grid gap-4 py-4">
-      {/* 标签选择器（仅在目标是标签维度上下文时显示） */}
-      {targetContext === 'tagsContext' && (
-        <TabSelector
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          targetContext={targetContext}
-        />
-      )}
-      
-      {/* 基于选择的标签显示不同的内容 */}
-      {activeTab === 'novels' ? (
-        <>
-          {/* 小说选择器 */}
-          <NovelSelector 
-            novels={novels}
-            selectedNovelId={selectedNovelId}
-            onNovelSelect={handleNovelSelect}
-          />
-          
-          {/* 小说内容列表 */}
-          {selectedNovelId && (
-            <NovelContentList
-              selectedNovel={selectedNovel}
-              selectedItems={selectedItems}
-              onItemSelection={handleItemSelection}
-            />
-          )}
-        </>
-      ) : (
-        /* 知识库列表 */
-        <KnowledgeBaseList
-          knowledgeBaseEntries={knowledgeBaseEntries}
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-          isLoadingKnowledgeBase={isLoadingKnowledgeBase}
-        />
-      )}
+      {/* 渲染对话框内容 */}
+      {renderDialogContent()}
       
       <div className="text-sm text-muted-foreground">
         已选择 {selectedItems.length} 个内容项
@@ -212,8 +266,8 @@ const ImportDialogContent = ({
         <Button 
           onClick={handleImport}
           disabled={
-            (activeTab === 'novels' && (!selectedNovelId || selectedItems.length === 0)) ||
-            (activeTab === 'knowledgeBase' && selectedItems.length === 0)
+            (dialogType === 'novel' && (!selectedNovelId || selectedItems.length === 0)) ||
+            ((dialogType === 'knowledgeBase' || dialogType === 'tagFiles') && selectedItems.length === 0)
           }
         >
           导入选中内容

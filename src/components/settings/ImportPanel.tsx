@@ -2,10 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Upload, X, Book, FileText, Database } from 'lucide-react';
+import { Upload, X, Book, FileText, Database, FileBadge } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from './ImportDialog';
 import { ImportContextType } from './import/types';
+import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 
 interface ImportPanelProps {
   setTagsContext: (value: string) => void;
@@ -23,6 +24,7 @@ const ImportPanel = ({
   const [importTarget, setImportTarget] = useState<ImportContextType>('tagsContext');
   const [isNovelDialogOpen, setIsNovelDialogOpen] = useState(false);
   const [isKnowledgeBaseDialogOpen, setIsKnowledgeBaseDialogOpen] = useState(false);
+  const [isTagFilesDialogOpen, setIsTagFilesDialogOpen] = useState(false);
   
   // 触发导入面板打开
   useEffect(() => {
@@ -96,6 +98,18 @@ const ImportPanel = ({
       return;
     }
     setIsKnowledgeBaseDialogOpen(true);
+    setIsOpen(false);
+  };
+
+  // 打开标签维度文件导入对话框
+  const handleOpenTagFilesDialog = () => {
+    // 检查标签维度文件是否存在
+    const tagFiles = TagDimensionsFileService.getFileCount();
+    if (tagFiles === 0) {
+      toast.error('暂无标签维度文件可供导入');
+      return;
+    }
+    setIsTagFilesDialogOpen(true);
     setIsOpen(false);
   };
 
@@ -176,28 +190,36 @@ const ImportPanel = ({
               </p>
             </div>
             
-            {/* 知识库导入选项 - 仅当导入目标是标签维度上下文时可用 */}
-            <div 
-              className={`border rounded-lg p-4 flex flex-col items-center justify-center gap-2 transition-colors ${
-                importTarget === 'tagsContext' 
-                  ? 'hover:bg-accent cursor-pointer' 
-                  : 'opacity-50 cursor-not-allowed'
-              }`}
-              onClick={handleOpenKnowledgeBaseDialog}
-            >
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <Database className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-medium">知识库</h3>
-              <p className="text-xs text-center text-muted-foreground">
-                从标签维度知识库导入内容
-              </p>
-              {importTarget !== 'tagsContext' && (
-                <p className="text-xs text-red-500">
-                  仅适用于标签维度上下文
+            {/* 导入来源选项3：根据目标类型显示不同的导入选项 */}
+            {importTarget === 'tagsContext' ? (
+              // 标签维度上下文可以从知识库导入
+              <div 
+                className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
+                onClick={handleOpenKnowledgeBaseDialog}
+              >
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Database className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-medium">知识库</h3>
+                <p className="text-xs text-center text-muted-foreground">
+                  从标签维度知识库导入内容
                 </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              // 写作和摘要上下文可以从标签维度文件导入
+              <div 
+                className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
+                onClick={handleOpenTagFilesDialog}
+              >
+                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                  <FileBadge className="h-6 w-6 text-primary" />
+                </div>
+                <h3 className="font-medium">标签维度文件</h3>
+                <p className="text-xs text-center text-muted-foreground">
+                  从您生成的标签维度文件导入内容
+                </p>
+              </div>
+            )}
           </div>
           
           {/* 已选择文件的显示区域 */}
@@ -241,6 +263,25 @@ const ImportPanel = ({
         onOpenChange={setIsNovelDialogOpen}
         onImportForContext={handleImportFromSource}
         targetContext={importTarget}
+        dialogType="novel"
+      />
+
+      {/* 知识库导入对话框 */}
+      <ImportDialog 
+        open={isKnowledgeBaseDialogOpen}
+        onOpenChange={setIsKnowledgeBaseDialogOpen}
+        onImportForContext={handleImportFromSource}
+        targetContext={importTarget}
+        dialogType="knowledgeBase"
+      />
+
+      {/* 标签维度文件导入对话框 */}
+      <ImportDialog 
+        open={isTagFilesDialogOpen}
+        onOpenChange={setIsTagFilesDialogOpen}
+        onImportForContext={handleImportFromSource}
+        targetContext={importTarget}
+        dialogType="tagFiles"
       />
     </>
   );
