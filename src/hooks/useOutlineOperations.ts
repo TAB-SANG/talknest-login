@@ -1,9 +1,10 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
-import { OutlineRule } from '@/types/outline';
+import { OutlineRule, OutlineFile } from '@/types/outline';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { OutlineFileService } from '@/services/OutlineFileService';
 
 export const useOutlineOperations = () => {
   const { user } = useAuth();
@@ -11,21 +12,44 @@ export const useOutlineOperations = () => {
   const [fileName, setFileName] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [saveLoading, setSaveLoading] = useState(false);
-  const [savedOutlines, setSavedOutlines] = useState<{id: string, name: string}[]>([]);
   const [selectedRules, setSelectedRules] = useState<OutlineRule[]>([]);
-  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRuleSelectOpen, setIsRuleSelectOpen] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportFileName, setExportFileName] = useState('outline-rules.json');
+  
+  // 本地存储的大纲文件
+  const [localOutlines, setLocalOutlines] = useState<OutlineFile[]>([]);
+  const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
+  
+  // 数据库存储的大纲关联
+  const [savedNovelOutlines, setSavedNovelOutlines] = useState<{id: string, name: string}[]>([]);
+  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
+  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
+  const [selectedNovelForSave, setSelectedNovelForSave] = useState<string>('');
+  
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // 加载已保存的大纲规则集合
+  // 加载本地大纲文件
+  useEffect(() => {
+    loadLocalOutlines();
+  }, []);
+
+  // 如果用户已登录，加载关联小说大纲
   useEffect(() => {
     if (user) {
-      loadSavedOutlines();
+      loadSavedNovelOutlines();
     }
   }, [user]);
 
-  const loadSavedOutlines = async () => {
+  // 加载本地大纲文件
+  const loadLocalOutlines = () => {
+    const files = OutlineFileService.getSortedFiles();
+    setLocalOutlines(files);
+  };
+
+  // 加载已保存到小说的大纲规则
+  const loadSavedNovelOutlines = async () => {
     if (!user) return;
 
     try {
@@ -44,14 +68,26 @@ export const useOutlineOperations = () => {
           name: item.title
         }));
       
-      setSavedOutlines(outlines);
+      setSavedNovelOutlines(outlines);
     } catch (error) {
       console.error('加载大纲失败:', error);
       toast.error('无法加载已保存的大纲');
     }
   };
 
-  const loadOutlineRules = async (novelId: string) => {
+  // 从本地文件加载大纲规则
+  const loadRulesFromLocalFile = (id: string) => {
+    const file = OutlineFileService.getFileById(id);
+    if (file) {
+      setRules(file.rules);
+      setFileName(file.name);
+      setSelectedFileId(id);
+      toast.success('大纲规则已从本地加载');
+    }
+  };
+
+  // 从小说加载大纲规则
+  const loadRulesFromNovel = async (novelId: string) => {
     if (!user) return;
 
     try {
@@ -66,17 +102,10 @@ export const useOutlineOperations = () => {
       
       if (data && data.outline) {
         // 确保类型转换正确
-        const outlineData = data.outline as any[];
-        // 验证是否为有效的 OutlineRule 数组
-        const validRules = outlineData.filter(rule => 
-          rule.rule_name && 
-          Array.isArray(rule.parameters) && 
-          rule.explanation
-        ) as OutlineRule[];
-        
-        setRules(validRules);
+        const outlineRules = data.outline as OutlineRule[];
+        setRules(outlineRules);
         setSelectedNovelId(novelId);
-        toast.success('大纲规则已加载');
+        toast.success('大纲规则已从小说加载');
       } else {
         toast.warning('该小说没有大纲规则');
       }
@@ -88,6 +117,7 @@ export const useOutlineOperations = () => {
     }
   };
 
+  // 处理文件上传
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -118,7 +148,9 @@ export const useOutlineOperations = () => {
             toast.warning('有些规则格式不正确，已被过滤');
           }
           
-          setRules(validRules as OutlineRule[]);
+          setRules(validRules);
+          setSelectedFileId(null); // 重置选中的本地文件
+          setSelectedNovelId(null); // 重置选中的小说
           toast.success('大纲规则已成功加载');
         } else {
           toast.error('文件格式不正确，应为包含规则的数组');
@@ -136,13 +168,87 @@ export const useOutlineOperations = () => {
     reader.readAsText(file);
   };
 
+  // 处理上传按钮点击
   const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
-  const handleGenerateOutline = async () => {
+  // 保存到本地
+  const saveToLocal = () => {
     if (rules.length === 0) {
-      toast.warning('请先上传大纲规则文件或选择已有大纲');
+      toast.error('没有可保存的规则');
+      return;
+    }
+
+    const saveName = fileName || '大纲规则';
+    const savedFile = OutlineFileService.saveFile(saveName, rules);
+    
+    if (savedFile) {
+      toast.success('已保存到本地');
+      loadLocalOutlines(); // 刷新本地文件列表
+    } else {
+      toast.error('保存失败，可能已达到最大文件数量');
+    }
+  };
+
+  // 删除本地文件
+  const deleteLocalFile = (id: string) => {
+    const success = OutlineFileService.deleteFile(id);
+    if (success) {
+      toast.success('文件已删除');
+      loadLocalOutlines(); // 刷新本地文件列表
+      
+      // 如果删除的是当前选中的文件，清空规则
+      if (id === selectedFileId) {
+        setRules([]);
+        setFileName('');
+        setSelectedFileId(null);
+      }
+    } else {
+      toast.error('删除失败');
+    }
+  };
+
+  // 重命名本地文件
+  const renameLocalFile = (id: string, newName: string) => {
+    const success = OutlineFileService.renameFile(id, newName);
+    if (success) {
+      toast.success('文件已重命名');
+      loadLocalOutlines(); // 刷新本地文件列表
+      
+      // 如果重命名的是当前选中的文件，更新文件名
+      if (id === selectedFileId) {
+        setFileName(newName);
+      }
+    } else {
+      toast.error('重命名失败');
+    }
+  };
+
+  // 导出规则
+  const exportRules = () => {
+    if (rules.length === 0) {
+      toast.error('没有可导出的规则');
+      return;
+    }
+    
+    const dataStr = JSON.stringify(rules, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const a = document.createElement('a');
+    a.setAttribute('href', dataUri);
+    a.setAttribute('download', exportFileName);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    
+    setExportDialogOpen(false);
+  };
+
+  // 打开生成大纲对话框
+  const openGenerateDialog = () => {
+    if (rules.length === 0) {
+      toast.warning('请先加载大纲规则文件');
       return;
     }
     
@@ -192,10 +298,10 @@ export const useOutlineOperations = () => {
     setSelectedRules([]);
   };
 
-  // 保存大纲规则到用户的小说中
+  // 保存大纲规则到小说
   const saveRulesToNovel = async (novelId: string) => {
     if (!user || rules.length === 0) {
-      toast.warning('请先上传大纲规则文件并登录');
+      toast.warning('请先加载大纲规则文件并登录');
       return;
     }
 
@@ -204,7 +310,7 @@ export const useOutlineOperations = () => {
       const { error } = await supabase
         .from('novels')
         .update({
-          outline: rules as any, // 类型转换为 JSON 兼容格式
+          outline: rules,
           updated_at: new Date().toISOString()
         })
         .eq('id', novelId)
@@ -214,9 +320,10 @@ export const useOutlineOperations = () => {
       
       setSelectedNovelId(novelId);
       toast.success('大纲规则已保存到小说');
+      setSaveDialogOpen(false);
       
       // 重新加载大纲列表
-      loadSavedOutlines();
+      loadSavedNovelOutlines();
     } catch (error) {
       console.error('保存大纲规则失败:', error);
       toast.error('保存规则到小说失败');
@@ -225,10 +332,10 @@ export const useOutlineOperations = () => {
     }
   };
 
-  // 保存大纲规则到用户的大纲上下文中
-  const saveRulesToContext = async () => {
+  // 保存大纲规则到AI设置上下文
+  const saveRulesToAiContext = async () => {
     if (!user || rules.length === 0) {
-      toast.warning('请先上传大纲规则文件并登录');
+      toast.warning('请先加载大纲规则文件并登录');
       return;
     }
 
@@ -246,10 +353,11 @@ export const useOutlineOperations = () => {
       
       if (error) throw error;
       
-      toast.success('大纲规则已保存到设置');
+      toast.success('大纲规则已保存到AI设置');
+      setSaveDialogOpen(false);
     } catch (error) {
       console.error('保存大纲规则失败:', error);
-      toast.error('保存规则到设置失败');
+      toast.error('保存规则到AI设置失败');
     } finally {
       setSaveLoading(false);
     }
@@ -260,20 +368,35 @@ export const useOutlineOperations = () => {
     fileName,
     loading,
     saveLoading,
-    savedOutlines,
+    localOutlines,
+    savedNovelOutlines,
+    selectedFileId,
     selectedNovelId,
     selectedRules,
     isGenerating,
     isRuleSelectOpen,
+    exportDialogOpen,
+    exportFileName,
+    saveDialogOpen,
+    selectedNovelForSave,
     fileInputRef,
+    setExportDialogOpen,
+    setExportFileName,
+    setSaveDialogOpen,
+    setSelectedNovelForSave,
+    loadRulesFromLocalFile,
+    loadRulesFromNovel,
     handleFileUpload,
     handleUploadClick,
-    handleGenerateOutline,
-    loadOutlineRules,
-    saveRulesToNovel,
-    saveRulesToContext,
+    saveToLocal,
+    deleteLocalFile,
+    renameLocalFile,
+    exportRules,
+    openGenerateDialog,
     toggleRuleSelection,
     startOutlineGeneration,
-    cancelRuleSelection
+    cancelRuleSelection,
+    saveRulesToNovel,
+    saveRulesToAiContext
   };
 };
