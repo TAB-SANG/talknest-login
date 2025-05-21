@@ -8,6 +8,7 @@ import SaveButton from '@/components/settings/SaveButton';
 import ImportPanel from '@/components/settings/ImportPanel';
 import SettingsTabs from '@/components/settings/SettingsTabs';
 import { useSettingsState } from '@/components/settings/useSettingsState';
+import { ImportContextType } from '@/components/settings/import/types';
 
 const Settings = () => {
   const navigate = useNavigate();
@@ -30,18 +31,22 @@ const Settings = () => {
     handleSaveSettings,
     resetToDefault
   } = useSettingsState();
-  const [importContextType, setImportContextType] = useState<'tagsContext' | 'writingContext' | 'summaryContext'>('tagsContext');
+  const [importContextType, setImportContextType] = useState<ImportContextType>('tagsContext');
 
   const handleLogin = () => {
     navigate('/login');
   };
 
-  const openImportDialog = (type: 'tagsContext' | 'writingContext' | 'summaryContext') => {
+  const openImportDialog = (type: ImportContextType) => {
     setImportContextType(type);
-    // 触发导入面板打开
+    // 触发导入面板打开，并传入目标上下文类型
     const importPanelElement = document.getElementById('import-panel-trigger');
     if (importPanelElement) {
-      importPanelElement.click();
+      // 使用自定义事件传递目标类型
+      const event = new CustomEvent('click', {
+        detail: { target: type }
+      });
+      importPanelElement.dispatchEvent(event);
     }
   };
 

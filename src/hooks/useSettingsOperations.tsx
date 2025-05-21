@@ -34,6 +34,11 @@ export function useSettingsOperations(user: any | null) {
     return loadKnowledgeBaseData();
   };
 
+  // 获取知识库内容
+  const getKnowledgeBase = () => {
+    return knowledgeBaseContent;
+  };
+
   return {
     settings,
     localSettings,
@@ -45,6 +50,7 @@ export function useSettingsOperations(user: any | null) {
     getSettings,
     updateSettings,
     saveSettings,
-    loadKnowledgeBase
+    loadKnowledgeBase,
+    getKnowledgeBase
   };
 }

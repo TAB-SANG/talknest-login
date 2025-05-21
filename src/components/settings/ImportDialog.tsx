@@ -43,9 +43,9 @@ const ImportDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>导入内容到{getContextTitle()}</DialogTitle>
+          <DialogTitle>从小说库导入内容到{getContextTitle()}</DialogTitle>
           <DialogDescription>
-            选择要导入的内容来源和具体内容项目
+            选择要导入的小说和具体内容项目
           </DialogDescription>
         </DialogHeader>
         

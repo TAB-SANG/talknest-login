@@ -1,6 +1,7 @@
 
 import React from 'react';
-import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Book, Database } from 'lucide-react';
 import { ImportContextType } from './types';
 
 interface TabSelectorProps {
@@ -11,22 +12,26 @@ interface TabSelectorProps {
 
 const TabSelector = ({ activeTab, setActiveTab, targetContext }: TabSelectorProps) => {
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <Button
-        variant={activeTab === 'novels' ? 'default' : 'outline'}
-        onClick={() => setActiveTab('novels')}
-      >
-        小说库
-      </Button>
-      {targetContext === 'tagsContext' && (
-        <Button
-          variant={activeTab === 'knowledgeBase' ? 'default' : 'outline'}
-          onClick={() => setActiveTab('knowledgeBase')}
+    <Tabs 
+      value={activeTab} 
+      onValueChange={(value) => setActiveTab(value as 'novels' | 'knowledgeBase')}
+      className="w-full"
+    >
+      <TabsList className="grid w-full grid-cols-2">
+        <TabsTrigger value="novels" className="flex items-center gap-2">
+          <Book className="h-4 w-4" />
+          小说库
+        </TabsTrigger>
+        <TabsTrigger 
+          value="knowledgeBase" 
+          className="flex items-center gap-2"
+          disabled={targetContext !== 'tagsContext'}
         >
-          标签维度知识库
-        </Button>
-      )}
-    </div>
+          <Database className="h-4 w-4" />
+          知识库
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
   );
 };
 

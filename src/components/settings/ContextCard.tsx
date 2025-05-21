@@ -70,7 +70,7 @@ const ContextCard = ({
             className="self-end"
           >
             <FileUp className="mr-2 h-4 w-4" />
-            导入小说内容
+            导入
           </Button>
         </div>
       </CardContent>
