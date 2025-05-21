@@ -19,6 +19,7 @@ import NovelDetail from "@/pages/NovelDetail";
 import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Settings from "@/pages/Settings";
+import OutlineLibrary from "@/pages/OutlineLibrary";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +49,7 @@ const App = () => (
                     <Route path="/novel-editor/detail/:id" element={<ProtectedRoute><NovelDetail /></ProtectedRoute>} />
                     <Route path="/knowledge-base" element={<ProtectedRoute><KnowledgeBase /></ProtectedRoute>} />
                     <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+                    <Route path="/outline-library" element={<ProtectedRoute><OutlineLibrary /></ProtectedRoute>} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </NovelProvider>

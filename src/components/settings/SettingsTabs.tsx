@@ -8,32 +8,40 @@ interface SettingsTabsProps {
   tagsPrompt: string;
   writingPrompt: string;
   summaryPrompt: string;
+  outlinePrompt: string;
   tagsContext: string;
   writingContext: string;
   summaryContext: string;
+  outlineContext: string;
   setTagsPrompt: (value: string) => void;
   setWritingPrompt: (value: string) => void;
   setSummaryPrompt: (value: string) => void;
+  setOutlinePrompt: (value: string) => void;
   setTagsContext: (value: string) => void;
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
+  setOutlineContext: (value: string) => void;
   resetToDefault: (setting: string) => void;
-  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext') => void;
+  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext') => void;
 }
 
 const SettingsTabs = ({
   tagsPrompt,
   writingPrompt,
   summaryPrompt,
+  outlinePrompt,
   tagsContext,
   writingContext,
   summaryContext,
+  outlineContext,
   setTagsPrompt,
   setWritingPrompt,
   setSummaryPrompt,
+  setOutlinePrompt,
   setTagsContext,
   setWritingContext,
   setSummaryContext,
+  setOutlineContext,
   resetToDefault,
   openImportDialog
 }: SettingsTabsProps) => {
@@ -49,9 +57,11 @@ const SettingsTabs = ({
           tagsPrompt={tagsPrompt}
           writingPrompt={writingPrompt}
           summaryPrompt={summaryPrompt}
+          outlinePrompt={outlinePrompt}
           setTagsPrompt={setTagsPrompt}
           setWritingPrompt={setWritingPrompt}
           setSummaryPrompt={setSummaryPrompt}
+          setOutlinePrompt={setOutlinePrompt}
           resetToDefault={resetToDefault}
         />
       </TabsContent>
@@ -61,9 +71,11 @@ const SettingsTabs = ({
           tagsContext={tagsContext}
           writingContext={writingContext}
           summaryContext={summaryContext}
+          outlineContext={outlineContext}
           setTagsContext={setTagsContext}
           setWritingContext={setWritingContext}
           setSummaryContext={setSummaryContext}
+          setOutlineContext={setOutlineContext}
           resetToDefault={resetToDefault}
           openImportDialog={openImportDialog}
         />

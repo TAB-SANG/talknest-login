@@ -19,7 +19,8 @@ import {
   Trash2,
   Check,
   X,
-  Tag
+  Tag,
+  Book
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -326,6 +327,14 @@ const Index = () => {
               <Button 
                 variant="ghost" 
                 className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
+                onClick={() => navigate('/outline-library')}
+              >
+                <Book className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
+                <span>大纲库</span>
+              </Button>
+              <Button 
+                variant="ghost" 
+                className="w-full justify-start hover:bg-purple-50 dark:hover:bg-purple-900/20 group transition-all button-3d"
                 onClick={() => navigate('/settings')}
               >
                 <Settings className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />
@@ -351,6 +360,15 @@ const Index = () => {
                 className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
               >
                 <FolderOpen className="h-4 w-4 text-purple-400" />
+              </Button>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => navigate('/outline-library')}
+                title="大纲库"
+                className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
+              >
+                <Book className="h-4 w-4 text-purple-400" />
               </Button>
               <Button 
                 variant="ghost" 
