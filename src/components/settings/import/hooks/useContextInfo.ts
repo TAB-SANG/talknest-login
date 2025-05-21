@@ -16,6 +16,8 @@ export const useContextInfo = (importTarget: ImportContextType) => {
         return '写作上下文';
       case 'summaryContext':
         return '摘要上下文';
+      case 'outlineContext':
+        return '大纲上下文';
       default:
         return '上下文';
     }

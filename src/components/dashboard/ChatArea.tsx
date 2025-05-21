@@ -1,0 +1,134 @@
+
+import React, { useState } from 'react';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { BookOpen, Send, PlusCircle } from 'lucide-react';
+import { Conversation } from '@/contexts/ApiContext';
+
+interface ChatAreaProps {
+  conversation: Conversation | null;
+  isProcessing: boolean;
+  sendMessage: (content: string) => void;
+  createNewConversation: () => void;
+}
+
+const ChatArea: React.FC<ChatAreaProps> = ({
+  conversation,
+  isProcessing,
+  sendMessage,
+  createNewConversation
+}) => {
+  const [message, setMessage] = useState('');
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (message.trim() && !isProcessing) {
+      sendMessage(message);
+      setMessage('');
+    }
+  };
+
+  const formatTime = (date: Date) => {
+    const d = new Date(date);
+    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  return (
+    <div className="flex-1 flex flex-col content-3d">
+      {/* 聊天历史 */}
+      <ScrollArea className="flex-1 p-4">
+        {conversation ? (
+          <div className="space-y-4">
+            {conversation.messages.map((msg) => (
+              <div
+                key={msg.id}
+                className={`flex ${
+                  msg.role === 'user' ? 'justify-end' : 'justify-start'
+                }`}
+              >
+                <div
+                  className={`max-w-[80%] rounded-lg p-3 ${
+                    msg.role === 'user'
+                      ? 'message-3d user'
+                      : 'message-3d assistant'
+                  }`}
+                >
+                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                  <div
+                    className={`text-xs mt-1 ${
+                      msg.role === 'user'
+                        ? 'text-primary-foreground/70'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {formatTime(msg.timestamp)}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {isProcessing && (
+              <div className="flex justify-start">
+                <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
+                  <div className="flex items-center space-x-2">
+                    <span>正在输入</span>
+                    <div className="typing-indicator">
+                      <span></span>
+                      <span></span>
+                      <span></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="h-full flex flex-col items-center justify-center text-center px-4">
+            <div className="w-20 h-20 rounded-full bg-purple-100 flex items-center justify-center mb-4 card-3d">
+              <BookOpen className="h-10 w-10 text-purple-500" />
+            </div>
+            <h2 className="text-2xl font-semibold tracking-tight purple-gradient-text">
+              开始一个新对话
+            </h2>
+            <p className="text-muted-foreground mb-8 max-w-md">
+              点击左侧"开始新对话"按钮开始聊天，AI 将根据您的指示创作小说内容
+            </p>
+            <Button 
+              onClick={createNewConversation}
+              className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
+            >
+              <PlusCircle className="mr-2 h-4 w-4" />
+              开始新对话
+            </Button>
+          </div>
+        )}
+      </ScrollArea>
+      
+      {/* 消息输入区域 */}
+      <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
+        <form onSubmit={handleSendMessage} className="flex gap-2">
+          <Input
+            placeholder="输入小说创作指令..."
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
+            disabled={isProcessing || !conversation}
+          />
+          <Button 
+            type="submit" 
+            size="icon" 
+            disabled={isProcessing || !message.trim() || !conversation}
+            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </form>
+        <div className="text-xs text-muted-foreground text-center mt-2">
+          输入您的小说创作需求，AI将根据设置和知识库生成内容
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ChatArea;

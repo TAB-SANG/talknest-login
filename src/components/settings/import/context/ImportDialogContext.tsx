@@ -4,7 +4,7 @@ import { ImportContextType } from '../types';
 
 interface ImportDialogContextType {
   targetContext: ImportContextType;
-  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles';
+  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles';
 }
 
 const ImportDialogContext = createContext<ImportDialogContextType | undefined>(undefined);
@@ -42,6 +42,8 @@ export const getContextTitle = (targetContext: ImportContextType): string => {
       return '写作上下文';
     case 'summaryContext':
       return '摘要上下文';
+    case 'outlineContext':
+      return '大纲上下文';
     default:
       return '上下文';
   }
@@ -50,7 +52,7 @@ export const getContextTitle = (targetContext: ImportContextType): string => {
 /**
  * Get dialog title based on dialog type and target context
  */
-export const getDialogTitle = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles', targetContext: ImportContextType): string => {
+export const getDialogTitle = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles', targetContext: ImportContextType): string => {
   switch (dialogType) {
     case 'novel':
       return `从小说库导入内容到${getContextTitle(targetContext)}`;
@@ -58,6 +60,8 @@ export const getDialogTitle = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles
       return `从知识库导入内容到${getContextTitle(targetContext)}`;
     case 'tagFiles':
       return `从标签维度文件导入内容到${getContextTitle(targetContext)}`;
+    case 'outlineFiles':
+      return `从大纲文件导入内容到${getContextTitle(targetContext)}`;
     default:
       return `导入内容到${getContextTitle(targetContext)}`;
   }
@@ -66,7 +70,7 @@ export const getDialogTitle = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles
 /**
  * Get dialog description based on dialog type
  */
-export const getDialogDescription = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles'): string => {
+export const getDialogDescription = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles'): string => {
   switch (dialogType) {
     case 'novel':
       return '选择要导入的小说和具体内容项目';
@@ -74,6 +78,8 @@ export const getDialogDescription = (dialogType: 'novel' | 'knowledgeBase' | 'ta
       return '选择要导入的知识库条目';
     case 'tagFiles':
       return '选择要导入的标签维度文件';
+    case 'outlineFiles':
+      return '选择要导入的大纲文件';
     default:
       return '选择要导入的内容';
   }
