@@ -1,4 +1,3 @@
-
 import { v4 as uuidv4 } from 'uuid';
 import { OutlineFile, OutlineCollection, GeneratedOutline } from '@/types/outlineFile';
 
@@ -120,4 +119,3 @@ class OutlineService {
 }
 
 export default OutlineService;
-

@@ -9,16 +9,16 @@ import NovelSearch from '@/components/novel/NovelSearch';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { BookText, Database, BookOpen, Layers, Settings, LogOut, LogIn } from 'lucide-react';
-import CharacterUsageDisplay from '@/components/CharacterUsageDisplay';
+import { CharacterUsageDisplay } from '@/components/CharacterUsageDisplay';
 
 export default function Index() {
-  const { user, signOut } = useAuth();
+  const { user, logout } = useAuth();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState('');
   const navigate = useNavigate();
 
   const handleSignOut = async () => {
-    await signOut();
+    await logout();
     navigate('/login');
   };
 
@@ -57,9 +57,9 @@ export default function Index() {
                 <div className="flex items-center space-x-2">
                   <Link to="/profile" className="flex items-center hover:text-primary">
                     <Avatar className="h-8 w-8">
-                      <AvatarImage src={user.avatar_url} />
+                      <AvatarImage src={user.avatarUrl} />
                       <AvatarFallback>
-                        {user.display_name?.substring(0, 2) || 'U'}
+                        {user.displayName?.substring(0, 2) || 'U'}
                       </AvatarFallback>
                     </Avatar>
                   </Link>
@@ -87,17 +87,23 @@ export default function Index() {
           <>
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
               <h1 className="text-2xl font-bold mb-4 md:mb-0">我的小说</h1>
-              <NovelSearch onSearch={setSearchQuery} />
+              <NovelSearch onChange={setSearchQuery} />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              <CreateNovelCard onCreateClick={() => setIsCreateDialogOpen(true)} />
-              <NovelList searchQuery={searchQuery} />
+              <CreateNovelCard onClick={() => setIsCreateDialogOpen(true)} />
+              <NovelList 
+                novels={[]} 
+                searchQuery={searchQuery} 
+                onNovelClick={() => {}} 
+                onCreateClick={() => setIsCreateDialogOpen(true)}
+              />
             </div>
 
             <CreateNovelDialog 
-              open={isCreateDialogOpen} 
+              isOpen={isCreateDialogOpen} 
               onOpenChange={setIsCreateDialogOpen} 
+              onCreateNovel={() => {}}
             />
           </>
         ) : (

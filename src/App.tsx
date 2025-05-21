@@ -23,13 +23,14 @@ import { NovelProvider } from './contexts/NovelContext';
 import { AiProvider } from './contexts/AiContext';
 import { AiGenerationProvider } from './contexts/AiGenerationContext';
 import { SettingsProvider } from './contexts/SettingsContext';
+import { OutlineProvider } from './contexts/OutlineContext';
 
 // 导入受保护的路由组件
 import ProtectedRoute from './components/auth/ProtectedRoute';
 
 // 导入公共组件
-import NetworkStatus from './components/common/NetworkStatus';
-import { Sonner } from 'sonner';
+import { NetworkStatus } from './components/common/NetworkStatus';
+import { Toaster as Sonner } from 'sonner';
 
 function App() {
   return (
@@ -40,55 +41,57 @@ function App() {
             <AiProvider>
               <AiGenerationProvider>
                 <SettingsProvider>
-                  <NetworkStatus />
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
+                  <OutlineProvider>
+                    <NetworkStatus />
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
+                      
+                      <Route path="/novel/:id" element={
+                        <ProtectedRoute>
+                          <NovelDetail />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="/novel/:id/editor" element={
+                        <ProtectedRoute>
+                          <NovelEditor />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="/knowledge-base" element={
+                        <ProtectedRoute>
+                          <KnowledgeBase />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="/outline-library" element={
+                        <ProtectedRoute>
+                          <OutlineLibrary />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="/profile" element={
+                        <ProtectedRoute>
+                          <Profile />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="/settings" element={
+                        <ProtectedRoute>
+                          <Settings />
+                        </ProtectedRoute>
+                      } />
+                      
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
                     
-                    <Route path="/novel/:id" element={
-                      <ProtectedRoute>
-                        <NovelDetail />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="/novel/:id/editor" element={
-                      <ProtectedRoute>
-                        <NovelEditor />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="/knowledge-base" element={
-                      <ProtectedRoute>
-                        <KnowledgeBase />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="/outline-library" element={
-                      <ProtectedRoute>
-                        <OutlineLibrary />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="/profile" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="/settings" element={
-                      <ProtectedRoute>
-                        <Settings />
-                      </ProtectedRoute>
-                    } />
-                    
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                  
-                  {/* 消息提示组件 */}
-                  <Toaster />
-                  <Sonner position="top-right" />
+                    {/* 消息提示组件 */}
+                    <Toaster />
+                    <Sonner position="top-right" />
+                  </OutlineProvider>
                 </SettingsProvider>
               </AiGenerationProvider>
             </AiProvider>
