@@ -13,6 +13,12 @@ export const useOutlineOperations = () => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // Check if the file is JSON
+    if (file.type !== 'application/json' && !file.name.endsWith('.json')) {
+      toast.error('请上传 JSON 格式的文件');
+      return;
+    }
+
     setFileName(file.name);
     
     const reader = new FileReader();
