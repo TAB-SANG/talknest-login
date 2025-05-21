@@ -9,24 +9,20 @@ interface ContextSettingsProps {
   tagsContext: string;
   writingContext: string;
   summaryContext: string;
-  outlineContext: string;
   setTagsContext: (value: string) => void;
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
-  setOutlineContext: (value: string) => void;
   resetToDefault: (setting: string) => void;
-  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext') => void;
+  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext') => void;
 }
 
 const ContextSettings = ({
   tagsContext,
   writingContext,
   summaryContext,
-  outlineContext,
   setTagsContext,
   setWritingContext,
   setSummaryContext,
-  setOutlineContext,
   resetToDefault,
   openImportDialog
 }: ContextSettingsProps) => {
@@ -83,15 +79,6 @@ const ContextSettings = ({
         onChange={setSummaryContext}
         onReset={() => resetToDefault('summaryContext')}
         onImport={() => openImportDialog('summaryContext')}
-      />
-
-      <ContextCard
-        title="大纲 AI 上下文环境"
-        description="此上下文环境将作为大纲 AI 的知识来源"
-        value={outlineContext}
-        onChange={setOutlineContext}
-        onReset={() => resetToDefault('outlineContext')}
-        onImport={() => openImportDialog('outlineContext')}
       />
     </div>
   );

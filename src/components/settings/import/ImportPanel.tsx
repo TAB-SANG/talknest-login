@@ -1,30 +1,26 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Upload } from 'lucide-react';
+import { Upload, Book, Database, FileBadge, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import ImportDialog from '../ImportDialog';
+import ImportDialog from '../ImportDialog';  // Fixed import path
 import { ImportContextType } from './types';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import ImportSourceOption from './components/ImportSourceOption';
 import SelectedFileDisplay from './components/SelectedFileDisplay';
 import { useContextInfo } from './hooks/useContextInfo';
-import ImportDialogTrigger from './components/ImportDialogTrigger';
-import ImportOptions from './components/ImportOptions';
 
 interface ImportPanelProps {
   setTagsContext: (value: string) => void;
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
-  setOutlineContext: (value: string) => void;
 }
 
 const ImportPanel = ({ 
   setTagsContext,
   setWritingContext,
-  setSummaryContext,
-  setOutlineContext
+  setSummaryContext 
 }: ImportPanelProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -34,6 +30,26 @@ const ImportPanel = ({
   const [isTagFilesDialogOpen, setIsTagFilesDialogOpen] = useState(false);
   
   const { getImportTargetTitle, canImportFromKnowledgeBase, canImportFromTagFiles } = useContextInfo(importTarget);
+  
+  // 触发导入面板打开
+  useEffect(() => {
+    const trigger = document.getElementById('import-panel-trigger');
+    if (trigger) {
+      const originalClick = trigger.onclick;
+      trigger.onclick = () => {
+        // 从自定义事件属性中读取目标类型
+        const targetAttr = trigger.getAttribute('data-target') as ImportContextType;
+        if (targetAttr) {
+          setImportTarget(targetAttr);
+        }
+        setIsOpen(true);
+      };
+      
+      return () => {
+        trigger.onclick = originalClick;
+      };
+    }
+  }, []);
   
   // 处理文件选择
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,9 +77,6 @@ const ImportPanel = ({
           break;
         case 'summaryContext':
           setSummaryContext(fileContent);
-          break;
-        case 'outlineContext':
-          setOutlineContext(fileContent);
           break;
       }
       
@@ -117,19 +130,11 @@ const ImportPanel = ({
       case 'summaryContext':
         setSummaryContext(content);
         break;
-      case 'outlineContext':
-        setOutlineContext(content);
-        break;
     }
   };
 
   return (
     <>
-      <ImportDialogTrigger 
-        setImportTarget={setImportTarget}
-        setIsOpen={setIsOpen}
-      />
-
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
           <DialogTitle>导入到{getImportTargetTitle()}</DialogTitle>
@@ -137,13 +142,45 @@ const ImportPanel = ({
             选择导入来源
           </DialogDescription>
           
-          <ImportOptions 
-            handleOpenNovelDialog={handleOpenNovelDialog}
-            handleOpenKnowledgeBaseDialog={handleOpenKnowledgeBaseDialog}
-            handleOpenTagFilesDialog={handleOpenTagFilesDialog}
-            canImportFromKnowledgeBase={canImportFromKnowledgeBase}
-            canImportFromTagFiles={canImportFromTagFiles}
-          />
+          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 本地文件导入选项 */}
+            <ImportSourceOption 
+              icon={FileText} 
+              title="本地文件"
+              description="从您的电脑导入文本文件"
+              onClick={() => {
+                const fileInput = document.getElementById('file-upload');
+                if (fileInput) fileInput.click();
+              }}
+            />
+
+            {/* 小说库导入选项 */}
+            <ImportSourceOption 
+              icon={Book} 
+              title="小说库"
+              description="从您的小说库导入章节或摘要"
+              onClick={handleOpenNovelDialog}
+            />
+            
+            {/* 导入来源选项3：根据目标类型显示不同的导入选项 */}
+            {canImportFromKnowledgeBase() ? (
+              // 标签维度上下文可以从知识库导入
+              <ImportSourceOption 
+                icon={Database} 
+                title="知识库"
+                description="从标签维度知识库导入内容"
+                onClick={handleOpenKnowledgeBaseDialog}
+              />
+            ) : (
+              // 写作和摘要上下文可以从标签维度文件导入
+              <ImportSourceOption 
+                icon={FileBadge} 
+                title="标签维度文件"
+                description="从您生成的标签维度文件导入内容"
+                onClick={handleOpenTagFilesDialog}
+              />
+            )}
+          </div>
           
           {/* 已选择文件的显示区域 */}
           {selectedFile && (

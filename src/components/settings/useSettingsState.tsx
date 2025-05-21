@@ -22,12 +22,10 @@ export function useSettingsState() {
   const [tagsPrompt, setTagsPrompt] = useState('');
   const [writingPrompt, setWritingPrompt] = useState('');
   const [summaryPrompt, setSummaryPrompt] = useState('');
-  const [outlinePrompt, setOutlinePrompt] = useState('');
   
   const [tagsContext, setTagsContext] = useState('');
   const [writingContext, setWritingContext] = useState('');
   const [summaryContext, setSummaryContext] = useState('');
-  const [outlineContext, setOutlineContext] = useState('');
   
   // Load settings on mount
   useEffect(() => {
@@ -37,11 +35,9 @@ export function useSettingsState() {
         setTagsPrompt(latestSettings.tagsPrompt || '');
         setWritingPrompt(latestSettings.writingPrompt || '');
         setSummaryPrompt(latestSettings.summaryPrompt || '');
-        setOutlinePrompt(latestSettings.outlinePrompt || '');
         setTagsContext(latestSettings.tagsContext || '');
         setWritingContext(latestSettings.writingContext || '');
         setSummaryContext(latestSettings.summaryContext || '');
-        setOutlineContext(latestSettings.outlineContext || '');
       } catch (error) {
         console.error('加载设置失败:', error);
         toast.error('加载设置失败');
@@ -57,11 +53,9 @@ export function useSettingsState() {
       setTagsPrompt(settings.tagsPrompt || '');
       setWritingPrompt(settings.writingPrompt || '');
       setSummaryPrompt(settings.summaryPrompt || '');
-      setOutlinePrompt(settings.outlinePrompt || '');
       setTagsContext(settings.tagsContext || '');
       setWritingContext(settings.writingContext || '');
       setSummaryContext(settings.summaryContext || '');
-      setOutlineContext(settings.outlineContext || '');
     }
   }, [settings]);
 
@@ -73,11 +67,9 @@ export function useSettingsState() {
         tagsPrompt,
         writingPrompt,
         summaryPrompt,
-        outlinePrompt,
         tagsContext,
         writingContext,
         summaryContext,
-        outlineContext,
       });
       
       // Then save settings
@@ -101,9 +93,6 @@ export function useSettingsState() {
       case 'summaryPrompt':
         setSummaryPrompt('你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。');
         break;
-      case 'outlinePrompt':
-        setOutlinePrompt('你是一个小说大纲专家，请根据用户的要求创作一个结构清晰的小说大纲，包含主要章节和每章的关键情节。');
-        break;
       case 'tagsContext':
         setTagsContext('');
         break;
@@ -112,9 +101,6 @@ export function useSettingsState() {
         break;
       case 'summaryContext':
         setSummaryContext('');
-        break;
-      case 'outlineContext':
-        setOutlineContext('');
         break;
       default:
         break;
@@ -127,19 +113,15 @@ export function useSettingsState() {
     tagsPrompt,
     writingPrompt,
     summaryPrompt,
-    outlinePrompt,
     tagsContext,
     writingContext,
     summaryContext,
-    outlineContext,
     setTagsPrompt,
     setWritingPrompt,
     setSummaryPrompt,
-    setOutlinePrompt,
     setTagsContext,
     setWritingContext,
     setSummaryContext,
-    setOutlineContext,
     handleSaveSettings,
     resetToDefault
   };
