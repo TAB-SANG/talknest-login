@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { DialogFooter } from '@/components/ui/dialog';
@@ -11,7 +10,8 @@ import KnowledgeBaseList from './KnowledgeBaseList';
 import TagDimensionsFileList from './TagDimensionsFileList';
 import TabSelector from './TabSelector';
 import { ImportContextType, ImportedItem } from './types';
-import { TagDimensionsFile, TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 
 interface ImportDialogContentProps {
   targetContext: ImportContextType;
