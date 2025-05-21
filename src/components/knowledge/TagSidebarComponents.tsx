@@ -1,11 +1,12 @@
 
 import React from 'react';
-import { X, Edit, Trash2, FileText } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
+import { Edit, Trash2, Check, X, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
-// File item component for the sidebar
-export interface FileItemProps {
+interface FileItemProps {
   id: string;
   name: string;
   isSelected: boolean;
@@ -13,7 +14,8 @@ export interface FileItemProps {
   isEditing: boolean;
   newFileName: string;
   onSelect: () => void;
-  onEditClick: (e: React.MouseEvent) => void;
+  onEditClick?: (e: React.MouseEvent) => void;
+  onRenameClick?: (e: React.MouseEvent) => void;
   onDeleteClick: (e: React.MouseEvent) => void;
   onFileNameChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onRenameSubmit: () => void;
@@ -29,71 +31,107 @@ export const FileItem: React.FC<FileItemProps> = ({
   newFileName,
   onSelect,
   onEditClick,
+  onRenameClick,
   onDeleteClick,
   onFileNameChange,
   onRenameSubmit,
   onRenameCancel
 }) => {
-  return (
-    <li 
-      key={id}
-      className={`rounded-md p-2 text-sm cursor-pointer hover:bg-accent hover:text-accent-foreground transition-colors ${
-        isSelected ? 'bg-accent text-accent-foreground' : ''
-      }`}
-      onClick={onSelect}
-    >
-      <div className="flex items-center justify-between">
-        {isEditing ? (
+  const date = new Date(createdAt);
+  const formattedDate = format(date, 'yyyy-MM-dd HH:mm');
+
+  // 如果正在编辑，显示编辑界面
+  if (isEditing) {
+    return (
+      <li className={cn(
+        "relative flex items-center p-2 rounded-md hover:bg-accent group",
+        isSelected ? "bg-accent" : ""
+      )}>
+        <div className="flex-1 mr-10">
           <Input
             value={newFileName}
             onChange={onFileNameChange}
-            onBlur={onRenameSubmit}
+            autoFocus
             onKeyDown={(e) => {
               if (e.key === 'Enter') onRenameSubmit();
               if (e.key === 'Escape') onRenameCancel();
             }}
-            autoFocus
-            className="h-6 text-xs py-0 px-1"
-            onClick={(e) => e.stopPropagation()}
+            className="h-8 text-sm"
           />
-        ) : (
-          <div className="flex items-center gap-2 flex-1 truncate">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            <span className="flex-1 truncate" onDoubleClick={onEditClick}>
-              {name}
-            </span>
-          </div>
-        )}
-        <div className="flex items-center space-x-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 opacity-50 hover:opacity-100"
-            onClick={onEditClick}
-            title="编辑文件名称"
+        </div>
+        <div className="absolute right-2 flex items-center space-x-1">
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-7 w-7" 
+            onClick={onRenameSubmit}
           >
-            <Edit className="h-3 w-3" />
+            <Check className="h-4 w-4 text-green-500" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 opacity-50 hover:opacity-100"
-            onClick={onDeleteClick}
-            title="删除文件"
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-7 w-7" 
+            onClick={onRenameCancel}
           >
-            <Trash2 className="h-3 w-3" />
+            <X className="h-4 w-4 text-red-500" />
           </Button>
         </div>
+      </li>
+    );
+  }
+
+  // 常规显示
+  return (
+    <li 
+      className={cn(
+        "relative flex items-center p-2 rounded-md hover:bg-accent group cursor-pointer",
+        isSelected ? "bg-accent" : ""
+      )}
+      onClick={onSelect}
+    >
+      <FileText className="h-4 w-4 mr-2 flex-shrink-0 text-primary" />
+      <div className="flex-1 overflow-hidden">
+        <div className="font-medium truncate">{name}</div>
+        <div className="text-xs text-muted-foreground">
+          {formattedDate}
+        </div>
       </div>
-      <div className="mt-1 text-xs text-muted-foreground">
-        {new Date(createdAt).toLocaleDateString()}
+      <div className="opacity-0 group-hover:opacity-100 absolute right-2 flex items-center space-x-1">
+        {onEditClick && (
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-7 w-7" 
+            onClick={onEditClick}
+          >
+            <Edit className="h-3.5 w-3.5 text-blue-500" />
+          </Button>
+        )}
+        {onRenameClick && (
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            className="h-7 w-7" 
+            onClick={onRenameClick}
+          >
+            <Edit className="h-3.5 w-3.5 text-yellow-500" />
+          </Button>
+        )}
+        <Button 
+          size="icon" 
+          variant="ghost" 
+          className="h-7 w-7" 
+          onClick={onDeleteClick}
+        >
+          <Trash2 className="h-3.5 w-3.5 text-red-500" />
+        </Button>
       </div>
     </li>
   );
 };
 
-// Tag component for handling tags in the editing interface
-export interface TagItemProps {
+interface TagItemProps {
   tag: string;
   onDelete: (tag: string) => void;
 }
@@ -101,10 +139,10 @@ export interface TagItemProps {
 export const TagItem: React.FC<TagItemProps> = ({ tag, onDelete }) => {
   return (
     <div className="flex items-center bg-primary/10 text-primary rounded-full px-3 py-1 text-sm">
-      <span>{tag}</span>
-      <button
-        onClick={() => onDelete(tag)}
-        className="ml-1 w-4 h-4 flex items-center justify-center rounded-full hover:bg-primary/20"
+      <span className="mr-1">{tag}</span>
+      <button 
+        onClick={() => onDelete(tag)} 
+        className="text-primary/70 hover:text-primary"
       >
         <X className="h-3 w-3" />
       </button>

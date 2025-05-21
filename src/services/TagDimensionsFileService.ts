@@ -58,22 +58,39 @@ export class TagDimensionsFileService {
 
   /**
    * 从内容中提取标签
+   * 支持多种格式的标签提取
    */
   static extractTagsFromContent(content: string): string[] {
     try {
-      // 首先尝试匹配标准格式
-      const tagMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\n(.+)/);
-      if (tagMatch && tagMatch[1]) {
-        return tagMatch[1].split('，').map(tag => tag.trim()).filter(Boolean);
+      if (!content || typeof content !== 'string') {
+        return [];
+      }
+
+      // 首先尝试匹配标准格式："以下是生成的标签维度，请在写作时参考这些维度：" 后的内容
+      const standardFormatMatch = content.match(/以下是生成的标签维度，请在写作时参考这些维度：\s*\n(.+)/s);
+      if (standardFormatMatch && standardFormatMatch[1]) {
+        const tagsSection = standardFormatMatch[1].trim();
+        // 支持中文逗号、英文逗号和换行符作为分隔符
+        return tagsSection.split(/[,，\n]+/).map(tag => tag.trim()).filter(Boolean);
       }
       
-      // 如果没有找到标准格式，尝试另一种格式或者直接按逗号分割
-      if (content.includes('，')) {
-        return content.split('，').map(tag => tag.trim()).filter(Boolean);
+      // 检查是否包含冒号，如果包含冒号，尝试提取冒号后的内容
+      if (content.includes('：') || content.includes(':')) {
+        const colonMatch = content.match(/[：:]\s*(.+)/s);
+        if (colonMatch && colonMatch[1]) {
+          return colonMatch[1].split(/[,，\n]+/).map(tag => tag.trim()).filter(Boolean);
+        }
       }
       
-      if (content.includes(',')) {
-        return content.split(',').map(tag => tag.trim()).filter(Boolean);
+      // 如果以上方法都失败，尝试直接按逗号分割
+      if (content.includes('，') || content.includes(',')) {
+        return content.split(/[,，]+/).map(tag => tag.trim()).filter(Boolean);
+      }
+      
+      // 如果还是没有找到标签，将整个内容作为一个标签
+      // 但过长的内容不适合作为标签，所以设置一个长度限制
+      if (content.length < 50) {
+        return [content.trim()];
       }
       
       return [];
