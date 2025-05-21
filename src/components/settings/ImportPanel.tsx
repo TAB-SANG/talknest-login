@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Upload, X, Book, FileText, Database } from 'lucide-react';
@@ -25,14 +25,15 @@ const ImportPanel = ({
   const [isKnowledgeBaseDialogOpen, setIsKnowledgeBaseDialogOpen] = useState(false);
   
   // 触发导入面板打开
-  React.useEffect(() => {
+  useEffect(() => {
     const trigger = document.getElementById('import-panel-trigger');
     if (trigger) {
       const originalClick = trigger.onclick;
-      trigger.onclick = (event) => {
-        const target = (event as CustomEvent).detail?.target as ImportContextType;
-        if (target) {
-          setImportTarget(target);
+      trigger.onclick = () => {
+        // 从自定义事件属性中读取目标类型
+        const targetAttr = trigger.getAttribute('data-target') as ImportContextType;
+        if (targetAttr) {
+          setImportTarget(targetAttr);
         }
         setIsOpen(true);
       };

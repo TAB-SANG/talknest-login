@@ -42,11 +42,9 @@ const Settings = () => {
     // 触发导入面板打开，并传入目标上下文类型
     const importPanelElement = document.getElementById('import-panel-trigger');
     if (importPanelElement) {
-      // 使用自定义事件传递目标类型
-      const event = new CustomEvent('click', {
-        detail: { target: type }
-      });
-      importPanelElement.dispatchEvent(event);
+      // 使用数据属性传递目标类型
+      importPanelElement.setAttribute('data-target', type);
+      importPanelElement.click();
     }
   };
 

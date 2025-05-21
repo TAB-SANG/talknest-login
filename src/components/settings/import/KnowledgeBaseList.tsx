@@ -3,8 +3,15 @@ import React from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ImportedItem } from './types';
 
+interface KnowledgeBaseEntry {
+  axis: string;
+  tag: string;
+  explanation?: string;
+  examples?: string;
+}
+
 interface KnowledgeBaseListProps {
-  knowledgeBaseEntries: any[];
+  knowledgeBaseEntries: KnowledgeBaseEntry[];
   selectedItems: ImportedItem[];
   onItemSelection: (id: string, type: string, label: string) => void;
   isLoadingKnowledgeBase: boolean;
