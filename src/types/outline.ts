@@ -9,6 +9,7 @@ export interface OutlineFile {
   id: string;
   name: string;
   rules: OutlineRule[];
+  createdAt: string;
 }
 
 export interface NovelOutline {

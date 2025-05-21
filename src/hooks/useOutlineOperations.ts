@@ -101,8 +101,8 @@ export const useOutlineOperations = () => {
       if (error) throw error;
       
       if (data && data.outline) {
-        // 确保类型转换正确
-        const outlineRules = data.outline as OutlineRule[];
+        // 使用类型断言确保类型转换正确
+        const outlineRules = data.outline as unknown as OutlineRule[];
         setRules(outlineRules);
         setSelectedNovelId(novelId);
         toast.success('大纲规则已从小说加载');
@@ -310,7 +310,7 @@ export const useOutlineOperations = () => {
       const { error } = await supabase
         .from('novels')
         .update({
-          outline: rules,
+          outline: rules as unknown as any,
           updated_at: new Date().toISOString()
         })
         .eq('id', novelId)

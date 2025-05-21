@@ -21,7 +21,7 @@ const OutlineRulesTable: React.FC<OutlineRulesTableProps> = ({
   height = "calc(100vh-250px)" 
 }) => {
   return (
-    <ScrollArea className={`h-[${height}]`}>
+    <ScrollArea className="h-[600px]">
       <Table>
         <TableHeader>
           <TableRow>
