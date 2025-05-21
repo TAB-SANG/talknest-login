@@ -1,19 +1,33 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Upload, FileText, Loader2, Save, Download, Database } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  ArrowLeft, 
+  Upload, 
+  FileText, 
+  Loader2, 
+  Save, 
+  Download, 
+  Database,
+  Plus
+} from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { OutlineRule } from '@/types/outline';
 
 // Import components
 import OutlineRulesTable from '@/components/outline/OutlineRulesTable';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import OutlineGenerationDialog from '@/components/outline/OutlineGenerationDialog';
+import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
+import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
+import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import SaveDialog from '@/components/outline/SaveDialog';
 import ExportDialog from '@/components/outline/ExportDialog';
 
@@ -21,6 +35,7 @@ const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   
+  // 使用增强的大纲操作钩子
   const {
     rules,
     fileName,
@@ -38,6 +53,7 @@ const OutlineLibrary = () => {
     saveDialogOpen,
     selectedNovelForSave,
     fileInputRef,
+    generatedOutline,
     setExportDialogOpen,
     setExportFileName,
     setSaveDialogOpen,
@@ -52,11 +68,28 @@ const OutlineLibrary = () => {
     exportRules,
     openGenerateDialog,
     toggleRuleSelection,
-    startOutlineGeneration,
+    generateOutline,
+    saveGeneratedOutline,
     cancelRuleSelection,
     saveRulesToNovel,
-    saveRulesToAiContext
+    saveRulesToAiContext,
+    addRule,
+    updateRule,
+    deleteRule,
+    currentPage,
+    totalPages,
+    handlePageChange,
+    openRuleForm,
+    editRule,
+    closeRuleForm
   } = useOutlineOperations();
+
+  // 当前视图模式：文件模式或条目模式
+  const [viewMode, setViewMode] = useState<'file' | 'entry'>('file');
+  
+  // 编辑规则的状态
+  const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
+  const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');
@@ -77,6 +110,26 @@ const OutlineLibrary = () => {
     setSaveDialogOpen(true);
   };
 
+  const handleAddRule = () => {
+    setEditingRule(null);
+    setIsRuleFormOpen(true);
+  };
+
+  const handleEditRule = (rule: OutlineRule) => {
+    setEditingRule(rule);
+    setIsRuleFormOpen(true);
+  };
+
+  const handleRuleFormSuccess = (rule: OutlineRule) => {
+    if (editingRule) {
+      updateRule(rule);
+    } else {
+      addRule(rule);
+    }
+    setIsRuleFormOpen(false);
+  };
+
+  // 如果没有规则，显示空状态提示
   const NoRulesContent = () => (
     <div className="flex flex-col items-center justify-center h-[400px] text-center p-6">
       <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-4">
@@ -130,6 +183,13 @@ const OutlineLibrary = () => {
         </div>
         
         <div className="flex items-center space-x-3">
+          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'file' | 'entry')} className="mr-4">
+            <TabsList>
+              <TabsTrigger value="file">文件视图</TabsTrigger>
+              <TabsTrigger value="entry">条目视图</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          
           {savedNovelOutlines.length > 0 && (
             <Select 
               onValueChange={(value) => loadRulesFromNovel(value)} 
@@ -231,42 +291,92 @@ const OutlineLibrary = () => {
           />
         </div>
         
-        {/* 右侧规则内容 */}
+        {/* 右侧内容区域 */}
         <div className="flex-1">
-          <Card className="h-full card-3d">
-            <CardHeader>
-              <CardTitle className="text-xl">大纲规则</CardTitle>
-              <CardDescription>
-                {fileName 
-                  ? `当前文件: ${fileName} (${rules.length}条规则)` 
-                  : selectedNovelId
-                    ? `已加载小说大纲 (${rules.length}条规则)`
-                    : selectedFileId
-                      ? `已加载本地大纲 (${rules.length}条规则)`
-                      : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
-                }
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {rules.length > 0 ? (
-                <OutlineRulesTable rules={rules} />
-              ) : (
-                <NoRulesContent />
-              )}
-            </CardContent>
-          </Card>
+          <TabsContent value="file" className="mt-0">
+            <Card className="h-full card-3d">
+              <CardHeader>
+                <CardTitle className="text-xl">大纲规则</CardTitle>
+                <CardDescription>
+                  {fileName 
+                    ? `当前文件: ${fileName} (${rules.length}条规则)` 
+                    : selectedNovelId
+                      ? `已加载小说大纲 (${rules.length}条规则)`
+                      : selectedFileId
+                        ? `已加载本地大纲 (${rules.length}条规则)`
+                        : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
+                  }
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {rules.length > 0 ? (
+                  <OutlineRulesTable rules={rules} />
+                ) : (
+                  <NoRulesContent />
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="entry" className="mt-0">
+            {rules.length > 0 ? (
+              <OutlineRuleTable 
+                rules={rules}
+                loading={loading}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+                onEdit={handleEditRule}
+                onDelete={deleteRule}
+                onCreate={handleAddRule}
+                onGenerate={openGenerateDialog}
+              />
+            ) : (
+              <Card className="h-full card-3d">
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="text-xl">大纲规则条目</CardTitle>
+                    <Button 
+                      onClick={handleAddRule}
+                      variant="outline"
+                      className="gap-2 button-3d"
+                    >
+                      <Plus className="h-4 w-4" />
+                      添加规则
+                    </Button>
+                  </div>
+                  <CardDescription>
+                    管理单条大纲规则
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <NoRulesContent />
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
         </div>
       </div>
 
-      {/* 规则选择对话框 */}
-      <OutlineGenerationDialog
+      {/* 大纲规则表单 */}
+      <OutlineRuleForm
+        open={isRuleFormOpen}
+        onOpenChange={setIsRuleFormOpen}
+        editingRule={editingRule}
+        onSuccess={handleRuleFormSuccess}
+      />
+
+      {/* 增强的大纲生成对话框 */}
+      <EnhancedGenerationDialog
         isOpen={isRuleSelectOpen}
         isGenerating={isGenerating}
         rules={rules}
         selectedRules={selectedRules}
+        generatedOutline={generatedOutline}
         onToggleRule={toggleRuleSelection}
-        onGenerate={startOutlineGeneration}
-        onCancel={cancelRuleSelection}
+        onGenerate={generateOutline}
+        onClose={cancelRuleSelection}
+        onSaveOutline={saveGeneratedOutline}
       />
 
       {/* 保存对话框 */}
