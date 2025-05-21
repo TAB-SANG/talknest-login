@@ -1,6 +1,7 @@
 
 import { useSettingsStorage } from './settings/useSettingsStorage';
 import { useKnowledgeBase } from './settings/useKnowledgeBase';
+import { useSettingsExport } from './settings/useSettingsExport';
 import { AISettings } from '@/types/settings';
 
 /**
@@ -29,6 +30,9 @@ export function useSettingsOperations(user: any | null) {
     loadKnowledgeBase: loadKnowledgeBaseData,
   } = useKnowledgeBase(user, updateTagsContext);
 
+  // Use settings export hook
+  const { exportSettings } = useSettingsExport();
+
   // Wrapper for loadKnowledgeBase to ensure user interface consistency
   const loadKnowledgeBase = async () => {
     return loadKnowledgeBaseData();
@@ -37,6 +41,13 @@ export function useSettingsOperations(user: any | null) {
   // 获取知识库内容
   const getKnowledgeBase = () => {
     return knowledgeBaseContent;
+  };
+
+  // Export current settings
+  const handleExportSettings = () => {
+    if (settings) {
+      exportSettings(settings);
+    }
   };
 
   return {
@@ -51,6 +62,7 @@ export function useSettingsOperations(user: any | null) {
     updateSettings,
     saveSettings,
     loadKnowledgeBase,
-    getKnowledgeBase
+    getKnowledgeBase,
+    exportSettings: handleExportSettings
   };
 }
