@@ -31,19 +31,27 @@ export const useOutlineGeneration = () => {
       // 获取完整的API URL
       const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outline-ai`;
       
-      console.log("Calling outline-ai function at:", apiUrl);
-      console.log("With payload:", {
-        customPrompt: customPrompt.substring(0, 20) + "...",
-        userId: user?.id || null,
+      console.log("调用大纲AI函数，URL:", apiUrl);
+      console.log("请求负载:", {
+        customPromptLength: customPrompt.length,
+        customPromptPreview: customPrompt.substring(0, 50) + "...",
+        userId: user?.id || "未登录",
         outlinePromptProvided: !!settings?.outlinePrompt,
         outlineContextProvided: !!settings?.outlineContext
       });
 
+      // 获取认证令牌
       const authToken = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
       if (!authToken) {
-        console.error("No auth token found");
+        console.error("未找到认证令牌，用户可能未登录");
+        toast.error('未找到认证令牌，请重新登录');
+        setIsGenerating(false);
+        return;
       }
 
+      console.log("认证令牌状态:", authToken ? "已获取" : "未找到");
+
+      // 发送请求到边缘函数
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
@@ -58,27 +66,38 @@ export const useOutlineGeneration = () => {
         })
       });
 
-      console.log("Response status:", response.status, response.statusText);
+      console.log("响应状态:", response.status, response.statusText);
       
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Error response:", errorText);
+        console.error("错误响应:", errorText);
         
         let errorMessage = '生成大纲失败';
         
         try {
           const errorData = JSON.parse(errorText);
           errorMessage = errorData.error || errorMessage;
+          console.error("解析的错误数据:", errorData);
         } catch (e) {
-          console.error("Error parsing error response:", e);
+          console.error("解析错误响应失败:", e);
           errorMessage = errorText || errorMessage;
+        }
+        
+        // 提供更具体的错误信息
+        if (response.status === 401 || response.status === 403) {
+          errorMessage = "认证失败，请重新登录";
+        } else if (response.status === 404) {
+          errorMessage = "边缘函数未找到，请确认服务已部署";
+        } else if (response.status === 500) {
+          errorMessage = `服务器错误: ${errorMessage}`;
         }
         
         throw new Error(errorMessage);
       }
 
       const data = await response.json();
-      console.log("Outline generated successfully, characters:", data.outline?.length || 0);
+      console.log("大纲生成成功，字符数:", data.outline?.length || 0);
+      console.log("大纲预览:", data.outline?.substring(0, 100) + "...");
       
       setGeneratedOutline(data.outline || '');
       toast.success('大纲生成成功');
