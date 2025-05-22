@@ -1,33 +1,27 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { OutlineRule } from '@/types/outline';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
 
-export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: OutlineRule[]) => {
+export const useOutlineGeneration = () => {
   const { user } = useAuth();
   const { settings } = useSettings();
   
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isRuleSelectOpen, setIsRuleSelectOpen] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
 
   // 打开生成大纲对话框
   const openGenerateDialog = () => {
-    if (rules.length === 0) {
-      toast.warning('请先加载大纲规则文件');
-      return;
-    }
-    
-    setIsRuleSelectOpen(true);
+    setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
   };
 
   // 生成大纲
   const generateOutline = async (customPrompt: string = '') => {
-    if (selectedRules.length === 0) {
-      toast.warning('请至少选择一条规则');
+    if (!customPrompt.trim()) {
+      toast.warning('请输入大纲要求');
       return;
     }
 
@@ -39,7 +33,6 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
       
       console.log("Calling outline-ai function at:", apiUrl);
       console.log("With payload:", {
-        rules: selectedRules.length,
         customPrompt: customPrompt ? true : false,
         userId: user?.id ? true : false
       });
@@ -48,11 +41,9 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          // 增加日志来检查是否正确添加了认证头
           'Authorization': `Bearer ${localStorage.getItem('supabase.auth.token')}`
         },
         body: JSON.stringify({
-          rules: selectedRules,
           customPrompt,
           userId: user?.id,
           outlinePrompt: settings?.outlinePrompt,
@@ -73,7 +64,6 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
           errorMessage = errorData.error || errorMessage;
         } catch (e) {
           console.error("Error parsing error response:", e);
-          // 如果解析失败，使用原始错误文本
           errorMessage = errorText || errorMessage;
         }
         
@@ -99,19 +89,19 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
     }
   };
 
-  // 取消规则选择
-  const cancelRuleSelection = () => {
-    setIsRuleSelectOpen(false);
+  // 关闭对话框
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
   };
 
   return {
     isGenerating,
-    isRuleSelectOpen,
+    isGenerateDialogOpen,
     generatedOutline,
     openGenerateDialog,
     generateOutline,
-    cancelRuleSelection,
-    setIsRuleSelectOpen,
+    closeGenerateDialog,
+    setIsGenerateDialogOpen,
     setGeneratedOutline
   };
 };

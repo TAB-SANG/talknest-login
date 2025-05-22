@@ -1,181 +1,242 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
+import {
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { DialogFooter } from '@/components/ui/dialog';
-import { Novel } from '@/contexts/NovelContext';
 import { toast } from 'sonner';
-import { useSettings } from '@/contexts/SettingsContext';
-import NovelSelector from './NovelSelector';
-import NovelContentList from './NovelContentList';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import TabSelector from './TabSelector';
 import KnowledgeBaseList from './KnowledgeBaseList';
-import TagDimensionsFileList from './TagDimensionsFileList';
-import { ImportContextType, ImportedItem } from './types';
-import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
-import { TagDimensionsFile } from '@/types/tagDimensionsFile';
-import { parseKnowledgeBaseEntries, formatImportContent, getDialogTitle } from './utils/importHelpers';
+import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
+import { useAuth } from '@/hooks/useAuth';
+import { ImportedItem, ImportContextType } from './types';
+import OutlineRulesList from './OutlineRulesList';
+import { OutlineRule } from '@/types/outline';
 
 interface ImportDialogContentProps {
-  targetContext: ImportContextType;
-  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles';
-  novels: Novel[];
+  open: boolean;
   onOpenChange: (open: boolean) => void;
-  onImportForContext: (content: string, type: ImportContextType) => void;
+  onImport: (content: string, type: ImportContextType) => void;
+  targetContext: ImportContextType;
 }
 
-const ImportDialogContent = ({
-  targetContext,
-  dialogType,
-  novels,
+const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
+  open,
   onOpenChange,
-  onImportForContext
-}: ImportDialogContentProps) => {
-  const { knowledgeBaseContent, isLoadingKnowledgeBase } = useSettings();
-  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
+  onImport,
+  targetContext
+}) => {
+  const { user } = useAuth();
+  const [sourceType, setSourceType] = useState<'file' | 'novel' | 'knowledge'>('knowledge');
+  const [fileContent, setFileContent] = useState('');
   const [selectedItems, setSelectedItems] = useState<ImportedItem[]>([]);
-  const [tagDimensionsFiles, setTagDimensionsFiles] = useState<TagDimensionsFile[]>([]);
-  const [isLoadingTagFiles, setIsLoadingTagFiles] = useState(true);
-  
-  // 加载标签维度文件
-  useEffect(() => {
-    if (dialogType === 'tagFiles') {
-      setIsLoadingTagFiles(true);
-      const files = TagDimensionsFileService.getSortedFiles();
-      setTagDimensionsFiles(files);
-      setIsLoadingTagFiles(false);
-    }
-  }, [dialogType]);
-  
-  // 解析知识库内容为条目数组
-  const knowledgeBaseEntries = parseKnowledgeBaseEntries(knowledgeBaseContent);
 
-  // 清除选择状态
-  useEffect(() => {
-    return () => {
-      setSelectedNovelId(null);
-      setSelectedItems([]);
-    };
+  // Knowledge Base state and operations
+  const { isLoadingKnowledgeBase, knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
+
+  // 在组件内部添加大纲规则状态
+  const [outlineRules, setOutlineRules] = useState<OutlineRule[]>([]);
+  const [isLoadingOutlineRules, setIsLoadingOutlineRules] = useState(false);
+
+  // 加载大纲规则的函数
+  const loadOutlineRules = useCallback(async () => {
+    try {
+      setIsLoadingOutlineRules(true);
+      // 这里应该从本地或服务器加载大纲规则
+      // 示例实现
+      const storedOutlines = localStorage.getItem('outlineFiles');
+      if (storedOutlines) {
+        const files = JSON.parse(storedOutlines);
+        let allRules: OutlineRule[] = [];
+        
+        // 合并所有文件中的规则
+        files.forEach((file: any) => {
+          if (file.rules && Array.isArray(file.rules)) {
+            allRules = [...allRules, ...file.rules];
+          }
+        });
+        
+        // 移除重复的规则
+        const uniqueRules = allRules.filter((rule, index, self) =>
+          index === self.findIndex((r) => r.rule_name === rule.rule_name)
+        );
+        
+        setOutlineRules(uniqueRules);
+      }
+    } catch (error) {
+      console.error('加载大纲规则失败:', error);
+    } finally {
+      setIsLoadingOutlineRules(false);
+    }
   }, []);
 
-  const handleNovelSelect = (id: string) => {
-    setSelectedNovelId(id);
-    setSelectedItems([]);
+  // 在useEffect中加载大纲规则
+  useEffect(() => {
+    if (targetContext === 'outlineContext' && open) {
+      loadOutlineRules();
+    }
+  }, [targetContext, open, loadOutlineRules]);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        setFileContent(event.target?.result as string);
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setFileContent(e.target.value);
   };
 
   const handleItemSelection = (id: string, type: string, label: string) => {
-    const itemIndex = selectedItems.findIndex(item => item.id === id && item.type === type);
-    
-    if (itemIndex >= 0) {
-      // 移除已选择的项目
-      setSelectedItems(prev => prev.filter((_, index) => index !== itemIndex));
+    const isSelected = selectedItems.some(item => item.id === id && item.type === type);
+
+    if (isSelected) {
+      setSelectedItems(prev => prev.filter(item => !(item.id === id && item.type === type)));
     } else {
-      // 添加新的选择项目
       setSelectedItems(prev => [...prev, { id, type, label }]);
     }
   };
 
   const handleImport = () => {
-    if (!selectedItems.length) {
+    if (selectedItems.length === 0) {
       toast.error('请选择要导入的内容');
       return;
     }
 
     try {
-      const importContent = formatImportContent(
-        dialogType,
-        selectedItems,
-        selectedNovelId,
-        novels,
-        knowledgeBaseEntries,
-        tagDimensionsFiles
-      );
+      // 根据不同的上下文类型处理导入
+      if (targetContext === 'outlineContext') {
+        // 处理大纲规则导入
+        const selectedRules = selectedItems
+          .filter(item => item.type === 'outline-rule')
+          .map(item => {
+            const ruleIndex = parseInt(item.id.replace('rule-', ''));
+            return outlineRules[ruleIndex];
+          });
 
-      if (!importContent) {
-        toast.error('无法格式化导入内容');
-        return;
+        // 将规则格式化为可导入的文本格式
+        const formattedRules = selectedRules.map(rule => {
+          return `## ${rule.rule_name}\n${rule.explanation}\n参数: ${rule.parameters.join(', ')}\n` +
+            (rule.purpose ? `用处: ${rule.purpose}\n` : '') +
+            (rule.content ? `内容: ${rule.content}\n` : '') +
+            (rule.chapter_cycle ? `章节周期: ${rule.chapter_cycle}\n` : '') +
+            (rule.placement ? `放置位置: ${rule.placement}\n` : '') +
+            (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
+            (rule.novel_types ? `适用小说类别: ${rule.novel_types}\n` : '');
+        }).join('\n\n');
+
+        onImport(formattedRules, targetContext);
+      } else {
+        // 处理其他类型的导入
+        let content = '';
+        if (sourceType === 'file') {
+          content = fileContent;
+        } else if (sourceType === 'knowledge') {
+          content = selectedItems
+            .filter(item => item.type === 'knowledge')
+            .map(item => item.label)
+            .join('\n');
+        }
+
+        onImport(content, targetContext);
       }
-
-      onImportForContext(importContent, targetContext);
-      toast.success('内容导入成功');
-      onOpenChange(false);
     } catch (error) {
-      console.error('导入内容失败:', error);
-      toast.error('导入内容失败');
+      console.error('导入失败:', error);
+      toast.error('导入失败');
     }
   };
 
-  const selectedNovel = novels.find(n => n.id === selectedNovelId);
-  
-  // 渲染对话框内容
-  const renderDialogContent = () => {
-    switch (dialogType) {
-      case 'novel':
-        return (
-          <>
-            <NovelSelector 
-              novels={novels}
-              selectedNovelId={selectedNovelId}
-              onNovelSelect={handleNovelSelect}
-            />
-            
-            {selectedNovelId && (
-              <NovelContentList
-                selectedNovel={selectedNovel}
-                selectedItems={selectedItems}
-                onItemSelection={handleItemSelection}
-              />
-            )}
-          </>
-        );
-      
-      case 'knowledgeBase':
-        return (
-          <KnowledgeBaseList
-            knowledgeBaseEntries={knowledgeBaseEntries}
-            selectedItems={selectedItems}
-            onItemSelection={handleItemSelection}
-            isLoadingKnowledgeBase={isLoadingKnowledgeBase}
-          />
-        );
-      
-      case 'tagFiles':
-        return (
-          <TagDimensionsFileList
-            tagDimensionsFiles={tagDimensionsFiles}
-            selectedItems={selectedItems}
-            onItemSelection={handleItemSelection}
-            isLoading={isLoadingTagFiles}
-          />
-        );
-      
-      default:
-        return <div>未支持的对话框类型</div>;
-    }
-  };
+  const knowledgeBaseEntries = Object.entries(
+    (knowledgeBaseContent || '')
+      .split('## ')
+      .reduce((acc: { [key: string]: any }, section) => {
+        const [axis, ...rest] = section.split('\n');
+        if (axis && rest.length > 0) {
+          const tags = rest.filter(line => line.startsWith('### ')).map(line => line.replace('### ', ''));
+          acc[axis] = tags;
+        }
+        return acc;
+      }, {})
+  ).map(([axis, tags]) => {
+    return (tags as string[]).map(tag => ({ axis, tag }));
+  }).flat();
 
   return (
-    <div className="grid gap-4 py-4">
-      {/* 渲染对话框内容 */}
-      {renderDialogContent()}
-      
-      <div className="text-sm text-muted-foreground">
-        已选择 {selectedItems.length} 个内容项
-      </div>
-      
+    <DialogContent className="sm:max-w-[625px]">
+      <DialogHeader>
+        <DialogTitle>导入内容</DialogTitle>
+      </DialogHeader>
+
+      <TabSelector
+        targetContext={targetContext}
+        onSourceChange={setSourceType}
+        sourceType={sourceType}
+      />
+
+      {sourceType === 'file' && (
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="email" className="text-right">
+              文件内容
+            </Label>
+            <Textarea
+              id="file-content"
+              className="col-span-3"
+              value={fileContent}
+              onChange={handleTextareaChange}
+            />
+          </div>
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="picture" className="text-right">
+              上传文件
+            </Label>
+            <Input
+              type="file"
+              id="picture"
+              className="col-span-3"
+              onChange={handleFileChange}
+            />
+          </div>
+        </div>
+      )}
+
+      {sourceType === 'knowledge' && targetContext === 'tagsContext' && (
+        <KnowledgeBaseList
+          knowledgeBaseEntries={knowledgeBaseEntries}
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          isLoadingKnowledgeBase={isLoadingKnowledgeBase}
+        />
+      )}
+
+      {targetContext === 'outlineContext' && (
+        <>
+          <OutlineRulesList
+            outlineRules={outlineRules}
+            selectedItems={selectedItems}
+            onItemSelection={handleItemSelection}
+            isLoading={isLoadingOutlineRules}
+          />
+        </>
+      )}
+
       <DialogFooter>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button variant="secondary" onClick={() => onOpenChange(false)}>
           取消
         </Button>
-        <Button 
-          onClick={handleImport}
-          disabled={
-            (dialogType === 'novel' && (!selectedNovelId || selectedItems.length === 0)) ||
-            ((dialogType === 'knowledgeBase' || dialogType === 'tagFiles') && selectedItems.length === 0)
-          }
-        >
-          导入选中内容
-        </Button>
+        <Button onClick={handleImport}>导入</Button>
       </DialogFooter>
-    </div>
+    </DialogContent>
   );
 };
 

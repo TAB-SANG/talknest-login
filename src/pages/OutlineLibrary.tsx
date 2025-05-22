@@ -34,7 +34,7 @@ const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  // 使用重构的大纲操作钩子
+  // 使用重构的大纲操作钩子，但移除规则相关操作
   const {
     rules,
     fileName,
@@ -43,12 +43,11 @@ const OutlineLibrary = () => {
     savedNovelOutlines,
     selectedFileId,
     selectedNovelId,
-    selectedRules,
-    isGenerating,
-    isRuleSelectOpen,
     exportDialogOpen,
     exportFileName,
     generatedOutline,
+    isGenerating,
+    isGenerateDialogOpen,
     setExportDialogOpen,
     setExportFileName,
     loadRulesFromLocalFile,
@@ -59,10 +58,9 @@ const OutlineLibrary = () => {
     renameLocalFile,
     exportRules,
     openGenerateDialog,
-    toggleRuleSelection,
     generateOutline,
     saveGeneratedOutline,
-    cancelRuleSelection,
+    closeGenerateDialog,
     addRule,
     updateRule,
     deleteRule,
@@ -150,7 +148,7 @@ const OutlineLibrary = () => {
           <Button 
             variant="ghost" 
             size="icon" 
-            onClick={handleBackToDashboard}
+            onClick={() => navigate('/dashboard')}
             className="hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors button-3d"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -224,7 +222,7 @@ const OutlineLibrary = () => {
           <Button 
             onClick={openGenerateDialog}
             className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
-            disabled={rules.length === 0 || loading}
+            disabled={loading}
           >
             {loading ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -323,19 +321,23 @@ const OutlineLibrary = () => {
         open={isRuleFormOpen}
         onOpenChange={setIsRuleFormOpen}
         editingRule={editingRule}
-        onSuccess={handleRuleFormSuccess}
+        onSuccess={(rule) => {
+          if (editingRule) {
+            updateRule(rule);
+          } else {
+            addRule(rule);
+          }
+          setIsRuleFormOpen(false);
+        }}
       />
 
       {/* 增强的大纲生成对话框 */}
       <EnhancedGenerationDialog
-        isOpen={isRuleSelectOpen}
+        isOpen={isGenerateDialogOpen}
         isGenerating={isGenerating}
-        rules={rules}
-        selectedRules={selectedRules}
         generatedOutline={generatedOutline}
-        onToggleRule={toggleRuleSelection}
         onGenerate={generateOutline}
-        onClose={cancelRuleSelection}
+        onClose={closeGenerateDialog}
         onSaveOutline={saveGeneratedOutline}
       />
 

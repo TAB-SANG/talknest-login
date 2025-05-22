@@ -27,35 +27,33 @@ serve(async (req) => {
       );
     }
 
-    const { rules, customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
+    const { customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
+
+    if (!customPrompt || typeof customPrompt !== 'string') {
+      return new Response(
+        JSON.stringify({ error: '缺少有效的大纲要求' }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = outlinePrompt || 
-      `你是一个小说大纲专家。请根据提供的大纲规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。`;
+      `你是一个小说大纲专家。请根据用户的要求生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合用户的要求。`;
 
-    // 构建提示词
-    const rulesText = rules.map(rule => {
-      let ruleText = `${rule.rule_name}(参数: ${rule.parameters.join(', ')}): ${rule.explanation || ''}`;
-      
-      // 添加新增的字段
-      if (rule.purpose) ruleText += `\n用处: ${rule.purpose}`;
-      if (rule.content) ruleText += `\n内容: ${rule.content}`;
-      if (rule.chapter_cycle) ruleText += `\n章节周期: ${rule.chapter_cycle}`;
-      if (rule.placement) ruleText += `\n放置位置: ${rule.placement}`;
-      if (rule.reader_attraction) ruleText += `\n如何吸引读者: ${rule.reader_attraction}`;
-      if (rule.novel_types) ruleText += `\n适用小说类别: ${rule.novel_types}`;
-      
-      return ruleText;
-    }).join('\n\n');
+    // 构建最终提示词
+    const finalPrompt = customPrompt;
     
-    const userPrompt = `请根据以下大纲规则生成一个详细的小说大纲：\n\n${rulesText}`;
-    
-    // 如果有自定义提示，添加到用户提示中
-    const finalPrompt = customPrompt 
-      ? `${userPrompt}\n\n额外要求：${customPrompt}`
-      : userPrompt;
+    // 添加上下文环境，如果存在
+    const systemMessage = outlineContext ? 
+      systemPrompt + "\n\n上下文环境：\n" + outlineContext :
+      systemPrompt;
 
-    console.log("Sending request to DeepSeek API with prompt length:", finalPrompt.length);
+    console.log("Sending request to DeepSeek API");
+    console.log("System message length:", systemMessage.length);
+    console.log("Prompt length:", finalPrompt.length);
     
     try {
       const response = await fetch(API_URL, {
@@ -67,7 +65,7 @@ serve(async (req) => {
         body: JSON.stringify({
           model: "deepseek-chat",
           messages: [
-            { role: "system", content: systemPrompt },
+            { role: "system", content: systemMessage },
             { role: "user", content: finalPrompt }
           ],
           temperature: 0.7,

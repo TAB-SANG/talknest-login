@@ -55,16 +55,17 @@ export const useOutlineOperations = () => {
     handleUploadClick
   } = useOutlineImport(setRules);
 
+  // 使用重构后的不需要规则的大纲生成
   const {
     isGenerating,
-    isRuleSelectOpen,
+    isGenerateDialogOpen,
     generatedOutline,
     openGenerateDialog,
     generateOutline,
-    cancelRuleSelection,
-    setIsRuleSelectOpen,
+    closeGenerateDialog,
+    setIsGenerateDialogOpen,
     setGeneratedOutline
-  } = useOutlineGeneration(rules, selectedRules);
+  } = useOutlineGeneration();
 
   // 如果用户已登录，加载关联小说大纲
   useEffect(() => {
@@ -87,7 +88,7 @@ export const useOutlineOperations = () => {
   const handleSaveGeneratedOutline = async (title: string, content: string) => {
     const success = await saveGeneratedOutline(title, content);
     if (success) {
-      setIsRuleSelectOpen(false);
+      setIsGenerateDialogOpen(false);
     }
     return success;
   };
@@ -107,7 +108,7 @@ export const useOutlineOperations = () => {
     selectedNovelId,
     selectedRules,
     isGenerating,
-    isRuleSelectOpen,
+    isGenerateDialogOpen,
     exportDialogOpen,
     exportFileName,
     generatedOutline,
@@ -129,7 +130,7 @@ export const useOutlineOperations = () => {
     toggleRuleSelection,
     generateOutline,
     saveGeneratedOutline: handleSaveGeneratedOutline,
-    cancelRuleSelection,
+    closeGenerateDialog,
     handlePageChange,
     addRule,
     updateRule,
