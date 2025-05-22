@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,6 @@ import {
   Database,
   Plus,
   FileUp,
-  FileQuestion
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
@@ -25,11 +24,9 @@ import { OutlineRule } from '@/types/outline';
 // Import components
 import OutlineRulesTable from '@/components/outline/OutlineRulesTable';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
-import OutlineGenerationDialog from '@/components/outline/OutlineGenerationDialog';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
-import SaveDialog from '@/components/outline/SaveDialog';
 import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 
@@ -37,7 +34,7 @@ const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  // 使用增强的大纲操作钩子
+  // 使用重构的大纲操作钩子
   const {
     rules,
     fileName,
@@ -73,7 +70,9 @@ const OutlineLibrary = () => {
     totalPages,
     handlePageChange,
     importRules,
-    fileInputRef
+    fileInputRef,
+    isImportDialogOpen,
+    setIsImportDialogOpen
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -82,9 +81,6 @@ const OutlineLibrary = () => {
   // 编辑规则的状态
   const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
   const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
-  
-  // 导入对话框状态
-  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   
   const handleBackToDashboard = () => {
     navigate('/dashboard');
@@ -107,10 +103,6 @@ const OutlineLibrary = () => {
       addRule(rule);
     }
     setIsRuleFormOpen(false);
-  };
-  
-  const handleImportRules = (importedRules: OutlineRule[], fileName: string) => {
-    importRules(importedRules, fileName);
   };
 
   // 如果没有规则，显示空状态提示
@@ -360,7 +352,7 @@ const OutlineLibrary = () => {
       <OutlineImportDialog
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
-        onImport={handleImportRules}
+        onImport={importRules}
       />
     </div>
   );
