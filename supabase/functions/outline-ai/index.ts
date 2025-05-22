@@ -2,7 +2,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.7.1";
 
-const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
+// 使用DEEPSEEK_API_KEY2作为API密钥
+const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY2');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
@@ -18,12 +19,12 @@ serve(async (req) => {
   }
 
   try {
-    console.log("大纲AI边缘函数被调用");
+    console.log("大纲AI边缘函数被调用 - 使用DEEPSEEK_API_KEY2");
     
     if (!DEEPSEEK_API_KEY) {
-      console.error("DEEPSEEK_API_KEY环境变量未配置");
+      console.error("DEEPSEEK_API_KEY2环境变量未配置");
       return new Response(
-        JSON.stringify({ error: 'DEEPSEEK_API_KEY未在环境中配置' }),
+        JSON.stringify({ error: 'DEEPSEEK_API_KEY2未在环境中配置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -31,7 +32,7 @@ serve(async (req) => {
       );
     }
 
-    console.log("DEEPSEEK_API_KEY状态:", DEEPSEEK_API_KEY ? "已设置" : "未设置");
+    console.log("DEEPSEEK_API_KEY2状态:", DEEPSEEK_API_KEY ? "已设置" : "未设置");
     
     // 解析请求体
     const requestData = await req.json().catch(error => {

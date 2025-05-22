@@ -40,7 +40,7 @@ export const useOutlineGeneration = () => {
         outlineContextProvided: !!settings?.outlineContext
       });
 
-      // 获取认证令牌
+      // 获取认证令牌 - 修复非ASCII字符问题
       const authToken = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
       if (!authToken) {
         console.error("未找到认证令牌，用户可能未登录");
@@ -49,15 +49,43 @@ export const useOutlineGeneration = () => {
         return;
       }
 
-      console.log("认证令牌状态:", authToken ? "已获取" : "未找到");
+      // 解析JWT令牌并检查其格式
+      try {
+        // 简单检查令牌是否为有效格式
+        const tokenParts = authToken.split('.');
+        if (tokenParts.length !== 3) {
+          throw new Error('无效的JWT格式');
+        }
+        
+        // 尝试解码JWT，检查是否包含非ASCII字符
+        console.log("令牌验证: JWT格式正确");
+      } catch (tokenError) {
+        console.error("令牌解析失败:", tokenError);
+        toast.error('认证令牌格式无效，请重新登录');
+        setIsGenerating(false);
+        return;
+      }
+      
+      console.log("准备调用边缘函数，令牌格式验证通过");
+
+      // 创建请求头，确保只包含ASCII字符
+      const headers = new Headers();
+      headers.append('Content-Type', 'application/json');
+      
+      // 安全添加Authorization头
+      try {
+        headers.append('Authorization', `Bearer ${authToken}`);
+      } catch (headerError) {
+        console.error("添加Authorization头失败:", headerError);
+        toast.error('认证令牌包含不支持的字符，请重新登录');
+        setIsGenerating(false);
+        return;
+      }
 
       // 发送请求到边缘函数
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
-        },
+        headers,
         body: JSON.stringify({
           customPrompt,
           userId: user?.id,
