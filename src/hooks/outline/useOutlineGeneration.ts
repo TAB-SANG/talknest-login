@@ -50,6 +50,7 @@ export const useOutlineGeneration = () => {
       }
 
       // 解析JWT令牌并检查其格式
+      let tokenValid = false;
       try {
         // 简单检查令牌是否为有效格式
         const tokenParts = authToken.split('.');
@@ -57,8 +58,13 @@ export const useOutlineGeneration = () => {
           throw new Error('无效的JWT格式');
         }
         
-        // 尝试解码JWT，检查是否包含非ASCII字符
-        console.log("令牌验证: JWT格式正确");
+        // 检查令牌是否仅包含有效的ASCII字符
+        if (!/^[\x00-\x7F]*$/.test(authToken)) {
+          throw new Error('令牌包含非ASCII字符');
+        }
+        
+        console.log("令牌验证: JWT格式正确，仅包含ASCII字符");
+        tokenValid = true;
       } catch (tokenError) {
         console.error("令牌解析失败:", tokenError);
         toast.error('认证令牌格式无效，请重新登录');
@@ -66,9 +72,15 @@ export const useOutlineGeneration = () => {
         return;
       }
       
+      if (!tokenValid) {
+        toast.error('认证令牌无效，请重新登录');
+        setIsGenerating(false);
+        return;
+      }
+      
       console.log("准备调用边缘函数，令牌格式验证通过");
 
-      // 创建请求头，确保只包含ASCII字符
+      // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       
@@ -135,7 +147,7 @@ export const useOutlineGeneration = () => {
       
       // 如果错误中包含API密钥相关信息，给出更明确的提示
       const errorMessage = error instanceof Error ? error.message : '未知错误';
-      if (errorMessage.includes('DEEPSEEK_API_KEY') || errorMessage.includes('not configured')) {
+      if (errorMessage.includes('DEEPSEEK_OUTLINE_API_KEY') || errorMessage.includes('not configured')) {
         toast.error('DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置', {
           duration: 6000
         });
