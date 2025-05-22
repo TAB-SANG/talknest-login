@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { FileText, PlusCircle, Loader2 } from 'lucide-react';
+import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import {
   Pagination,
   PaginationContent,
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/pagination";
 import { OutlineRule } from '@/types/outline';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface OutlineRuleTableProps {
   rules: OutlineRule[];
@@ -44,6 +45,15 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
   onCreate,
   onGenerate
 }) => {
+  const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
+
+  const toggleRule = (ruleName: string) => {
+    setExpandedRules(prev => ({
+      ...prev,
+      [ruleName]: !prev[ruleName]
+    }));
+  };
+
   return (
     <div className="bg-white dark:bg-background rounded-lg shadow overflow-hidden">
       <div className="flex justify-between p-4 border-b">
@@ -75,9 +85,9 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[250px]">规则名称</TableHead>
-              <TableHead className="w-[200px]">参数</TableHead>
-              <TableHead>规则说明</TableHead>
+              <TableHead className="w-[200px]">规则名称</TableHead>
+              <TableHead className="w-[100px]">参数</TableHead>
+              <TableHead className="w-[300px]">规则说明</TableHead>
               <TableHead className="w-[120px] text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
@@ -107,40 +117,93 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
               </TableRow>
             ) : (
               rules.map((rule, index) => (
-                <TableRow key={index}>
-                  <TableCell className="font-medium">{rule.rule_name}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap gap-2">
-                      {rule.parameters.map((param, i) => (
-                        <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
-                          {param}
-                        </span>
-                      ))}
-                    </div>
-                  </TableCell>
-                  <TableCell className="max-w-[400px] truncate">
-                    {rule.explanation}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => onEdit(rule)}
-                      >
-                        编辑
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => onDelete(rule.rule_name)}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        删除
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <React.Fragment key={index}>
+                  <TableRow className="cursor-pointer" onClick={() => toggleRule(rule.rule_name)}>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {expandedRules[rule.rule_name] ? (
+                          <ChevronUp className="h-4 w-4" />
+                        ) : (
+                          <ChevronDown className="h-4 w-4" />
+                        )}
+                        {rule.rule_name}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-2">
+                        {rule.parameters.map((param, i) => (
+                          <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
+                            {param}
+                          </span>
+                        ))}
+                      </div>
+                    </TableCell>
+                    <TableCell className="max-w-[300px] truncate">
+                      {rule.explanation}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEdit(rule);
+                          }}
+                        >
+                          编辑
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDelete(rule.rule_name);
+                          }}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          删除
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                  {expandedRules[rule.rule_name] && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="bg-muted/50 p-0">
+                        <div className="p-4 space-y-3">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-1">用处</h4>
+                              <p className="text-sm">{rule.purpose || "未设置"}</p>
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-1">内容</h4>
+                              <p className="text-sm">{rule.content || "未设置"}</p>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-1">章节周期</h4>
+                              <p className="text-sm">{rule.chapter_cycle || "未设置"}</p>
+                            </div>
+                            <div>
+                              <h4 className="text-sm font-medium text-muted-foreground mb-1">放置位置</h4>
+                              <p className="text-sm">{rule.placement || "未设置"}</p>
+                            </div>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-medium text-muted-foreground mb-1">如何吸引读者</h4>
+                            <p className="text-sm">{rule.reader_attraction || "未设置"}</p>
+                          </div>
+                          <div>
+                            <h4 className="text-sm font-medium text-muted-foreground mb-1">适用小说类别</h4>
+                            <p className="text-sm">{rule.novel_types || "未设置"}</p>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
               ))
             )}
           </TableBody>

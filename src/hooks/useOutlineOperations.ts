@@ -11,7 +11,6 @@ export const useOutlineOperations = () => {
   const [rules, setRules] = useState<OutlineRule[]>([]);
   const [fileName, setFileName] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [saveLoading, setSaveLoading] = useState(false);
   const [selectedRules, setSelectedRules] = useState<OutlineRule[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isRuleSelectOpen, setIsRuleSelectOpen] = useState(false);
@@ -25,8 +24,6 @@ export const useOutlineOperations = () => {
   // 数据库存储的大纲关联
   const [savedNovelOutlines, setSavedNovelOutlines] = useState<{id: string, name: string}[]>([]);
   const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
-  const [saveDialogOpen, setSaveDialogOpen] = useState(false);
-  const [selectedNovelForSave, setSelectedNovelForSave] = useState<string>('');
   
   // 分页相关状态
   const [currentPage, setCurrentPage] = useState(1);
@@ -35,9 +32,6 @@ export const useOutlineOperations = () => {
   
   // 大纲生成结果
   const [generatedOutline, setGeneratedOutline] = useState('');
-  
-  // 规则表单状态
-  const [editingRuleName, setEditingRuleName] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -129,7 +123,21 @@ export const useOutlineOperations = () => {
       if (data && data.outline) {
         // 使用类型断言确保类型转换正确
         const outlineRules = data.outline as unknown as OutlineRule[];
-        setRules(outlineRules);
+        
+        // 处理可能没有新字段的旧数据
+        const updatedRules = outlineRules.map(rule => ({
+          rule_name: rule.rule_name,
+          parameters: rule.parameters,
+          explanation: rule.explanation,
+          purpose: rule.purpose || '',
+          content: rule.content || '',
+          chapter_cycle: rule.chapter_cycle || '',
+          placement: rule.placement || '',
+          reader_attraction: rule.reader_attraction || '',
+          novel_types: rule.novel_types || ''
+        }));
+        
+        setRules(updatedRules);
         setSelectedNovelId(novelId);
         setSelectedFileId(null);
         setFileName('');
@@ -173,11 +181,24 @@ export const useOutlineOperations = () => {
             rule.explanation
           );
           
+          // 处理可能没有新字段的旧数据
+          const updatedRules = validRules.map(rule => ({
+            rule_name: rule.rule_name,
+            parameters: rule.parameters,
+            explanation: rule.explanation,
+            purpose: rule.purpose || '',
+            content: rule.content || '',
+            chapter_cycle: rule.chapter_cycle || '',
+            placement: rule.placement || '',
+            reader_attraction: rule.reader_attraction || '',
+            novel_types: rule.novel_types || ''
+          }));
+          
           if (validRules.length !== parsedRules.length) {
             toast.warning('有些规则格式不正确，已被过滤');
           }
           
-          setRules(validRules);
+          setRules(updatedRules);
           setSelectedFileId(null); // 重置选中的本地文件
           setSelectedNovelId(null); // 重置选中的小说
           setCurrentPage(1);
@@ -205,13 +226,26 @@ export const useOutlineOperations = () => {
       return;
     }
     
+    // 处理可能没有新字段的旧数据
+    const updatedImportedRules = importedRules.map(rule => ({
+      rule_name: rule.rule_name,
+      parameters: rule.parameters,
+      explanation: rule.explanation,
+      purpose: rule.purpose || '',
+      content: rule.content || '',
+      chapter_cycle: rule.chapter_cycle || '',
+      placement: rule.placement || '',
+      reader_attraction: rule.reader_attraction || '',
+      novel_types: rule.novel_types || ''
+    }));
+    
     setRules(prevRules => {
       // 检查是否有重复规则
       const existingRuleNames = new Set(prevRules.map(r => r.rule_name));
-      const newRules = importedRules.filter(rule => !existingRuleNames.has(rule.rule_name));
+      const newRules = updatedImportedRules.filter(rule => !existingRuleNames.has(rule.rule_name));
       
-      if (newRules.length !== importedRules.length) {
-        toast.warning(`有${importedRules.length - newRules.length}条规则与现有规则重复，已过滤`);
+      if (newRules.length !== updatedImportedRules.length) {
+        toast.warning(`有${updatedImportedRules.length - newRules.length}条规则与现有规则重复，已过滤`);
       }
       
       return [...prevRules, ...newRules];
@@ -226,25 +260,6 @@ export const useOutlineOperations = () => {
   // 处理上传按钮点击
   const handleUploadClick = () => {
     fileInputRef.current?.click();
-  };
-
-  // 保存到本地
-  const saveToLocal = () => {
-    if (rules.length === 0) {
-      toast.error('没有可保存的规则');
-      return;
-    }
-
-    const saveName = fileName || '大纲规则';
-    const savedFile = OutlineFileService.saveFile(saveName, rules);
-    
-    if (savedFile) {
-      toast.success('已保存到本地');
-      loadLocalOutlines(); // 刷新本地文件列表
-      setSelectedFileId(savedFile.id);
-    } else {
-      toast.error('保存失败，可能已达到最大文件数量');
-    }
   };
 
   // 删除本地文件
@@ -335,9 +350,19 @@ export const useOutlineOperations = () => {
     setIsGenerating(true);
     try {
       // 构建提示词
-      const selectedRulesText = selectedRules.map(rule => 
-        `${rule.rule_name}(参数: ${rule.parameters.join(', ')}): ${rule.explanation}`
-      ).join('\n');
+      const selectedRulesText = selectedRules.map(rule => {
+        let ruleText = `${rule.rule_name}(参数: ${rule.parameters.join(', ')}): ${rule.explanation}`;
+        
+        // 添加新增的字段
+        if (rule.purpose) ruleText += `\n用处: ${rule.purpose}`;
+        if (rule.content) ruleText += `\n内容: ${rule.content}`;
+        if (rule.chapter_cycle) ruleText += `\n章节周期: ${rule.chapter_cycle}`;
+        if (rule.placement) ruleText += `\n放置位置: ${rule.placement}`;
+        if (rule.reader_attraction) ruleText += `\n如何吸引读者: ${rule.reader_attraction}`;
+        if (rule.novel_types) ruleText += `\n适用小说类别: ${rule.novel_types}`;
+        
+        return ruleText;
+      }).join('\n\n');
       
       const prompt = `请根据以下大纲规则生成一个详细的小说大纲：\n\n${selectedRulesText}\n\n${customPrompt}`;
       
@@ -434,18 +459,6 @@ export const useOutlineOperations = () => {
     
     if (savedOutline) {
       toast.success('大纲已保存');
-      
-      // 如果用户已登录，可以选择同时保存到数据库
-      if (user) {
-        try {
-          // 这里可以添加保存到数据库的逻辑
-          toast.success('大纲已同步到云端');
-        } catch (error) {
-          console.error('保存大纲到云端失败:', error);
-          toast.error('同步到云端失败，但已保存到本地');
-        }
-      }
-      
       setIsRuleSelectOpen(false);
     } else {
       toast.error('保存大纲失败');
@@ -458,86 +471,6 @@ export const useOutlineOperations = () => {
     setSelectedRules([]);
   };
 
-  // 保存大纲规则到小说
-  const saveRulesToNovel = async (novelId: string) => {
-    if (!user || rules.length === 0) {
-      toast.warning('请先加载大纲规则文件并登录');
-      return;
-    }
-
-    setSaveLoading(true);
-    try {
-      const { error } = await supabase
-        .from('novels')
-        .update({
-          outline: rules as unknown as any,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', novelId)
-        .eq('user_id', user.id);
-      
-      if (error) throw error;
-      
-      setSelectedNovelId(novelId);
-      toast.success('大纲规则已保存到小说');
-      setSaveDialogOpen(false);
-      
-      // 重新加载大纲列表
-      loadSavedNovelOutlines();
-    } catch (error) {
-      console.error('保存大纲规则失败:', error);
-      toast.error('保存规则到小说失败');
-    } finally {
-      setSaveLoading(false);
-    }
-  };
-
-  // 保存大纲规则到AI设置上下文
-  const saveRulesToAiContext = async () => {
-    if (!user || rules.length === 0) {
-      toast.warning('请先加载大纲规则文件并登录');
-      return;
-    }
-
-    setSaveLoading(true);
-    try {
-      const rulesText = JSON.stringify(rules, null, 2);
-      
-      const { error } = await supabase
-        .from('ai_settings')
-        .upsert({
-          user_id: user.id,
-          outline_context: rulesText,
-          updated_at: new Date().toISOString()
-        });
-      
-      if (error) throw error;
-      
-      toast.success('大纲规则已保存到AI设置');
-      setSaveDialogOpen(false);
-    } catch (error) {
-      console.error('保存大纲规则失败:', error);
-      toast.error('保存规则到AI设置失败');
-    } finally {
-      setSaveLoading(false);
-    }
-  };
-
-  // 打开添加/编辑规则表单
-  const openRuleForm = () => {
-    setEditingRuleName(null);
-  };
-
-  // 编辑规则
-  const editRule = (rule: OutlineRule) => {
-    setEditingRuleName(rule.rule_name);
-  };
-
-  // 关闭规则表单
-  const closeRuleForm = () => {
-    setEditingRuleName(null);
-  };
-
   // 添加规则
   const addRule = (rule: OutlineRule) => {
     // 检查规则名称是否已存在
@@ -547,15 +480,6 @@ export const useOutlineOperations = () => {
     }
     
     setRules(prev => [...prev, rule]);
-    
-    // 如果有选中的本地文件，也更新文件
-    if (selectedFileId) {
-      const success = OutlineFileService.addRuleToFile(selectedFileId, rule);
-      if (success) {
-        loadLocalOutlines();
-      }
-    }
-    
     toast.success('规则已添加');
   };
 
@@ -573,29 +497,12 @@ export const useOutlineOperations = () => {
       r.rule_name === rule.rule_name ? rule : r
     ));
     
-    // 如果有选中的本地文件，也更新文件
-    if (selectedFileId) {
-      const success = OutlineFileService.updateRule(selectedFileId, rule.rule_name, rule);
-      if (success) {
-        loadLocalOutlines();
-      }
-    }
-    
     toast.success('规则已更新');
   };
 
   // 删除规则
   const deleteRule = (ruleName: string) => {
     setRules(prev => prev.filter(r => r.rule_name !== ruleName));
-    
-    // 如果有选中的本地文件，也更新文件
-    if (selectedFileId) {
-      const success = OutlineFileService.deleteRule(selectedFileId, ruleName);
-      if (success) {
-        loadLocalOutlines();
-      }
-    }
-    
     toast.success('规则已删除');
   };
 
@@ -603,7 +510,6 @@ export const useOutlineOperations = () => {
     rules,
     fileName,
     loading,
-    saveLoading,
     localOutlines,
     savedNovelOutlines,
     selectedFileId,
@@ -613,21 +519,16 @@ export const useOutlineOperations = () => {
     isRuleSelectOpen,
     exportDialogOpen,
     exportFileName,
-    saveDialogOpen,
-    selectedNovelForSave,
     generatedOutline,
     currentPage,
     totalPages,
     fileInputRef,
     setExportDialogOpen,
     setExportFileName,
-    setSaveDialogOpen,
-    setSelectedNovelForSave,
     loadRulesFromLocalFile,
     loadRulesFromNovel,
     handleFileUpload,
     handleUploadClick,
-    saveToLocal,
     deleteLocalFile,
     renameLocalFile,
     exportRules,
@@ -636,12 +537,7 @@ export const useOutlineOperations = () => {
     generateOutline,
     saveGeneratedOutline,
     cancelRuleSelection,
-    saveRulesToNovel,
-    saveRulesToAiContext,
     handlePageChange,
-    openRuleForm,
-    editRule,
-    closeRuleForm,
     addRule,
     updateRule,
     deleteRule,

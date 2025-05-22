@@ -11,13 +11,11 @@ import {
   Upload, 
   FileText, 
   Loader2, 
-  Save, 
   Download, 
   Database,
   Plus,
   FileUp,
-  FileQuestion,
-  Wand2
+  FileQuestion
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
@@ -34,7 +32,6 @@ import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import SaveDialog from '@/components/outline/SaveDialog';
 import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
-import TagGenerationDialog from '@/components/outline/TagGenerationDialog';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
@@ -55,19 +52,13 @@ const OutlineLibrary = () => {
     isRuleSelectOpen,
     exportDialogOpen,
     exportFileName,
-    saveDialogOpen,
-    selectedNovelForSave,
-    fileInputRef,
     generatedOutline,
     setExportDialogOpen,
     setExportFileName,
-    setSaveDialogOpen,
-    setSelectedNovelForSave,
     loadRulesFromLocalFile,
     loadRulesFromNovel,
     handleFileUpload,
     handleUploadClick,
-    saveToLocal,
     deleteLocalFile,
     renameLocalFile,
     exportRules,
@@ -76,22 +67,18 @@ const OutlineLibrary = () => {
     generateOutline,
     saveGeneratedOutline,
     cancelRuleSelection,
-    saveRulesToNovel,
-    saveRulesToAiContext,
     addRule,
     updateRule,
     deleteRule,
     currentPage,
     totalPages,
     handlePageChange,
-    openRuleForm,
-    editRule,
-    closeRuleForm,
-    importRules
+    importRules,
+    fileInputRef
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
-  const [viewMode, setViewMode] = useState<'file' | 'entry'>('file');
+  const [viewMode, setViewMode] = useState<'file' | 'entry'>('entry');
   
   // 编辑规则的状态
   const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
@@ -100,28 +87,8 @@ const OutlineLibrary = () => {
   // 导入对话框状态
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
   
-  // 标签生成对话框状态
-  const [isTagGenDialogOpen, setIsTagGenDialogOpen] = useState(false);
-  const [generatedTags, setGeneratedTags] = useState<string[]>([]);
-  const [isTagsGenerating, setIsTagsGenerating] = useState(false);
-
   const handleBackToDashboard = () => {
     navigate('/dashboard');
-  };
-
-  const handleOpenSaveDialog = () => {
-    if (rules.length === 0) {
-      toast.error('没有可保存的规则');
-      return;
-    }
-    
-    if (savedNovelOutlines.length === 0) {
-      // 如果没有小说，直接保存到设置
-      saveRulesToAiContext();
-      return;
-    }
-    
-    setSaveDialogOpen(true);
   };
 
   const handleAddRule = () => {
@@ -145,44 +112,6 @@ const OutlineLibrary = () => {
   
   const handleImportRules = (importedRules: OutlineRule[], fileName: string) => {
     importRules(importedRules, fileName);
-  };
-  
-  const handleGenerateTags = async (prompt: string) => {
-    setIsTagsGenerating(true);
-    try {
-      // 模拟API调用，将来可以接入真实的标签生成API
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // 生成10个随机标签用于演示
-      const demoTags = [
-        "场景数量", "角色数量", "主线剧情", "支线任务",
-        "情感冲突", "世界观设定", "战斗场景", "对话比例",
-        "叙事视角", "关键转折", "章节长度", "时间跨度"
-      ];
-      
-      // 随机选择6-10个标签
-      const count = Math.floor(Math.random() * 5) + 6;
-      const shuffled = [...demoTags].sort(() => 0.5 - Math.random());
-      const selectedTags = shuffled.slice(0, count);
-      
-      setGeneratedTags(selectedTags);
-    } catch (error) {
-      console.error('生成标签失败:', error);
-      toast.error('生成标签失败');
-    } finally {
-      setIsTagsGenerating(false);
-    }
-  };
-  
-  const handleSaveGeneratedTags = (fileName: string, tags: string[]) => {
-    const tagRules = tags.map(tag => ({
-      rule_name: tag,
-      parameters: [Math.floor(Math.random() * 10) + 1], // 添加随机参数作为示例
-      explanation: `这是关于${tag}的规则说明`
-    }));
-    
-    importRules(tagRules, fileName);
-    toast.success('标签维度已保存为大纲规则');
   };
 
   // 如果没有规则，显示空状态提示
@@ -274,15 +203,6 @@ const OutlineLibrary = () => {
           </Button>
           
           <Button 
-            onClick={() => setIsTagGenDialogOpen(true)}
-            variant="outline"
-            className="gap-2 button-3d"
-          >
-            <Wand2 className="h-4 w-4" />
-            生成标签维度
-          </Button>
-          
-          <Button 
             onClick={handleUploadClick} 
             variant="outline"
             className="gap-2 button-3d"
@@ -300,41 +220,14 @@ const OutlineLibrary = () => {
           />
           
           {rules.length > 0 && (
-            <>
-              <Button 
-                onClick={() => setExportDialogOpen(true)}
-                variant="outline"
-                className="gap-2 button-3d"
-              >
-                <Download className="h-4 w-4" />
-                导出规则
-              </Button>
-              
-              <Button 
-                onClick={saveToLocal}
-                variant="outline"
-                className="gap-2 button-3d"
-              >
-                <Save className="h-4 w-4" />
-                保存到本地
-              </Button>
-              
-              {user && (
-                <Button 
-                  onClick={handleOpenSaveDialog}
-                  variant="outline"
-                  className="gap-2 button-3d"
-                  disabled={saveLoading}
-                >
-                  {saveLoading ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Database className="mr-2 h-4 w-4" />
-                  )}
-                  保存到小说
-                </Button>
-              )}
-            </>
+            <Button 
+              onClick={() => setExportDialogOpen(true)}
+              variant="outline"
+              className="gap-2 button-3d"
+            >
+              <Download className="h-4 w-4" />
+              导出规则
+            </Button>
           )}
           
           <Button 
@@ -367,7 +260,7 @@ const OutlineLibrary = () => {
         
         {/* 右侧内容区域 */}
         <div className="flex-1">
-          <Tabs value={viewMode} defaultValue="file" className="w-full">
+          <Tabs value={viewMode} defaultValue="entry" className="w-full">
             <TabsContent value="file" className="mt-0">
               <Card className="h-full card-3d">
                 <CardHeader>
@@ -455,17 +348,6 @@ const OutlineLibrary = () => {
         onSaveOutline={saveGeneratedOutline}
       />
 
-      {/* 保存对话框 */}
-      <SaveDialog
-        open={saveDialogOpen}
-        onOpenChange={setSaveDialogOpen}
-        novels={savedNovelOutlines}
-        selectedNovelId={selectedNovelForSave}
-        onSelect={setSelectedNovelForSave}
-        onSaveToNovel={() => saveRulesToNovel(selectedNovelForSave)}
-        onSaveToSettings={saveRulesToAiContext}
-      />
-
       {/* 导出对话框 */}
       <ExportDialog
         open={exportDialogOpen}
@@ -480,16 +362,6 @@ const OutlineLibrary = () => {
         open={isImportDialogOpen}
         onOpenChange={setIsImportDialogOpen}
         onImport={handleImportRules}
-      />
-      
-      {/* 标签生成对话框 */}
-      <TagGenerationDialog
-        open={isTagGenDialogOpen}
-        onOpenChange={setIsTagGenDialogOpen}
-        onGenerate={handleGenerateTags}
-        isGenerating={isTagsGenerating}
-        generatedTags={generatedTags}
-        onSave={handleSaveGeneratedTags}
       />
     </div>
   );
