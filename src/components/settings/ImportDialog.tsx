@@ -45,11 +45,10 @@ const ImportDialog = ({
         
         <ImportDialogProvider targetContext={targetContext} dialogType={dialogType}>
           <ImportDialogContent
+            open={open}
             targetContext={targetContext}
-            dialogType={dialogType}
-            novels={novels}
             onOpenChange={onOpenChange}
-            onImportForContext={onImportForContext}
+            onImport={onImportForContext}
           />
         </ImportDialogProvider>
       </DialogContent>

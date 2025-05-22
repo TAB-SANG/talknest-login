@@ -33,15 +33,22 @@ export const useOutlineGeneration = () => {
       
       console.log("Calling outline-ai function at:", apiUrl);
       console.log("With payload:", {
-        customPrompt: customPrompt ? true : false,
-        userId: user?.id ? true : false
+        customPrompt: customPrompt.substring(0, 20) + "...",
+        userId: user?.id || null,
+        outlinePromptProvided: !!settings?.outlinePrompt,
+        outlineContextProvided: !!settings?.outlineContext
       });
+
+      const authToken = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+      if (!authToken) {
+        console.error("No auth token found");
+      }
 
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('supabase.auth.token')}`
+          'Authorization': `Bearer ${authToken}`
         },
         body: JSON.stringify({
           customPrompt,
@@ -71,6 +78,8 @@ export const useOutlineGeneration = () => {
       }
 
       const data = await response.json();
+      console.log("Outline generated successfully, characters:", data.outline?.length || 0);
+      
       setGeneratedOutline(data.outline || '');
       toast.success('大纲生成成功');
     } catch (error) {

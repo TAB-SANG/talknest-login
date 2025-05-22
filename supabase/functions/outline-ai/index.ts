@@ -27,9 +27,36 @@ serve(async (req) => {
       );
     }
 
-    const { customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
+    console.log("Request received for outline-ai function");
+    
+    // 解析请求体
+    const requestData = await req.json().catch(error => {
+      console.error("Failed to parse request JSON:", error);
+      return null;
+    });
+    
+    if (!requestData) {
+      return new Response(
+        JSON.stringify({ error: '无效的请求数据' }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
+    const { customPrompt, userId, outlinePrompt, outlineContext } = requestData;
+
+    console.log("Request data:", {
+      customPromptProvided: !!customPrompt,
+      customPromptLength: customPrompt ? customPrompt.length : 0,
+      userIdProvided: !!userId,
+      outlinePromptProvided: !!outlinePrompt,
+      outlineContextProvided: !!outlineContext
+    });
 
     if (!customPrompt || typeof customPrompt !== 'string') {
+      console.error("Missing or invalid customPrompt");
       return new Response(
         JSON.stringify({ error: '缺少有效的大纲要求' }),
         { 
@@ -73,6 +100,8 @@ serve(async (req) => {
         })
       });
 
+      console.log("DeepSeek API response status:", response.status);
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('DeepSeek API error response:', errorText);
@@ -98,6 +127,8 @@ serve(async (req) => {
       const data = await response.json();
       const outline = data.choices[0].message.content;
 
+      console.log("Outline generated successfully, length:", outline.length);
+
       // 统计字符使用量并记录
       if (userId) {
         try {
@@ -106,6 +137,7 @@ serve(async (req) => {
           
           if (supabaseUrl && supabaseKey) {
             // 获取当前用户的字符使用情况
+            console.log(`Getting character usage for user ${userId}`);
             const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
               method: 'GET',
               headers: {
@@ -119,6 +151,7 @@ serve(async (req) => {
             const newTotal = currentUsage + outline.length;
             
             // 更新字符使用统计
+            console.log(`Updating character usage for user ${userId}: +${outline.length} = ${newTotal}`);
             await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
               method: 'POST',
               headers: {
@@ -141,8 +174,6 @@ serve(async (req) => {
           // 继续执行，不要因为统计错误影响主要功能
         }
       }
-
-      console.log('Outline generated successfully');
 
       return new Response(
         JSON.stringify({ outline }),

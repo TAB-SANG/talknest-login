@@ -172,11 +172,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   }).flat();
 
   return (
-    <DialogContent className="sm:max-w-[625px]">
-      <DialogHeader>
-        <DialogTitle>导入内容</DialogTitle>
-      </DialogHeader>
-
+    <>
       <TabSelector
         targetContext={targetContext}
         onSourceChange={setSourceType}
@@ -236,7 +232,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         </Button>
         <Button onClick={handleImport}>导入</Button>
       </DialogFooter>
-    </DialogContent>
+    </>
   );
 };
 

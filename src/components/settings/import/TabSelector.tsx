@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { ImportContextType } from '../types';
+import { ImportContextType } from './types';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface TabSelectorProps {
