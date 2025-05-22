@@ -71,7 +71,7 @@ serve(async (req) => {
       );
     }
 
-    // 验证授权
+    // 验证授权 - 简化验证过程，避免过于严格的检查
     console.log("验证用户授权");
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
