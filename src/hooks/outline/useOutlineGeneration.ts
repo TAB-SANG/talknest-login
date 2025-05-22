@@ -34,10 +34,22 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
     setIsGenerating(true);
     
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outline-ai`, {
+      // 获取完整的API URL
+      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outline-ai`;
+      
+      console.log("Calling outline-ai function at:", apiUrl);
+      console.log("With payload:", {
+        rules: selectedRules.length,
+        customPrompt: customPrompt ? true : false,
+        userId: user?.id ? true : false
+      });
+
+      const response = await fetch(apiUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          // 增加日志来检查是否正确添加了认证头
+          'Authorization': `Bearer ${localStorage.getItem('supabase.auth.token')}`
         },
         body: JSON.stringify({
           rules: selectedRules,
@@ -48,14 +60,19 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
         })
       });
 
+      console.log("Response status:", response.status, response.statusText);
+      
       if (!response.ok) {
         const errorText = await response.text();
+        console.error("Error response:", errorText);
+        
         let errorMessage = '生成大纲失败';
         
         try {
           const errorData = JSON.parse(errorText);
           errorMessage = errorData.error || errorMessage;
         } catch (e) {
+          console.error("Error parsing error response:", e);
           // 如果解析失败，使用原始错误文本
           errorMessage = errorText || errorMessage;
         }
@@ -64,7 +81,7 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
       }
 
       const data = await response.json();
-      setGeneratedOutline(data.outline);
+      setGeneratedOutline(data.outline || '');
       toast.success('大纲生成成功');
     } catch (error) {
       console.error('生成大纲失败:', error);
