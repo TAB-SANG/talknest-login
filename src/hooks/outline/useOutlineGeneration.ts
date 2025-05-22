@@ -49,8 +49,18 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || '生成大纲失败');
+        const errorText = await response.text();
+        let errorMessage = '生成大纲失败';
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+        } catch (e) {
+          // 如果解析失败，使用原始错误文本
+          errorMessage = errorText || errorMessage;
+        }
+        
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -59,6 +69,14 @@ export const useOutlineGeneration = (rules: OutlineRule[], selectedRules: Outlin
     } catch (error) {
       console.error('生成大纲失败:', error);
       toast.error(`生成大纲失败: ${error instanceof Error ? error.message : '未知错误'}`);
+      
+      // 如果错误中包含API密钥相关信息，给出更明确的提示
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      if (errorMessage.includes('DEEPSEEK_API_KEY') || errorMessage.includes('not configured')) {
+        toast.error('DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置', {
+          duration: 6000
+        });
+      }
     } finally {
       setIsGenerating(false);
     }
