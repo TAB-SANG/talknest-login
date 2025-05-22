@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Check, Tags } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
-import { DeletableTag } from '@/components/knowledge/DeletableTag';
+import DeletableTag from '@/components/knowledge/DeletableTag';
 
 interface TagGenerationDialogProps {
   open: boolean;
