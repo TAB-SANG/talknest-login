@@ -16,7 +16,11 @@ serve(async (req) => {
   }
 
   try {
-    const { rules, customPrompt, userId, outlinePrompt } = await req.json();
+    const { rules, customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
+
+    if (!DEEPSEEK_API_KEY) {
+      throw new Error('DEEPSEEK_API_KEY is not configured in environment');
+    }
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = outlinePrompt || 

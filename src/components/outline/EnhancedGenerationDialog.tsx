@@ -26,7 +26,7 @@ interface EnhancedGenerationDialogProps {
   onToggleRule: (rule: OutlineRule) => void;
   onGenerate: (prompt: string) => Promise<void>;
   onClose: () => void;
-  onSaveOutline: (title: string, content: string) => Promise<void>;
+  onSaveOutline: (title: string, content: string) => Promise<boolean | void>;
 }
 
 const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({

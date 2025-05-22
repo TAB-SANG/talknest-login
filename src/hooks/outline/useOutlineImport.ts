@@ -3,7 +3,7 @@ import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule } from '@/types/outline';
 
-export const useOutlineImport = (setRules: (rules: OutlineRule[]) => void) => {
+export const useOutlineImport = (setRules: (rules: OutlineRule[] | ((prevRules: OutlineRule[]) => OutlineRule[])) => void) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // 导入对话框状态
@@ -108,7 +108,7 @@ export const useOutlineImport = (setRules: (rules: OutlineRule[]) => void) => {
       novel_types: rule.novel_types || ''
     }));
     
-    setRules(prevRules => {
+    setRules((prevRules: OutlineRule[]) => {
       // 检查是否有重复规则
       const existingRuleNames = new Set(prevRules.map(r => r.rule_name));
       const newRules = updatedImportedRules.filter(rule => !existingRuleNames.has(rule.rule_name));

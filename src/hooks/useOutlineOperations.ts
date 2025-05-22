@@ -62,7 +62,8 @@ export const useOutlineOperations = () => {
     openGenerateDialog,
     generateOutline,
     cancelRuleSelection,
-    setIsRuleSelectOpen
+    setIsRuleSelectOpen,
+    setGeneratedOutline
   } = useOutlineGeneration(rules, selectedRules);
 
   // 如果用户已登录，加载关联小说大纲
