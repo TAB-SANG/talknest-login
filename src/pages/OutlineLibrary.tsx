@@ -42,7 +42,6 @@ const OutlineLibrary = () => {
     rules,
     fileName,
     loading,
-    saveLoading,
     localOutlines,
     savedNovelOutlines,
     selectedFileId,

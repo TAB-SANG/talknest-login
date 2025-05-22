@@ -28,6 +28,10 @@ interface OutlineImportDialogProps {
   onImport: (rules: OutlineRule[], fileName: string) => void;
 }
 
+interface RawRuleData {
+  [key: string]: any;
+}
+
 const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
   open,
   onOpenChange,
@@ -50,6 +54,91 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
       setErrorMessage(null);
     }
   }, [open]);
+
+  // 字段映射配置，将不同的字段名映射到我们的标准字段
+  const fieldMappings = {
+    // 规则名称映射
+    rule_name: ['rule_name', 'rule_type', 'name', 'ruleName', 'title'],
+    // 参数映射
+    parameters: ['parameters', 'params', 'trigger_frequency'],
+    // 用处映射
+    purpose: ['purpose', 'role', 'usage'],
+    // 内容映射
+    content: ['content', 'description'],
+    // 章节周期映射
+    chapter_cycle: ['chapter_cycle', 'cycle', 'frequency', 'duration'],
+    // 放置位置映射
+    placement: ['placement', 'position', 'place'],
+    // 如何吸引读者映射
+    reader_attraction: ['reader_attraction', 'attract_reader', 'attraction'],
+    // 适用小说类别映射
+    novel_types: ['novel_types', 'applicable_context', 'novel_type', 'genres']
+  };
+
+  // 获取字段的值，根据映射规则
+  const getFieldValue = (data: RawRuleData, fieldType: keyof typeof fieldMappings, defaultValue: any = ''): any => {
+    const possibleKeys = fieldMappings[fieldType];
+    
+    for (const key of possibleKeys) {
+      if (data[key] !== undefined) {
+        return data[key];
+      }
+    }
+    
+    return defaultValue;
+  };
+
+  // 处理参数字段的转换
+  const parseParameters = (data: RawRuleData): number[] => {
+    // 首先尝试从parameters字段获取
+    const paramsValue = getFieldValue(data, 'parameters', null);
+    
+    // 如果已经是数组，直接返回
+    if (Array.isArray(paramsValue)) {
+      return paramsValue;
+    }
+    
+    // 如果是trigger_frequency格式 (如 "3-5")
+    if (typeof paramsValue === 'string') {
+      const matches = paramsValue.match(/(\d+)-(\d+)/);
+      if (matches) {
+        const start = parseInt(matches[1]);
+        const end = parseInt(matches[2]);
+        return [start, end];
+      }
+      
+      // 如果是单个数字
+      const num = parseInt(paramsValue);
+      if (!isNaN(num)) {
+        return [num];
+      }
+    }
+    
+    // 如果是数字
+    if (typeof paramsValue === 'number') {
+      return [paramsValue];
+    }
+    
+    // 默认返回空数组
+    return [];
+  };
+
+  // 转换原始数据到标准OutlineRule格式
+  const convertToOutlineRule = (rawData: RawRuleData): OutlineRule => {
+    const parameters = parseParameters(rawData);
+    
+    return {
+      rule_name: getFieldValue(rawData, 'rule_name', '未命名规则'),
+      parameters: parameters,
+      explanation: rawData.explanation || getFieldValue(rawData, 'content', ''),
+      purpose: getFieldValue(rawData, 'purpose', ''),
+      content: getFieldValue(rawData, 'content', ''),
+      chapter_cycle: getFieldValue(rawData, 'chapter_cycle', ''),
+      placement: getFieldValue(rawData, 'placement', ''),
+      reader_attraction: getFieldValue(rawData, 'reader_attraction', ''),
+      novel_types: getFieldValue(rawData, 'novel_types', '')
+    };
+  };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -95,21 +184,13 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
         throw new Error('JSON数据必须是数组格式');
       }
       
-      const validRules = data.filter(rule => 
-        rule.rule_name && 
-        Array.isArray(rule.parameters) && 
-        rule.explanation
-      );
+      const convertedRules: OutlineRule[] = data.map(rawRule => convertToOutlineRule(rawRule));
       
-      if (validRules.length === 0) {
+      if (convertedRules.length === 0) {
         throw new Error('没有找到有效的大纲规则');
       }
       
-      if (validRules.length !== data.length) {
-        toast.warning('部分规则格式不正确，已过滤');
-      }
-      
-      setPreviewData(validRules);
+      setPreviewData(convertedRules);
     } catch (error) {
       throw new Error(`JSON解析失败: ${error instanceof Error ? error.message : '未知错误'}`);
     }
@@ -123,18 +204,23 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
         throw new Error('CSV文件内容不足');
       }
       
-      const headers = lines[0].split(',');
-      const requiredHeaders = ['rule_name', 'parameters', 'explanation'];
+      const headers = lines[0].split(',').map(h => h.trim());
       
-      const hasRequiredHeaders = requiredHeaders.every(header => 
-        headers.some(h => h.trim() === header)
-      );
-      
-      if (!hasRequiredHeaders) {
-        throw new Error('CSV文件缺少必要的标题列: rule_name, parameters, explanation');
+      // 检查是否有任何可以映射的字段
+      let hasValidField = false;
+      for (const mappingKey in fieldMappings) {
+        const mappingOptions = fieldMappings[mappingKey as keyof typeof fieldMappings];
+        if (mappingOptions.some(option => headers.includes(option))) {
+          hasValidField = true;
+          break;
+        }
       }
       
-      const rules: OutlineRule[] = [];
+      if (!hasValidField) {
+        throw new Error('CSV文件缺少可识别的标题列');
+      }
+      
+      const rawRules: RawRuleData[] = [];
       
       for (let i = 1; i < lines.length; i++) {
         if (!lines[i].trim()) continue;
@@ -143,28 +229,21 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
         const rule: Record<string, any> = {};
         
         headers.forEach((header, index) => {
-          const trimmedHeader = header.trim();
-          if (trimmedHeader === 'parameters') {
-            try {
-              rule[trimmedHeader] = JSON.parse(values[index] || '[]');
-            } catch {
-              rule[trimmedHeader] = [];
-            }
-          } else {
-            rule[trimmedHeader] = values[index] || '';
+          if (index < values.length) {
+            rule[header] = values[index].trim();
           }
         });
         
-        if (rule.rule_name && Array.isArray(rule.parameters) && rule.explanation) {
-          rules.push(rule as OutlineRule);
-        }
+        rawRules.push(rule);
       }
       
-      if (rules.length === 0) {
+      const convertedRules = rawRules.map(rawRule => convertToOutlineRule(rawRule));
+      
+      if (convertedRules.length === 0) {
         throw new Error('没有找到有效的大纲规则');
       }
       
-      setPreviewData(rules);
+      setPreviewData(convertedRules);
     } catch (error) {
       throw new Error(`CSV解析失败: ${error instanceof Error ? error.message : '未知错误'}`);
     }
@@ -182,7 +261,17 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
     const finalFileName = fileName.trim() || `导入数据-${new Date().toLocaleString('zh-CN')}`;
     onImport(previewData, finalFileName);
     onOpenChange(false);
-    toast.success('导入成功');
+    toast.success(`成功导入${previewData.length}条规则`);
+  };
+
+  // 获取展示参数的字符串
+  const getParametersString = (params: number[]): string => {
+    if (params.length === 2) {
+      return `${params[0]}-${params[1]}`;
+    } else if (params.length === 1) {
+      return params[0].toString();
+    }
+    return params.join(', ');
   };
 
   return (
@@ -200,7 +289,7 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
           
           <TabsContent value="json" className="space-y-4 pt-4">
             <p className="text-sm text-muted-foreground">
-              导入JSON格式的大纲规则文件。格式必须是规则数组，每条规则包含rule_name、parameters和explanation字段。
+              导入JSON格式的大纲规则文件。支持多种字段格式，包括{Object.keys(fieldMappings).join("、")}等。
             </p>
             
             <div className="flex justify-center py-8">
@@ -226,8 +315,7 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
           
           <TabsContent value="csv" className="space-y-4 pt-4">
             <p className="text-sm text-muted-foreground">
-              导入CSV格式的大纲规则文件。CSV必须包含rule_name、parameters和explanation列。
-              parameters列应包含JSON数组格式的参数，例如：[1,2,3]。
+              导入CSV格式的大纲规则文件。表头支持多种命名格式。
             </p>
             
             <div className="flex justify-center py-8">
@@ -282,13 +370,14 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
                     <div key={index} className="border-b pb-2 last:border-b-0">
                       <p className="font-medium">{rule.rule_name}</p>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {rule.parameters.map((param, i) => (
-                          <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
-                            {param}
+                        {rule.parameters.length > 0 && (
+                          <span className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
+                            {getParametersString(rule.parameters)}
                           </span>
-                        ))}
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{rule.explanation}</p>
+                      <p className="text-sm mt-1">{rule.purpose || "用处: 未设置"}</p>
+                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{rule.explanation || rule.content || "说明: 未设置"}</p>
                     </div>
                   ))}
                   {previewData.length > 5 && (
