@@ -1,9 +1,10 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useApi } from '@/contexts/ApiContext';
 import { Button } from '@/components/ui/button';
 import { PanelLeft } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useAi } from '@/contexts/AiContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import ChatArea from '@/components/dashboard/ChatArea';
 
@@ -19,11 +20,37 @@ const Index = () => {
     updateConversationTitle
   } = useApi();
   
+  const { novels, currentNovel, selectNovel } = useAi();
+  
   const [sidebarVisible, setSidebarVisible] = useState(true);
 
   const toggleSidebar = () => {
     setSidebarVisible(!sidebarVisible);
   };
+  
+  // 当页面加载时，确保选中一个小说（使用第一个或当前的）
+  useEffect(() => {
+    if (novels.length > 0) {
+      const storedNovelId = localStorage.getItem('currentNovelId');
+      
+      // 如果有已存储的小说ID并且该小说存在，则使用它
+      if (storedNovelId && novels.some(novel => novel.id === storedNovelId)) {
+        selectNovel(storedNovelId);
+      } 
+      // 否则使用第一个小说
+      else if (!currentNovel) {
+        selectNovel(novels[0].id);
+        localStorage.setItem('currentNovelId', novels[0].id);
+      }
+    }
+  }, [novels, currentNovel, selectNovel]);
+  
+  // 当当前小说改变时，更新localStorage
+  useEffect(() => {
+    if (currentNovel) {
+      localStorage.setItem('currentNovelId', currentNovel.id);
+    }
+  }, [currentNovel]);
 
   return (
     <div className="flex h-screen bg-background window-3d">
@@ -57,6 +84,7 @@ const Index = () => {
         isProcessing={isProcessing}
         sendMessage={sendMessage}
         createNewConversation={createNewConversation}
+        currentNovel={currentNovel}
       />
     </div>
   );

@@ -3,21 +3,25 @@ import React, { useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Send, PlusCircle } from 'lucide-react';
+import { BookOpen, Send, PlusCircle, Book } from 'lucide-react';
 import { Conversation } from '@/contexts/ApiContext';
+import { Novel } from '@/types/novel';
+import { Badge } from '@/components/ui/badge';
 
 interface ChatAreaProps {
   conversation: Conversation | null;
   isProcessing: boolean;
   sendMessage: (content: string) => void;
   createNewConversation: () => void;
+  currentNovel: Novel | null;
 }
 
 const ChatArea: React.FC<ChatAreaProps> = ({
   conversation,
   isProcessing,
   sendMessage,
-  createNewConversation
+  createNewConversation,
+  currentNovel
 }) => {
   const [message, setMessage] = useState('');
 
@@ -40,6 +44,19 @@ const ChatArea: React.FC<ChatAreaProps> = ({
       <ScrollArea className="flex-1 p-4">
         {conversation ? (
           <div className="space-y-4">
+            {/* 显示当前小说信息 */}
+            {currentNovel && (
+              <div className="flex items-center gap-2 p-2 bg-primary/10 rounded-lg mb-4">
+                <Book className="h-5 w-5 text-primary" />
+                <div>
+                  <span className="text-sm font-medium">当前小说：</span>
+                  <Badge variant="outline" className="ml-1">
+                    {currentNovel.title}
+                  </Badge>
+                </div>
+              </div>
+            )}
+            
             {conversation.messages.map((msg) => (
               <div
                 key={msg.id}
@@ -91,11 +108,20 @@ const ChatArea: React.FC<ChatAreaProps> = ({
               开始一个新对话
             </h2>
             <p className="text-muted-foreground mb-8 max-w-md">
-              点击左侧"开始新对话"按钮开始聊天，AI 将根据您的指示创作小说内容
+              {currentNovel ? (
+                <>
+                点击左侧"开始新对话"按钮开始聊天，AI 将根据您的指示为小说《{currentNovel.title}》创作内容
+                </>
+              ) : (
+                <>
+                请先在小说库中选择或创建一部小说，AI 将根据您的指示创作小说内容
+                </>
+              )}
             </p>
             <Button 
               onClick={createNewConversation}
               className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
+              disabled={!currentNovel}
             >
               <PlusCircle className="mr-2 h-4 w-4" />
               开始新对话
@@ -108,23 +134,27 @@ const ChatArea: React.FC<ChatAreaProps> = ({
       <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
         <form onSubmit={handleSendMessage} className="flex gap-2">
           <Input
-            placeholder="输入小说创作指令..."
+            placeholder={currentNovel 
+              ? `为《${currentNovel.title}》输入创作指令...` 
+              : "请先在小说库中选择或创建一部小说..."}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
-            disabled={isProcessing || !conversation}
+            disabled={isProcessing || !conversation || !currentNovel}
           />
           <Button 
             type="submit" 
             size="icon" 
-            disabled={isProcessing || !message.trim() || !conversation}
+            disabled={isProcessing || !message.trim() || !conversation || !currentNovel}
             className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
           >
             <Send className="h-4 w-4" />
           </Button>
         </form>
         <div className="text-xs text-muted-foreground text-center mt-2">
-          输入您的小说创作需求，AI将根据设置和知识库生成内容
+          {currentNovel 
+            ? `输入您的小说创作需求，AI将为《${currentNovel.title}》生成内容` 
+            : "请先在小说库中选择或创建一部小说"}
         </div>
       </div>
     </div>

@@ -1,152 +1,163 @@
-
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { toast } from 'sonner';
-import { useSettings } from './SettingsContext';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/hooks/useAuth';
 import { useApiMessages } from '@/hooks/useApiMessages';
-import { useApiConversations } from '@/hooks/useApiConversations';
+import { uid } from '@/utils/uid';
+import { toast } from 'sonner';
 
-export type Message = {
+export interface Message {
   id: string;
-  role: 'user' | 'assistant' | 'system';
+  role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-};
+}
 
-export type Conversation = {
+export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
   createdAt: Date;
-  updatedAt: Date;
-};
+}
 
-type ApiContextType = {
+interface ApiContextType {
   conversations: Conversation[];
   currentConversation: Conversation | null;
-  isProcessing: boolean;
   createNewConversation: () => void;
   selectConversation: (id: string) => void;
   sendMessage: (content: string) => Promise<void>;
   deleteConversation: (id: string) => void;
   updateConversationTitle: (id: string, title: string) => void;
-};
+  isProcessing: boolean;
+}
 
 const ApiContext = createContext<ApiContextType | undefined>(undefined);
 
+// 在ApiProvider内部，确保可以访问到AiContext
 export function ApiProvider({ children }: { children: React.ReactNode }) {
-  const { conversations, setConversations, currentConversationId, setCurrentConversationId } = useApiConversations();
-  const { isProcessing, sendMessageToAI } = useApiMessages();
-  
-  // Get current conversation
-  const currentConversation = conversations.find(c => c.id === currentConversationId) || null;
+  const { user } = useAuth();
+  const { sendMessageToAI, isProcessing } = useApiMessages();
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
+
+  // Load conversations from localStorage on mount
+  useEffect(() => {
+    const storedConversations = localStorage.getItem('conversations');
+    if (storedConversations) {
+      setConversations(JSON.parse(storedConversations));
+    }
+  }, []);
+
+  // Save conversations to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('conversations', JSON.stringify(conversations));
+  }, [conversations]);
 
   const createNewConversation = useCallback(() => {
     const newConversation: Conversation = {
-      id: 'conv-' + Date.now(),
+      id: uid(),
       title: '新对话',
       messages: [],
       createdAt: new Date(),
-      updatedAt: new Date(),
     };
-    
     setConversations(prev => [newConversation, ...prev]);
-    setCurrentConversationId(newConversation.id);
-  }, [setConversations, setCurrentConversationId]);
+    setCurrentConversation(newConversation);
+  }, []);
 
   const selectConversation = useCallback((id: string) => {
-    setCurrentConversationId(id);
-  }, [setCurrentConversationId]);
-
-  const updateConversationTitle = useCallback((id: string, title: string) => {
-    setConversations(prev => 
-      prev.map(conv => 
-        conv.id === id 
-          ? { ...conv, title, updatedAt: new Date() } 
-          : conv
-      )
-    );
-  }, [setConversations]);
-
-  const deleteConversation = useCallback((id: string) => {
-    setConversations(prev => prev.filter(conv => conv.id !== id));
-    
-    if (currentConversationId === id) {
-      const remaining = conversations.filter(conv => conv.id !== id);
-      if (remaining.length > 0) {
-        setCurrentConversationId(remaining[0].id);
-      } else {
-        setCurrentConversationId(null);
-      }
+    const conversation = conversations.find(c => c.id === id);
+    if (conversation) {
+      setCurrentConversation(conversation);
     }
-  }, [conversations, currentConversationId, setConversations, setCurrentConversationId]);
+  }, [conversations]);
 
   const sendMessage = useCallback(async (content: string) => {
-    if (!content.trim() || isProcessing) return;
-    
-    if (!currentConversationId) {
-      createNewConversation();
+    if (!currentConversation) {
+      toast.error('请先选择或创建一个对话');
+      return;
     }
 
-    // 添加用户消息
-    const userMessage: Message = {
-      id: 'msg-' + Date.now(),
+    const newMessage: Message = {
+      id: uid(),
       role: 'user',
-      content,
+      content: content,
       timestamp: new Date(),
     };
-    
-    setConversations(prev => {
-      return prev.map(conv => {
-        if (conv.id === currentConversationId) {
-          // 更新对话标题（如果是第一条消息）
-          const title = conv.messages.length === 0 ? 
-            content.slice(0, 30) + (content.length > 30 ? '...' : '') : 
-            conv.title;
-          
-          return {
-            ...conv,
-            title,
-            messages: [...conv.messages, userMessage],
-            updatedAt: new Date(),
-          };
-        }
-        return conv;
-      });
-    });
-    
-    // 发送消息到AI并接收回复
+
+    // Optimistically update the UI
+    setConversations(prev =>
+      prev.map(c =>
+        c.id === currentConversation.id
+          ? { ...c, messages: [...c.messages, newMessage] }
+          : c
+      )
+    );
+    setCurrentConversation(prev =>
+      prev?.id === currentConversation.id
+        ? { ...prev, messages: [...prev.messages, newMessage] }
+        : prev
+    );
+
     try {
-      const assistantMessage = await sendMessageToAI(content);
-      
-      setConversations(prev => {
-        return prev.map(conv => {
-          if (conv.id === currentConversationId) {
-            return {
-              ...conv,
-              messages: [...conv.messages, assistantMessage],
-              updatedAt: new Date(),
-            };
-          }
-          return conv;
-        });
-      });
+      const aiMessage = await sendMessageToAI(content);
+
+      setConversations(prev =>
+        prev.map(c =>
+          c.id === currentConversation.id
+            ? { ...c, messages: [...c.messages, aiMessage] }
+            : c
+        )
+      );
+      setCurrentConversation(prev =>
+        prev?.id === currentConversation.id
+          ? { ...prev, messages: [...prev.messages, aiMessage] }
+          : prev
+      );
     } catch (error) {
-      console.error('Error sending message:', error);
-      toast.error('发送消息失败，请重试');
+      // If there's an error, revert the UI update
+      setConversations(prev =>
+        prev.map(c =>
+          c.id === currentConversation.id
+            ? { ...c, messages: c.messages.filter(m => m.id !== newMessage.id) }
+            : c
+        )
+      );
+      setCurrentConversation(prev =>
+        prev?.id === currentConversation.id
+          ? { ...prev, messages: prev.messages.filter(m => m.id !== newMessage.id) }
+          : prev
+      );
     }
-  }, [isProcessing, currentConversationId, createNewConversation, sendMessageToAI, setConversations]);
+  }, [currentConversation, sendMessageToAI]);
+
+  const deleteConversation = useCallback((id: string) => {
+    setConversations(prev => prev.filter(c => c.id !== id));
+    if (currentConversation?.id === id) {
+      setCurrentConversation(null);
+    }
+  }, [currentConversation]);
+
+  const updateConversationTitle = useCallback((id: string, title: string) => {
+    setConversations(prev =>
+      prev.map(c => (c.id === id ? { ...c, title: title } : c))
+    );
+    setCurrentConversation(prev =>
+      prev?.id === id ? { ...prev, title: title } : prev
+    );
+  }, []);
+
+  // Ensure that ApiProvider is inside AiProvider in the app hierarchy
+  // This function assumes AiProvider is a parent of ApiProvider
 
   return (
     <ApiContext.Provider
       value={{
         conversations,
         currentConversation,
-        isProcessing,
         createNewConversation,
         selectConversation,
         sendMessage,
         deleteConversation,
         updateConversationTitle,
+        isProcessing
       }}
     >
       {children}
@@ -154,10 +165,12 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function useApi() {
+export const useApi = () => {
   const context = useContext(ApiContext);
-  if (context === undefined) {
+  if (!context) {
     throw new Error('useApi must be used within an ApiProvider');
   }
   return context;
-}
+};
+
+export type { Message, Conversation };
