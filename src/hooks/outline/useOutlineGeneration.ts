@@ -53,12 +53,7 @@ export const useOutlineGeneration = () => {
           console.log("成功从localStorage获取认证令牌");
         } else {
           console.warn("localStorage中未找到认证令牌");
-          
-          // 尝试从user对象获取令牌
-          if (user && user.accessToken) {
-            authToken = user.accessToken;
-            console.log("成功从user对象获取认证令牌");
-          }
+          toast.error('未找到有效的认证令牌，请重新登录');
         }
       } catch (tokenError) {
         console.error("获取认证令牌失败:", tokenError);
