@@ -1,6 +1,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
+// 使用标准DeepSeek API密钥作为摘要AI的密钥
 const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
@@ -16,6 +17,20 @@ serve(async (req) => {
   }
 
   try {
+    if (!DEEPSEEK_API_KEY) {
+      console.error("摘要生成API密钥未配置");
+      return new Response(
+        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(DEEPSEEK_API_KEY)未设置' }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
+    console.log('摘要AI函数被调用 - 使用DEEPSEEK_API_KEY');
+    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
+    
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
 
     // 使用从前端传来的提示词，如果没有则使用默认值
@@ -51,9 +66,24 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('DeepSeek API error:', errorData);
-      throw new Error(`DeepSeek API error: ${response.status} ${response.statusText}`);
+      const errorText = await response.text();
+      console.error('DeepSeek API错误响应:', errorText);
+      
+      let errorMessage = 'DeepSeek API错误';
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.error?.message || errorData.error || errorMessage;
+      } catch (e) {
+        errorMessage = errorText || errorMessage;
+      }
+      
+      return new Response(
+        JSON.stringify({ error: `DeepSeek API错误: ${errorMessage}` }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
     }
 
     const data = await response.json();
@@ -95,22 +125,22 @@ serve(async (req) => {
             })
           });
           
-          console.log(`Updated character count for user ${userId}: +${summary.length} = ${newTotal}`);
+          console.log(`更新用户${userId}的字符使用量: +${summary.length} = ${newTotal}`);
         }
       } catch (usageError) {
-        console.error('Error updating character usage:', usageError);
+        console.error('更新字符使用统计出错:', usageError);
         // 继续执行，不要因为统计错误影响主要功能
       }
     }
 
-    console.log('Summary generated successfully');
+    console.log('摘要生成成功');
 
     return new Response(
       JSON.stringify({ summary }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error in summary-ai function:', error);
+    console.error('摘要AI函数出错:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { 

@@ -41,10 +41,28 @@ export const useOutlineGeneration = () => {
       });
 
       // 获取认证令牌
-      const authToken = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+      let authToken;
+      try {
+        // 尝试从本地存储中获取令牌
+        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        if (tokenStr) {
+          // 解析令牌
+          const tokenData = JSON.parse(tokenStr);
+          authToken = tokenData.access_token;
+          console.log("成功获取认证令牌:", authToken ? "令牌有效" : "令牌无效");
+        } else {
+          throw new Error("未找到认证令牌");
+        }
+      } catch (tokenError) {
+        console.error("获取认证令牌失败:", tokenError);
+        toast.error('认证失败，请重新登录');
+        setIsGenerating(false);
+        return;
+      }
+      
       if (!authToken) {
-        console.error("未找到认证令牌，用户可能未登录");
-        toast.error('未找到认证令牌，请重新登录');
+        console.error("未找到有效的认证令牌，用户可能未登录");
+        toast.error('未找到有效的认证令牌，请重新登录');
         setIsGenerating(false);
         return;
       }
@@ -71,7 +89,14 @@ export const useOutlineGeneration = () => {
       console.log("响应状态:", response.status, response.statusText);
       
       if (!response.ok) {
-        const errorText = await response.text();
+        let errorText;
+        try {
+          errorText = await response.text();
+        } catch (e) {
+          errorText = '无法获取错误详情';
+          console.error("获取错误响应文本失败:", e);
+        }
+        
         console.error("错误响应:", errorText);
         
         let errorMessage = '生成大纲失败';

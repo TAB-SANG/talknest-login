@@ -1,8 +1,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// 统一使用DEEPSEEK_API_KEY作为API密钥的变量名
-const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY') || Deno.env.get('DEEPSEEK_OUTLINE_API_KEY');
+// 使用专门的写作AI密钥
+const DEEPSEEK_API_KEY = Deno.env.get('xiezuoDEEPSEEK_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
@@ -18,9 +18,9 @@ serve(async (req) => {
 
   try {
     if (!DEEPSEEK_API_KEY) {
-      console.error("DeepSeek API密钥未配置");
+      console.error("写作AI密钥未配置");
       return new Response(
-        JSON.stringify({ error: '服务器配置错误: DeepSeek API密钥未设置' }),
+        JSON.stringify({ error: '服务器配置错误: 写作AI密钥(xiezuoDEEPSEEK_API_KEY)未设置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -29,6 +29,9 @@ serve(async (req) => {
     }
     
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
+    
+    console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY');
+    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
@@ -52,8 +55,6 @@ serve(async (req) => {
     }
     
     userPrompt += "请创作小说的下一章节：";
-
-    console.log('使用的API密钥:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
     
     const response = await fetch(API_URL, {
       method: 'POST',

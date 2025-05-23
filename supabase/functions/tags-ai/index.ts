@@ -1,8 +1,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// 统一使用DEEPSEEK_API_KEY作为API密钥的变量名
-const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY') || Deno.env.get('DEEPSEEK_OUTLINE_API_KEY');
+// 使用专门的标签AI密钥
+const DEEPSEEK_API_KEY = Deno.env.get('biaoqianDEEPSEEK_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
@@ -18,9 +18,9 @@ serve(async (req) => {
 
   try {
     if (!DEEPSEEK_API_KEY) {
-      console.error("DeepSeek API密钥未配置");
+      console.error("标签生成API密钥未配置");
       return new Response(
-        JSON.stringify({ error: '服务器配置错误: DeepSeek API密钥未设置' }),
+        JSON.stringify({ error: '服务器配置错误: 标签生成API密钥(biaoqianDEEPSEEK_API_KEY)未设置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -33,6 +33,7 @@ serve(async (req) => {
     // 检查是否包含知识库内容
     const hasKnowledgeBase = tagsContext && tagsContext.includes('# 标签维度知识库');
     console.log('标签维度上下文环境包含知识库:', hasKnowledgeBase);
+    console.log('使用biaoqianDEEPSEEK_API_KEY密钥:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = tagsPrompt || `你是一个小说标签维度生成器。你的任务是根据用户提供的提示词，生成16-22个相关的标签维度，这些标签将用于引导AI生成小说内容。
@@ -59,7 +60,6 @@ serve(async (req) => {
     messages.push({ role: "user", content: userPrompt });
 
     console.log('发送到DeepSeek的消息结构:', JSON.stringify(messages, null, 2));
-    console.log('使用的API密钥:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
     const response = await fetch(API_URL, {
       method: 'POST',
