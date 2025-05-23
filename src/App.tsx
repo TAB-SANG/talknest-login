@@ -6,8 +6,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
-import { ApiProvider } from "@/contexts/ApiContext";
 import { AiProvider } from "@/contexts/AiContext";
+import { ApiProvider } from "@/contexts/ApiContext";
 import { NovelProvider } from "@/contexts/NovelContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import Login from "@/pages/Login";
@@ -29,8 +29,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <SettingsProvider>
-            <ApiProvider>
-              <AiProvider>
+            <AiProvider>
+              <ApiProvider>
                 <NovelProvider>
                   <Toaster />
                   <Sonner />
@@ -53,8 +53,8 @@ const App = () => (
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </NovelProvider>
-              </AiProvider>
-            </ApiProvider>
+              </ApiProvider>
+            </AiProvider>
           </SettingsProvider>
         </AuthProvider>
       </BrowserRouter>

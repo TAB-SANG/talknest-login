@@ -1,17 +1,19 @@
+
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useApiMessages } from '@/hooks/useApiMessages';
 import { uid } from '@/utils/uid';
 import { toast } from 'sonner';
 
-export interface Message {
+// 定义类型但不再导出它们，因为它们已经在其他地方被导出
+interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
 }
 
-export interface Conversation {
+interface Conversation {
   id: string;
   title: string;
   messages: Message[];
@@ -144,9 +146,6 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
     );
   }, []);
 
-  // Ensure that ApiProvider is inside AiProvider in the app hierarchy
-  // This function assumes AiProvider is a parent of ApiProvider
-
   return (
     <ApiContext.Provider
       value={{
@@ -173,4 +172,5 @@ export const useApi = () => {
   return context;
 };
 
-export type { Message, Conversation };
+// 导入类型，而不是定义和导出它们
+import type { Message, Conversation } from '@/types/novel';

@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Message } from '@/contexts/ApiContext';
+import { Message } from '@/types/novel';
 import { useCharacterCount } from '@/hooks/useCharacterCount';
 import { useAi } from '@/contexts/AiContext';
 import { toast } from 'sonner';
@@ -31,19 +31,30 @@ export function useApiMessages() {
       
       try {
         // 使用实际的写作AI功能生成内容
-        // 注：这里假设用户当前选择了第一本小说，或者使用一个默认的小说ID
-        // 实际使用中应该让用户先选择要生成内容的小说
         const novelId = localStorage.getItem('currentNovelId') || 'default';
+        
+        console.log('调用写作AI', {
+          novelId,
+          promptLength: content.length,
+          promptPreview: content.substring(0, 50) + '...'
+        });
+        
         responseText = await generateNextChapter(novelId, content);
+        
+        console.log('写作AI响应成功', {
+          responseLength: responseText.length,
+          responsePreview: responseText.substring(0, 50) + '...'
+        });
       } catch (aiError) {
         console.error('调用写作AI失败:', aiError);
         responseText = `写作AI调用失败: ${aiError.message}。请检查网络连接和服务配置。`;
+        toast.error(`写作AI调用失败: ${aiError.message}`);
         // 不抛出异常，使用错误信息作为回复
       }
       
       // 如果写作AI失败且没有返回任何内容，使用备用内容
       if (!responseText) {
-        console.log('使用模拟AI回复');
+        console.log('未获得任何内容，使用模拟AI回复');
         responseText = "根据您的需求，我已生成以下小说内容：\n\n";
         responseText += "《神秘之城》第一章\n\n";
         responseText += "夕阳西下，余晖洒在古老的城墙上，镀上一层金色的光芒。林默站在城门前，仰望着这座传说中的神秘之城，心中满是期待与不安。\n\n";

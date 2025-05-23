@@ -1,4 +1,3 @@
-
 export type NovelChapter = {
   id: string;
   title: string;
@@ -46,3 +45,18 @@ export type NovelContextType = {
   exportAllNovels: () => Promise<boolean>;
   importNovels: () => Promise<boolean>;
 };
+
+// 添加或确保这些类型已在文件中定义
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: Date;
+}
