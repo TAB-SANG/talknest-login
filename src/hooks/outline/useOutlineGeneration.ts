@@ -40,30 +40,11 @@ export const useOutlineGeneration = () => {
         outlineContextProvided: !!settings?.outlineContext
       });
 
-      // 获取认证令牌 - 确保使用准确的键名
+      // 获取认证令牌
       const authToken = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
       if (!authToken) {
         console.error("未找到认证令牌，用户可能未登录");
         toast.error('未找到认证令牌，请重新登录');
-        setIsGenerating(false);
-        return;
-      }
-
-      // 解析JWT令牌并检查其格式，使用try/catch防止错误中断
-      try {
-        // 简单检查令牌格式，不执行过于严格的验证
-        const tokenParts = authToken.split('.');
-        if (tokenParts.length !== 3) {
-          toast.error('认证令牌格式不正确，请重新登录');
-          setIsGenerating(false);
-          return;
-        }
-        
-        // 只检查明显的非ASCII字符，允许一定的灵活性
-        console.log("准备验证令牌");
-      } catch (tokenError) {
-        console.error("令牌解析失败:", tokenError);
-        toast.error('认证令牌格式无效，请重新登录');
         setIsGenerating(false);
         return;
       }
@@ -128,7 +109,7 @@ export const useOutlineGeneration = () => {
       
       // 如果错误中包含API密钥相关信息，给出更明确的提示
       const errorMessage = error instanceof Error ? error.message : '未知错误';
-      if (errorMessage.includes('DEEPSEEK_OUTLINE_API_KEY') || errorMessage.includes('not configured')) {
+      if (errorMessage.includes('DeepSeek API') || errorMessage.includes('not configured')) {
         toast.error('DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置', {
           duration: 6000
         });

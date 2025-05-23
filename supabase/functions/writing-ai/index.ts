@@ -1,7 +1,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
+// 统一使用DEEPSEEK_API_KEY作为API密钥的变量名
+const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY') || Deno.env.get('DEEPSEEK_OUTLINE_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
@@ -16,6 +17,17 @@ serve(async (req) => {
   }
 
   try {
+    if (!DEEPSEEK_API_KEY) {
+      console.error("DeepSeek API密钥未配置");
+      return new Response(
+        JSON.stringify({ error: '服务器配置错误: DeepSeek API密钥未设置' }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
 
     // 使用从前端传来的提示词，如果没有则使用默认值
@@ -41,6 +53,8 @@ serve(async (req) => {
     
     userPrompt += "请创作小说的下一章节：";
 
+    console.log('使用的API密钥:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
+    
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -59,9 +73,24 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      console.error('DeepSeek API error:', errorData);
-      throw new Error(`DeepSeek API error: ${response.status} ${response.statusText}`);
+      const errorText = await response.text();
+      console.error('DeepSeek API错误响应:', errorText);
+      
+      let errorMessage = 'DeepSeek API错误';
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.error?.message || errorData.error || errorMessage;
+      } catch (e) {
+        errorMessage = errorText || errorMessage;
+      }
+      
+      return new Response(
+        JSON.stringify({ error: `DeepSeek API错误: ${errorMessage}` }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
     }
 
     const data = await response.json();
@@ -108,22 +137,22 @@ serve(async (req) => {
             })
           });
           
-          console.log(`Updated character count for user ${userId}: +${content.length} = ${newTotal}`);
+          console.log(`更新用户${userId}的字符使用量: +${content.length} = ${newTotal}`);
         }
       } catch (usageError) {
-        console.error('Error updating character usage:', usageError);
+        console.error('更新字符使用统计出错:', usageError);
         // 继续执行，不要因为统计错误影响主要功能
       }
     }
 
-    console.log('Chapter content generated successfully');
+    console.log('章节内容生成成功');
 
     return new Response(
       JSON.stringify({ content }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error in writing-ai function:', error);
+    console.error('写作AI函数出错:', error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { 
