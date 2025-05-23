@@ -1,8 +1,8 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// 使用标准DeepSeek API密钥作为摘要AI的密钥
-const DEEPSEEK_API_KEY = Deno.env.get('DEEPSEEK_API_KEY');
+// 使用XAI_API_KEY作为摘要AI的密钥
+const DEEPSEEK_API_KEY = Deno.env.get('XAI_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
@@ -18,9 +18,9 @@ serve(async (req) => {
 
   try {
     if (!DEEPSEEK_API_KEY) {
-      console.error("摘要生成API密钥未配置");
+      console.error("摘要生成API密钥未配置 (XAI_API_KEY)");
       return new Response(
-        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(DEEPSEEK_API_KEY)未设置' }),
+        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(XAI_API_KEY)未设置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -28,7 +28,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('摘要AI函数被调用 - 使用DEEPSEEK_API_KEY');
+    console.log('摘要AI函数被调用 - 使用XAI_API_KEY');
     console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
     
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
@@ -48,6 +48,8 @@ serve(async (req) => {
       userPrompt += `\n\n摘要上下文环境：${summaryContext}`;
     }
 
+    console.log('准备调用DeepSeek API进行摘要生成');
+
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -55,7 +57,7 @@ serve(async (req) => {
         'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "deepseek-reasoner",
+        model: "deepseek-chat",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }

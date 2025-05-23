@@ -28,7 +28,7 @@ export const useOutlineGeneration = () => {
     setIsGenerating(true);
     
     try {
-      // 获取完整的API URL，确保使用正确的 URL
+      // 获取完整的API URL
       const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outline-ai`;
       
       console.log("调用大纲AI函数，URL:", apiUrl);
@@ -41,23 +41,27 @@ export const useOutlineGeneration = () => {
       });
 
       // 获取认证令牌
-      let authToken;
+      let authToken = null;
+      
       try {
-        // 尝试从本地存储中获取令牌
+        // 尝试从localStorage获取令牌
         const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        
         if (tokenStr) {
-          // 解析令牌
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
-          console.log("成功获取认证令牌:", authToken ? "令牌有效" : "令牌无效");
+          console.log("成功从localStorage获取认证令牌");
         } else {
-          throw new Error("未找到认证令牌");
+          console.warn("localStorage中未找到认证令牌");
+          
+          // 尝试从user对象获取令牌
+          if (user && user.accessToken) {
+            authToken = user.accessToken;
+            console.log("成功从user对象获取认证令牌");
+          }
         }
       } catch (tokenError) {
         console.error("获取认证令牌失败:", tokenError);
-        toast.error('认证失败，请重新登录');
-        setIsGenerating(false);
-        return;
       }
       
       if (!authToken) {
@@ -67,7 +71,7 @@ export const useOutlineGeneration = () => {
         return;
       }
       
-      console.log("准备调用边缘函数");
+      console.log("准备调用边缘函数，认证令牌状态:", authToken ? "有效" : "无效");
 
       // 创建请求头
       const headers = new Headers();

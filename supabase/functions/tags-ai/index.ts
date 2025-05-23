@@ -60,6 +60,8 @@ serve(async (req) => {
     messages.push({ role: "user", content: userPrompt });
 
     console.log('发送到DeepSeek的消息结构:', JSON.stringify(messages, null, 2));
+    
+    console.log('准备调用DeepSeek API生成标签');
 
     const response = await fetch(API_URL, {
       method: 'POST',

@@ -28,11 +28,11 @@ serve(async (req) => {
       );
     }
     
-    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
-    
     console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY');
     console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
+    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
+    
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
     你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
@@ -55,6 +55,8 @@ serve(async (req) => {
     }
     
     userPrompt += "请创作小说的下一章节：";
+    
+    console.log('准备调用DeepSeek API进行写作');
     
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -103,12 +105,7 @@ serve(async (req) => {
         const supabaseUrl = Deno.env.get('SUPABASE_URL');
         const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
         
-        if (supabaseUrl && supabaseKey) {
-          const supabaseClient = { 
-            url: supabaseUrl, 
-            key: supabaseKey 
-          };
-          
+        if (supabaseUrl && supabaseKey) {  
           // 获取当前用户的字符使用情况
           const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
             method: 'GET',
