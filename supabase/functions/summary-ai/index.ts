@@ -30,6 +30,7 @@ serve(async (req) => {
     
     console.log('摘要AI函数被调用 - 使用XAI_API_KEY');
     console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
+    console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
     
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
 
@@ -49,6 +50,8 @@ serve(async (req) => {
     }
 
     console.log('准备调用DeepSeek API进行摘要生成');
+    console.log('内容长度:', content.length);
+    console.log('最后摘要长度:', lastSummary ? lastSummary.length : 0);
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -67,6 +70,8 @@ serve(async (req) => {
       })
     });
 
+    console.log('DeepSeek API响应状态:', response.status);
+
     if (!response.ok) {
       const errorText = await response.text();
       console.error('DeepSeek API错误响应:', errorText);
@@ -75,8 +80,10 @@ serve(async (req) => {
       try {
         const errorData = JSON.parse(errorText);
         errorMessage = errorData.error?.message || errorData.error || errorMessage;
+        console.error('解析的错误信息:', errorMessage);
       } catch (e) {
         errorMessage = errorText || errorMessage;
+        console.error('无法解析错误响应:', e);
       }
       
       return new Response(
@@ -90,6 +97,7 @@ serve(async (req) => {
 
     const data = await response.json();
     const summary = data.choices[0].message.content;
+    console.log('摘要生成成功, 长度:', summary.length);
 
     // 统计字符使用量并记录
     if (userId) {

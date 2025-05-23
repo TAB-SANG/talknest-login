@@ -28,12 +28,15 @@ serve(async (req) => {
       );
     }
     
+    console.log('标签AI函数被调用 - 使用biaoqianDEEPSEEK_API_KEY');
+    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
+    console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
+    
     const { prompt, tagsContext, tagsPrompt, userId } = await req.json();
     
     // 检查是否包含知识库内容
     const hasKnowledgeBase = tagsContext && tagsContext.includes('# 标签维度知识库');
     console.log('标签维度上下文环境包含知识库:', hasKnowledgeBase);
-    console.log('使用biaoqianDEEPSEEK_API_KEY密钥:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = tagsPrompt || `你是一个小说标签维度生成器。你的任务是根据用户提供的提示词，生成16-22个相关的标签维度，这些标签将用于引导AI生成小说内容。
@@ -59,7 +62,9 @@ serve(async (req) => {
     // 添加用户的具体提示
     messages.push({ role: "user", content: userPrompt });
 
-    console.log('发送到DeepSeek的消息结构:', JSON.stringify(messages, null, 2));
+    console.log('发送到DeepSeek的消息数量:', messages.length);
+    console.log('提示词长度:', prompt.length);
+    console.log('标签上下文长度:', tagsContext ? tagsContext.length : 0);
     
     console.log('准备调用DeepSeek API生成标签');
 
@@ -77,6 +82,8 @@ serve(async (req) => {
       })
     });
 
+    console.log('DeepSeek API响应状态:', response.status);
+
     if (!response.ok) {
       const errorText = await response.text();
       console.error('DeepSeek API错误响应:', errorText);
@@ -85,8 +92,10 @@ serve(async (req) => {
       try {
         const errorData = JSON.parse(errorText);
         errorMessage = errorData.error?.message || errorData.error || errorMessage;
+        console.error('解析的错误信息:', errorMessage);
       } catch (e) {
         errorMessage = errorText || errorMessage;
+        console.error('无法解析错误响应:', e);
       }
       
       return new Response(
@@ -107,7 +116,7 @@ serve(async (req) => {
       .map(tag => tag.trim())
       .filter(tag => tag.length > 0);
 
-    console.log('标签生成成功:', tags);
+    console.log('标签生成成功:', tags.length, '个标签');
 
     // 统计字符使用量并记录
     if (userId) {
