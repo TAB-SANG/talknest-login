@@ -71,7 +71,8 @@ serve(async (req) => {
     console.log('提示词长度:', prompt?.length || 0);
     console.log('摘要长度:', summary?.length || 0);
     console.log('上一章内容长度:', lastChapter?.length || 0);
-    
+
+    // 这里实际调用DeepSeek API，不再返回测试内容
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {

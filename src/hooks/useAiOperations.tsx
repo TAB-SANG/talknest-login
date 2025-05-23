@@ -146,7 +146,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       // 从localStorage获取令牌
       let authToken = null;
       try {
-        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
         if (tokenStr) {
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
