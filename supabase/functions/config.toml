@@ -1,6 +1,8 @@
 
+# Supabase Edge Functions 配置
 project_id = "fsbrmyqvzfbndwtkiugd"
 
+# 为每个函数启用JWT验证
 [functions.summary-ai]
 verify_jwt = true
 

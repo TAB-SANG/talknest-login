@@ -28,8 +28,9 @@ export const useOutlineGeneration = () => {
     setIsGenerating(true);
     
     try {
-      // 获取完整的API URL
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/outline-ai`;
+      // 使用固定的项目ID构建完整API URL
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/outline-ai`;
       
       console.log("调用大纲AI函数，URL:", apiUrl);
       console.log("请求负载:", {
