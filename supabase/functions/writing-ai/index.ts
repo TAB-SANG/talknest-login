@@ -34,6 +34,16 @@ serve(async (req) => {
 
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
     
+    console.log('请求负载:', {
+      promptLength: prompt?.length || 0,
+      promptPreview: prompt ? (prompt.substring(0, 50) + "...") : "无",
+      summaryLength: summary?.length || 0,
+      lastChapterLength: lastChapter?.length || 0,
+      userId: userId || "未登录",
+      writingPromptProvided: !!writingPrompt,
+      writingContextProvided: !!writingContext
+    });
+    
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
     你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
@@ -58,9 +68,9 @@ serve(async (req) => {
     userPrompt += "请创作小说的下一章节：";
     
     console.log('准备调用DeepSeek API进行写作');
-    console.log('提示词长度:', prompt.length);
-    console.log('摘要长度:', summary ? summary.length : 0);
-    console.log('上一章内容长度:', lastChapter ? lastChapter.length : 0);
+    console.log('提示词长度:', prompt?.length || 0);
+    console.log('摘要长度:', summary?.length || 0);
+    console.log('上一章内容长度:', lastChapter?.length || 0);
     
     const response = await fetch(API_URL, {
       method: 'POST',

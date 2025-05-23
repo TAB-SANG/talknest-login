@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,8 +20,12 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return '';
     }
 
+    // 获取所有章节的内容并按创建时间排序
     const content = novel.chapters
-      .sort((a, b) => a.order - b.order)
+      .sort((a, b) => {
+        // 使用创建时间来排序，而不是order属性
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      })
       .map(chapter => chapter.content)
       .join('\n');
 
@@ -57,18 +62,24 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
       
+      console.log('准备调用摘要AI函数，URL:', apiUrl);
+      console.log('请求内容长度:', content.length);
+      console.log('请求用户ID:', user?.id || '未登录');
+      
       // 发送API请求
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
           content,
-          lastSummary: novel.lastSummary,
+          lastSummary: novel.summary || '',
           userId: user?.id,
           summaryPrompt: settings?.summaryPrompt,
           summaryContext: settings?.summaryContext
         })
       });
+
+      console.log('摘要AI响应状态:', response.status, response.statusText);
 
       if (!response.ok) {
         let errorMessage = '生成摘要失败';
@@ -93,7 +104,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       // 更新小说摘要
       setNovels(novels.map(n => {
         if (n.id === novelId) {
-          return { ...n, lastSummary: summary };
+          return { ...n, summary: summary };
         }
         return n;
       }));
@@ -117,8 +128,12 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return '';
     }
 
-    const lastChapter = novel.chapters
-      .sort((a, b) => b.order - a.order)[0];
+    // 获取最新一章的内容（按创建时间排序）
+    const lastChapter = novel.chapters.length > 0 ? 
+      novel.chapters.sort((a, b) => {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })[0] : null;
+    
     const lastContent = lastChapter ? lastChapter.content : '';
     
     try {
@@ -144,6 +159,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         throw new Error('认证令牌获取失败');
       }
 
+      console.log('准备调用写作AI函数，URL:', apiUrl);
+      console.log('请求提示词长度:', prompt.length);
+      console.log('最新一章内容长度:', lastContent.length);
+      console.log('请求用户ID:', user?.id || '未登录');
+      console.log('写作提示词已提供:', !!settings?.writingPrompt);
+      console.log('写作上下文环境已提供:', !!settings?.writingContext);
+      
       // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
@@ -155,13 +177,15 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         headers,
         body: JSON.stringify({
           prompt,
-          summary: novel.lastSummary,
+          summary: novel.summary || '',
           lastChapter: lastContent,
           userId: user?.id,
           writingPrompt: settings?.writingPrompt,
           writingContext: settings?.writingContext
         })
       });
+
+      console.log('写作AI响应状态:', response.status, response.statusText);
 
       if (!response.ok) {
         let errorMessage = '生成章节内容失败';
@@ -175,6 +199,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         
         if (response.status === 404) {
           errorMessage = '边缘函数未找到，请确认服务已部署';
+        } else if (response.status === 401 || response.status === 403) {
+          errorMessage = '认证失败，请重新登录';
         }
         
         throw new Error(errorMessage);
@@ -182,6 +208,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
 
       const data = await response.json();
       const content = data.content || '';
+      
+      console.log('章节内容生成成功, 长度:', content.length);
 
       return content;
     } catch (error) {

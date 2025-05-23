@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { uid } from '@/utils/uid';
 import { useNovelState } from '@/hooks/useNovelState';
 import { useNovelOperations } from '@/hooks/useNovelOperations';
-import { useAiOperations } from '@/hooks/useAiOperations';
+import useAiOperations from '@/hooks/useAiOperations';
 import { useAuth } from '@/hooks/useAuth';
 import { NovelSyncService } from '@/services/NovelSyncService';
 import { Novel, NovelChapter } from '@/types/novel';

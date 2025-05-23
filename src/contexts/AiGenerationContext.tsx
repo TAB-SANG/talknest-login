@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext } from 'react';
-import { useAiOperations } from '@/hooks/useAiOperations';
+import useAiOperations from '@/hooks/useAiOperations';
 import { Novel } from '@/types/novel';
 
 // AI Generation context types
