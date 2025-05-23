@@ -32,7 +32,19 @@ serve(async (req) => {
     console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
     console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
 
-    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
+    const requestBody = await req.json();
+    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = requestBody;
+    
+    if (!prompt) {
+      console.error('请求缺少必要的prompt参数');
+      return new Response(
+        JSON.stringify({ error: '请提供写作提示词' }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
     
     console.log('请求负载:', {
       promptLength: prompt?.length || 0,
@@ -72,7 +84,8 @@ serve(async (req) => {
     console.log('摘要长度:', summary?.length || 0);
     console.log('上一章内容长度:', lastChapter?.length || 0);
 
-    // 这里实际调用DeepSeek API，不再返回测试内容
+    // 调用DeepSeek API
+    console.log('发送请求到:', API_URL);
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -93,8 +106,14 @@ serve(async (req) => {
     console.log('DeepSeek API响应状态:', response.status);
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('DeepSeek API错误响应:', errorText);
+      let errorText;
+      try {
+        errorText = await response.text();
+        console.error('DeepSeek API错误响应:', errorText);
+      } catch (e) {
+        errorText = '无法获取错误详情';
+        console.error('获取错误响应文本失败:', e);
+      }
       
       let errorMessage = 'DeepSeek API错误';
       try {
@@ -116,8 +135,23 @@ serve(async (req) => {
     }
 
     const data = await response.json();
+    console.log('API响应数据类型:', typeof data);
+    console.log('API响应字段:', Object.keys(data));
+
+    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+      console.error('API响应格式不符合预期:', data);
+      return new Response(
+        JSON.stringify({ error: 'API响应格式不符合预期' }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
     const content = data.choices[0].message.content;
     console.log('内容生成成功, 长度:', content.length);
+    console.log('内容前100字符:', content.substring(0, 100) + '...');
 
     // 统计字符使用量并记录
     if (userId) {
@@ -156,6 +190,8 @@ serve(async (req) => {
           });
           
           console.log(`更新用户${userId}的字符使用量: +${content.length} = ${newTotal}`);
+        } else {
+          console.warn('Supabase URL或密钥未配置，跳过字符统计更新');
         }
       } catch (usageError) {
         console.error('更新字符使用统计出错:', usageError);

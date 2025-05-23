@@ -165,6 +165,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('请求用户ID:', user?.id || '未登录');
       console.log('写作提示词已提供:', !!settings?.writingPrompt);
       console.log('写作上下文环境已提供:', !!settings?.writingContext);
+      console.log('认证令牌状态:', authToken ? '有效' : '无效');
       
       // 创建请求头
       const headers = new Headers();
@@ -192,15 +193,19 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
+          console.error('错误响应数据:', errorData);
         } catch (e) {
           const text = await response.text();
           errorMessage = text || errorMessage;
+          console.error('无法解析错误响应:', e, '原始响应:', text);
         }
         
         if (response.status === 404) {
           errorMessage = '边缘函数未找到，请确认服务已部署';
         } else if (response.status === 401 || response.status === 403) {
           errorMessage = '认证失败，请重新登录';
+        } else if (response.status === 500 && errorMessage.includes('xiezuoDEEPSEEK_API_KEY')) {
+          errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
         }
         
         throw new Error(errorMessage);
@@ -210,6 +215,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const content = data.content || '';
       
       console.log('章节内容生成成功, 长度:', content.length);
+      console.log('内容前100字符:', content.substring(0, 100) + '...');
 
       return content;
     } catch (error) {
