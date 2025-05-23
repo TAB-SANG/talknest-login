@@ -1,6 +1,6 @@
 
 export type ImportContextType = 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext';
-export type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles';
+export type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles' | 'outlineRules';
 
 export interface ImportedItem {
   id: string;
