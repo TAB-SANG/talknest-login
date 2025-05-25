@@ -150,6 +150,53 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
             (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
             (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
         }).join('\n');
+      } else if (sourceType === 'tagFiles') {
+        // 处理标签维度文件导入
+        const selectedTagFiles = selectedItems.filter(item => item.type === 'tagfile');
+        
+        selectedTagFiles.forEach(item => {
+          const storedFiles = localStorage.getItem('tagDimensionFiles');
+          if (storedFiles) {
+            const files = JSON.parse(storedFiles);
+            const fileId = item.id.replace('tagfile-', '');
+            const file = files.find((f: any) => f.id === fileId);
+            if (file) {
+              content += `# 标签维度文件: ${file.name}\n\n${file.content}\n\n`;
+            }
+          }
+        });
+      } else if (sourceType === 'outlineFiles') {
+        // 处理大纲文件导入
+        const selectedOutlineFiles = selectedItems.filter(item => item.type === 'outline-file');
+        
+        selectedOutlineFiles.forEach(item => {
+          const fileId = item.id.replace('outline-file-', '');
+          const file = OutlineFileService.getFileById(fileId);
+          if (file && file.content) {
+            content += `# 大纲文件: ${file.name}\n\n${file.content}\n\n`;
+          }
+        });
+      } else if (sourceType === 'outline-rule-files') {
+        // 处理大纲规则文件导入
+        const selectedRuleFiles = selectedItems.filter(item => item.type === 'outline-rule-file');
+        
+        selectedRuleFiles.forEach(item => {
+          const fileId = item.id.replace('rule-file-', '');
+          const file = OutlineFileService.getFileById(fileId);
+          if (file && file.rules) {
+            content += `# 大纲规则文件: ${file.name}\n\n`;
+            file.rules.forEach(rule => {
+              content += `## ${rule.rule_name}\n${rule.explanation}\n参数: ${rule.parameters.join(', ')}\n` +
+                (rule.purpose ? `用处: ${rule.purpose}\n` : '') +
+                (rule.content ? `内容: ${rule.content}\n` : '') +
+                (rule.chapter_cycle ? `章节周期: ${rule.chapter_cycle}\n` : '') +
+                (rule.placement ? `放置位置: ${rule.placement}\n` : '') +
+                (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
+                (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
+            });
+            content += '\n';
+          }
+        });
       }
       // 其他类型的导入逻辑保持不变...
 
@@ -253,6 +300,22 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           isLoading={isLoadingOutlineRules}
           selectedItems={selectedItems}
           onItemSelection={handleItemSelection}
+        />
+      );
+    } else if (sourceType === 'outlineFiles') {
+      return (
+        <OutlineFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          isForRules={false}
+        />
+      );
+    } else if (sourceType === 'outline-rule-files') {
+      return (
+        <OutlineFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          isForRules={true}
         />
       );
     }

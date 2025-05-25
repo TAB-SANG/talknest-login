@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext } from 'react';
 import { ImportContextType } from '../types';
 
@@ -52,34 +51,38 @@ export const getContextTitle = (targetContext: ImportContextType): string => {
 /**
  * Get dialog title based on dialog type and target context
  */
-export const getDialogTitle = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles', targetContext: ImportContextType): string => {
+export const getDialogTitle = (dialogType: string, targetContext: string): string => {
   switch (dialogType) {
     case 'novel':
-      return `从小说库导入内容到${getContextTitle(targetContext)}`;
+      return '从小说库导入';
     case 'knowledgeBase':
-      return `从知识库导入内容到${getContextTitle(targetContext)}`;
+      return '从知识库导入';
     case 'tagFiles':
-      return `从标签维度文件导入内容到${getContextTitle(targetContext)}`;
+      return '从标签维度文件导入';
     case 'outlineFiles':
-      return `从大纲文件导入内容到${getContextTitle(targetContext)}`;
+      return '从大纲文件导入';
+    case 'outlineRules':
+      return '从大纲规则导入';
     default:
-      return `导入内容到${getContextTitle(targetContext)}`;
+      return '导入内容';
   }
 };
 
 /**
  * Get dialog description based on dialog type
  */
-export const getDialogDescription = (dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles'): string => {
+export const getDialogDescription = (dialogType: string): string => {
   switch (dialogType) {
     case 'novel':
-      return '选择要导入的小说和具体内容项目';
+      return '选择要导入的小说章节或摘要';
     case 'knowledgeBase':
       return '选择要导入的知识库条目';
     case 'tagFiles':
       return '选择要导入的标签维度文件';
     case 'outlineFiles':
       return '选择要导入的大纲文件';
+    case 'outlineRules':
+      return '选择要导入的大纲规则';
     default:
       return '选择要导入的内容';
   }

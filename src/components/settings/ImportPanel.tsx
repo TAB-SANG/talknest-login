@@ -27,6 +27,7 @@ const ImportPanel = ({
   const [isNovelDialogOpen, setIsNovelDialogOpen] = useState(false);
   const [isKnowledgeBaseDialogOpen, setIsKnowledgeBaseDialogOpen] = useState(false);
   const [isTagFilesDialogOpen, setIsTagFilesDialogOpen] = useState(false);
+  const [isOutlineFilesDialogOpen, setIsOutlineFilesDialogOpen] = useState(false);
   
   // 触发导入面板打开
   useEffect(() => {
@@ -118,7 +119,13 @@ const ImportPanel = ({
     setIsOpen(false);
   };
 
-  // 处理从小说库或知识库导入的内容
+  // 打开大纲文件导入对话框
+  const handleOpenOutlineFilesDialog = () => {
+    setIsOutlineFilesDialogOpen(true);
+    setIsOpen(false);
+  };
+
+  // 处理从各种来源导入的内容
   const handleImportFromSource = (content: string, type: ImportContextType) => {
     switch (type) {
       case 'tagsContext':
@@ -137,7 +144,7 @@ const ImportPanel = ({
   };
 
   // 获取导入目标的标题
-  const getImportTargetTitle = () => {
+  const getTargetTitle = () => {
     switch (importTarget) {
       case 'tagsContext':
         return '标签维度上下文';
@@ -152,16 +159,45 @@ const ImportPanel = ({
     }
   };
 
+  // 根据导入目标获取可用的导入选项
+  const getImportOptions = () => {
+    switch (importTarget) {
+      case 'tagsContext':
+        return [
+          { type: 'novel', icon: Book, title: '小说库', description: '从您的小说库导入章节或摘要', handler: handleOpenNovelDialog },
+          { type: 'knowledge', icon: Database, title: '知识库', description: '从标签维度知识库导入内容', handler: handleOpenKnowledgeBaseDialog }
+        ];
+      case 'writingContext':
+        return [
+          { type: 'novel', icon: Book, title: '小说库', description: '从您的小说库导入章节或摘要', handler: handleOpenNovelDialog },
+          { type: 'tagFiles', icon: FileBadge, title: '标签维度文件', description: '从您生成的标签维度文件导入内容', handler: handleOpenTagFilesDialog },
+          { type: 'outlineFiles', icon: FileText, title: '大纲文件', description: '从大纲库的生成文件导入内容', handler: handleOpenOutlineFilesDialog }
+        ];
+      case 'summaryContext':
+        return [
+          { type: 'novel', icon: Book, title: '小说库', description: '从您的小说库导入章节或摘要', handler: handleOpenNovelDialog }
+        ];
+      case 'outlineContext':
+        return [
+          { type: 'outlineRules', icon: Database, title: '大纲规则库', description: '从大纲规则库导入规则', handler: handleOpenOutlineFilesDialog }
+        ];
+      default:
+        return [];
+    }
+  };
+
+  const importOptions = getImportOptions();
+
   return (
     <>
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent>
-          <DialogTitle>导入到{getImportTargetTitle()}</DialogTitle>
+          <DialogTitle>导入到{getTargetTitle()}</DialogTitle>
           <DialogDescription>
             选择导入来源
           </DialogDescription>
           
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={`mt-6 grid grid-cols-1 gap-4 ${importOptions.length > 1 ? `md:grid-cols-${Math.min(importOptions.length, 3)}` : ''}`}>
             {/* 本地文件导入选项 */}
             <div 
               className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
@@ -186,50 +222,22 @@ const ImportPanel = ({
               />
             </div>
             
-            {/* 小说库导入选项 */}
-            <div 
-              className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
-              onClick={handleOpenNovelDialog}
-            >
-              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                <Book className="h-6 w-6 text-primary" />
-              </div>
-              <h3 className="font-medium">小说库</h3>
-              <p className="text-xs text-center text-muted-foreground">
-                从您的小说库导入章节或摘要
-              </p>
-            </div>
-            
-            {/* 导入来源选项3：根据目标类型显示不同的导入选项 */}
-            {importTarget === 'tagsContext' ? (
-              // 标签维度上下文可以从知识库导入
+            {/* 动态导入选项 */}
+            {importOptions.map((option) => (
               <div 
+                key={option.type}
                 className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
-                onClick={handleOpenKnowledgeBaseDialog}
+                onClick={option.handler}
               >
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Database className="h-6 w-6 text-primary" />
+                  <option.icon className="h-6 w-6 text-primary" />
                 </div>
-                <h3 className="font-medium">知识库</h3>
+                <h3 className="font-medium">{option.title}</h3>
                 <p className="text-xs text-center text-muted-foreground">
-                  从标签维度知识库导入内容
+                  {option.description}
                 </p>
               </div>
-            ) : (
-              // 写作和摘要上下文可以从标签维度文件导入
-              <div 
-                className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
-                onClick={handleOpenTagFilesDialog}
-              >
-                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                  <FileBadge className="h-6 w-6 text-primary" />
-                </div>
-                <h3 className="font-medium">标签维度文件</h3>
-                <p className="text-xs text-center text-muted-foreground">
-                  从您生成的标签维度文件导入内容
-                </p>
-              </div>
-            )}
+            ))}
           </div>
           
           {/* 已选择文件的显示区域 */}
@@ -292,6 +300,15 @@ const ImportPanel = ({
         onImportForContext={handleImportFromSource}
         targetContext={importTarget}
         dialogType="tagFiles"
+      />
+
+      {/* 大纲文件导入对话框 - 根据上下文类型选择不同的对话框类型 */}
+      <ImportDialog 
+        open={isOutlineFilesDialogOpen}
+        onOpenChange={setIsOutlineFilesDialogOpen}
+        onImportForContext={handleImportFromSource}
+        targetContext={importTarget}
+        dialogType={importTarget === 'outlineContext' ? 'outlineRules' : 'outlineFiles'}
       />
     </>
   );

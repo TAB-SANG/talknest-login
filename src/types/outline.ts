@@ -1,14 +1,14 @@
 
 export interface OutlineRule {
   rule_name: string;
-  parameters: number[];
+  parameters: string[];
   explanation: string;
-  purpose: string;
-  content: string;
-  chapter_cycle: string;
-  placement: string;
-  reader_attraction: string;
-  novel_types: string;
+  purpose?: string;
+  content?: string;
+  chapter_cycle?: string;
+  placement?: string;
+  reader_attraction?: string;
+  novel_types?: string;
 }
 
 export interface OutlineFile {
@@ -16,26 +16,6 @@ export interface OutlineFile {
   name: string;
   rules: OutlineRule[];
   createdAt: string;
-  // 新增字段用于区分生成的大纲文本文件
   isGeneratedOutline?: boolean;
-  outlineContent?: string;
-}
-
-export interface NovelOutline {
-  title: string;
-  description: string;
-  chapters: OutlineChapter[];
-}
-
-export interface OutlineChapter {
-  title: string;
-  description: string;
-  scenes?: OutlineScene[];
-}
-
-export interface OutlineScene {
-  description: string;
-  characters?: string[];
-  setting?: string;
-  purpose?: string;
+  content?: string; // 添加 content 属性用于生成的大纲文件
 }

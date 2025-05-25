@@ -8,7 +8,7 @@ import {
   DialogDescription 
 } from '@/components/ui/dialog';
 import { useNovel } from '@/contexts/NovelContext';
-import { ImportContextType } from './import/types';
+import { ImportContextType, ImportDialogType } from './import/types';
 import ImportDialogContent from './import/ImportDialogContent';
 import { 
   ImportDialogProvider, 
@@ -21,7 +21,7 @@ interface ImportDialogProps {
   onOpenChange: (open: boolean) => void;
   onImportForContext: (content: string, type: ImportContextType) => void;
   targetContext: ImportContextType;
-  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles';
+  dialogType: ImportDialogType;
 }
 
 const ImportDialog = ({
