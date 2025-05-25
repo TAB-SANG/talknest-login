@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -248,7 +249,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     } else if (sourceType === 'outlineRules') {
       return (
         <OutlineRulesList
-          rules={outlineRules}
+          outlineRules={outlineRules}
           isLoading={isLoadingOutlineRules}
           selectedItems={selectedItems}
           onItemSelection={handleItemSelection}
