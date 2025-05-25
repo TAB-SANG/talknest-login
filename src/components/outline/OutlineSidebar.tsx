@@ -56,12 +56,19 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
 
   const handleFileClick = (file: OutlineFile) => {
     if (file.isGeneratedOutline) {
-      // 如果是生成的大纲，打开查看器
+      // 如果是生成的大纲，打开查看器进行编辑
       handleOpenViewer(file);
     } else {
       // 如果是规则文件，加载规则
       onFileSelect(file.id);
     }
+  };
+
+  const handleViewerUpdate = () => {
+    if (onUpdate) {
+      onUpdate();
+    }
+    setViewerOpen(false);
   };
 
   return (
@@ -86,7 +93,7 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                 {files.map((file) => (
                   <div
                     key={file.id}
-                    className={`flex items-center justify-between py-2 px-3 rounded-md ${
+                    className={`flex items-center justify-between py-2 px-3 rounded-md cursor-pointer ${
                       selectedFileId === file.id
                         ? 'bg-primary/10 text-primary'
                         : 'hover:bg-muted'
@@ -99,6 +106,13 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                           onChange={(e) => setEditingName(e.target.value)}
                           className="h-8"
                           autoFocus
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              handleSaveRename();
+                            } else if (e.key === 'Escape') {
+                              handleCancelRename();
+                            }
+                          }}
                         />
                         <Button
                           size="icon"
@@ -120,21 +134,26 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                     ) : (
                       <>
                         <div
-                          className="flex-1 cursor-pointer truncate flex items-center gap-2"
+                          className="flex-1 truncate flex items-center gap-2"
                           onClick={() => handleFileClick(file)}
                         >
                           {file.isGeneratedOutline ? (
-                            <FileText className="h-4 w-4" />
+                            <FileText className="h-4 w-4 text-blue-500" />
                           ) : (
-                            <Settings className="h-4 w-4" />
+                            <Settings className="h-4 w-4 text-purple-500" />
                           )}
-                          <span className="truncate">{file.name}</span>
+                          <span className="truncate" title={file.name}>
+                            {file.name}
+                          </span>
                         </div>
                         <div className="flex space-x-1">
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => handleStartRename(file.id, file.name)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleStartRename(file.id, file.name);
+                            }}
                             className="h-8 w-8 opacity-70 hover:opacity-100"
                           >
                             <EditIcon className="h-4 w-4" />
@@ -142,7 +161,10 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                           <Button
                             size="icon"
                             variant="ghost"
-                            onClick={() => onDelete(file.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDelete(file.id);
+                            }}
                             className="h-8 w-8 text-destructive opacity-70 hover:opacity-100"
                           >
                             <Trash2Icon className="h-4 w-4" />
@@ -163,10 +185,7 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
         file={viewerFile}
         open={viewerOpen}
         onOpenChange={setViewerOpen}
-        onUpdate={() => {
-          onUpdate?.();
-          setViewerOpen(false);
-        }}
+        onUpdate={handleViewerUpdate}
       />
     </>
   );

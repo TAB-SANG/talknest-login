@@ -48,7 +48,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       // 根据目标上下文设置默认源类型
       switch (targetContext) {
         case 'tagsContext':
-          setSourceType('novel');
+          setSourceType('novel'); // 标签维度AI默认选择小说库
           break;
         case 'writingContext':
           setSourceType('novel');
