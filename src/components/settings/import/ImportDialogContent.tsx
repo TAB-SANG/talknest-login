@@ -11,11 +11,14 @@ import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
 import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
+import { OutlineFile } from '@/types/outline';
+import { OutlineFileService } from '@/services/OutlineFileService';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
 import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
 import TagFilesSelector from './TagFilesSelector';
 import OutlineRulesList from './OutlineRulesList';
+import OutlineFilesSelector from './OutlineFilesSelector';
 
 interface ImportDialogContentProps {
   open: boolean;
@@ -150,6 +153,29 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
             (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
             (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
         }).join('\n');
+      } else if (sourceType === 'outlineFiles') {
+        // 处理大纲文件导入
+        const selectedFiles = selectedItems.filter(item => item.type === 'outline-file');
+        
+        const loadFileContent = async () => {
+          for (const item of selectedFiles) {
+            const fileId = item.id.replace('outline-file-', '');
+            try {
+              const files = await OutlineFileService.loadLocalFiles();
+              const file = files.find(f => f.id === fileId);
+              if (file && file.content) {
+                content += `## ${file.name}\n\n${file.content}\n\n`;
+              }
+            } catch (error) {
+              console.error('加载大纲文件失败:', error);
+            }
+          }
+          
+          onImport(content, targetContext);
+        };
+        
+        loadFileContent();
+        return;
       }
       // 其他类型的导入逻辑保持不变...
 
@@ -251,6 +277,13 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         <OutlineRulesList
           outlineRules={outlineRules}
           isLoading={isLoadingOutlineRules}
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      );
+    } else if (sourceType === 'outlineFiles') {
+      return (
+        <OutlineFilesSelector
           selectedItems={selectedItems}
           onItemSelection={handleItemSelection}
         />
