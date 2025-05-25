@@ -16,6 +16,9 @@ export interface OutlineFile {
   name: string;
   rules: OutlineRule[];
   createdAt: string;
+  // 新增字段用于区分生成的大纲文本文件
+  isGeneratedOutline?: boolean;
+  outlineContent?: string;
 }
 
 export interface NovelOutline {

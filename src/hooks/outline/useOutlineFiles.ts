@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
@@ -30,6 +29,7 @@ export const useOutlineFiles = () => {
   const loadLocalOutlines = () => {
     const files = OutlineFileService.getSortedFiles();
     setLocalOutlines(files);
+    console.log('加载本地大纲文件:', files.length, '个');
   };
 
   // 加载已保存到小说的大纲规则
@@ -183,19 +183,19 @@ export const useOutlineFiles = () => {
     setExportDialogOpen(false);
   };
 
-  // 保存生成的大纲
+  // 保存生成的大纲（修复后的版本）
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
       return false;
     }
     
-    // 保存到本地
-    const savedOutline = OutlineFileService.saveGeneratedOutline(title, content);
+    // 保存为文本格式到本地文件库
+    const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
     
-    if (savedOutline) {
-      toast.success('大纲已保存');
-      loadLocalOutlines(); // 刷新本地文件列表
+    if (savedFile) {
+      toast.success('大纲已保存到文件库');
+      loadLocalOutlines(); // 立即刷新本地文件列表
       return true;
     } else {
       toast.error('保存大纲失败');
