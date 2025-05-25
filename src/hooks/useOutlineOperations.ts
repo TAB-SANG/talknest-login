@@ -70,7 +70,7 @@ export const useOutlineOperations = () => {
   // 如果用户已登录，加载关联小说大纲
   useEffect(() => {
     if (user) {
-      loadSavedNovelOutlines(user.id);
+      loadSavedNovelOutlines(user?.id);
     }
   }, [user]);
 
@@ -119,6 +119,7 @@ export const useOutlineOperations = () => {
     setExportDialogOpen,
     setExportFileName,
     setIsImportDialogOpen,
+    loadLocalOutlines,
     loadRulesFromLocalFile: handleLoadRulesFromLocalFile,
     loadRulesFromNovel: handleLoadRulesFromNovel,
     handleFileUpload,
