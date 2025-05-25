@@ -5,15 +5,15 @@ import { useApiMessages } from '@/hooks/useApiMessages';
 import { uid } from '@/utils/uid';
 import { toast } from 'sonner';
 
-// 定义类型但不再导出它们，因为它们已经在其他地方被导出
-interface Message {
+// 本地定义接口，避免循环导入
+export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
 }
 
-interface Conversation {
+export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
@@ -33,7 +33,6 @@ interface ApiContextType {
 
 const ApiContext = createContext<ApiContextType | undefined>(undefined);
 
-// 在ApiProvider内部，确保可以访问到AiContext
 export function ApiProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const { sendMessageToAI, isProcessing } = useApiMessages();
@@ -44,13 +43,22 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const storedConversations = localStorage.getItem('conversations');
     if (storedConversations) {
-      setConversations(JSON.parse(storedConversations));
+      try {
+        const parsed = JSON.parse(storedConversations);
+        setConversations(parsed);
+      } catch (error) {
+        console.error('加载对话失败:', error);
+      }
     }
   }, []);
 
   // Save conversations to localStorage whenever they change
   useEffect(() => {
-    localStorage.setItem('conversations', JSON.stringify(conversations));
+    try {
+      localStorage.setItem('conversations', JSON.stringify(conversations));
+    } catch (error) {
+      console.error('保存对话失败:', error);
+    }
   }, [conversations]);
 
   const createNewConversation = useCallback(() => {
@@ -171,6 +179,3 @@ export const useApi = () => {
   }
   return context;
 };
-
-// 导入类型，而不是定义和导出它们
-import type { Message, Conversation } from '@/types/novel';

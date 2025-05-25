@@ -1,9 +1,9 @@
 
 import { useState, useEffect } from 'react';
 import { OutlineRule } from '@/types/outline';
-import { OutlineFileService } from '@/services/OutlineFileService';
 
 const RULES_PER_PAGE = 10;
+const STORAGE_KEY = 'currentOutlineRules';
 
 export const useOutlineRules = () => {
   const [rules, setRules] = useState<OutlineRule[]>([]);
@@ -17,15 +17,19 @@ export const useOutlineRules = () => {
   useEffect(() => {
     const loadRulesFromStorage = () => {
       try {
-        const storedRules = localStorage.getItem('currentOutlineRules');
+        const storedRules = localStorage.getItem(STORAGE_KEY);
         if (storedRules) {
           const parsedRules = JSON.parse(storedRules);
           if (Array.isArray(parsedRules)) {
+            console.log('从本地存储加载大纲规则:', parsedRules.length, '条');
             setRules(parsedRules);
           }
+        } else {
+          console.log('本地存储中没有找到大纲规则');
         }
       } catch (error) {
         console.error('加载大纲规则失败:', error);
+        setRules([]);
       }
     };
 
@@ -35,7 +39,9 @@ export const useOutlineRules = () => {
   // 保存规则到本地存储
   const saveRulesToStorage = (rulesToSave: OutlineRule[]) => {
     try {
-      localStorage.setItem('currentOutlineRules', JSON.stringify(rulesToSave));
+      console.log('保存大纲规则到本地存储:', rulesToSave.length, '条');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(rulesToSave));
+      console.log('大纲规则保存成功');
     } catch (error) {
       console.error('保存大纲规则失败:', error);
     }
@@ -45,23 +51,28 @@ export const useOutlineRules = () => {
   const updateRules = (newRules: OutlineRule[] | ((prevRules: OutlineRule[]) => OutlineRule[])) => {
     setRules(prevRules => {
       const updatedRules = typeof newRules === 'function' ? newRules(prevRules) : newRules;
+      console.log('更新规则:', updatedRules.length, '条');
       saveRulesToStorage(updatedRules);
       return updatedRules;
     });
   };
 
   const addRule = (rule: OutlineRule) => {
+    console.log('添加新规则:', rule.rule_name);
     updateRules(prevRules => {
       // 检查是否已存在同名规则
       const exists = prevRules.some(r => r.rule_name === rule.rule_name);
       if (exists) {
+        console.log('规则已存在，跳过添加');
         return prevRules;
       }
+      console.log('添加规则成功');
       return [...prevRules, rule];
     });
   };
 
   const updateRule = (updatedRule: OutlineRule) => {
+    console.log('更新规则:', updatedRule.rule_name);
     updateRules(prevRules => 
       prevRules.map(rule => 
         rule.rule_name === updatedRule.rule_name ? updatedRule : rule
@@ -70,6 +81,7 @@ export const useOutlineRules = () => {
   };
 
   const deleteRule = (ruleName: string) => {
+    console.log('删除规则:', ruleName);
     updateRules(prevRules => prevRules.filter(rule => rule.rule_name !== ruleName));
   };
 

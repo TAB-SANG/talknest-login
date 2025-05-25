@@ -18,7 +18,9 @@ export class OutlineFileService {
   static getAllFiles(): OutlineFile[] {
     try {
       const filesJson = localStorage.getItem(STORAGE_KEY);
-      return filesJson ? JSON.parse(filesJson) : [];
+      const files = filesJson ? JSON.parse(filesJson) : [];
+      console.log('获取所有大纲文件:', files.length, '个');
+      return files;
     } catch (error) {
       console.error('读取大纲文件失败:', error);
       return [];
@@ -34,6 +36,7 @@ export class OutlineFileService {
       
       // 检查是否达到最大文件数量
       if (files.length >= MAX_FILES) {
+        console.error('达到最大文件数量限制');
         return null;
       }
 
@@ -46,6 +49,7 @@ export class OutlineFileService {
 
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      console.log('保存大纲文件成功:', newFile.name);
       return newFile;
     } catch (error) {
       console.error('保存大纲文件失败:', error);
@@ -61,6 +65,7 @@ export class OutlineFileService {
       const files = this.getAllFiles();
       const updatedFiles = files.filter(file => file.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedFiles));
+      console.log('删除大纲文件成功');
       return true;
     } catch (error) {
       console.error('删除大纲文件失败:', error);
@@ -76,10 +81,14 @@ export class OutlineFileService {
       const files = this.getAllFiles();
       const fileIndex = files.findIndex(file => file.id === id);
       
-      if (fileIndex === -1) return false;
+      if (fileIndex === -1) {
+        console.error('文件不存在');
+        return false;
+      }
       
       files[fileIndex].name = newName;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      console.log('重命名文件成功');
       return true;
     } catch (error) {
       console.error('重命名大纲文件失败:', error);
@@ -176,7 +185,9 @@ export class OutlineFileService {
   static getAllGeneratedOutlines(): NovelOutline[] {
     try {
       const outlinesJson = localStorage.getItem(GENERATED_OUTLINES_KEY);
-      return outlinesJson ? JSON.parse(outlinesJson) : [];
+      const outlines = outlinesJson ? JSON.parse(outlinesJson) : [];
+      console.log('获取生成的大纲:', outlines.length, '个');
+      return outlines;
     } catch (error) {
       console.error('读取生成的大纲失败:', error);
       return [];
@@ -188,6 +199,7 @@ export class OutlineFileService {
    */
   static saveGeneratedOutline(title: string, content: string): NovelOutline | null {
     try {
+      console.log('开始保存生成的大纲:', title);
       const outlines = this.getAllGeneratedOutlines();
       
       // 尝试解析大纲内容为结构化数据
@@ -196,8 +208,10 @@ export class OutlineFileService {
       try {
         // 尝试解析JSON格式
         parsedOutline = JSON.parse(content);
+        console.log('解析JSON格式大纲成功');
       } catch (e) {
         // 如果解析失败，创建简单结构
+        console.log('创建简单格式大纲');
         parsedOutline = {
           title: title,
           description: "自动生成的大纲",
@@ -210,6 +224,7 @@ export class OutlineFileService {
       
       outlines.push(parsedOutline);
       localStorage.setItem(GENERATED_OUTLINES_KEY, JSON.stringify(outlines));
+      console.log('保存生成的大纲成功');
       return parsedOutline;
     } catch (error) {
       console.error('保存生成的大纲失败:', error);
@@ -237,7 +252,13 @@ export class OutlineFileService {
   static getFileById(id: string): OutlineFile | null {
     try {
       const files = this.getAllFiles();
-      return files.find(file => file.id === id) || null;
+      const file = files.find(file => file.id === id) || null;
+      if (file) {
+        console.log('获取文件详情成功:', file.name);
+      } else {
+        console.log('文件不存在:', id);
+      }
+      return file;
     } catch (error) {
       console.error('获取大纲文件详情失败:', error);
       return null;
