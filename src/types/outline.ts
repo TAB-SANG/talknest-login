@@ -18,4 +18,23 @@ export interface OutlineFile {
   createdAt: string;
   isGeneratedOutline?: boolean;
   content?: string; // 添加 content 属性用于生成的大纲文件
+  outlineContent?: string; // 添加 outlineContent 属性
+}
+
+// 添加缺失的类型定义
+export interface NovelOutline {
+  title: string;
+  description: string;
+  chapters: OutlineChapter[];
+}
+
+export interface OutlineChapter {
+  title: string;
+  description: string;
+  scenes?: OutlineScene[];
+}
+
+export interface OutlineScene {
+  title: string;
+  description: string;
 }

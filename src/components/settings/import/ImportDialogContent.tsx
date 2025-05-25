@@ -11,11 +11,13 @@ import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
 import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
+import { OutlineFileService } from '@/services/OutlineFileService';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
 import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
 import TagFilesSelector from './TagFilesSelector';
 import OutlineRulesList from './OutlineRulesList';
+import OutlineFilesSelector from './OutlineFilesSelector';
 
 interface ImportDialogContentProps {
   open: boolean;
@@ -172,8 +174,8 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         selectedOutlineFiles.forEach(item => {
           const fileId = item.id.replace('outline-file-', '');
           const file = OutlineFileService.getFileById(fileId);
-          if (file && file.content) {
-            content += `# 大纲文件: ${file.name}\n\n${file.content}\n\n`;
+          if (file && (file.content || file.outlineContent)) {
+            content += `# 大纲文件: ${file.name}\n\n${file.content || file.outlineContent}\n\n`;
           }
         });
       } else if (sourceType === 'outline-rule-files') {

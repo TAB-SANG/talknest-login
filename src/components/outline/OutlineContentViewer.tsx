@@ -29,7 +29,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   React.useEffect(() => {
     if (file) {
       setEditedName(file.name);
-      setEditedContent(file.outlineContent || '');
+      setEditedContent(file.outlineContent || file.content || '');
     }
   }, [file]);
 
@@ -57,7 +57,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   const handleCancel = () => {
     if (file) {
       setEditedName(file.name);
-      setEditedContent(file.outlineContent || '');
+      setEditedContent(file.outlineContent || file.content || '');
     }
     setIsEditing(false);
   };
@@ -104,7 +104,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
               ) : (
                 <div className="flex-1 p-4 border rounded-md bg-muted/30 overflow-auto">
                   <pre className="whitespace-pre-wrap text-sm">
-                    {file.outlineContent || '暂无内容'}
+                    {file.outlineContent || file.content || '暂无内容'}
                   </pre>
                 </div>
               )}

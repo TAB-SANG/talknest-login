@@ -37,18 +37,18 @@ export const useOutlineImport = (setRules: (rules: OutlineRule[] | ((prevRules: 
             // 处理规则名称
             const ruleName = rule.rule_name || rule.rule_type || rule.name || rule.title || '未命名规则';
             
-            // 处理参数
-            let parameters: number[] = [];
+            // 处理参数 - 统一转换为字符串数组
+            let parameters: string[] = [];
             if (Array.isArray(rule.parameters)) {
-              parameters = rule.parameters;
+              parameters = rule.parameters.map((p: any) => String(p));
             } else if (rule.trigger_frequency) {
               const matches = String(rule.trigger_frequency).match(/(\d+)-(\d+)/);
               if (matches) {
-                parameters = [parseInt(matches[1]), parseInt(matches[2])];
+                parameters = [matches[1], matches[2]];
               } else {
                 const num = parseInt(String(rule.trigger_frequency));
                 if (!isNaN(num)) {
-                  parameters = [num];
+                  parameters = [String(num)];
                 }
               }
             }
@@ -95,10 +95,10 @@ export const useOutlineImport = (setRules: (rules: OutlineRule[] | ((prevRules: 
       return;
     }
     
-    // 处理可能没有新字段的旧数据
+    // 处理可能没有新字段的旧数据，确保 parameters 是字符串数组
     const updatedImportedRules = importedRules.map(rule => ({
       rule_name: rule.rule_name,
-      parameters: rule.parameters,
+      parameters: rule.parameters.map(p => String(p)), // 确保转换为字符串数组
       explanation: rule.explanation,
       purpose: rule.purpose || '',
       content: rule.content || '',
