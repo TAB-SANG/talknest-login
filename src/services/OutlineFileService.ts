@@ -1,4 +1,3 @@
-
 import { OutlineFile, OutlineRule, NovelOutline, OutlineChapter, OutlineScene } from "@/types/outline";
 
 // 本地存储键名
@@ -95,6 +94,30 @@ export class OutlineFileService {
     } catch (error) {
       console.error('保存生成的大纲文本失败:', error);
       return null;
+    }
+  }
+
+  /**
+   * 更新大纲内容
+   */
+  static updateOutlineContent(id: string, content: string): boolean {
+    try {
+      const files = this.getAllFiles();
+      const fileIndex = files.findIndex(file => file.id === id);
+      
+      if (fileIndex === -1) {
+        console.error('文件不存在');
+        return false;
+      }
+
+      // 更新大纲内容
+      files[fileIndex].outlineContent = content;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      console.log('更新大纲内容成功');
+      return true;
+    } catch (error) {
+      console.error('更新大纲内容失败:', error);
+      return false;
     }
   }
 

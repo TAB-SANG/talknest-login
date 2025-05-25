@@ -4,9 +4,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { EditIcon, Trash2Icon, PlusIcon, Check, X } from 'lucide-react';
+import { EditIcon, Trash2Icon, PlusIcon, Check, X, FileText, Settings } from 'lucide-react';
 import { OutlineFile } from '@/types/outline';
 import { toast } from 'sonner';
+import OutlineContentViewer from './OutlineContentViewer';
 
 interface OutlineSidebarProps {
   files: OutlineFile[];
@@ -14,6 +15,7 @@ interface OutlineSidebarProps {
   onFileSelect: (id: string) => void;
   onDelete: (id: string) => void;
   onRename: (id: string, newName: string) => void;
+  onUpdate?: () => void;
 }
 
 const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
@@ -21,10 +23,13 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
   selectedFileId,
   onFileSelect,
   onDelete,
-  onRename
+  onRename,
+  onUpdate
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<string>('');
+  const [viewerFile, setViewerFile] = useState<OutlineFile | null>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
 
   const handleStartRename = (id: string, currentName: string) => {
     setEditingId(id);
@@ -44,93 +49,126 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
     setEditingId(null);
   };
 
+  const handleOpenViewer = (file: OutlineFile) => {
+    setViewerFile(file);
+    setViewerOpen(true);
+  };
+
+  const handleFileClick = (file: OutlineFile) => {
+    if (file.isGeneratedOutline) {
+      // 如果是生成的大纲，打开查看器
+      handleOpenViewer(file);
+    } else {
+      // 如果是规则文件，加载规则
+      onFileSelect(file.id);
+    }
+  };
+
   return (
-    <Card className="h-full">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center justify-between">
-          大纲文件库
-          <Button variant="ghost" size="icon" className="h-7 w-7">
-            <PlusIcon className="h-4 w-4" />
-          </Button>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-3">
-        <ScrollArea className="h-[calc(100vh-210px)]">
-          {files.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <p>暂无保存的大纲文件</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {files.map((file) => (
-                <div
-                  key={file.id}
-                  className={`flex items-center justify-between py-2 px-3 rounded-md ${
-                    selectedFileId === file.id
-                      ? 'bg-primary/10 text-primary'
-                      : 'hover:bg-muted'
-                  }`}
-                >
-                  {editingId === file.id ? (
-                    <div className="flex items-center space-x-2 w-full">
-                      <Input
-                        value={editingName}
-                        onChange={(e) => setEditingName(e.target.value)}
-                        className="h-8"
-                        autoFocus
-                      />
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={handleSaveRename}
-                        className="h-8 w-8"
-                      >
-                        <Check className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={handleCancelRename}
-                        className="h-8 w-8"
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ) : (
-                    <>
-                      <div
-                        className="flex-1 cursor-pointer truncate"
-                        onClick={() => onFileSelect(file.id)}
-                      >
-                        {file.name}
-                      </div>
-                      <div className="flex space-x-1">
+    <>
+      <Card className="h-full">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-lg flex items-center justify-between">
+            大纲文件库
+            <Button variant="ghost" size="icon" className="h-7 w-7">
+              <PlusIcon className="h-4 w-4" />
+            </Button>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-3">
+          <ScrollArea className="h-[calc(100vh-210px)]">
+            {files.length === 0 ? (
+              <div className="text-center py-8 text-muted-foreground">
+                <p>暂无保存的大纲文件</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {files.map((file) => (
+                  <div
+                    key={file.id}
+                    className={`flex items-center justify-between py-2 px-3 rounded-md ${
+                      selectedFileId === file.id
+                        ? 'bg-primary/10 text-primary'
+                        : 'hover:bg-muted'
+                    }`}
+                  >
+                    {editingId === file.id ? (
+                      <div className="flex items-center space-x-2 w-full">
+                        <Input
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          className="h-8"
+                          autoFocus
+                        />
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => handleStartRename(file.id, file.name)}
-                          className="h-8 w-8 opacity-70 hover:opacity-100"
+                          onClick={handleSaveRename}
+                          className="h-8 w-8"
                         >
-                          <EditIcon className="h-4 w-4" />
+                          <Check className="h-4 w-4" />
                         </Button>
                         <Button
                           size="icon"
                           variant="ghost"
-                          onClick={() => onDelete(file.id)}
-                          className="h-8 w-8 text-destructive opacity-70 hover:opacity-100"
+                          onClick={handleCancelRename}
+                          className="h-8 w-8"
                         >
-                          <Trash2Icon className="h-4 w-4" />
+                          <X className="h-4 w-4" />
                         </Button>
                       </div>
-                    </>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
-      </CardContent>
-    </Card>
+                    ) : (
+                      <>
+                        <div
+                          className="flex-1 cursor-pointer truncate flex items-center gap-2"
+                          onClick={() => handleFileClick(file)}
+                        >
+                          {file.isGeneratedOutline ? (
+                            <FileText className="h-4 w-4" />
+                          ) : (
+                            <Settings className="h-4 w-4" />
+                          )}
+                          <span className="truncate">{file.name}</span>
+                        </div>
+                        <div className="flex space-x-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => handleStartRename(file.id, file.name)}
+                            className="h-8 w-8 opacity-70 hover:opacity-100"
+                          >
+                            <EditIcon className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => onDelete(file.id)}
+                            className="h-8 w-8 text-destructive opacity-70 hover:opacity-100"
+                          >
+                            <Trash2Icon className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </CardContent>
+      </Card>
+
+      {/* 大纲内容查看器 */}
+      <OutlineContentViewer
+        file={viewerFile}
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        onUpdate={() => {
+          onUpdate?.();
+          setViewerOpen(false);
+        }}
+      />
+    </>
   );
 };
 

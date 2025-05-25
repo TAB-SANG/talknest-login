@@ -20,12 +20,13 @@ const ImportSourceSelector: React.FC<ImportSourceSelectorProps> = ({
       case 'tagsContext':
         return [
           { value: 'novel', label: '小说库', description: '从小说库导入章节和摘要' },
-          { value: 'knowledge', label: '知识库', description: '从知识库导入所有条目' }
+          { value: 'knowledge-entries', label: '知识库条目', description: '从知识库导入单个标签条目' }
         ];
       case 'writingContext':
         return [
           { value: 'novel', label: '小说库', description: '从小说库导入章节和摘要' },
-          { value: 'tagFiles', label: '标签维度文件', description: '从生成的标签维度文件导入' }
+          { value: 'tagFiles', label: '标签维度文件', description: '从生成的标签维度文件导入' },
+          { value: 'outlineFiles', label: '大纲文件', description: '从生成的大纲文件导入' }
         ];
       case 'summaryContext':
         return [
@@ -37,7 +38,7 @@ const ImportSourceSelector: React.FC<ImportSourceSelectorProps> = ({
         ];
       default:
         return [
-          { value: 'file', label: '本地文件', description: '从本地文件导入' }
+          { value: 'novel', label: '小说库', description: '从小说库导入' }
         ];
     }
   };
@@ -61,7 +62,7 @@ const ImportSourceSelector: React.FC<ImportSourceSelectorProps> = ({
 
   return (
     <Tabs value={sourceType} onValueChange={onSourceChange}>
-      <TabsList className="grid w-full grid-cols-2">
+      <TabsList className={`grid w-full grid-cols-${availableSources.length}`}>
         {availableSources.map(source => (
           <TabsTrigger key={source.value} value={source.value}>
             {source.label}

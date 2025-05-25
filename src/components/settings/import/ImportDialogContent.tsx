@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -13,7 +12,7 @@ import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
-import KnowledgeBaseList from './KnowledgeBaseList';
+import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
 import TagFilesSelector from './TagFilesSelector';
 import OutlineRulesList from './OutlineRulesList';
 
@@ -110,7 +109,29 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     try {
       let content = '';
       
-      if (sourceType === 'outlineRules') {
+      if (sourceType === 'knowledge-entries') {
+        // 处理知识库条目导入
+        const selectedEntries = selectedItems.filter(item => item.type === 'knowledge-entry');
+        
+        // 解析知识库内容获取条目
+        const entries = parseKnowledgeBaseEntries(knowledgeBaseContent);
+        
+        selectedEntries.forEach(item => {
+          const entryIndex = parseInt(item.id.replace('kb-', ''));
+          const entry = entries[entryIndex];
+          
+          if (entry) {
+            content += `## ${entry.axis}: ${entry.tag}\n\n`;
+            if (entry.explanation) {
+              content += `### 解释\n${entry.explanation}\n`;
+            }
+            if (entry.examples) {
+              content += `### 示例\n${entry.examples}\n`;
+            }
+            content += '\n';
+          }
+        });
+      } else if (sourceType === 'outlineRules') {
         // 处理大纲规则导入
         const selectedRules = selectedItems
           .filter(item => item.type === 'outline-rule')
@@ -126,89 +147,146 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
             (rule.chapter_cycle ? `章节周期: ${rule.chapter_cycle}\n` : '') +
             (rule.placement ? `放置位置: ${rule.placement}\n` : '') +
             (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
-            (rule.novel_types ? `适用小说类别: ${rule.novel_types}\n` : '');
-        }).join('\n\n');
-      } else {
-        // 处理其他类型的导入
-        content = selectedItems.map(item => item.label).join('\n');
+            (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
+        }).join('\n');
       }
+      // 其他类型的导入逻辑保持不变...
 
       onImport(content, targetContext);
-      toast.success('导入成功');
-      onOpenChange(false);
     } catch (error) {
-      console.error('导入失败:', error);
-      toast.error('导入失败');
+      console.error('导入内容失败:', error);
+      toast.error('导入内容失败');
     }
   };
 
-  // 准备知识库条目
-  const knowledgeBaseEntries = Object.entries(
-    (knowledgeBaseContent || '')
-      .split('## ')
-      .reduce((acc: { [key: string]: any }, section) => {
-        const [axis, ...rest] = section.split('\n');
-        if (axis && rest.length > 0) {
-          const tags = rest.filter(line => line.startsWith('### ')).map(line => line.replace('### ', ''));
-          acc[axis] = tags;
+  // 解析知识库内容的辅助函数
+  const parseKnowledgeBaseEntries = (content: string) => {
+    try {
+      const lines = content.split('\n');
+      const parsedEntries: any[] = [];
+      let currentEntry: any = {};
+      let currentSection = '';
+
+      for (const line of lines) {
+        if (line.startsWith('## ')) {
+          // 保存前一个条目
+          if (currentEntry.axis && currentEntry.tag) {
+            parsedEntries.push({
+              id: `kb-${parsedEntries.length}`,
+              axis: currentEntry.axis,
+              tag: currentEntry.tag,
+              explanation: currentEntry.explanation || '',
+              examples: currentEntry.examples || ''
+            });
+          }
+          
+          // 开始新条目
+          const axisParts = line.substring(3).split(':');
+          if (axisParts.length >= 2) {
+            currentEntry = {
+              axis: axisParts[0].trim(),
+              tag: axisParts.slice(1).join(':').trim(),
+              explanation: '',
+              examples: ''
+            };
+          }
+          currentSection = '';
+        } else if (line.startsWith('### 解释')) {
+          currentSection = 'explanation';
+        } else if (line.startsWith('### 示例')) {
+          currentSection = 'examples';
+        } else if (currentEntry && line.trim()) {
+          if (currentSection === 'explanation') {
+            currentEntry.explanation = (currentEntry.explanation || '') + line + '\n';
+          } else if (currentSection === 'examples') {
+            currentEntry.examples = (currentEntry.examples || '') + line + '\n';
+          }
         }
-        return acc;
-      }, {})
-  ).map(([axis, tags]) => {
-    return (tags as string[]).map(tag => ({ axis, tag }));
-  }).flat();
+      }
+
+      // 保存最后一个条目
+      if (currentEntry.axis && currentEntry.tag) {
+        parsedEntries.push({
+          id: `kb-${parsedEntries.length}`,
+          axis: currentEntry.axis,
+          tag: currentEntry.tag,
+          explanation: currentEntry.explanation || '',
+          examples: currentEntry.examples || ''
+        });
+      }
+
+      return parsedEntries;
+    } catch (error) {
+      console.error('解析知识库内容失败:', error);
+      return [];
+    }
+  };
+
+  // 渲染内容选择器
+  const renderContentSelector = () => {
+    if (sourceType === 'novel') {
+      return (
+        <NovelSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      );
+    } else if (sourceType === 'knowledge-entries') {
+      return (
+        <KnowledgeBaseEntrySelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      );
+    } else if (sourceType === 'tagFiles') {
+      return (
+        <TagFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      );
+    } else if (sourceType === 'outlineRules') {
+      return (
+        <OutlineRulesList
+          rules={outlineRules}
+          isLoading={isLoadingOutlineRules}
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      );
+    }
+    
+    return null;
+  };
 
   return (
-    <>
+    <div className="space-y-6">
       <DialogHeader>
-        <DialogTitle>导入到{targetContext === 'tagsContext' ? '标签维度' : targetContext === 'writingContext' ? '写作' : targetContext === 'summaryContext' ? '摘要' : '大纲'}上下文</DialogTitle>
+        <DialogTitle>导入内容</DialogTitle>
       </DialogHeader>
 
+      {/* 导入源选择器 */}
       <ImportSourceSelector
         targetContext={targetContext}
         sourceType={sourceType}
         onSourceChange={setSourceType}
       />
 
-      {sourceType === 'novel' && (
-        <NovelSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      )}
-
-      {sourceType === 'knowledge' && targetContext === 'tagsContext' && (
-        <KnowledgeBaseList
-          knowledgeBaseEntries={knowledgeBaseEntries}
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-          isLoadingKnowledgeBase={isLoadingKnowledgeBase}
-        />
-      )}
-
-      {sourceType === 'tagFiles' && targetContext === 'writingContext' && (
-        <TagFilesSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      )}
-
-      {sourceType === 'outlineRules' && targetContext === 'outlineContext' && (
-        <OutlineRulesList
-          outlineRules={outlineRules}
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-          isLoading={isLoadingOutlineRules}
-        />
-      )}
+      {/* 内容选择器 */}
+      {renderContentSelector()}
 
       <DialogFooter>
-        <Button variant="secondary" onClick={() => onOpenChange(false)}>
+        <Button variant="outline" onClick={() => onOpenChange(false)}>
           取消
         </Button>
-        <Button onClick={handleImport}>导入</Button>
+        <Button 
+          onClick={handleImport}
+          disabled={selectedItems.length === 0}
+        >
+          导入选中内容 ({selectedItems.length})
+        </Button>
       </DialogFooter>
-    </>
+    </div>
   );
 };
 

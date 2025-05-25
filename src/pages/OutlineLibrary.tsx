@@ -70,7 +70,8 @@ const OutlineLibrary = () => {
     importRules,
     fileInputRef,
     isImportDialogOpen,
-    setIsImportDialogOpen
+    setIsImportDialogOpen,
+    loadLocalOutlines
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -244,6 +245,7 @@ const OutlineLibrary = () => {
             onFileSelect={loadRulesFromLocalFile}
             onDelete={deleteLocalFile}
             onRename={renameLocalFile}
+            onUpdate={loadLocalOutlines}
           />
         </div>
         
