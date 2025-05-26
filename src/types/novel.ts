@@ -1,9 +1,10 @@
+
 export type NovelChapter = {
   id: string;
   title: string;
   content: string;
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type Novel = {
@@ -13,8 +14,8 @@ export type Novel = {
   chapters: NovelChapter[];
   summary: string;
   tags: string[];
-  createdAt: Date;
-  updatedAt: Date;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export type NovelContextType = {
@@ -51,12 +52,12 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  timestamp: Date;
+  timestamp: string;
 }
 
 export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
-  createdAt: Date;
+  createdAt: string;
 }

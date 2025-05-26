@@ -17,8 +17,8 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
         chapters: [],
         summary: '',
         tags: [],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       };
       
       setNovels(prev => [newNovel, ...prev]);
