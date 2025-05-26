@@ -1,4 +1,3 @@
-
 export type NovelChapter = {
   id: string;
   title: string;
@@ -52,12 +51,12 @@ export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  timestamp: string;
+  timestamp: Date;
 }
 
 export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
-  createdAt: string;
+  createdAt: Date;
 }
