@@ -20,16 +20,26 @@ export const useOutlineFiles = () => {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportFileName, setExportFileName] = useState('outline-rules.json');
 
-  // 加载本地大纲文件
-  useEffect(() => {
-    loadLocalOutlines();
-  }, []);
-
-  // 加载本地大纲文件
-  const loadLocalOutlines = () => {
-    const files = OutlineFileService.getSortedFiles();
-    setLocalOutlines(files);
-    console.log('加载本地大纲文件:', files.length, '个');
+  // 加载本地大纲文件（支持云端同步）
+  const loadLocalOutlines = async (userId?: string) => {
+    try {
+      let files;
+      if (userId) {
+        // 如果有用户ID，从云端加载并合并
+        files = await OutlineFileService.loadAndMergeFromCloud(userId);
+      } else {
+        // 否则只加载本地文件
+        files = OutlineFileService.getSortedFiles();
+      }
+      
+      setLocalOutlines(files);
+      console.log('加载大纲文件:', files.length, '个');
+    } catch (error) {
+      console.error('加载大纲文件失败:', error);
+      // 发生错误时回退到本地文件
+      const files = OutlineFileService.getSortedFiles();
+      setLocalOutlines(files);
+    }
   };
 
   // 加载已保存到小说的大纲规则
@@ -126,12 +136,12 @@ export const useOutlineFiles = () => {
     return false;
   };
 
-  // 删除本地文件
-  const deleteLocalFile = (id: string) => {
-    const success = OutlineFileService.deleteFile(id);
+  // 删除本地文件（支持云端同步）
+  const deleteLocalFile = (id: string, userId?: string) => {
+    const success = OutlineFileService.deleteFile(id, userId);
     if (success) {
       toast.success('文件已删除');
-      loadLocalOutlines(); // 刷新本地文件列表
+      loadLocalOutlines(userId); // 刷新本地文件列表
       
       // 如果删除的是当前选中的文件，清空规则
       if (id === selectedFileId) {
@@ -183,19 +193,19 @@ export const useOutlineFiles = () => {
     setExportDialogOpen(false);
   };
 
-  // 保存生成的大纲（修复后的版本）
-  const saveGeneratedOutline = async (title: string, content: string) => {
+  // 保存生成的大纲（支持云端同步）
+  const saveGeneratedOutline = async (title: string, content: string, userId?: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
       return false;
     }
     
-    // 保存为文本格式到本地文件库
-    const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
+    // 保存为文本格式到本地文件库（支持云端同步）
+    const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content, userId);
     
     if (savedFile) {
       toast.success('大纲已保存到文件库');
-      loadLocalOutlines(); // 立即刷新本地文件列表
+      loadLocalOutlines(userId); // 立即刷新本地文件列表
       return true;
     } else {
       toast.error('保存大纲失败');

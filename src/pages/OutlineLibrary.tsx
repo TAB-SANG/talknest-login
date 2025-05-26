@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -141,6 +140,19 @@ const OutlineLibrary = () => {
     </div>
   );
 
+  // 初始化时加载文件（支持云端同步）
+  useEffect(() => {
+    loadLocalOutlines(user?.id);
+  }, [user?.id]);
+
+  const handleDeleteLocalFile = (id: string) => {
+    deleteLocalFile(id, user?.id);
+  };
+
+  const handleSaveGeneratedOutline = async (title: string, content: string) => {
+    return await saveGeneratedOutline(title, content, user?.id);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col p-6">
       {/* 顶部导航栏 */}
@@ -243,9 +255,9 @@ const OutlineLibrary = () => {
             files={localOutlines}
             selectedFileId={selectedFileId}
             onFileSelect={loadRulesFromLocalFile}
-            onDelete={deleteLocalFile}
+            onDelete={handleDeleteLocalFile}
             onRename={renameLocalFile}
-            onUpdate={loadLocalOutlines}
+            onUpdate={() => loadLocalOutlines(user?.id)}
           />
         </div>
         
@@ -340,7 +352,7 @@ const OutlineLibrary = () => {
         generatedOutline={generatedOutline}
         onGenerate={generateOutline}
         onClose={closeGenerateDialog}
-        onSaveOutline={saveGeneratedOutline}
+        onSaveOutline={handleSaveGeneratedOutline}
       />
 
       {/* 导出对话框 */}

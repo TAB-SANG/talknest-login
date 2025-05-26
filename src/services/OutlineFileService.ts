@@ -27,9 +27,9 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存大纲文件
+   * 保存大纲文件（支持云端同步）
    */
-  static saveFile(name: string, rules: OutlineRule[]): OutlineFile | null {
+  static saveFile(name: string, rules: OutlineRule[], userId?: string): OutlineFile | null {
     try {
       const files = this.getAllFiles();
       
@@ -49,6 +49,14 @@ export class OutlineFileService {
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       console.log('保存大纲文件成功:', newFile.name);
+      
+      // 如果有用户ID，同步到云端
+      if (userId) {
+        import('./CloudOutlineService').then(({ CloudOutlineService }) => {
+          CloudOutlineService.saveToCloud(newFile, userId);
+        });
+      }
+      
       return newFile;
     } catch (error) {
       console.error('保存大纲文件失败:', error);
@@ -57,9 +65,9 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存生成的大纲文本文件
+   * 保存生成的大纲文本文件（支持云端同步）
    */
-  static saveGeneratedOutlineText(title: string, content: string): OutlineFile | null {
+  static saveGeneratedOutlineText(title: string, content: string, userId?: string): OutlineFile | null {
     try {
       console.log('开始保存生成的大纲文本:', title);
       const files = this.getAllFiles();
@@ -90,6 +98,14 @@ export class OutlineFileService {
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       console.log('保存生成的大纲文本成功:', newFile.name);
+      
+      // 如果有用户ID，同步到云端
+      if (userId) {
+        import('./CloudOutlineService').then(({ CloudOutlineService }) => {
+          CloudOutlineService.saveToCloud(newFile, userId);
+        });
+      }
+      
       return newFile;
     } catch (error) {
       console.error('保存生成的大纲文本失败:', error);
@@ -122,14 +138,22 @@ export class OutlineFileService {
   }
 
   /**
-   * 删除大纲文件
+   * 删除大纲文件（支持云端同步）
    */
-  static deleteFile(id: string): boolean {
+  static deleteFile(id: string, userId?: string): boolean {
     try {
       const files = this.getAllFiles();
       const updatedFiles = files.filter(file => file.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedFiles));
       console.log('删除大纲文件成功');
+      
+      // 如果有用户ID，从云端删除
+      if (userId) {
+        import('./CloudOutlineService').then(({ CloudOutlineService }) => {
+          CloudOutlineService.deleteFromCloud(id, userId);
+        });
+      }
+      
       return true;
     } catch (error) {
       console.error('删除大纲文件失败:', error);
@@ -369,5 +393,39 @@ export class OutlineFileService {
    */
   static exportRulesToJson(rules: OutlineRule[]): string {
     return JSON.stringify(rules, null, 2);
+  }
+
+  /**
+   * 从云端加载并合并文件
+   */
+  static async loadAndMergeFromCloud(userId: string): Promise<OutlineFile[]> {
+    try {
+      const { CloudOutlineService } = await import('./CloudOutlineService');
+      const localFiles = this.getAllFiles();
+      const cloudFiles = await CloudOutlineService.loadFromCloud(userId);
+      
+      const mergedFiles = CloudOutlineService.mergeLocalAndCloudFiles(localFiles, cloudFiles);
+      
+      // 更新本地存储
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedFiles));
+      
+      return mergedFiles;
+    } catch (error) {
+      console.error('加载云端文件失败:', error);
+      return this.getAllFiles();
+    }
+  }
+
+  /**
+   * 同步本地文件到云端
+   */
+  static async syncToCloud(userId: string): Promise<void> {
+    try {
+      const { CloudOutlineService } = await import('./CloudOutlineService');
+      const localFiles = this.getAllFiles();
+      await CloudOutlineService.syncLocalToCloud(localFiles, userId);
+    } catch (error) {
+      console.error('同步到云端失败:', error);
+    }
   }
 }
