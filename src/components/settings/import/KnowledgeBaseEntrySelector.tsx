@@ -8,6 +8,7 @@ import { Separator } from '@/components/ui/separator';
 import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
 import { ImportedItem } from './types';
+import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
 
 interface KnowledgeBaseEntry {
   id: string;
@@ -30,69 +31,6 @@ const KnowledgeBaseEntrySelector: React.FC<KnowledgeBaseEntrySelectorProps> = ({
   const { knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
   const [entries, setEntries] = useState<KnowledgeBaseEntry[]>([]);
 
-  // 解析知识库内容为条目
-  const parseKnowledgeBaseEntries = (content: string): KnowledgeBaseEntry[] => {
-    try {
-      const lines = content.split('\n');
-      const parsedEntries: KnowledgeBaseEntry[] = [];
-      let currentEntry: Partial<KnowledgeBaseEntry> = {};
-      let currentSection = '';
-
-      for (const line of lines) {
-        if (line.startsWith('## ')) {
-          // 保存前一个条目
-          if (currentEntry.axis && currentEntry.tag) {
-            parsedEntries.push({
-              id: `kb-${parsedEntries.length}`,
-              axis: currentEntry.axis,
-              tag: currentEntry.tag,
-              explanation: currentEntry.explanation || '',
-              examples: currentEntry.examples || ''
-            });
-          }
-          
-          // 开始新条目
-          const axisParts = line.substring(3).split(':');
-          if (axisParts.length >= 2) {
-            currentEntry = {
-              axis: axisParts[0].trim(),
-              tag: axisParts.slice(1).join(':').trim(),
-              explanation: '',
-              examples: ''
-            };
-          }
-          currentSection = '';
-        } else if (line.startsWith('### 解释')) {
-          currentSection = 'explanation';
-        } else if (line.startsWith('### 示例')) {
-          currentSection = 'examples';
-        } else if (currentEntry && line.trim()) {
-          if (currentSection === 'explanation') {
-            currentEntry.explanation = (currentEntry.explanation || '') + line + '\n';
-          } else if (currentSection === 'examples') {
-            currentEntry.examples = (currentEntry.examples || '') + line + '\n';
-          }
-        }
-      }
-
-      // 保存最后一个条目
-      if (currentEntry.axis && currentEntry.tag) {
-        parsedEntries.push({
-          id: `kb-${parsedEntries.length}`,
-          axis: currentEntry.axis,
-          tag: currentEntry.tag,
-          explanation: currentEntry.explanation || '',
-          examples: currentEntry.examples || ''
-        });
-      }
-
-      return parsedEntries;
-    } catch (error) {
-      console.error('解析知识库内容失败:', error);
-      return [];
-    }
-  };
-
   // 加载知识库内容
   useEffect(() => {
     if (user) {
@@ -103,7 +41,9 @@ const KnowledgeBaseEntrySelector: React.FC<KnowledgeBaseEntrySelectorProps> = ({
   // 解析知识库内容
   useEffect(() => {
     if (knowledgeBaseContent) {
-      const parsedEntries = parseKnowledgeBaseEntries(knowledgeBaseContent);
+      console.log('解析知识库内容:', knowledgeBaseContent);
+      const parsedEntries = parseKnowledgeBaseContent(knowledgeBaseContent);
+      console.log('解析结果:', parsedEntries);
       setEntries(parsedEntries);
     }
   }, [knowledgeBaseContent]);
@@ -127,7 +67,15 @@ const KnowledgeBaseEntrySelector: React.FC<KnowledgeBaseEntrySelectorProps> = ({
   if (entries.length === 0) {
     return (
       <div className="text-center py-8 text-muted-foreground">
-        <p>知识库内容解析失败</p>
+        <p>知识库内容解析失败或为空</p>
+        <Button 
+          variant="outline" 
+          size="sm" 
+          onClick={() => loadKnowledgeBase()}
+          className="mt-2"
+        >
+          重新加载
+        </Button>
       </div>
     );
   }

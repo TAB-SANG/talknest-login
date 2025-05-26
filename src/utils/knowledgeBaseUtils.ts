@@ -1,3 +1,4 @@
+
 /**
  * Knowledge base utility functions
  */
@@ -10,27 +11,20 @@
 export const formatKnowledgeBaseForAI = (data: any[]): string => {
   if (!data || data.length === 0) return '';
 
-  // Group data by axis
-  const axisGroups: { [key: string]: any[] } = {};
-  data.forEach(item => {
-    if (!axisGroups[item.axis]) {
-      axisGroups[item.axis] = [];
-    }
-    axisGroups[item.axis].push(item);
-  });
-
-  // Format each axis group
+  // 新的格式，与解析器兼容
   let formattedContent = '# 标签维度知识库\n\n';
 
-  Object.keys(axisGroups).forEach(axis => {
-    formattedContent += `## ${axis}\n\n`;
-    axisGroups[axis].forEach(item => {
-      formattedContent += `### ${item.tag}\n`;
-      formattedContent += `${item.explanation}\n\n`;
-      if (item.examples) {
-        formattedContent += `例子：${item.examples}\n\n`;
-      }
-    });
+  data.forEach(item => {
+    // 使用解析器期望的格式：## 轴名称: 标签
+    formattedContent += `## ${item.axis}: ${item.tag}\n\n`;
+    
+    if (item.explanation) {
+      formattedContent += `### 解释\n${item.explanation}\n\n`;
+    }
+    
+    if (item.examples) {
+      formattedContent += `### 示例\n${item.examples}\n\n`;
+    }
   });
 
   return formattedContent;
@@ -60,4 +54,71 @@ export const appendKnowledgeBaseToContext = (
 
   // Otherwise, append the knowledge base content to the existing context
   return existingContext.trim() + '\n\n' + knowledgeBaseContent;
+};
+
+/**
+ * Parse knowledge base content into entries for UI display
+ * @param content Formatted knowledge base content
+ * @returns Array of knowledge base entries
+ */
+export const parseKnowledgeBaseContent = (content: string) => {
+  try {
+    const lines = content.split('\n');
+    const parsedEntries: any[] = [];
+    let currentEntry: any = {};
+    let currentSection = '';
+
+    for (const line of lines) {
+      if (line.startsWith('## ')) {
+        // 保存前一个条目
+        if (currentEntry.axis && currentEntry.tag) {
+          parsedEntries.push({
+            id: `kb-${parsedEntries.length}`,
+            axis: currentEntry.axis,
+            tag: currentEntry.tag,
+            explanation: currentEntry.explanation || '',
+            examples: currentEntry.examples || ''
+          });
+        }
+        
+        // 开始新条目
+        const axisParts = line.substring(3).split(':');
+        if (axisParts.length >= 2) {
+          currentEntry = {
+            axis: axisParts[0].trim(),
+            tag: axisParts.slice(1).join(':').trim(),
+            explanation: '',
+            examples: ''
+          };
+        }
+        currentSection = '';
+      } else if (line.startsWith('### 解释')) {
+        currentSection = 'explanation';
+      } else if (line.startsWith('### 示例')) {
+        currentSection = 'examples';
+      } else if (currentEntry && line.trim()) {
+        if (currentSection === 'explanation') {
+          currentEntry.explanation = (currentEntry.explanation || '') + line + '\n';
+        } else if (currentSection === 'examples') {
+          currentEntry.examples = (currentEntry.examples || '') + line + '\n';
+        }
+      }
+    }
+
+    // 保存最后一个条目
+    if (currentEntry.axis && currentEntry.tag) {
+      parsedEntries.push({
+        id: `kb-${parsedEntries.length}`,
+        axis: currentEntry.axis,
+        tag: currentEntry.tag,
+        explanation: currentEntry.explanation || '',
+        examples: currentEntry.examples || ''
+      });
+    }
+
+    return parsedEntries;
+  } catch (error) {
+    console.error('解析知识库内容失败:', error);
+    return [];
+  }
 };
