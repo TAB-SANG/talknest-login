@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -302,13 +301,13 @@ const ImportPanel = ({
         dialogType="tagFiles"
       />
 
-      {/* 大纲文件导入对话框 - 根据上下文类型选择不同的对话框类型 */}
+      {/* 大纲文件导入对话框 - 统一使用 outlineFiles 类型 */}
       <ImportDialog 
         open={isOutlineFilesDialogOpen}
         onOpenChange={setIsOutlineFilesDialogOpen}
         onImportForContext={handleImportFromSource}
         targetContext={importTarget}
-        dialogType={importTarget === 'outlineContext' ? 'outlineRules' : 'outlineFiles'}
+        dialogType="outlineFiles"
       />
     </>
   );
