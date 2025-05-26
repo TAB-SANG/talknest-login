@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
@@ -33,11 +34,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return '';
     }
 
-    if (content.length < 10) {
-      toast.warning('小说内容太少，无法生成有意义的摘要');
-      return '';
-    }
-
     try {
       setIsSummaryProcessing(true);
       
@@ -69,14 +65,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('准备调用摘要AI函数，URL:', apiUrl);
       console.log('请求内容长度:', content.length);
       console.log('请求用户ID:', user?.id || '未登录');
-      console.log('摘要提示词已提供:', !!settings?.summaryPrompt);
-      console.log('摘要上下文环境已提供:', !!settings?.summaryContext);
-      console.log('摘要上下文环境长度:', settings?.summaryContext?.length || 0);
-      
-      // 确保设置已加载
-      if (!settings) {
-        console.warn('设置未加载，将使用默认提示词');
-      }
       
       // 发送API请求
       const response = await fetch(apiUrl, {
@@ -86,8 +74,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
           content,
           lastSummary: novel.summary || '',
           userId: user?.id,
-          summaryPrompt: settings?.summaryPrompt || '',
-          summaryContext: settings?.summaryContext || ''
+          summaryPrompt: settings?.summaryPrompt,
+          summaryContext: settings?.summaryContext
         })
       });
 
@@ -98,19 +86,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
-          console.error('错误响应数据:', errorData);
         } catch (e) {
           const text = await response.text();
           errorMessage = text || errorMessage;
-          console.error('无法解析错误响应:', e, '原始响应:', text);
         }
         
         if (response.status === 404) {
           errorMessage = '边缘函数未找到，请确认服务已部署';
-        } else if (response.status === 401 || response.status === 403) {
-          errorMessage = '认证失败，请重新登录';
-        } else if (response.status === 500 && errorMessage.includes('XAI_API_KEY')) {
-          errorMessage = 'xAI API密钥未设置或无效，请检查Supabase Edge Function配置';
         }
         
         throw new Error(errorMessage);
@@ -118,13 +100,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
 
       const data = await response.json();
       const summary = data.summary || '';
-
-      if (!summary || summary.trim().length === 0) {
-        throw new Error('API返回的摘要为空');
-      }
-
-      console.log('摘要生成成功, 长度:', summary.length);
-      console.log('摘要前100字符:', summary.substring(0, 100) + '...');
 
       // 更新小说摘要
       setNovels(novels.map(n => {

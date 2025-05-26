@@ -2,8 +2,8 @@ export type NovelChapter = {
   id: string;
   title: string;
   content: string;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export type Novel = {
@@ -13,8 +13,8 @@ export type Novel = {
   chapters: NovelChapter[];
   summary: string;
   tags: string[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
 export type NovelContextType = {
