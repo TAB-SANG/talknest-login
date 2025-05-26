@@ -1,57 +1,57 @@
 
-import { toast } from 'sonner';
+import { useState } from 'react';
+import { uid } from '@/utils/uid';
 import { Novel } from '@/types/novel';
 
-export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const createNovel = async (title: string, description: string) => {
-    if (!title.trim()) {
-      toast.error('小说标题不能为空');
-      return Promise.reject(new Error('小说标题不能为空'));
-    }
+export function useNovelCreate() {
+  const [isCreating, setIsCreating] = useState(false);
 
+  const createNovel = async (
+    title: string, 
+    description: string,
+    novels: Novel[],
+    setNovels: React.Dispatch<React.SetStateAction<Novel[]>>
+  ): Promise<Novel> => {
+    setIsCreating(true);
+    
     try {
+      // 生成符合UUID格式的ID
+      const novelId = uid();
+      
       const newNovel: Novel = {
-        id: 'novel-' + Date.now(),
-        title,
-        description,
+        id: novelId,
+        title: title.trim(),
+        description: description.trim(),
         chapters: [],
         summary: '',
-        tags: [],
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       };
-      
-      setNovels(prev => [newNovel, ...prev]);
-      return Promise.resolve(newNovel);
+
+      console.log('创建新小说:', {
+        id: newNovel.id,
+        title: newNovel.title,
+        isValidUUID: /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(newNovel.id)
+      });
+
+      // 更新小说列表
+      const updatedNovels = [...novels, newNovel];
+      setNovels(updatedNovels);
+
+      // 保存到本地存储
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+
+      return newNovel;
     } catch (error) {
       console.error('创建小说失败:', error);
-      toast.error('创建小说失败');
-      return Promise.reject(error);
-    }
-  };
-
-  const deleteNovel = async (novelId: string) => {
-    try {
-      if (!novelId) {
-        throw new Error('小说ID不能为空');
-      }
-
-      const novelExists = novels.some(novel => novel.id === novelId);
-      if (!novelExists) {
-        throw new Error('找不到指定的小说');
-      }
-
-      setNovels(prev => prev.filter(novel => novel.id !== novelId));
-      return Promise.resolve();
-    } catch (error) {
-      console.error('删除小说失败:', error);
-      toast.error('删除小说失败');
-      return Promise.reject(error);
+      throw error;
+    } finally {
+      setIsCreating(false);
     }
   };
 
   return {
     createNovel,
-    deleteNovel
+    isCreating
   };
 }
