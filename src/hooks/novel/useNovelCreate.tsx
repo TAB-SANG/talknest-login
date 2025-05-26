@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { uid } from '@/utils/uid';
 import { Novel } from '@/types/novel';
+import { toast } from 'sonner';
 
 export function useNovelCreate() {
   const [isCreating, setIsCreating] = useState(false);
@@ -24,6 +25,7 @@ export function useNovelCreate() {
         description: description.trim(),
         chapters: [],
         summary: '',
+        tags: [],
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
       };
@@ -50,8 +52,26 @@ export function useNovelCreate() {
     }
   };
 
+  const deleteNovel = async (
+    novelId: string,
+    novels: Novel[],
+    setNovels: React.Dispatch<React.SetStateAction<Novel[]>>
+  ): Promise<void> => {
+    try {
+      const updatedNovels = novels.filter(novel => novel.id !== novelId);
+      setNovels(updatedNovels);
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      toast.success('小说删除成功');
+    } catch (error) {
+      console.error('删除小说失败:', error);
+      toast.error('删除小说失败');
+      throw error;
+    }
+  };
+
   return {
     createNovel,
+    deleteNovel,
     isCreating
   };
 }
