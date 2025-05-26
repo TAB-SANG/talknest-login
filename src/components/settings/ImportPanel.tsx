@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -284,7 +285,7 @@ const ImportPanel = ({
         dialogType="novel"
       />
 
-      {/* 知识库导入对话框 - 修正类型为 knowledgeBase */}
+      {/* 知识库导入对话框 */}
       <ImportDialog 
         open={isKnowledgeBaseDialogOpen}
         onOpenChange={setIsKnowledgeBaseDialogOpen}
@@ -302,7 +303,7 @@ const ImportPanel = ({
         dialogType="tagFiles"
       />
 
-      {/* 大纲文件导入对话框 - 统一使用 outlineFiles 类型 */}
+      {/* 大纲文件导入对话框 */}
       <ImportDialog 
         open={isOutlineFilesDialogOpen}
         onOpenChange={setIsOutlineFilesDialogOpen}

@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -53,7 +54,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           setSourceType('knowledge-entries'); // 标签维度AI默认选择知识库条目
           break;
         case 'writingContext':
-          setSourceType('novel');
+          setSourceType('tagFiles'); // 写作AI默认选择标签维度文件
           break;
         case 'summaryContext':
           setSourceType('novel');
