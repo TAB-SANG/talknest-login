@@ -104,6 +104,14 @@ const OutlineLibrary = () => {
     setIsRuleFormOpen(false);
   };
 
+  // 修复文件选择函数的参数传递
+  const handleFileSelect = (id: string) => {
+    const success = loadRulesFromLocalFile(id);
+    if (!success) {
+      toast.error('加载文件失败');
+    }
+  };
+
   // 如果没有规则，显示空状态提示
   const NoRulesContent = () => (
     <div className="flex flex-col items-center justify-center h-[400px] text-center p-6">
@@ -242,7 +250,7 @@ const OutlineLibrary = () => {
           <OutlineSidebar 
             files={localOutlines}
             selectedFileId={selectedFileId}
-            onFileSelect={loadRulesFromLocalFile}
+            onFileSelect={handleFileSelect}
             onDelete={deleteLocalFile}
             onRename={renameLocalFile}
             onUpdate={loadLocalOutlines}

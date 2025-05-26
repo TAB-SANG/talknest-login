@@ -19,6 +19,7 @@ export interface OutlineFile {
   isGeneratedOutline?: boolean;
   content?: string; // 添加 content 属性用于生成的大纲文件
   outlineContent?: string; // 添加 outlineContent 属性
+  isCloudFile?: boolean; // 添加云端文件标记
 }
 
 // 添加缺失的类型定义
