@@ -126,6 +126,7 @@ const ImportPanel = ({
 
   // 处理从各种来源导入的内容
   const handleImportFromSource = (content: string, type: ImportContextType) => {
+    console.log('导入内容到:', type, '内容长度:', content.length);
     switch (type) {
       case 'tagsContext':
         setTagsContext(content);
@@ -283,7 +284,7 @@ const ImportPanel = ({
         dialogType="novel"
       />
 
-      {/* 知识库导入对话框 */}
+      {/* 知识库导入对话框 - 修正类型为 knowledgeBase */}
       <ImportDialog 
         open={isKnowledgeBaseDialogOpen}
         onOpenChange={setIsKnowledgeBaseDialogOpen}

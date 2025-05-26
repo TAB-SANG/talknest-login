@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -12,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
+import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
 import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
@@ -50,7 +50,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       // 根据目标上下文设置默认源类型
       switch (targetContext) {
         case 'tagsContext':
-          setSourceType('novel'); // 标签维度AI默认选择小说库
+          setSourceType('knowledge-entries'); // 标签维度AI默认选择知识库条目
           break;
         case 'writingContext':
           setSourceType('novel');
@@ -66,6 +66,13 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       }
     }
   }, [open, targetContext]);
+
+  // 加载知识库内容
+  useEffect(() => {
+    if (open && (sourceType === 'knowledge-entries' || targetContext === 'tagsContext')) {
+      loadKnowledgeBase();
+    }
+  }, [open, sourceType, targetContext, loadKnowledgeBase]);
 
   // 加载大纲规则
   const loadOutlineRules = useCallback(async () => {
@@ -114,10 +121,26 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       
       if (sourceType === 'knowledge-entries') {
         // 处理知识库条目导入
+        console.log('处理知识库条目导入', { selectedItems, knowledgeBaseContent });
+        
         const selectedEntries = selectedItems.filter(item => item.type === 'knowledge-entry');
         
+        if (selectedEntries.length === 0) {
+          toast.error('请选择知识库条目');
+          return;
+        }
+        
         // 解析知识库内容获取条目
-        const entries = parseKnowledgeBaseEntries(knowledgeBaseContent);
+        const entries = parseKnowledgeBaseContent(knowledgeBaseContent);
+        console.log('解析的知识库条目:', entries);
+        
+        if (entries.length === 0) {
+          toast.error('知识库内容解析失败');
+          return;
+        }
+        
+        // 生成导入内容的标题
+        content += `# 标签维度知识库\n\n`;
         
         selectedEntries.forEach(item => {
           const entryIndex = parseInt(item.id.replace('kb-', ''));
@@ -125,15 +148,16 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           
           if (entry) {
             content += `## ${entry.axis}: ${entry.tag}\n\n`;
-            if (entry.explanation) {
-              content += `### 解释\n${entry.explanation}\n`;
+            if (entry.explanation && entry.explanation.trim()) {
+              content += `### 解释\n${entry.explanation.trim()}\n\n`;
             }
-            if (entry.examples) {
-              content += `### 示例\n${entry.examples}\n`;
+            if (entry.examples && entry.examples.trim()) {
+              content += `### 示例\n${entry.examples.trim()}\n\n`;
             }
-            content += '\n';
           }
         });
+        
+        console.log('生成的导入内容:', content);
       } else if (sourceType === 'outlineRules') {
         // 处理大纲规则导入
         const selectedRules = selectedItems
@@ -202,73 +226,18 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       }
       // 其他类型的导入逻辑保持不变...
 
+      if (!content.trim()) {
+        toast.error('没有生成任何内容，请检查选择的条目');
+        return;
+      }
+
+      console.log('最终导入内容:', content);
       onImport(content, targetContext);
+      onOpenChange(false);
+      toast.success(`已成功导入 ${selectedItems.length} 个条目`);
     } catch (error) {
       console.error('导入内容失败:', error);
       toast.error('导入内容失败');
-    }
-  };
-
-  // 解析知识库内容的辅助函数
-  const parseKnowledgeBaseEntries = (content: string) => {
-    try {
-      const lines = content.split('\n');
-      const parsedEntries: any[] = [];
-      let currentEntry: any = {};
-      let currentSection = '';
-
-      for (const line of lines) {
-        if (line.startsWith('## ')) {
-          // 保存前一个条目
-          if (currentEntry.axis && currentEntry.tag) {
-            parsedEntries.push({
-              id: `kb-${parsedEntries.length}`,
-              axis: currentEntry.axis,
-              tag: currentEntry.tag,
-              explanation: currentEntry.explanation || '',
-              examples: currentEntry.examples || ''
-            });
-          }
-          
-          // 开始新条目
-          const axisParts = line.substring(3).split(':');
-          if (axisParts.length >= 2) {
-            currentEntry = {
-              axis: axisParts[0].trim(),
-              tag: axisParts.slice(1).join(':').trim(),
-              explanation: '',
-              examples: ''
-            };
-          }
-          currentSection = '';
-        } else if (line.startsWith('### 解释')) {
-          currentSection = 'explanation';
-        } else if (line.startsWith('### 示例')) {
-          currentSection = 'examples';
-        } else if (currentEntry && line.trim()) {
-          if (currentSection === 'explanation') {
-            currentEntry.explanation = (currentEntry.explanation || '') + line + '\n';
-          } else if (currentSection === 'examples') {
-            currentEntry.examples = (currentEntry.examples || '') + line + '\n';
-          }
-        }
-      }
-
-      // 保存最后一个条目
-      if (currentEntry.axis && currentEntry.tag) {
-        parsedEntries.push({
-          id: `kb-${parsedEntries.length}`,
-          axis: currentEntry.axis,
-          tag: currentEntry.tag,
-          explanation: currentEntry.explanation || '',
-          examples: currentEntry.examples || ''
-        });
-      }
-
-      return parsedEntries;
-    } catch (error) {
-      console.error('解析知识库内容失败:', error);
-      return [];
     }
   };
 
@@ -328,7 +297,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   return (
     <div className="space-y-6">
       <DialogHeader>
-        <DialogTitle>导入内容</DialogTitle>
+        <DialogTitle>导入内容到{targetContext === 'tagsContext' ? '标签维度AI上下文环境' : '上下文环境'}</DialogTitle>
       </DialogHeader>
 
       {/* 导入源选择器 */}
