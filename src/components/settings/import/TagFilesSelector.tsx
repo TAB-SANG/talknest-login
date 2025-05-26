@@ -3,12 +3,14 @@ import React from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { ImportedItem } from './types';
+import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 
 interface TagFile {
   id: string;
   name: string;
   content: string;
   createdAt: string;
+  tags: string[];
 }
 
 interface TagFilesSelectorProps {
@@ -23,16 +25,15 @@ const TagFilesSelector: React.FC<TagFilesSelectorProps> = ({
   const [tagFiles, setTagFiles] = React.useState<TagFile[]>([]);
 
   React.useEffect(() => {
-    // 从本地存储加载标签维度文件
+    // 使用 TagDimensionsFileService 加载文件，确保一致性
     const loadTagFiles = () => {
       try {
-        const storedFiles = localStorage.getItem('tagDimensionFiles');
-        if (storedFiles) {
-          const files = JSON.parse(storedFiles);
-          setTagFiles(files);
-        }
+        const files = TagDimensionsFileService.getAllFiles();
+        console.log('加载的标签维度文件:', files);
+        setTagFiles(files);
       } catch (error) {
         console.error('加载标签维度文件失败:', error);
+        setTagFiles([]);
       }
     };
 
@@ -53,7 +54,7 @@ const TagFilesSelector: React.FC<TagFilesSelectorProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="font-medium">选择标签维度文件</div>
+      <div className="font-medium">选择标签维度文件 ({tagFiles.length} 个文件)</div>
       <ScrollArea className="max-h-[300px] p-2 border rounded-md">
         <div className="space-y-2">
           {tagFiles.map((file) => (
@@ -71,11 +72,11 @@ const TagFilesSelector: React.FC<TagFilesSelectorProps> = ({
                 htmlFor={`tagfile-${file.id}`} 
                 className="text-sm cursor-pointer flex-1"
               >
-                {file.name}
+                <div className="font-medium">{file.name}</div>
+                <div className="text-xs text-muted-foreground">
+                  {new Date(file.createdAt).toLocaleDateString()} | {file.tags?.length || 0} 个标签
+                </div>
               </label>
-              <span className="text-xs text-muted-foreground">
-                {new Date(file.createdAt).toLocaleDateString()}
-              </span>
             </div>
           ))}
         </div>

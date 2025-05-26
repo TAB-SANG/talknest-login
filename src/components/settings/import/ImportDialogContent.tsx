@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
+import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
@@ -178,20 +179,31 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
             (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
         }).join('\n');
       } else if (sourceType === 'tagFiles') {
-        // 处理标签维度文件导入
+        // 修复标签维度文件导入逻辑
+        console.log('处理标签维度文件导入', { selectedItems });
+        
         const selectedTagFiles = selectedItems.filter(item => item.type === 'tagfile');
         
+        if (selectedTagFiles.length === 0) {
+          toast.error('请选择标签维度文件');
+          return;
+        }
+        
         selectedTagFiles.forEach(item => {
-          const storedFiles = localStorage.getItem('tagDimensionFiles');
-          if (storedFiles) {
-            const files = JSON.parse(storedFiles);
-            const fileId = item.id.replace('tagfile-', '');
-            const file = files.find((f: any) => f.id === fileId);
-            if (file) {
-              content += `# 标签维度文件: ${file.name}\n\n${file.content}\n\n`;
-            }
+          // 使用统一的 TagDimensionsFileService 获取文件
+          const fileId = item.id.replace('tagfile-', '');
+          const file = TagDimensionsFileService.getFileById(fileId);
+          
+          console.log('获取标签维度文件:', { fileId, file });
+          
+          if (file) {
+            content += `# 标签维度文件: ${file.name}\n\n${file.content}\n\n`;
+          } else {
+            console.error('未找到标签维度文件:', fileId);
           }
         });
+        
+        console.log('标签维度文件导入内容:', content);
       } else if (sourceType === 'outlineFiles') {
         // 处理大纲文件导入
         const selectedOutlineFiles = selectedItems.filter(item => item.type === 'outline-file');
