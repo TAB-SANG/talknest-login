@@ -1,3 +1,4 @@
+
 export type NovelChapter = {
   id: string;
   title: string;
@@ -46,17 +47,17 @@ export type NovelContextType = {
   importNovels: () => Promise<boolean>;
 };
 
-// 添加或确保这些类型已在文件中定义
+// 修正Message接口，确保timestamp为string类型
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  timestamp: Date;
+  timestamp: string;
 }
 
 export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
-  createdAt: Date;
+  createdAt: string;
 }
