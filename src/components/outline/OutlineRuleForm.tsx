@@ -72,7 +72,7 @@ const OutlineRuleForm: React.FC<OutlineRuleFormProps> = ({
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  // Add parameter
+  // Add parameter - 确保添加的是字符串
   const addParameter = () => {
     if (!paramInput.trim()) {
       toast.error('参数不能为空');
@@ -87,7 +87,7 @@ const OutlineRuleForm: React.FC<OutlineRuleFormProps> = ({
     
     setFormData(prev => ({
       ...prev,
-      parameters: [...prev.parameters, param]
+      parameters: [...prev.parameters, String(param)] // 转换为字符串
     }));
     setParamInput('');
   };

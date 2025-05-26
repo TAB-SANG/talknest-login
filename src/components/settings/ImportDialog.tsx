@@ -8,13 +8,16 @@ import {
   DialogDescription 
 } from '@/components/ui/dialog';
 import { useNovel } from '@/contexts/NovelContext';
-import { ImportContextType, ImportDialogType } from './import/types';
+import { ImportContextType } from './import/types';
 import ImportDialogContent from './import/ImportDialogContent';
 import { 
   ImportDialogProvider, 
   getDialogTitle, 
   getDialogDescription 
 } from './import/context/ImportDialogContext';
+
+// 修正 ImportDialogType 类型定义
+type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles';
 
 interface ImportDialogProps {
   open: boolean;

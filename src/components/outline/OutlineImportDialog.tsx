@@ -1,4 +1,3 @@
-
 import React, { useState, useRef } from 'react';
 import { 
   Dialog, 
@@ -88,35 +87,33 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
     return defaultValue;
   };
 
-  // 处理参数字段的转换
-  const parseParameters = (data: RawRuleData): number[] => {
+  // 处理参数字段的转换 - 统一返回 string[]
+  const parseParameters = (data: RawRuleData): string[] => {
     // 首先尝试从parameters字段获取
     const paramsValue = getFieldValue(data, 'parameters', null);
     
-    // 如果已经是数组，直接返回
+    // 如果已经是数组，转换为字符串数组
     if (Array.isArray(paramsValue)) {
-      return paramsValue;
+      return paramsValue.map(p => String(p));
     }
     
     // 如果是trigger_frequency格式 (如 "3-5")
     if (typeof paramsValue === 'string') {
       const matches = paramsValue.match(/(\d+)-(\d+)/);
       if (matches) {
-        const start = parseInt(matches[1]);
-        const end = parseInt(matches[2]);
-        return [start, end];
+        return [matches[1], matches[2]];
       }
       
       // 如果是单个数字
       const num = parseInt(paramsValue);
       if (!isNaN(num)) {
-        return [num];
+        return [String(num)];
       }
     }
     
     // 如果是数字
     if (typeof paramsValue === 'number') {
-      return [paramsValue];
+      return [String(paramsValue)];
     }
     
     // 默认返回空数组
@@ -265,11 +262,11 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
   };
 
   // 获取展示参数的字符串
-  const getParametersString = (params: number[]): string => {
+  const getParametersString = (params: string[]): string => {
     if (params.length === 2) {
       return `${params[0]}-${params[1]}`;
     } else if (params.length === 1) {
-      return params[0].toString();
+      return params[0];
     }
     return params.join(', ');
   };
