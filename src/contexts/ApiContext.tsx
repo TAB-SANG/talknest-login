@@ -4,21 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useApiMessages } from '@/hooks/useApiMessages';
 import { uid } from '@/utils/uid';
 import { toast } from 'sonner';
-
-// 本地定义接口，避免循环导入
-export interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-}
-
-export interface Conversation {
-  id: string;
-  title: string;
-  messages: Message[];
-  createdAt: Date;
-}
+import { Message, Conversation } from '@/types/novel';
 
 interface ApiContextType {
   conversations: Conversation[];
@@ -66,7 +52,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
       id: uid(),
       title: '新对话',
       messages: [],
-      createdAt: new Date(),
+      createdAt: new Date().toISOString(),
     };
     setConversations(prev => [newConversation, ...prev]);
     setCurrentConversation(newConversation);
@@ -89,7 +75,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
       id: uid(),
       role: 'user',
       content: content,
-      timestamp: new Date(),
+      timestamp: new Date().toISOString(),
     };
 
     // Optimistically update the UI

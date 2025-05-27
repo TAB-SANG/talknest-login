@@ -66,13 +66,13 @@ export class NovelImportExport {
       const content = await file.text();
       const importedNovels = JSON.parse(content) as Novel[];
       
-      // 确保日期对象正确恢复
+      // 确保日期字段正确恢复为string类型
       importedNovels.forEach(novel => {
-        novel.createdAt = new Date(novel.createdAt);
-        novel.updatedAt = new Date(novel.updatedAt);
+        novel.createdAt = typeof novel.createdAt === 'string' ? novel.createdAt : new Date(novel.createdAt).toISOString();
+        novel.updatedAt = typeof novel.updatedAt === 'string' ? novel.updatedAt : new Date(novel.updatedAt).toISOString();
         novel.chapters.forEach(chapter => {
-          chapter.createdAt = new Date(chapter.createdAt);
-          chapter.updatedAt = new Date(chapter.updatedAt);
+          chapter.createdAt = typeof chapter.createdAt === 'string' ? chapter.createdAt : new Date(chapter.createdAt).toISOString();
+          chapter.updatedAt = typeof chapter.updatedAt === 'string' ? chapter.updatedAt : new Date(chapter.updatedAt).toISOString();
         });
       });
       
