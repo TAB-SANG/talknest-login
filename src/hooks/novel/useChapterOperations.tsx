@@ -18,8 +18,8 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
         id: 'chapter-' + Date.now(),
         title,
         content,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        createdAt: new Date(),
+        updatedAt: new Date(),
       };
       
       setNovels(prev => prev.map(novel => 
@@ -27,7 +27,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
           { 
             ...novel, 
             chapters: [...novel.chapters, newChapter],
-            updatedAt: new Date().toISOString()
+            updatedAt: new Date()
           } : 
           novel
       ));
@@ -62,10 +62,10 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
             ...novel, 
             chapters: novel.chapters.map(chapter => 
               chapter.id === chapterId ? 
-                { ...chapter, title, content, updatedAt: new Date().toISOString() } : 
+                { ...chapter, title, content, updatedAt: new Date() } : 
                 chapter
             ),
-            updatedAt: new Date().toISOString()
+            updatedAt: new Date()
           } : 
           novel
       ));
@@ -99,7 +99,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
           { 
             ...novel, 
             chapters: novel.chapters.filter(chapter => chapter.id !== chapterId),
-            updatedAt: new Date().toISOString()
+            updatedAt: new Date()
           } : 
           novel
       ));

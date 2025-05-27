@@ -87,12 +87,12 @@ export class NovelFileOperations {
             const content = await file.text();
             const novel = JSON.parse(content) as Novel;
             
-            // 确保日期字段为string类型（如果从旧格式加载需要转换）
-            novel.createdAt = typeof novel.createdAt === 'string' ? novel.createdAt : new Date(novel.createdAt).toISOString();
-            novel.updatedAt = typeof novel.updatedAt === 'string' ? novel.updatedAt : new Date(novel.updatedAt).toISOString();
+            // 确保日期对象正确恢复
+            novel.createdAt = new Date(novel.createdAt);
+            novel.updatedAt = new Date(novel.updatedAt);
             novel.chapters.forEach(chapter => {
-              chapter.createdAt = typeof chapter.createdAt === 'string' ? chapter.createdAt : new Date(chapter.createdAt).toISOString();
-              chapter.updatedAt = typeof chapter.updatedAt === 'string' ? chapter.updatedAt : new Date(chapter.updatedAt).toISOString();
+              chapter.createdAt = new Date(chapter.createdAt);
+              chapter.updatedAt = new Date(chapter.updatedAt);
             });
             
             novels.push(novel);

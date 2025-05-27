@@ -98,8 +98,8 @@ export class NovelSyncService {
             id: chapter.id,
             title: chapter.title,
             content: chapter.content || '',
-            createdAt: new Date(chapter.created_at).toISOString(),
-            updatedAt: new Date(chapter.updated_at).toISOString(),
+            createdAt: new Date(chapter.created_at),
+            updatedAt: new Date(chapter.updated_at),
           }));
 
           // Ensure tags is a string array
@@ -112,8 +112,8 @@ export class NovelSyncService {
             summary: novelData.summary || '',
             tags: tags,
             chapters,
-            createdAt: new Date(novelData.created_at).toISOString(),
-            updatedAt: new Date(novelData.updated_at).toISOString(),
+            createdAt: new Date(novelData.created_at),
+            updatedAt: new Date(novelData.updated_at),
           });
 
           console.info(`加载小说成功: ${novelData.title}，包含 ${chapters.length} 个章节`);

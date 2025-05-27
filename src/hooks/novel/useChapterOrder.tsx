@@ -1,4 +1,3 @@
-
 import { toast } from 'sonner';
 import { Novel } from '@/types/novel';
 
@@ -23,7 +22,7 @@ export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React
         return {
           ...novel,
           chapters,
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date()
         };
       }));
       
@@ -55,7 +54,7 @@ export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React
         return {
           ...novel,
           chapters,
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date()
         };
       }));
       

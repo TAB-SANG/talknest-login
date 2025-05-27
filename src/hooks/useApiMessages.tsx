@@ -79,7 +79,7 @@ export function useApiMessages() {
         id: 'msg-' + (Date.now() + 1),
         role: 'assistant',
         content: responseText,
-        timestamp: new Date().toISOString(),
+        timestamp: new Date(),
       };
     } catch (error) {
       console.error('生成回复失败:', error);

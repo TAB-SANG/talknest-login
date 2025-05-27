@@ -14,40 +14,29 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
 
   // Function to generate a summary for a novel
   const generateSummary = async (novelId: string) => {
+    const novel = novels.find(n => n.id === novelId);
+    if (!novel) {
+      toast.error('小说不存在');
+      return '';
+    }
+
+    // 获取所有章节的内容并按创建时间排序
+    const content = novel.chapters
+      .sort((a, b) => {
+        // 使用创建时间来排序，而不是order属性
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      })
+      .map(chapter => chapter.content)
+      .join('\n');
+
+    if (!content) {
+      toast.warning('小说内容为空，无法生成摘要');
+      return '';
+    }
+
     try {
       setIsSummaryProcessing(true);
       
-      // 使用函数式更新获取最新的小说状态
-      let targetNovel: Novel | null = null;
-      setNovels(prev => {
-        targetNovel = prev.find(n => n.id === novelId) || null;
-        return prev; // 不修改状态，只是获取值
-      });
-
-      if (!targetNovel) {
-        toast.error('小说不存在');
-        return '';
-      }
-
-      // 获取所有章节的内容并按创建时间排序
-      const content = targetNovel.chapters
-        .sort((a, b) => {
-          // 使用创建时间来排序
-          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        })
-        .map(chapter => chapter.content)
-        .join('\n');
-
-      if (!content) {
-        toast.warning('小说内容为空，无法生成摘要');
-        return '';
-      }
-
-      if (content.length < 10) {
-        toast.warning('小说内容太少，无法生成有意义的摘要');
-        return '';
-      }
-
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
@@ -76,14 +65,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('准备调用摘要AI函数，URL:', apiUrl);
       console.log('请求内容长度:', content.length);
       console.log('请求用户ID:', user?.id || '未登录');
-      console.log('摘要提示词已提供:', !!settings?.summaryPrompt);
-      console.log('摘要上下文环境已提供:', !!settings?.summaryContext);
-      console.log('摘要上下文环境长度:', settings?.summaryContext?.length || 0);
-      
-      // 确保设置已加载
-      if (!settings) {
-        console.warn('设置未加载，将使用默认提示词');
-      }
       
       // 发送API请求
       const response = await fetch(apiUrl, {
@@ -91,10 +72,10 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         headers,
         body: JSON.stringify({
           content,
-          lastSummary: targetNovel.summary || '',
+          lastSummary: novel.summary || '',
           userId: user?.id,
-          summaryPrompt: settings?.summaryPrompt || '',
-          summaryContext: settings?.summaryContext || ''
+          summaryPrompt: settings?.summaryPrompt,
+          summaryContext: settings?.summaryContext
         })
       });
 
@@ -105,19 +86,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
-          console.error('错误响应数据:', errorData);
         } catch (e) {
           const text = await response.text();
           errorMessage = text || errorMessage;
-          console.error('无法解析错误响应:', e, '原始响应:', text);
         }
         
         if (response.status === 404) {
           errorMessage = '边缘函数未找到，请确认服务已部署';
-        } else if (response.status === 401 || response.status === 403) {
-          errorMessage = '认证失败，请重新登录';
-        } else if (response.status === 500 && errorMessage.includes('biaoqianDEEPSEEK_API_KEY')) {
-          errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
         }
         
         throw new Error(errorMessage);
@@ -126,17 +101,10 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const data = await response.json();
       const summary = data.summary || '';
 
-      if (!summary || summary.trim().length === 0) {
-        throw new Error('API返回的摘要为空');
-      }
-
-      console.log('摘要生成成功, 长度:', summary.length);
-      console.log('摘要前100字符:', summary.substring(0, 100) + '...');
-
-      // 使用函数式更新来更新小说摘要
-      setNovels(prev => prev.map(n => {
+      // 更新小说摘要
+      setNovels(novels.map(n => {
         if (n.id === novelId) {
-          return { ...n, summary: summary, updatedAt: new Date().toISOString() };
+          return { ...n, summary: summary };
         }
         return n;
       }));
@@ -154,28 +122,22 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
 
   // Function to generate the next chapter for a novel
   const generateNextChapter = async (novelId: string, prompt: string) => {
+    const novel = novels.find(n => n.id === novelId);
+    if (!novel) {
+      toast.error('小说不存在');
+      return '';
+    }
+
+    // 获取最新一章的内容（按创建时间排序）
+    const lastChapter = novel.chapters.length > 0 ? 
+      novel.chapters.sort((a, b) => {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      })[0] : null;
+    
+    const lastContent = lastChapter ? lastChapter.content : '';
+    
     try {
       setIsWritingProcessing(true);
-
-      // 使用函数式更新获取最新的小说状态
-      let targetNovel: Novel | null = null;
-      setNovels(prev => {
-        targetNovel = prev.find(n => n.id === novelId) || null;
-        return prev; // 不修改状态，只是获取值
-      });
-
-      if (!targetNovel) {
-        toast.error('小说不存在');
-        return '';
-      }
-
-      // 获取最新一章的内容（按创建时间排序）
-      const lastChapter = targetNovel.chapters.length > 0 ? 
-        targetNovel.chapters.sort((a, b) => {
-          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-        })[0] : null;
-      
-      const lastContent = lastChapter ? lastChapter.content : '';
 
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
@@ -216,7 +178,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         headers,
         body: JSON.stringify({
           prompt,
-          summary: targetNovel.summary || '',
+          summary: novel.summary || '',
           lastChapter: lastContent,
           userId: user?.id,
           writingPrompt: settings?.writingPrompt,

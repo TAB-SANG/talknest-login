@@ -1,9 +1,9 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// 使用biaoqianDEEPSEEK_API_KEY调用DeepSeek的API
-const DEEPSEEK_API_KEY = Deno.env.get('biaoqianDEEPSEEK_API_KEY');
-const API_URL = "https://api.deepseek.com/chat/completions";
+// 使用XAI_API_KEY作为摘要AI的密钥
+const DEEPSEEK_API_KEY = Deno.env.get('XAI_API_KEY');
+const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -18,9 +18,9 @@ serve(async (req) => {
 
   try {
     if (!DEEPSEEK_API_KEY) {
-      console.error("摘要生成API密钥未配置 (biaoqianDEEPSEEK_API_KEY)");
+      console.error("摘要生成API密钥未配置 (XAI_API_KEY)");
       return new Response(
-        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(biaoqianDEEPSEEK_API_KEY)未设置' }),
+        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(XAI_API_KEY)未设置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -28,23 +28,11 @@ serve(async (req) => {
       );
     }
     
-    console.log('摘要AI函数被调用 - 使用biaoqianDEEPSEEK_API_KEY');
+    console.log('摘要AI函数被调用 - 使用XAI_API_KEY');
     console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
     console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
     
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
-
-    // 验证必要参数
-    if (!content || content.trim().length === 0) {
-      console.error('内容为空或未提供');
-      return new Response(
-        JSON.stringify({ error: '内容不能为空' }),
-        { 
-          status: 400, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
 
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = summaryPrompt || `你是一个高效的小说摘要生成器。你的任务是阅读提供的小说内容，创建一个简明扼要的摘要。
@@ -57,17 +45,13 @@ serve(async (req) => {
       : `请为以下内容生成摘要：\n${content}`;
       
     // 如果有摘要上下文环境，添加到用户提示中
-    if (summaryContext && summaryContext.trim()) {
+    if (summaryContext) {
       userPrompt += `\n\n摘要上下文环境：${summaryContext}`;
-      console.log('摘要上下文环境长度:', summaryContext.length);
-    } else {
-      console.log('未提供摘要上下文环境');
     }
 
     console.log('准备调用DeepSeek API进行摘要生成');
     console.log('内容长度:', content.length);
     console.log('最后摘要长度:', lastSummary ? lastSummary.length : 0);
-    console.log('用户ID:', userId || '未提供');
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -82,8 +66,7 @@ serve(async (req) => {
           { role: "user", content: userPrompt }
         ],
         temperature: 0.7,
-        max_tokens: 1500,
-        stream: false
+        max_tokens: 1000
       })
     });
 
@@ -113,18 +96,6 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    
-    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
-      console.error('API响应格式错误:', data);
-      return new Response(
-        JSON.stringify({ error: 'API响应格式错误' }),
-        { 
-          status: 500, 
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
-    
     const summary = data.choices[0].message.content;
     console.log('摘要生成成功, 长度:', summary.length);
 
@@ -136,38 +107,35 @@ serve(async (req) => {
         
         if (supabaseUrl && supabaseKey) {
           // 获取当前用户的字符使用情况
-          const usageResponse = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
+          const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
             method: 'GET',
             headers: {
               'Content-Type': 'application/json',
               'Authorization': `Bearer ${supabaseKey}`,
               'apikey': supabaseKey
             }
+          }).then(res => res.json());
+          
+          const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
+          const newTotal = currentUsage + summary.length;
+          
+          // 更新字符使用统计
+          await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${supabaseKey}`,
+              'apikey': supabaseKey,
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({
+              user_id: userId,
+              total_characters: newTotal,
+              updated_at: new Date().toISOString()
+            })
           });
           
-          if (usageResponse.ok) {
-            const usageData = await usageResponse.json();
-            const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
-            const newTotal = currentUsage + summary.length;
-            
-            // 更新字符使用统计
-            await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${supabaseKey}`,
-                'apikey': supabaseKey,
-                'Prefer': 'resolution=merge-duplicates'
-              },
-              body: JSON.stringify({
-                user_id: userId,
-                total_characters: newTotal,
-                updated_at: new Date().toISOString()
-              })
-            });
-            
-            console.log(`更新用户${userId}的字符使用量: +${summary.length} = ${newTotal}`);
-          }
+          console.log(`更新用户${userId}的字符使用量: +${summary.length} = ${newTotal}`);
         }
       } catch (usageError) {
         console.error('更新字符使用统计出错:', usageError);
@@ -175,7 +143,7 @@ serve(async (req) => {
       }
     }
 
-    console.log('摘要生成完成');
+    console.log('摘要生成成功');
 
     return new Response(
       JSON.stringify({ summary }),
@@ -184,7 +152,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('摘要AI函数出错:', error);
     return new Response(
-      JSON.stringify({ error: `摘要生成失败: ${error.message}` }),
+      JSON.stringify({ error: error.message }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
