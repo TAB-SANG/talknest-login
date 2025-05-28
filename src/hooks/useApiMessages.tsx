@@ -3,16 +3,107 @@ import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
 import { useCharacterCount } from '@/hooks/useCharacterCount';
-import { useAi } from '@/contexts/AiContext';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 export function useApiMessages() {
   const { getSettings } = useSettings();
-  const { generateNextChapter } = useAi();
+  const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
   const { updateCharacterCount, checkLimit } = useCharacterCount();
 
-  // ⚠️ 重要：不要随意更改此处内容，AI 消息生成功能完整 ⚠️
+  // 直接调用写作AI服务，避免循环依赖
+  const callWritingAI = async (prompt: string, novelId: string): Promise<string> => {
+    try {
+      // 使用固定的项目ID构建完整API URL
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
+      
+      // 从localStorage获取令牌
+      let authToken = null;
+      try {
+        const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
+        if (tokenStr) {
+          const tokenData = JSON.parse(tokenStr);
+          authToken = tokenData.access_token;
+        } else {
+          throw new Error('认证令牌未找到');
+        }
+      } catch (tokenError) {
+        console.error("获取认证令牌失败:", tokenError);
+        throw new Error('认证令牌获取失败');
+      }
+
+      // 获取小说数据
+      const novelsStr = localStorage.getItem('novels');
+      let novel = null;
+      if (novelsStr) {
+        const novels = JSON.parse(novelsStr);
+        novel = novels.find((n: any) => n.id === novelId);
+      }
+
+      const lastChapter = novel?.chapters?.length > 0 ? 
+        novel.chapters.sort((a: any, b: any) => 
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        )[0] : null;
+      
+      const lastContent = lastChapter ? lastChapter.content : '';
+      
+      console.log('调用写作AI函数，URL:', apiUrl);
+      console.log('请求提示词长度:', prompt.length);
+      console.log('最新一章内容长度:', lastContent.length);
+      
+      // 创建请求头
+      const headers = new Headers();
+      headers.append('Content-Type', 'application/json');
+      headers.append('Authorization', `Bearer ${authToken}`);
+      
+      // 发送API请求
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt,
+          summary: novel?.summary || '',
+          lastChapter: lastContent,
+          userId: user?.id
+        })
+      });
+
+      console.log('写作AI响应状态:', response.status, response.statusText);
+
+      if (!response.ok) {
+        let errorMessage = '生成章节内容失败';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+          console.error('错误响应数据:', errorData);
+        } catch (e) {
+          const text = await response.text();
+          errorMessage = text || errorMessage;
+          console.error('无法解析错误响应:', e, '原始响应:', text);
+        }
+        
+        if (response.status === 404) {
+          errorMessage = '边缘函数未找到，请确认服务已部署';
+        } else if (response.status === 401 || response.status === 403) {
+          errorMessage = '认证失败，请重新登录';
+        }
+        
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      const content = data.content || '';
+      
+      console.log('章节内容生成成功, 长度:', content.length);
+      return content;
+    } catch (error) {
+      console.error('章节生成失败:', error);
+      throw error;
+    }
+  };
+
   const sendMessageToAI = async (content: string): Promise<Message> => {
     setIsProcessing(true);
     
@@ -20,7 +111,7 @@ export function useApiMessages() {
       // 获取最新设置
       const currentSettings = await getSettings();
       
-      // 计算预估响应字符数（基于输入的字符数，通常AI回复会更长）
+      // 计算预估响应字符数
       const estimatedResponseLength = content.length * 2;
       
       // 检查是否会超出字符限制
@@ -40,7 +131,7 @@ export function useApiMessages() {
           promptPreview: content.substring(0, 50) + '...'
         });
         
-        responseText = await generateNextChapter(novelId, content);
+        responseText = await callWritingAI(content, novelId);
         
         console.log('写作AI响应成功', {
           responseLength: responseText.length,
@@ -50,7 +141,6 @@ export function useApiMessages() {
         console.error('调用写作AI失败:', aiError);
         responseText = `写作AI调用失败: ${aiError.message}。请检查网络连接和服务配置。`;
         toast.error(`写作AI调用失败: ${aiError.message}`);
-        // 不抛出异常，使用错误信息作为回复
       }
       
       // 如果写作AI失败且没有返回任何内容，使用备用内容
@@ -76,12 +166,12 @@ export function useApiMessages() {
       // 更新字符使用统计
       await updateCharacterCount(responseText.length);
       
-      // 返回 AI 消息，使用 ISO 字符串格式的时间戳
+      // 返回 AI 消息
       return {
         id: 'msg-' + (Date.now() + 1),
         role: 'assistant',
         content: responseText,
-        timestamp: new Date().toISOString(), // 使用 ISO 字符串格式，确保序列化一致性
+        timestamp: new Date().toISOString(),
       };
     } catch (error) {
       console.error('生成回复失败:', error);

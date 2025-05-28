@@ -29,9 +29,11 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <SettingsProvider>
+            {/* AiProvider 现在独立运行，不依赖 ApiProvider */}
             <AiProvider>
-              <ApiProvider>
-                <NovelProvider>
+              <NovelProvider>
+                {/* ApiProvider 放在最后，避免循环依赖 */}
+                <ApiProvider>
                   <Toaster />
                   <Sonner />
                   <Routes>
@@ -52,8 +54,8 @@ const App = () => (
                     <Route path="/outline-library" element={<ProtectedRoute><OutlineLibrary /></ProtectedRoute>} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
-                </NovelProvider>
-              </ApiProvider>
+                </ApiProvider>
+              </NovelProvider>
             </AiProvider>
           </SettingsProvider>
         </AuthProvider>
