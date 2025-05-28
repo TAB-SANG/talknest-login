@@ -151,14 +151,59 @@ export function useNovelEditing() {
     navigate('/dashboard');
   };
 
-  // 添加数据恢复功能
+  // 修复数据恢复功能 - 直接通过localStorage实现
   const handleRestoreFromBackup = () => {
     try {
-      // 这里应该调用存储层的恢复功能
-      const storage = useNovelStorage();
-      return storage.restoreFromBackup?.() || false;
+      // 尝试从最终备份恢复
+      const finalBackup = localStorage.getItem('novels_final_backup');
+      if (finalBackup) {
+        const backupNovels = JSON.parse(finalBackup);
+        const backupTime = localStorage.getItem('novels_final_backup_timestamp');
+        
+        if (Array.isArray(backupNovels) && backupNovels.length > 0) {
+          localStorage.setItem('novels', finalBackup);
+          toast.success(`已从最终备份恢复 ${backupNovels.length} 本小说 (备份时间: ${backupTime})`);
+          // 刷新页面来重新加载数据
+          window.location.reload();
+          return true;
+        }
+      }
+
+      // 尝试从合并前备份恢复
+      const premergeBackup = localStorage.getItem('novels_premerge_backup');
+      if (premergeBackup) {
+        const backupNovels = JSON.parse(premergeBackup);
+        const backupTime = localStorage.getItem('novels_premerge_backup_timestamp');
+        
+        if (Array.isArray(backupNovels) && backupNovels.length > 0) {
+          localStorage.setItem('novels', premergeBackup);
+          toast.success(`已从合并前备份恢复 ${backupNovels.length} 本小说 (备份时间: ${backupTime})`);
+          // 刷新页面来重新加载数据
+          window.location.reload();
+          return true;
+        }
+      }
+
+      // 尝试从常规备份恢复
+      const backup = localStorage.getItem('novels_backup');
+      if (backup) {
+        const backupNovels = JSON.parse(backup);
+        const backupTime = localStorage.getItem('novels_backup_timestamp');
+        
+        if (Array.isArray(backupNovels) && backupNovels.length > 0) {
+          localStorage.setItem('novels', backup);
+          toast.success(`已从备份恢复 ${backupNovels.length} 本小说 (备份时间: ${backupTime})`);
+          // 刷新页面来重新加载数据
+          window.location.reload();
+          return true;
+        }
+      }
+
+      toast.error('没有找到可用的备份数据');
+      return false;
     } catch (error) {
-      console.error('恢复数据失败:', error);
+      console.error('数据恢复失败:', error);
+      toast.error('数据恢复失败');
       return false;
     }
   };
