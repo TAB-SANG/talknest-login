@@ -1,4 +1,3 @@
-
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -143,7 +142,7 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Save current settings to storage
+   * Save current settings to storage - 修复保存后状态不同步的问题
    */
   const saveSettings = async (): Promise<void> => {
     if (!localSettings) return;
@@ -159,9 +158,10 @@ export function useSettingsStorage(user: any | null) {
         saveToLocalStorage(localSettings);
       }
       
-      // Update current settings state
-      setSettings(localSettings);
-      toast.success('设置已保存');
+      // 立即更新当前设置状态，确保UI显示最新数据
+      setSettings({ ...localSettings });
+      console.log('设置已保存并更新状态:', localSettings);
+      
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
