@@ -79,6 +79,8 @@ export function useSettingsDatabase(user: any | null) {
           writing_context: defaultSettings.writingContext,
           summary_context: defaultSettings.summaryContext,
           outline_context: defaultSettings.outlineContext,
+        }, {
+          onConflict: 'user_id'
         });
       
       if (error) throw error;
@@ -101,23 +103,51 @@ export function useSettingsDatabase(user: any | null) {
     
     try {
       setIsDbSaving(true);
-      // Save to Supabase
-      const { error } = await supabase
-        .from('ai_settings')
-        .upsert({
-          user_id: user.id,
-          tags_prompt: settings.tagsPrompt,
-          writing_prompt: settings.writingPrompt,
-          summary_prompt: settings.summaryPrompt,
-          outline_prompt: settings.outlinePrompt,
-          tags_context: settings.tagsContext,
-          writing_context: settings.writingContext,
-          summary_context: settings.summaryContext,
-          outline_context: settings.outlineContext,
-          updated_at: new Date().toISOString(),
-        });
       
-      if (error) throw error;
+      // First check if record exists
+      const { data: existingData } = await supabase
+        .from('ai_settings')
+        .select('user_id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+      
+      if (existingData) {
+        // Update existing record
+        const { error } = await supabase
+          .from('ai_settings')
+          .update({
+            tags_prompt: settings.tagsPrompt,
+            writing_prompt: settings.writingPrompt,
+            summary_prompt: settings.summaryPrompt,
+            outline_prompt: settings.outlinePrompt,
+            tags_context: settings.tagsContext,
+            writing_context: settings.writingContext,
+            summary_context: settings.summaryContext,
+            outline_context: settings.outlineContext,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('user_id', user.id);
+        
+        if (error) throw error;
+      } else {
+        // Insert new record
+        const { error } = await supabase
+          .from('ai_settings')
+          .insert({
+            user_id: user.id,
+            tags_prompt: settings.tagsPrompt,
+            writing_prompt: settings.writingPrompt,
+            summary_prompt: settings.summaryPrompt,
+            outline_prompt: settings.outlinePrompt,
+            tags_context: settings.tagsContext,
+            writing_context: settings.writingContext,
+            summary_context: settings.summaryContext,
+            outline_context: settings.outlineContext,
+          });
+        
+        if (error) throw error;
+      }
+      
       return true;
     } catch (error) {
       console.error('保存设置到Supabase失败:', error);
