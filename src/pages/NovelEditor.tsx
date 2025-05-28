@@ -33,7 +33,8 @@ const NovelEditor = () => {
     handleClearLocalStorage,
     handleDeleteNovel,
     handleLogin,
-    handleBackToDashboard
+    handleBackToDashboard,
+    handleRestoreFromBackup
   } = useNovelEditing();
   
   // 使用标题编辑器钩子
@@ -98,6 +99,7 @@ const NovelEditor = () => {
         onImportNovels={handleImportNovels}
         isFileSystemEnabled={isFileSystemEnabled}
         onEnableFileSystem={handleEnableFileSystem}
+        onRestoreFromBackup={handleRestoreFromBackup}
       />
 
       {/* 搜索栏 */}

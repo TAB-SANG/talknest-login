@@ -151,6 +151,18 @@ export function useNovelEditing() {
     navigate('/dashboard');
   };
 
+  // 添加数据恢复功能
+  const handleRestoreFromBackup = () => {
+    try {
+      // 这里应该调用存储层的恢复功能
+      const storage = useNovelStorage();
+      return storage.restoreFromBackup?.() || false;
+    } catch (error) {
+      console.error('恢复数据失败:', error);
+      return false;
+    }
+  };
+
   return {
     novels,
     searchQuery,
@@ -171,6 +183,7 @@ export function useNovelEditing() {
     handleClearLocalStorage,
     handleDeleteNovel,
     handleLogin,
-    handleBackToDashboard
+    handleBackToDashboard,
+    handleRestoreFromBackup
   };
 }
