@@ -1,9 +1,9 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-// 使用XAI_API_KEY作为摘要AI的密钥，调用Grok API
-const XAI_API_KEY = Deno.env.get('XAI_API_KEY');
-const API_URL = "https://api.x.ai/v1/chat/completions";
+// 使用zhaiyaoDEEPSEEK_API_KEY作为摘要AI的密钥，调用DeepSeek API
+const DEEPSEEK_API_KEY = Deno.env.get('zhaiyaoDEEPSEEK_API_KEY');
+const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -17,10 +17,10 @@ serve(async (req) => {
   }
 
   try {
-    if (!XAI_API_KEY) {
-      console.error("摘要生成API密钥未配置 (XAI_API_KEY)");
+    if (!DEEPSEEK_API_KEY) {
+      console.error("摘要生成API密钥未配置 (zhaiyaoDEEPSEEK_API_KEY)");
       return new Response(
-        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(XAI_API_KEY)未设置' }),
+        JSON.stringify({ error: '服务器配置错误: 摘要生成API密钥(zhaiyaoDEEPSEEK_API_KEY)未设置' }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
@@ -28,9 +28,9 @@ serve(async (req) => {
       );
     }
     
-    console.log('摘要AI函数被调用 - 使用Grok API');
-    console.log('API密钥状态:', XAI_API_KEY ? '已配置' : '未配置');
-    console.log('API密钥前6位:', XAI_API_KEY ? XAI_API_KEY.substring(0, 6) + '...' : '无');
+    console.log('摘要AI函数被调用 - 使用DeepSeek API');
+    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
+    console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
     console.log('API URL:', API_URL);
     
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
@@ -50,7 +50,7 @@ serve(async (req) => {
       userPrompt += `\n\n摘要上下文环境：${summaryContext}`;
     }
 
-    console.log('准备调用Grok API进行摘要生成');
+    console.log('准备调用DeepSeek API进行摘要生成');
     console.log('内容长度:', content.length);
     console.log('最后摘要长度:', lastSummary ? lastSummary.length : 0);
 
@@ -58,10 +58,10 @@ serve(async (req) => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${XAI_API_KEY}`
+        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "grok-beta",
+        model: "deepseek-chat",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
@@ -71,13 +71,13 @@ serve(async (req) => {
       })
     });
 
-    console.log('Grok API响应状态:', response.status);
+    console.log('DeepSeek API响应状态:', response.status);
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error('Grok API错误响应:', errorText);
+      console.error('DeepSeek API错误响应:', errorText);
       
-      let errorMessage = 'Grok API错误';
+      let errorMessage = 'DeepSeek API错误';
       try {
         const errorData = JSON.parse(errorText);
         errorMessage = errorData.error?.message || errorData.error || errorMessage;
@@ -88,7 +88,7 @@ serve(async (req) => {
       }
       
       return new Response(
-        JSON.stringify({ error: `Grok API错误: ${errorMessage}` }),
+        JSON.stringify({ error: `DeepSeek API错误: ${errorMessage}` }),
         { 
           status: 500, 
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }

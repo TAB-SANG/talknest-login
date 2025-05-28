@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
@@ -86,20 +85,42 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
+          console.error('摘要生成API错误:', errorData);
         } catch (e) {
           const text = await response.text();
           errorMessage = text || errorMessage;
+          console.error('无法解析错误响应:', e, '原始响应:', text);
         }
         
         if (response.status === 404) {
           errorMessage = '边缘函数未找到，请确认服务已部署';
+        } else if (response.status === 401 || response.status === 403) {
+          errorMessage = '认证失败，请重新登录';
+        } else if (response.status === 500) {
+          // 检查是否是DeepSeek API相关错误
+          if (errorMessage.includes('zhaiyaoDEEPSEEK_API_KEY')) {
+            errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
+          } else if (errorMessage.includes('DeepSeek API错误')) {
+            errorMessage = `DeepSeek API调用失败: ${errorMessage}`;
+          }
         }
         
+        toast.error(errorMessage);
         throw new Error(errorMessage);
       }
 
       const data = await response.json();
-      const summary = data.summary || '';
+      
+      // 检查响应数据是否包含摘要
+      if (!data.summary) {
+        const errorMsg = '摘要生成失败：API返回空响应';
+        console.error(errorMsg, data);
+        toast.error(errorMsg);
+        throw new Error(errorMsg);
+      }
+      
+      const summary = data.summary;
+      console.log('摘要生成成功, 长度:', summary.length);
 
       // 更新小说摘要
       setNovels(novels.map(n => {
@@ -113,7 +134,7 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return summary;
     } catch (error) {
       console.error('摘要生成失败:', error);
-      toast.error(`摘要生成失败: ${error instanceof Error ? error.message : '未知错误'}`);
+      // 不要在这里再次显示toast，因为上面已经处理了
       return '';
     } finally {
       setIsSummaryProcessing(false);
