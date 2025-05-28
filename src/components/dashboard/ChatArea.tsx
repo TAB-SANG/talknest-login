@@ -25,17 +25,36 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 }) => {
   const [message, setMessage] = useState('');
 
+  // ⚠️ 重要：不要随意更改此处内容，时间格式化功能完整 ⚠️
+  // 处理字符串格式的时间戳，确保兼容性和错误处理
+  const formatTime = (timestamp: string | Date) => {
+    try {
+      let date: Date;
+      if (typeof timestamp === 'string') {
+        date = new Date(timestamp);
+      } else {
+        date = timestamp;
+      }
+      
+      // 检查日期是否有效
+      if (isNaN(date.getTime())) {
+        console.warn('无效的时间戳:', timestamp);
+        return '无效时间';
+      }
+      
+      return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    } catch (error) {
+      console.error('格式化时间失败:', error, '时间戳:', timestamp);
+      return '时间错误';
+    }
+  };
+
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (message.trim() && !isProcessing) {
       sendMessage(message);
       setMessage('');
     }
-  };
-
-  const formatTime = (date: Date) => {
-    const d = new Date(date);
-    return d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   };
 
   return (

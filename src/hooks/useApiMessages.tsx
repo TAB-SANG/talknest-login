@@ -12,6 +12,7 @@ export function useApiMessages() {
   const [isProcessing, setIsProcessing] = useState(false);
   const { updateCharacterCount, checkLimit } = useCharacterCount();
 
+  // ⚠️ 重要：不要随意更改此处内容，AI 消息生成功能完整 ⚠️
   const sendMessageToAI = async (content: string): Promise<Message> => {
     setIsProcessing(true);
     
@@ -75,11 +76,12 @@ export function useApiMessages() {
       // 更新字符使用统计
       await updateCharacterCount(responseText.length);
       
+      // 返回 AI 消息，使用 ISO 字符串格式的时间戳
       return {
         id: 'msg-' + (Date.now() + 1),
         role: 'assistant',
         content: responseText,
-        timestamp: new Date(),
+        timestamp: new Date().toISOString(), // 使用 ISO 字符串格式，确保序列化一致性
       };
     } catch (error) {
       console.error('生成回复失败:', error);
