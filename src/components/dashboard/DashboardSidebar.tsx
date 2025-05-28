@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Conversation } from '@/contexts/ApiContext';
+import { Novel } from '@/types/novel';
 import ConversationItem from './ConversationItem';
 import SidebarButton from './SidebarButton';
 import { Tag } from 'lucide-react';
@@ -28,6 +28,8 @@ interface DashboardSidebarProps {
   selectConversation: (id: string) => void;
   updateConversationTitle: (id: string, title: string) => void;
   deleteConversation: (id: string) => void;
+  currentNovel: Novel | null;
+  novels: Novel[];
 }
 
 const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
@@ -38,7 +40,9 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   createNewConversation,
   selectConversation,
   updateConversationTitle,
-  deleteConversation
+  deleteConversation,
+  currentNovel,
+  novels
 }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -46,6 +50,9 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   const toggleSidebar = () => {
     setSidebarVisible(!sidebarVisible);
   };
+
+  // 检查是否可以创建新对话
+  const canCreateConversation = novels.length > 0 && currentNovel;
 
   return (
     <div 
@@ -93,15 +100,42 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         </h1>
       </div>
       
-      {/* 新建对话按钮 */}
+      {/* 新建对话按钮 - 改进逻辑 */}
       <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>
         <Button 
-          onClick={createNewConversation} 
-          className="w-full bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
+          onClick={canCreateConversation ? createNewConversation : () => navigate('/novel-editor')}
+          disabled={false}
+          className={`w-full ${canCreateConversation 
+            ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700' 
+            : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700'
+          } shadow-md hover:shadow-lg transition-all button-3d`}
+          title={canCreateConversation ? '开始新对话' : '需要先选择小说'}
         >
-          <PlusCircle className="mr-2 h-4 w-4" />
-          {sidebarVisible && <span>开始新对话</span>}
+          {canCreateConversation ? (
+            <>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              {sidebarVisible && <span>开始新对话</span>}
+            </>
+          ) : (
+            <>
+              <FolderOpen className="mr-2 h-4 w-4" />
+              {sidebarVisible && <span>{novels.length === 0 ? '创建小说' : '选择小说'}</span>}
+            </>
+          )}
         </Button>
+        
+        {/* 当前小说状态提示 */}
+        {sidebarVisible && (
+          <div className="mt-2 text-xs text-center">
+            {novels.length === 0 ? (
+              <span className="text-orange-600">需要先创建小说</span>
+            ) : !currentNovel ? (
+              <span className="text-orange-600">需要选择当前小说</span>
+            ) : (
+              <span className="text-green-600">当前：《{currentNovel.title}》</span>
+            )}
+          </div>
+        )}
       </div>
       
       {/* 我的对话标题 */}

@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useAi } from '@/contexts/AiContext';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import ChatArea from '@/components/dashboard/ChatArea';
+import { toast } from 'sonner';
 
 const Index = () => {
   const { 
@@ -52,6 +53,23 @@ const Index = () => {
     }
   }, [currentNovel]);
 
+  // 修复的新建对话逻辑 - 确保选择了小说才能创建对话
+  const handleCreateNewConversation = () => {
+    if (!currentNovel) {
+      toast.error('请先选择一本小说再开始对话');
+      return;
+    }
+    
+    if (novels.length === 0) {
+      toast.error('请先在小说库中创建一本小说');
+      return;
+    }
+    
+    console.info('为小说创建新对话:', currentNovel.title);
+    createNewConversation();
+    toast.success(`已为《${currentNovel.title}》创建新对话`);
+  };
+
   return (
     <div className="flex h-screen bg-background window-3d">
       {/* 侧边栏按钮 - 移动端可见 */}
@@ -72,10 +90,12 @@ const Index = () => {
         currentConversation={currentConversation}
         sidebarVisible={sidebarVisible}
         setSidebarVisible={setSidebarVisible}
-        createNewConversation={createNewConversation}
+        createNewConversation={handleCreateNewConversation}
         selectConversation={selectConversation}
         updateConversationTitle={updateConversationTitle}
         deleteConversation={deleteConversation}
+        currentNovel={currentNovel}
+        novels={novels}
       />
       
       {/* 聊天区域 */}
@@ -83,8 +103,9 @@ const Index = () => {
         conversation={currentConversation}
         isProcessing={isProcessing}
         sendMessage={sendMessage}
-        createNewConversation={createNewConversation}
+        createNewConversation={handleCreateNewConversation}
         currentNovel={currentNovel}
+        novels={novels}
       />
     </div>
   );
