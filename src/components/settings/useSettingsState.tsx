@@ -65,6 +65,39 @@ export function useSettingsState() {
     }
   }, [settings]);
 
+  // 创建包装函数，确保状态立即更新
+  const handleSetTagsPrompt = (value: string) => {
+    setTagsPrompt(value);
+  };
+
+  const handleSetWritingPrompt = (value: string) => {
+    setWritingPrompt(value);
+  };
+
+  const handleSetSummaryPrompt = (value: string) => {
+    setSummaryPrompt(value);
+  };
+
+  const handleSetOutlinePrompt = (value: string) => {
+    setOutlinePrompt(value);
+  };
+
+  const handleSetTagsContext = (value: string) => {
+    setTagsContext(value);
+  };
+
+  const handleSetWritingContext = (value: string) => {
+    setWritingContext(value);
+  };
+
+  const handleSetSummaryContext = (value: string) => {
+    setSummaryContext(value);
+  };
+
+  const handleSetOutlineContext = (value: string) => {
+    setOutlineContext(value);
+  };
+
   // Handle saving settings
   const handleSaveSettings = async () => {
     try {
@@ -132,14 +165,14 @@ export function useSettingsState() {
     writingContext,
     summaryContext,
     outlineContext,
-    setTagsPrompt,
-    setWritingPrompt,
-    setSummaryPrompt,
-    setOutlinePrompt,
-    setTagsContext,
-    setWritingContext,
-    setSummaryContext,
-    setOutlineContext,
+    setTagsPrompt: handleSetTagsPrompt,
+    setWritingPrompt: handleSetWritingPrompt,
+    setSummaryPrompt: handleSetSummaryPrompt,
+    setOutlinePrompt: handleSetOutlinePrompt,
+    setTagsContext: handleSetTagsContext,
+    setWritingContext: handleSetWritingContext,
+    setSummaryContext: handleSetSummaryContext,
+    setOutlineContext: handleSetOutlineContext,
     handleSaveSettings,
     resetToDefault
   };
