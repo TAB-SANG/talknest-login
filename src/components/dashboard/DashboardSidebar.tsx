@@ -51,9 +51,6 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
     setSidebarVisible(!sidebarVisible);
   };
 
-  // 检查是否可以创建新对话
-  const canCreateConversation = novels.length > 0 && currentNovel;
-
   return (
     <div 
       className={`${sidebarVisible ? 'w-72' : 'w-0 md:w-18'} 
@@ -100,18 +97,18 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         </h1>
       </div>
       
-      {/* 新建对话按钮 - 改进逻辑 */}
+      {/* 新建对话按钮 - 始终可用，会打开小说选择对话框 */}
       <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>
         <Button 
-          onClick={canCreateConversation ? createNewConversation : () => navigate('/novel-editor')}
+          onClick={novels.length > 0 ? createNewConversation : () => navigate('/novel-editor')}
           disabled={false}
-          className={`w-full ${canCreateConversation 
+          className={`w-full ${novels.length > 0 
             ? 'bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700' 
             : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700'
           } shadow-md hover:shadow-lg transition-all button-3d`}
-          title={canCreateConversation ? '开始新对话' : '需要先选择小说'}
+          title={novels.length > 0 ? '选择小说并开始新对话' : '需要先创建小说'}
         >
-          {canCreateConversation ? (
+          {novels.length > 0 ? (
             <>
               <PlusCircle className="mr-2 h-4 w-4" />
               {sidebarVisible && <span>开始新对话</span>}
@@ -119,7 +116,7 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           ) : (
             <>
               <FolderOpen className="mr-2 h-4 w-4" />
-              {sidebarVisible && <span>{novels.length === 0 ? '创建小说' : '选择小说'}</span>}
+              {sidebarVisible && <span>创建小说</span>}
             </>
           )}
         </Button>
@@ -129,10 +126,10 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           <div className="mt-2 text-xs text-center">
             {novels.length === 0 ? (
               <span className="text-orange-600">需要先创建小说</span>
-            ) : !currentNovel ? (
-              <span className="text-orange-600">需要选择当前小说</span>
-            ) : (
+            ) : currentNovel ? (
               <span className="text-green-600">当前：《{currentNovel.title}》</span>
+            ) : (
+              <span className="text-blue-600">点击按钮选择小说</span>
             )}
           </div>
         )}

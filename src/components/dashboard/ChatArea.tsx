@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
@@ -7,6 +8,7 @@ import { Conversation } from '@/contexts/ApiContext';
 import { Novel } from '@/types/novel';
 import { Badge } from '@/components/ui/badge';
 import { useNavigate } from 'react-router-dom';
+import SaveToChapterButton from './SaveToChapterButton';
 
 interface ChatAreaProps {
   conversation: Conversation | null;
@@ -108,6 +110,16 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                   >
                     {formatTime(msg.timestamp)}
                   </div>
+                  {/* 为AI消息添加保存按钮 */}
+                  {msg.role === 'assistant' && currentNovel && (
+                    <div className="mt-2">
+                      <SaveToChapterButton
+                        content={msg.content}
+                        novelId={currentNovel.id}
+                        novelTitle={currentNovel.title}
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
