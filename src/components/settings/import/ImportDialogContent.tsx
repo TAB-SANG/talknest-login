@@ -1,4 +1,3 @@
-
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -59,6 +58,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   useEffect(() => {
     if (open) {
       setSelectedItems([]);
+      setSelectedNovelId(null);
       // 根据目标上下文设置默认源类型
       switch (targetContext) {
         case 'tagsContext':
@@ -78,13 +78,6 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       }
     }
   }, [open, targetContext]);
-
-  // 加载知识库内容
-  useEffect(() => {
-    if (open && (sourceType === 'knowledge-entries' || targetContext === 'tagsContext')) {
-      loadKnowledgeBase();
-    }
-  }, [open, sourceType, targetContext, loadKnowledgeBase]);
 
   // 加载大纲规则
   const loadOutlineRules = useCallback(async () => {
@@ -111,6 +104,13 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       loadOutlineRules();
     }
   }, [targetContext, open, loadOutlineRules]);
+
+  // 加载知识库内容
+  useEffect(() => {
+    if (open && (sourceType === 'knowledge-entries' || targetContext === 'tagsContext')) {
+      loadKnowledgeBase();
+    }
+  }, [open, sourceType, targetContext, loadKnowledgeBase]);
 
   const handleItemSelection = (id: string, type: string, label: string) => {
     const isSelected = selectedItems.some(item => item.id === id && item.type === type);
@@ -270,59 +270,6 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     }
   };
 
-  // 渲染内容选择器
-  const renderContentSelector = () => {
-    if (sourceType === 'novel') {
-      return (
-        <NovelSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      );
-    } else if (sourceType === 'knowledge-entries') {
-      return (
-        <KnowledgeBaseEntrySelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      );
-    } else if (sourceType === 'tagFiles') {
-      return (
-        <TagFilesSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      );
-    } else if (sourceType === 'outlineRules') {
-      return (
-        <OutlineRulesList
-          outlineRules={outlineRules}
-          isLoading={isLoadingOutlineRules}
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-        />
-      );
-    } else if (sourceType === 'outlineFiles') {
-      return (
-        <OutlineFilesSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-          isForRules={false}
-        />
-      );
-    } else if (sourceType === 'outline-rule-files') {
-      return (
-        <OutlineFilesSelector
-          selectedItems={selectedItems}
-          onItemSelection={handleItemSelection}
-          isForRules={true}
-        />
-      );
-    }
-    
-    return null;
-  };
-
   return (
     <div className="space-y-6">
       <DialogHeader>
@@ -336,13 +283,11 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         onSourceChange={setSourceType}
       />
 
-      {/* 内容选择器 */}
+      {/* 内容选择器 - 删除多余的属性传递 */}
       {sourceType === 'novel' && (
         <NovelSelector
           selectedItems={selectedItems}
           onItemSelection={handleItemSelection}
-          selectedNovelId={selectedNovelId}
-          onNovelSelect={handleNovelSelect}
         />
       )}
       
