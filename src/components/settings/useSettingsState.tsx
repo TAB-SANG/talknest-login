@@ -98,11 +98,10 @@ export function useSettingsState() {
     setOutlineContext(value);
   };
 
-  // Handle saving settings
+  // Handle saving settings - 修复保存后状态不更新的问题
   const handleSaveSettings = async () => {
     try {
-      // First update settings
-      await updateSettings({
+      const newSettings = {
         tagsPrompt,
         writingPrompt,
         summaryPrompt,
@@ -111,10 +110,15 @@ export function useSettingsState() {
         writingContext,
         summaryContext,
         outlineContext,
-      });
+      };
       
-      // Then save settings
+      // First update settings in context
+      await updateSettings(newSettings);
+      
+      // Then save to database
       await saveSettings();
+      
+      // Success message
       toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);
