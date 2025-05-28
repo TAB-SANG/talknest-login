@@ -1,7 +1,7 @@
 
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Message } from '@/types/novel';
+import { Message } from '@/contexts/ApiContext';
 import { useCharacterCount } from '@/hooks/useCharacterCount';
 import { useAi } from '@/contexts/AiContext';
 import { toast } from 'sonner';

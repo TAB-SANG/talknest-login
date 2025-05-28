@@ -5,7 +5,7 @@ import { useApiMessages } from '@/hooks/useApiMessages';
 import { uid } from '@/utils/uid';
 import { toast } from 'sonner';
 
-// 本地定义接口，避免循环导入
+// 导出接口定义，避免循环导入
 export interface Message {
   id: string;
   role: 'user' | 'assistant';
