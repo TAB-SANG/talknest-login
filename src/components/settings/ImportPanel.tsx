@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -7,6 +6,7 @@ import { toast } from 'sonner';
 import ImportDialog from './ImportDialog';
 import { ImportContextType } from './import/types';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { formatLocalFileImport } from '@/utils/importFormatter';
 
 interface ImportPanelProps {
   setTagsContext: (value: string) => void;
@@ -56,7 +56,7 @@ const ImportPanel = ({
     }
   };
   
-  // 处理文件导入
+  // 处理文件导入 - 使用格式化函数
   const handleFileImport = async () => {
     if (!selectedFile) {
       toast.error('请先选择文件');
@@ -66,18 +66,21 @@ const ImportPanel = ({
     try {
       const fileContent = await selectedFile.text();
       
+      // 使用格式化函数生成规范的导入内容
+      const formattedContent = formatLocalFileImport(selectedFile.name, fileContent);
+      
       switch (importTarget) {
         case 'tagsContext':
-          setTagsContext(fileContent);
+          setTagsContext(formattedContent);
           break;
         case 'writingContext':
-          setWritingContext(fileContent);
+          setWritingContext(formattedContent);
           break;
         case 'summaryContext':
-          setSummaryContext(fileContent);
+          setSummaryContext(formattedContent);
           break;
         case 'outlineContext':
-          setOutlineContext(fileContent);
+          setOutlineContext(formattedContent);
           break;
       }
       

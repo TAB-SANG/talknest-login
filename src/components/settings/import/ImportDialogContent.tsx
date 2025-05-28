@@ -9,11 +9,19 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
+import { useNovel } from '@/contexts/NovelContext';
 import { ImportedItem, ImportContextType } from './types';
 import { OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
+import {
+  formatNovelImport,
+  formatKnowledgeBaseImport,
+  formatTagFileImport,
+  formatOutlineFileImport,
+  formatOutlineRulesImport
+} from '@/utils/importFormatter';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
 import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
@@ -35,8 +43,10 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   targetContext
 }) => {
   const { user } = useAuth();
+  const { novels } = useNovel();
   const [sourceType, setSourceType] = useState<string>('novel');
   const [selectedItems, setSelectedItems] = useState<ImportedItem[]>([]);
+  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
 
   // Knowledge Base state and operations
   const { isLoadingKnowledgeBase, knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
@@ -112,6 +122,10 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     }
   };
 
+  const handleNovelSelect = (id: string) => {
+    setSelectedNovelId(id);
+  };
+
   const handleImport = () => {
     if (selectedItems.length === 0) {
       toast.error('请选择要导入的内容');
@@ -121,10 +135,41 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     try {
       let content = '';
       
-      if (sourceType === 'knowledge-entries') {
-        // 处理知识库条目导入
-        console.log('处理知识库条目导入', { selectedItems, knowledgeBaseContent });
+      if (sourceType === 'novel') {
+        // 处理小说库导入 - 使用格式化函数
+        if (!selectedNovelId) {
+          toast.error('请选择小说');
+          return;
+        }
         
+        const selectedNovel = novels.find(n => n.id === selectedNovelId);
+        if (!selectedNovel) {
+          toast.error('选择的小说不存在');
+          return;
+        }
+
+        // 处理摘要
+        let summary = '';
+        if (selectedItems.some(item => item.id === "summary" && item.type === "summary")) {
+          summary = selectedNovel.summary || '';
+        }
+
+        // 处理章节
+        const selectedChapters = selectedItems
+          .filter(item => item.type === "chapter")
+          .map(item => {
+            const chapter = selectedNovel.chapters.find(chapter => chapter.id === item.id);
+            return chapter ? {
+              title: chapter.title,
+              content: chapter.content || ''
+            } : null;
+          })
+          .filter(Boolean) as Array<{ title: string; content: string }>;
+
+        content = formatNovelImport(selectedNovel.title, summary, selectedChapters);
+        
+      } else if (sourceType === 'knowledge-entries') {
+        // 处理知识库条目导入 - 使用格式化函数
         const selectedEntries = selectedItems.filter(item => item.type === 'knowledge-entry');
         
         if (selectedEntries.length === 0) {
@@ -132,56 +177,34 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           return;
         }
         
-        // 解析知识库内容获取条目
         const entries = parseKnowledgeBaseContent(knowledgeBaseContent);
-        console.log('解析的知识库条目:', entries);
         
         if (entries.length === 0) {
           toast.error('知识库内容解析失败');
           return;
         }
         
-        // 生成导入内容的标题
-        content += `# 标签维度知识库\n\n`;
-        
-        selectedEntries.forEach(item => {
+        const selectedKnowledgeEntries = selectedEntries.map(item => {
           const entryIndex = parseInt(item.id.replace('kb-', ''));
-          const entry = entries[entryIndex];
-          
-          if (entry) {
-            content += `## ${entry.axis}: ${entry.tag}\n\n`;
-            if (entry.explanation && entry.explanation.trim()) {
-              content += `### 解释\n${entry.explanation.trim()}\n\n`;
-            }
-            if (entry.examples && entry.examples.trim()) {
-              content += `### 示例\n${entry.examples.trim()}\n\n`;
-            }
-          }
-        });
+          return entries[entryIndex];
+        }).filter(Boolean);
+
+        content = formatKnowledgeBaseImport(selectedKnowledgeEntries);
         
-        console.log('生成的导入内容:', content);
       } else if (sourceType === 'outlineRules') {
-        // 处理大纲规则导入
+        // 处理大纲规则导入 - 使用格式化函数
         const selectedRules = selectedItems
           .filter(item => item.type === 'outline-rule')
           .map(item => {
             const ruleIndex = parseInt(item.id.replace('rule-', ''));
             return outlineRules[ruleIndex];
-          });
+          })
+          .filter(Boolean);
 
-        content = selectedRules.map(rule => {
-          return `## ${rule.rule_name}\n${rule.explanation}\n参数: ${rule.parameters.join(', ')}\n` +
-            (rule.purpose ? `用处: ${rule.purpose}\n` : '') +
-            (rule.content ? `内容: ${rule.content}\n` : '') +
-            (rule.chapter_cycle ? `章节周期: ${rule.chapter_cycle}\n` : '') +
-            (rule.placement ? `放置位置: ${rule.placement}\n` : '') +
-            (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
-            (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
-        }).join('\n');
-      } else if (sourceType === 'tagFiles') {
-        // 修复标签维度文件导入逻辑
-        console.log('处理标签维度文件导入', { selectedItems });
+        content = formatOutlineRulesImport(selectedRules);
         
+      } else if (sourceType === 'tagFiles') {
+        // 处理标签维度文件导入 - 使用格式化函数
         const selectedTagFiles = selectedItems.filter(item => item.type === 'tagfile');
         
         if (selectedTagFiles.length === 0) {
@@ -189,62 +212,55 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           return;
         }
         
-        selectedTagFiles.forEach(item => {
-          // 使用统一的 TagDimensionsFileService 获取文件
+        const tagFiles = selectedTagFiles.map(item => {
           const fileId = item.id.replace('tagfile-', '');
           const file = TagDimensionsFileService.getFileById(fileId);
-          
-          console.log('获取标签维度文件:', { fileId, file });
-          
-          if (file) {
-            content += `# 标签维度文件: ${file.name}\n\n${file.content}\n\n`;
-          } else {
-            console.error('未找到标签维度文件:', fileId);
-          }
-        });
+          return file ? {
+            name: file.name,
+            content: file.content
+          } : null;
+        }).filter(Boolean) as Array<{ name: string; content: string }>;
+
+        content = formatTagFileImport(tagFiles);
         
-        console.log('标签维度文件导入内容:', content);
       } else if (sourceType === 'outlineFiles') {
-        // 处理大纲文件导入
+        // 处理大纲文件导入 - 使用格式化函数
         const selectedOutlineFiles = selectedItems.filter(item => item.type === 'outline-file');
         
-        selectedOutlineFiles.forEach(item => {
+        const outlineFiles = selectedOutlineFiles.map(item => {
           const fileId = item.id.replace('outline-file-', '');
           const file = OutlineFileService.getFileById(fileId);
-          if (file && (file.content || file.outlineContent)) {
-            content += `# 大纲文件: ${file.name}\n\n${file.content || file.outlineContent}\n\n`;
-          }
-        });
+          return file ? {
+            name: file.name,
+            content: file.content,
+            outlineContent: file.outlineContent
+          } : null;
+        }).filter(Boolean) as Array<{ name: string; content?: string; outlineContent?: string }>;
+
+        content = formatOutlineFileImport(outlineFiles);
+        
       } else if (sourceType === 'outline-rule-files') {
-        // 处理大纲规则文件导入
+        // 处理大纲规则文件导入 - 使用格式化函数
         const selectedRuleFiles = selectedItems.filter(item => item.type === 'outline-rule-file');
         
+        const allRules: OutlineRule[] = [];
         selectedRuleFiles.forEach(item => {
           const fileId = item.id.replace('rule-file-', '');
           const file = OutlineFileService.getFileById(fileId);
           if (file && file.rules) {
-            content += `# 大纲规则文件: ${file.name}\n\n`;
-            file.rules.forEach(rule => {
-              content += `## ${rule.rule_name}\n${rule.explanation}\n参数: ${rule.parameters.join(', ')}\n` +
-                (rule.purpose ? `用处: ${rule.purpose}\n` : '') +
-                (rule.content ? `内容: ${rule.content}\n` : '') +
-                (rule.chapter_cycle ? `章节周期: ${rule.chapter_cycle}\n` : '') +
-                (rule.placement ? `放置位置: ${rule.placement}\n` : '') +
-                (rule.reader_attraction ? `如何吸引读者: ${rule.reader_attraction}\n` : '') +
-                (rule.novel_types ? `适用小说类型: ${rule.novel_types}\n` : '') + '\n';
-            });
-            content += '\n';
+            allRules.push(...file.rules);
           }
         });
+
+        content = formatOutlineRulesImport(allRules);
       }
-      // 其他类型的导入逻辑保持不变...
 
       if (!content.trim()) {
         toast.error('没有生成任何内容，请检查选择的条目');
         return;
       }
 
-      console.log('最终导入内容:', content);
+      console.log('格式化后的导入内容:', content);
       onImport(content, targetContext);
       onOpenChange(false);
       toast.success(`已成功导入 ${selectedItems.length} 个条目`);
@@ -321,7 +337,53 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       />
 
       {/* 内容选择器 */}
-      {renderContentSelector()}
+      {sourceType === 'novel' && (
+        <NovelSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          selectedNovelId={selectedNovelId}
+          onNovelSelect={handleNovelSelect}
+        />
+      )}
+      
+      {sourceType === 'knowledge-entries' && (
+        <KnowledgeBaseEntrySelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      )}
+      
+      {sourceType === 'tagFiles' && (
+        <TagFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      )}
+      
+      {sourceType === 'outlineRules' && (
+        <OutlineRulesList
+          outlineRules={outlineRules}
+          isLoading={isLoadingOutlineRules}
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+        />
+      )}
+      
+      {sourceType === 'outlineFiles' && (
+        <OutlineFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          isForRules={false}
+        />
+      )}
+      
+      {sourceType === 'outline-rule-files' && (
+        <OutlineFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
+          isForRules={true}
+        />
+      )}
 
       <DialogFooter>
         <Button variant="outline" onClick={() => onOpenChange(false)}>
