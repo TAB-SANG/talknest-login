@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card';
 import { ArrowLeft, Sparkles, Loader2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import QuickActionPanel from '@/components/polish/QuickActionPanel';
 
 interface Message {
   id: string;
@@ -161,6 +162,11 @@ const PolishChat = () => {
     }
   };
 
+  // 处理快捷键选择
+  const handleQuickAction = (prompt: string) => {
+    setPolishRequirement(prompt);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* 头部 */}
@@ -219,61 +225,69 @@ const PolishChat = () => {
         </div>
       </div>
 
-      {/* 聊天区域 */}
-      <div className="flex-1 max-w-4xl mx-auto w-full">
-        <ScrollArea className="h-full p-4">
-          <div className="space-y-4">
-            {messages.map((message) => (
-              <div
-                key={message.id}
-                className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <Card className={`max-w-[85%] p-4 relative group ${
-                  message.role === 'user' 
-                    ? 'bg-purple-600 text-white' 
-                    : 'bg-white border'
-                }`}>
-                  <div className="whitespace-pre-wrap">{message.content}</div>
-                  <div className={`text-xs mt-2 flex items-center justify-between ${
+      {/* 主内容区域 */}
+      <div className="flex-1 flex">
+        {/* 聊天区域 */}
+        <div className="flex-1 max-w-4xl mx-auto w-full">
+          <ScrollArea className="h-full p-4">
+            <div className="space-y-4">
+              {messages.map((message) => (
+                <div
+                  key={message.id}
+                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <Card className={`max-w-[85%] p-4 relative group ${
                     message.role === 'user' 
-                      ? 'text-purple-100' 
-                      : 'text-gray-500'
+                      ? 'bg-purple-600 text-white' 
+                      : 'bg-white border'
                   }`}>
-                    <span>{formatTime(message.timestamp)}</span>
-                    {message.role === 'assistant' && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
-                        onClick={() => copyToClipboard(message.content, message.id)}
-                      >
-                        {copiedId === message.id ? (
-                          <Check className="h-3 w-3" />
-                        ) : (
-                          <Copy className="h-3 w-3" />
-                        )}
-                      </Button>
-                    )}
-                  </div>
-                </Card>
-              </div>
-            ))}
-            
-            {isProcessing && (
-              <div className="flex justify-start">
-                <Card className="max-w-[85%] p-4 bg-white border">
-                  <div className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
-                    <span>AI正在精心润色您的内容...</span>
-                  </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    这可能需要几秒钟时间，请耐心等待
-                  </div>
-                </Card>
-              </div>
-            )}
-          </div>
-        </ScrollArea>
+                    <div className="whitespace-pre-wrap">{message.content}</div>
+                    <div className={`text-xs mt-2 flex items-center justify-between ${
+                      message.role === 'user' 
+                        ? 'text-purple-100' 
+                        : 'text-gray-500'
+                    }`}>
+                      <span>{formatTime(message.timestamp)}</span>
+                      {message.role === 'assistant' && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
+                          onClick={() => copyToClipboard(message.content, message.id)}
+                        >
+                          {copiedId === message.id ? (
+                            <Check className="h-3 w-3" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                </div>
+              ))}
+              
+              {isProcessing && (
+                <div className="flex justify-start">
+                  <Card className="max-w-[85%] p-4 bg-white border">
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                      <span>AI正在精心润色您的内容...</span>
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      这可能需要几秒钟时间，请耐心等待
+                    </div>
+                  </Card>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
+
+        {/* 右侧快捷键面板 */}
+        <div className="w-80 p-4 border-l bg-gray-50/50">
+          <QuickActionPanel onSelectAction={handleQuickAction} />
+        </div>
       </div>
     </div>
   );
