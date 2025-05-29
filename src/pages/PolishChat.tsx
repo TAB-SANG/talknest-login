@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { createClient } from '@supabase/supabase-js';
 
@@ -25,6 +25,7 @@ const PolishChat = () => {
   const [polishRequirement, setPolishRequirement] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     const content = searchParams.get('content');
@@ -36,7 +37,7 @@ const PolishChat = () => {
         const initialMessage: Message = {
           id: 'original-' + Date.now(),
           role: 'assistant',
-          content: `原始创作内容：\n\n${decodedContent}`,
+          content: `📝 原始创作内容：\n\n${decodedContent}`,
           timestamp: new Date().toISOString()
         };
         setMessages([initialMessage]);
@@ -64,7 +65,7 @@ const PolishChat = () => {
     const userMessage: Message = {
       id: 'user-' + Date.now(),
       role: 'user',
-      content: polishRequirement,
+      content: `🎯 润色要求：${polishRequirement}`,
       timestamp: new Date().toISOString()
     };
 
@@ -72,9 +73,15 @@ const PolishChat = () => {
 
     try {
       const supabase = createClient(
-        import.meta.env.VITE_SUPABASE_URL,
-        import.meta.env.VITE_SUPABASE_ANON_KEY
+        'https://fsbrmyqvzfbndwtkiugd.supabase.co',
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzYnJteXF2emZibmR3dGtpdWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzMzcwOTQsImV4cCI6MjA1ODkxMzA5NH0.6Plqm2805vjfIUiO_8rUr2-6iVhDmksOvdHlsbOF1Mc'
       );
+
+      console.log('调用润色AI函数', {
+        prompt: polishRequirement,
+        originalContentLength: originalContent.length,
+        userId: user.id
+      });
 
       const { data, error } = await supabase.functions.invoke('polish-ai', {
         body: {
@@ -84,8 +91,11 @@ const PolishChat = () => {
         }
       });
 
+      console.log('润色AI响应:', { data, error });
+
       if (error) {
-        throw error;
+        console.error('润色AI调用错误:', error);
+        throw new Error(error.message || '润色服务调用失败');
       }
 
       if (!data?.content) {
@@ -96,7 +106,7 @@ const PolishChat = () => {
       const aiMessage: Message = {
         id: 'ai-' + Date.now(),
         role: 'assistant',
-        content: data.content,
+        content: `✨ 润色结果：\n\n${data.content}`,
         timestamp: new Date().toISOString()
       };
 
@@ -106,7 +116,17 @@ const PolishChat = () => {
 
     } catch (error) {
       console.error('润色失败:', error);
-      toast.error('润色失败：' + (error.message || '请稍后重试'));
+      const errorMessage = error.message || '润色服务暂时不可用，请稍后重试';
+      toast.error('润色失败：' + errorMessage);
+      
+      // 添加错误消息
+      const errorMsg: Message = {
+        id: 'error-' + Date.now(),
+        role: 'assistant',
+        content: `❌ 润色失败：${errorMessage}`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, errorMsg]);
     } finally {
       setIsProcessing(false);
     }
@@ -120,6 +140,29 @@ const PolishChat = () => {
       });
     } catch {
       return '时间错误';
+    }
+  };
+
+  const copyToClipboard = async (text: string, messageId: string) => {
+    try {
+      // 清理文本内容，移除前缀标识符
+      const cleanText = text
+        .replace(/^📝 原始创作内容：\n\n/, '')
+        .replace(/^🎯 润色要求：/, '')
+        .replace(/^✨ 润色结果：\n\n/, '')
+        .replace(/^❌ 润色失败：/, '');
+      
+      await navigator.clipboard.writeText(cleanText);
+      setCopiedId(messageId);
+      toast.success('已复制到剪贴板');
+      
+      // 2秒后重置复制状态
+      setTimeout(() => {
+        setCopiedId(null);
+      }, 2000);
+    } catch (error) {
+      console.error('复制失败:', error);
+      toast.error('复制失败');
     }
   };
 
@@ -150,7 +193,7 @@ const PolishChat = () => {
           <h2 className="text-sm font-medium text-gray-700">润色要求</h2>
           <div className="flex gap-2">
             <Textarea
-              placeholder="请输入您的润色要求，例如：提升文学性、增强情感表达、优化节奏感等..."
+              placeholder="请输入您的润色要求，例如：提升文学性、增强情感表达、优化节奏感、修复语法错误等..."
               value={polishRequirement}
               onChange={(e) => setPolishRequirement(e.target.value)}
               rows={3}
@@ -176,7 +219,7 @@ const PolishChat = () => {
             </Button>
           </div>
           <div className="text-xs text-gray-500">
-            在上方输入框中描述您想要的润色方向，然后点击"AI润色"按钮
+            在上方输入框中描述您想要的润色方向，然后点击"AI润色"按钮获得专业的文本优化建议
           </div>
         </div>
       </div>
@@ -190,18 +233,34 @@ const PolishChat = () => {
                 key={message.id}
                 className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
-                <Card className={`max-w-[80%] p-4 ${
+                <Card className={`max-w-[85%] p-4 relative group ${
                   message.role === 'user' 
                     ? 'bg-purple-600 text-white' 
                     : 'bg-white border'
                 }`}>
                   <div className="whitespace-pre-wrap">{message.content}</div>
-                  <div className={`text-xs mt-2 ${
+                  <div className={`text-xs mt-2 flex items-center justify-between ${
                     message.role === 'user' 
                       ? 'text-purple-100' 
                       : 'text-gray-500'
                   }`}>
-                    {formatTime(message.timestamp)}
+                    <span>{formatTime(message.timestamp)}</span>
+                    {message.role === 'assistant' && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={`opacity-0 group-hover:opacity-100 h-6 w-6 p-0 ${
+                          message.role === 'user' ? 'text-purple-100 hover:text-white' : 'text-gray-400 hover:text-gray-600'
+                        }`}
+                        onClick={() => copyToClipboard(message.content, message.id)}
+                      >
+                        {copiedId === message.id ? (
+                          <Check className="h-3 w-3" />
+                        ) : (
+                          <Copy className="h-3 w-3" />
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </Card>
               </div>
@@ -209,10 +268,13 @@ const PolishChat = () => {
             
             {isProcessing && (
               <div className="flex justify-start">
-                <Card className="max-w-[80%] p-4 bg-white border">
+                <Card className="max-w-[85%] p-4 bg-white border">
                   <div className="flex items-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>正在润色中...</span>
+                    <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                    <span>AI正在精心润色您的内容...</span>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-1">
+                    这可能需要几秒钟时间，请耐心等待
                   </div>
                 </Card>
               </div>
