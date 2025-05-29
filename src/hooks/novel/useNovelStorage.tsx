@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
+import { NovelFileService } from '@/services/NovelFileService';
 
 // ID迁移函数
 function migrateToUuidFormat(novels: Novel[]): Novel[] {
