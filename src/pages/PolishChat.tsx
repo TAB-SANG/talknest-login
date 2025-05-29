@@ -8,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
 import { ArrowLeft, Sparkles, Loader2, Copy, Check } from 'lucide-react';
 import { toast } from 'sonner';
-import { createClient } from '@supabase/supabase-js';
+import { supabase } from '@/integrations/supabase/client';
 
 interface Message {
   id: string;
@@ -72,11 +72,6 @@ const PolishChat = () => {
     setMessages(prev => [...prev, userMessage]);
 
     try {
-      const supabase = createClient(
-        'https://fsbrmyqvzfbndwtkiugd.supabase.co',
-        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzYnJteXF2emZibmR3dGtpdWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzMzcwOTQsImV4cCI6MjA1ODkxMzA5NH0.6Plqm2805vjfIUiO_8rUr2-6iVhDmksOvdHlsbOF1Mc'
-      );
-
       console.log('调用润色AI函数', {
         prompt: polishRequirement,
         originalContentLength: originalContent.length,
@@ -249,9 +244,7 @@ const PolishChat = () => {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className={`opacity-0 group-hover:opacity-100 h-6 w-6 p-0 ${
-                          message.role === 'user' ? 'text-purple-100 hover:text-white' : 'text-gray-400 hover:text-gray-600'
-                        }`}
+                        className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
                         onClick={() => copyToClipboard(message.content, message.id)}
                       >
                         {copiedId === message.id ? (
