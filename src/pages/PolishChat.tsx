@@ -164,7 +164,7 @@ const PolishChat = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* 头部 */}
-      <header className="border-b p-4">
+      <header className="border-b p-4 bg-white relative z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Button
@@ -182,8 +182,8 @@ const PolishChat = () => {
         </div>
       </header>
 
-      {/* 润色要求输入区 */}
-      <div className="border-b p-4 bg-purple-50/30">
+      {/* 悬浮的润色要求输入区 */}
+      <div className="sticky top-0 border-b p-4 bg-purple-50/90 backdrop-blur-sm shadow-sm z-10">
         <div className="max-w-4xl mx-auto space-y-3">
           <h2 className="text-sm font-medium text-gray-700">润色要求</h2>
           <div className="flex gap-2">
@@ -192,7 +192,7 @@ const PolishChat = () => {
               value={polishRequirement}
               onChange={(e) => setPolishRequirement(e.target.value)}
               rows={3}
-              className="resize-none flex-1"
+              className="resize-none flex-1 bg-white/80 backdrop-blur-sm"
               disabled={isProcessing}
             />
             <Button
@@ -214,7 +214,7 @@ const PolishChat = () => {
             </Button>
           </div>
           <div className="text-xs text-gray-500">
-            在上方输入框中描述您想要的润色方向，然后点击"AI润色"按钮获得专业的文本优化建议
+            💡 此输入框将始终悬浮在顶部，方便您随时输入新的润色要求
           </div>
         </div>
       </div>
