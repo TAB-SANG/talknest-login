@@ -1,8 +1,12 @@
 
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useNovel } from '@/contexts/NovelContext';
 import { Button } from '@/components/ui/button';
-import { Save, Loader2 } from 'lucide-react';
-import { useAi } from '@/contexts/AiContext';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Save, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface SaveToChapterButtonProps {
@@ -16,46 +20,109 @@ const SaveToChapterButton: React.FC<SaveToChapterButtonProps> = ({
   novelId,
   novelTitle
 }) => {
-  const [isSaving, setIsSaving] = useState(false);
-  const { addChapter } = useAi();
+  const navigate = useNavigate();
+  const { addChapter } = useNovel();
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [chapterTitle, setChapterTitle] = useState('');
+  const [chapterContent, setChapterContent] = useState(content);
 
-  const handleSave = async () => {
-    if (!content.trim()) {
-      toast.error('没有内容可保存');
+  const handleSaveToChapter = async () => {
+    if (!chapterTitle.trim()) {
+      toast.error('请输入章节标题');
       return;
     }
 
-    setIsSaving(true);
-    try {
-      // 生成章节标题（使用内容的前50个字符或默认标题）
-      const chapterTitle = content.length > 50 
-        ? content.substring(0, 47) + '...' 
-        : content.substring(0, 20) || '新章节';
+    if (!chapterContent.trim()) {
+      toast.error('章节内容不能为空');
+      return;
+    }
 
-      await addChapter(novelId, chapterTitle, content);
-      toast.success(`已保存到《${novelTitle}》的新章节`);
+    try {
+      await addChapter(novelId, chapterTitle, chapterContent);
+      toast.success('章节保存成功');
+      setIsDialogOpen(false);
+      setChapterTitle('');
+      setChapterContent('');
     } catch (error) {
       console.error('保存章节失败:', error);
-      toast.error('保存章节失败，请重试');
-    } finally {
-      setIsSaving(false);
+      toast.error('保存章节失败');
     }
   };
 
+  const handlePolish = () => {
+    // 使用URL参数传递内容到润色页面
+    const encodedContent = encodeURIComponent(content);
+    navigate(`/polish-chat?content=${encodedContent}`);
+  };
+
   return (
-    <Button
-      onClick={handleSave}
-      disabled={isSaving || !content.trim()}
-      size="sm"
-      className="bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 shadow-sm"
-    >
-      {isSaving ? (
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-      ) : (
-        <Save className="mr-2 h-4 w-4" />
-      )}
-      {isSaving ? '保存中...' : '保存到最新一章'}
-    </Button>
+    <>
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => setIsDialogOpen(true)}
+          className="flex items-center gap-1"
+        >
+          <Save className="h-3 w-3" />
+          保存为章节
+        </Button>
+        
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={handlePolish}
+          className="flex items-center gap-1 text-purple-600 border-purple-200 hover:bg-purple-50"
+        >
+          <Sparkles className="h-3 w-3" />
+          AI润色
+        </Button>
+      </div>
+
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>保存到《{novelTitle}》</DialogTitle>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium">章节标题</label>
+              <Input
+                placeholder="请输入章节标题"
+                value={chapterTitle}
+                onChange={(e) => setChapterTitle(e.target.value)}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium">章节内容</label>
+              <Textarea
+                value={chapterContent}
+                onChange={(e) => setChapterContent(e.target.value)}
+                rows={12}
+                className="resize-none"
+              />
+            </div>
+          </div>
+          
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setIsDialogOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={handleSaveToChapter}
+              className="bg-purple-600 hover:bg-purple-700"
+            >
+              保存章节
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
