@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -24,6 +23,7 @@ const PolishChat = () => {
   const { user } = useAuth();
   const [originalContent, setOriginalContent] = useState('');
   const [polishRequirement, setPolishRequirement] = useState('');
+  const [hiddenPrompt, setHiddenPrompt] = useState(''); // 存储隐藏的提示词
   const [messages, setMessages] = useState<Message[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -62,7 +62,10 @@ const PolishChat = () => {
 
     setIsProcessing(true);
 
-    // 添加用户消息
+    // 决定使用哪个提示词：如果有隐藏提示词就用隐藏的，否则用显示的
+    const actualPrompt = hiddenPrompt || polishRequirement;
+
+    // 添加用户消息（只显示用户看到的内容）
     const userMessage: Message = {
       id: 'user-' + Date.now(),
       role: 'user',
@@ -74,16 +77,17 @@ const PolishChat = () => {
 
     try {
       console.log('调用润色AI函数', {
-        prompt: polishRequirement,
+        displayedPrompt: polishRequirement,
+        actualPrompt: actualPrompt,
         originalContentLength: originalContent.length,
         userId: user.id
       });
 
       const { data, error } = await supabase.functions.invoke('polish-ai', {
         body: {
-          prompt: polishRequirement,
+          prompt: actualPrompt, // 发送实际的提示词给AI
           originalContent,
-          polishRequirement
+          polishRequirement: actualPrompt
         }
       });
 
@@ -109,6 +113,7 @@ const PolishChat = () => {
       setMessages(prev => [...prev, aiMessage]);
       toast.success('润色完成');
       setPolishRequirement(''); // 清空输入框
+      setHiddenPrompt(''); // 清空隐藏提示词
 
     } catch (error) {
       console.error('润色失败:', error);
@@ -162,9 +167,10 @@ const PolishChat = () => {
     }
   };
 
-  // 处理快捷键选择
-  const handleQuickAction = (prompt: string) => {
-    setPolishRequirement(prompt);
+  // 处理快捷键选择 - 接收名称和隐藏提示词
+  const handleQuickAction = (actionName: string, hiddenPromptText: string) => {
+    setPolishRequirement(actionName); // 显示快捷键名称
+    setHiddenPrompt(hiddenPromptText); // 保存隐藏的提示词
   };
 
   return (
@@ -194,9 +200,12 @@ const PolishChat = () => {
           <h2 className="text-sm font-medium text-gray-700">润色要求</h2>
           <div className="flex gap-2">
             <Textarea
-              placeholder="请输入您的润色要求，例如：提升文学性、增强情感表达、优化节奏感、修复语法错误等..."
+              placeholder="请输入您的润色要求，或使用右侧快捷键..."
               value={polishRequirement}
-              onChange={(e) => setPolishRequirement(e.target.value)}
+              onChange={(e) => {
+                setPolishRequirement(e.target.value);
+                setHiddenPrompt(''); // 清空隐藏提示词
+              }}
               rows={3}
               className="resize-none flex-1 bg-white/80 backdrop-blur-sm"
               disabled={isProcessing}
@@ -221,6 +230,11 @@ const PolishChat = () => {
           </div>
           <div className="text-xs text-gray-500">
             💡 此输入框将始终悬浮在顶部，方便您随时输入新的润色要求
+            {hiddenPrompt && (
+              <span className="text-purple-600 ml-2">
+                🔒 使用快捷键模式（提示词已保密设置）
+              </span>
+            )}
           </div>
         </div>
       </div>

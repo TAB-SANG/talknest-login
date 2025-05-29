@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,7 +14,7 @@ interface QuickAction {
 }
 
 interface QuickActionPanelProps {
-  onSelectAction: (prompt: string) => void;
+  onSelectAction: (actionName: string, hiddenPrompt: string) => void;
 }
 
 const QuickActionPanel: React.FC<QuickActionPanelProps> = ({ onSelectAction }) => {
@@ -123,9 +122,9 @@ const QuickActionPanel: React.FC<QuickActionPanelProps> = ({ onSelectAction }) =
     toast.success('快捷键删除成功');
   };
 
-  // 使用快捷键
+  // 使用快捷键 - 传递名称和隐藏的提示词
   const useAction = (action: QuickAction) => {
-    onSelectAction(action.prompt);
+    onSelectAction(action.name, action.prompt);
     toast.success(`已应用「${action.name}」`);
   };
 
@@ -210,10 +209,13 @@ const QuickActionPanel: React.FC<QuickActionPanelProps> = ({ onSelectAction }) =
                 value={actionName}
                 onChange={(e) => setActionName(e.target.value)}
               />
+              <div className="text-xs text-gray-500">
+                这个名称会显示在润色要求框中
+              </div>
             </div>
             
             <div className="space-y-2">
-              <label className="text-sm font-medium">内置提示词</label>
+              <label className="text-sm font-medium">内置提示词（保密）</label>
               <Textarea
                 placeholder="请输入发送给AI的具体提示词内容..."
                 value={actionPrompt}
@@ -222,7 +224,7 @@ const QuickActionPanel: React.FC<QuickActionPanelProps> = ({ onSelectAction }) =
                 className="resize-none"
               />
               <div className="text-xs text-gray-500">
-                这个提示词会在点击快捷键时自动填入润色要求框
+                🔒 此提示词将保密发送给AI，用户只会看到快捷键名称
               </div>
             </div>
           </div>
