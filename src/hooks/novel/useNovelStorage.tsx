@@ -1,8 +1,48 @@
-
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
-import { NovelFileService } from '@/services/NovelFileService';
+
+// ID迁移函数
+function migrateToUuidFormat(novels: Novel[]): Novel[] {
+  return novels.map(novel => {
+    // 检查是否已经是UUID格式（36个字符，包含4个连字符）
+    const isValidUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(novel.id);
+    
+    if (!isValidUuid) {
+      console.info(`迁移小说ID: ${novel.id} -> 新UUID`);
+      return {
+        ...novel,
+        id: crypto.randomUUID(), // 生成新的UUID
+        chapters: novel.chapters.map(chapter => {
+          const isChapterUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chapter.id);
+          if (!isChapterUuid) {
+            return {
+              ...chapter,
+              id: crypto.randomUUID() // 生成新的UUID
+            };
+          }
+          return chapter;
+        })
+      };
+    }
+    
+    // 检查章节ID
+    return {
+      ...novel,
+      chapters: novel.chapters.map(chapter => {
+        const isChapterUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chapter.id);
+        if (!isChapterUuid) {
+          console.info(`迁移章节ID: ${chapter.id} -> 新UUID`);
+          return {
+            ...chapter,
+            id: crypto.randomUUID()
+          };
+        }
+        return chapter;
+      })
+    };
+  });
+}
 
 export function useNovelStorage() {
   // 增强的数据备份功能 - 多层备份策略
@@ -81,18 +121,36 @@ export function useNovelStorage() {
   };
 
   // 使用智能恢复初始化数据
-  const [novels, setNovels] = useState<Novel[]>(() => smartDataRecovery());
-  
-  const [currentNovelId, setCurrentNovelId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('currentNovelId');
-    } catch (error) {
-      console.error('Error loading currentNovelId from localStorage:', error);
-      return null;
-    }
-  });
+  const [novels, setNovels] = useState<Novel[]>([]);
+  const [currentNovelId, setCurrentNovelId] = useState<string | null>(null);
 
-  const currentNovel = novels.find(n => n.id === currentNovelId) || null;
+  // 加载小说数据并进行ID格式迁移
+  useEffect(() => {
+    try {
+      const storedNovels = localStorage.getItem('novels');
+      if (storedNovels) {
+        const parsedNovels: Novel[] = JSON.parse(storedNovels);
+        
+        // 进行ID格式迁移
+        const migratedNovels = migrateToUuidFormat(parsedNovels);
+        
+        // 如果有迁移发生，保存回localStorage
+        if (JSON.stringify(migratedNovels) !== JSON.stringify(parsedNovels)) {
+          console.info('检测到非UUID格式的ID，正在迁移...');
+          localStorage.setItem('novels', JSON.stringify(migratedNovels));
+          toast.success('数据格式已更新，现在可以正常同步到云端了');
+        }
+        
+        setNovels(migratedNovels);
+        console.info('已加载小说数据:', migratedNovels.length, '本小说');
+      }
+    } catch (error) {
+      console.error('加载小说数据失败:', error);
+      setNovels([]);
+    }
+  }, []);
+
+  const currentNovel = novels.find(novel => novel.id === currentNovelId) || null;
 
   // 增强的数据保存 - 每次都创建多层备份
   useEffect(() => {
@@ -102,11 +160,11 @@ export function useNovelStorage() {
   }, [novels]);
 
   // 处理文件系统存储
-  const handleFileSystemStorage = async (isFileSystemEnabled: boolean) => {
+  const handleFileSystemStorage = (isFileSystemEnabled: boolean) => {
     if (isFileSystemEnabled && novels.length > 0) {
       try {
         for (const novel of novels) {
-          await NovelFileService.saveNovel(novel);
+          NovelFileService.saveNovel(novel);
         }
       } catch (error) {
         console.error('Error saving novels to file system:', error);
@@ -129,30 +187,29 @@ export function useNovelStorage() {
 
   const selectNovel = (id: string) => {
     setCurrentNovelId(id);
+    console.info('选中小说:', id);
   };
 
   // 安全的清除功能，创建最终备份
-  const clearLocalStorage = () => {
+  const clearLocalStorage = (): boolean => {
     try {
-      // 在清除前创建最终备份
-      if (novels.length > 0) {
-        const finalBackup = JSON.stringify(novels);
+      // 创建备份
+      const novelsData = localStorage.getItem('novels');
+      if (novelsData) {
         const timestamp = new Date().toISOString();
-        localStorage.setItem('novels_final_backup', finalBackup);
+        localStorage.setItem('novels_final_backup', novelsData);
         localStorage.setItem('novels_final_backup_timestamp', timestamp);
-        console.info('创建最终备份，包含', novels.length, '本小说，时间:', timestamp);
+        console.info('已创建最终备份');
       }
-
-      // 清除主数据但保留所有备份
+      
+      // 清除数据
       localStorage.removeItem('novels');
-      localStorage.removeItem('currentNovelId');
       setNovels([]);
       setCurrentNovelId(null);
-      console.info('本地主数据已清除，备份已保留');
+      console.info('本地数据已清除');
       return true;
     } catch (error) {
-      console.error('Error clearing localStorage:', error);
-      toast.error('清除本地数据失败');
+      console.error('清除本地数据失败:', error);
       return false;
     }
   };
@@ -177,60 +234,32 @@ export function useNovelStorage() {
   };
 
   // 安全的合并逻辑
-  const mergeNovels = (cloudNovels: Novel[]) => {
+  const mergeNovels = (cloudNovels: Novel[]): Novel[] => {
     try {
-      if (!cloudNovels || cloudNovels.length === 0) {
-        console.info('云端没有小说数据，保留本地数据');
-        return novels;
-      }
+      // 确保云端数据也是UUID格式
+      const migratedCloudNovels = migrateToUuidFormat(cloudNovels);
       
-      // 在合并前备份当前数据
-      if (novels.length > 0) {
-        const premergeBackup = JSON.stringify(novels);
-        const timestamp = new Date().toISOString();
-        localStorage.setItem('novels_premerge_backup', premergeBackup);
-        localStorage.setItem('novels_premerge_backup_timestamp', timestamp);
-        console.info('合并前创建备份，包含', novels.length, '本小说，时间:', timestamp);
-      }
+      console.info('开始合并小说数据');
+      console.info('本地小说数量:', novels.length);
+      console.info('云端小说数量:', migratedCloudNovels.length);
       
-      // 使用Map来快速查找已有小说
-      const novelMap = new Map(novels.map(novel => [novel.id, novel]));
+      const mergedNovels = [...migratedCloudNovels];
       
-      // 添加或更新来自云端的小说
-      cloudNovels.forEach(cloudNovel => {
-        const localNovel = novelMap.get(cloudNovel.id);
-        
-        if (!localNovel) {
-          console.info(`添加云端小说: ${cloudNovel.title} (ID: ${cloudNovel.id})`);
-          novelMap.set(cloudNovel.id, cloudNovel);
-        } else {
-          const cloudUpdateTime = new Date(cloudNovel.updatedAt).getTime();
-          const localUpdateTime = new Date(localNovel.updatedAt).getTime();
-          
-          if (cloudUpdateTime > localUpdateTime) {
-            console.info(`更新小说: ${cloudNovel.title} (ID: ${cloudNovel.id})，云端版本更新`);
-            novelMap.set(cloudNovel.id, cloudNovel);
-          } else {
-            console.info(`保留小说: ${localNovel.title} (ID: ${localNovel.id})，本地版本更新或相同`);
-          }
+      // 合并本地独有的小说
+      novels.forEach(localNovel => {
+        const cloudNovel = migratedCloudNovels.find(cn => cn.title === localNovel.title);
+        if (!cloudNovel) {
+          mergedNovels.push(localNovel);
         }
       });
       
-      // 转换回数组并按更新时间排序
-      const mergedNovels = Array.from(novelMap.values()).sort((a, b) => 
-        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-      );
-      
-      console.info('数据合并完成，最终小说数量:', mergedNovels.length);
       setNovels(mergedNovels);
+      localStorage.setItem('novels', JSON.stringify(mergedNovels));
       
-      // 合并后立即创建备份
-      createMultiLayerBackup(mergedNovels);
-      
+      console.info('合并完成，最终小说数量:', mergedNovels.length);
       return mergedNovels;
     } catch (error) {
       console.error('合并小说数据失败:', error);
-      toast.error('合并云端和本地数据失败，已保留本地数据');
       return novels;
     }
   };
