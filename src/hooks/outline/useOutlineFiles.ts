@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
@@ -190,8 +189,8 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 删除云端文件
-  const deleteCloudFile = async (id: string) => {
+  // 删除云端文件 - 修复返回类型为 Promise<void>
+  const deleteCloudFile = async (id: string): Promise<void> => {
     const success = await deleteFromCloud(id);
     if (success) {
       await loadCloudOutlines(); // 刷新云端文件列表
@@ -200,9 +199,7 @@ export const useOutlineFiles = () => {
         setFileName('');
         setSelectedFileId(null);
       }
-      return true;
     }
-    return false;
   };
 
   // 重命名本地文件
