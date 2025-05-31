@@ -29,10 +29,10 @@ export const useOutlineFiles = () => {
   const { 
     isCloudLoading, 
     isSyncing, 
-    uploadToCloud, 
+    uploadToCloud: cloudUpload, 
     loadFromCloud, 
     deleteFromCloud, 
-    syncAllToCloud,
+    syncAllToCloud: cloudSyncAll,
     isLoggedIn 
   } = useCloudOutline();
 
@@ -259,6 +259,16 @@ export const useOutlineFiles = () => {
       toast.error('保存大纲失败');
       return false;
     }
+  };
+
+  // 包装云端上传函数，确保返回 Promise<void>
+  const uploadToCloud = async (file: OutlineFile): Promise<void> => {
+    await cloudUpload(file);
+  };
+
+  // 包装云端批量同步函数，确保返回 Promise<void>
+  const syncAllToCloud = async (localFiles: OutlineFile[]): Promise<void> => {
+    await cloudSyncAll(localFiles);
   };
 
   return {

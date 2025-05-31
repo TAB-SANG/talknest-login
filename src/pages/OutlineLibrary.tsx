@@ -117,16 +117,16 @@ const OutlineLibrary = () => {
   const allFiles = getAllOutlines();
   const selectedFile = allFiles.find(f => f.id === selectedFileId);
 
-  // 云端操作的包装函数
-  const handleUploadToCloudWrapper = async (file: any) => {
+  // 云端操作的包装函数 - 修复类型签名为 Promise<void>
+  const handleUploadToCloudWrapper = async (file: any): Promise<void> => {
     await uploadToCloud(file.id);
   };
 
-  const handleLoadFromCloudWrapper = async () => {
+  const handleLoadFromCloudWrapper = async (): Promise<void> => {
     await loadFromCloud();
   };
 
-  const handleSyncAllToCloudWrapper = async () => {
+  const handleSyncAllToCloudWrapper = async (): Promise<void> => {
     await syncAllToCloud();
   };
 

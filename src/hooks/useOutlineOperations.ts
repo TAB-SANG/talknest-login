@@ -114,8 +114,8 @@ export const useOutlineOperations = () => {
     exportRules(rules);
   };
 
-  // 云端操作包装函数
-  const handleUploadToCloud = async (fileId?: string) => {
+  // 云端操作包装函数 - 修复返回类型为 Promise<void>
+  const handleUploadToCloud = async (fileId?: string): Promise<void> => {
     const allFiles = getAllOutlines();
     const targetFile = fileId 
       ? allFiles.find(f => f.id === fileId) 
@@ -127,11 +127,11 @@ export const useOutlineOperations = () => {
     }
   };
 
-  const handleLoadFromCloud = async () => {
+  const handleLoadFromCloud = async (): Promise<void> => {
     await loadCloudOutlines();
   };
 
-  const handleSyncAllToCloud = async () => {
+  const handleSyncAllToCloud = async (): Promise<void> => {
     await syncAllToCloud(localOutlines);
     await loadCloudOutlines(); // 刷新云端文件列表
   };
