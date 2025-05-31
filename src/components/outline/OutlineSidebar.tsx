@@ -4,7 +4,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { EditIcon, Trash2Icon, PlusIcon, Check, X, FileText, Settings } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { 
+  EditIcon, 
+  Trash2Icon, 
+  PlusIcon, 
+  Check, 
+  X, 
+  FileText, 
+  Settings, 
+  Cloud,
+  HardDrive
+} from 'lucide-react';
 import { OutlineFile } from '@/types/outline';
 import { toast } from 'sonner';
 import OutlineContentViewer from './OutlineContentViewer';
@@ -13,7 +24,8 @@ interface OutlineSidebarProps {
   files: OutlineFile[];
   selectedFileId: string | null;
   onFileSelect: (id: string) => void;
-  onDelete: (id: string) => void;
+  onDeleteLocal: (id: string) => void;
+  onDeleteCloud: (id: string) => Promise<void>;
   onRename: (id: string, newName: string) => void;
   onUpdate?: () => void;
 }
@@ -22,7 +34,8 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
   files,
   selectedFileId,
   onFileSelect,
-  onDelete,
+  onDeleteLocal,
+  onDeleteCloud,
   onRename,
   onUpdate
 }) => {
@@ -56,10 +69,8 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
 
   const handleFileClick = (file: OutlineFile) => {
     if (file.isGeneratedOutline) {
-      // 如果是生成的大纲，打开查看器进行编辑
       handleOpenViewer(file);
     } else {
-      // 如果是规则文件，加载规则
       onFileSelect(file.id);
     }
   };
@@ -69,6 +80,28 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
       onUpdate();
     }
     setViewerOpen(false);
+  };
+
+  const handleDelete = async (file: OutlineFile) => {
+    if (file.isCloudFile) {
+      await onDeleteCloud(file.id);
+    } else {
+      onDeleteLocal(file.id);
+    }
+  };
+
+  const getFileIcon = (file: OutlineFile) => {
+    if (file.isGeneratedOutline) {
+      return <FileText className="h-4 w-4 text-blue-500" />;
+    }
+    return <Settings className="h-4 w-4 text-purple-500" />;
+  };
+
+  const getFileTypeLabel = (file: OutlineFile) => {
+    if (file.isCloudFile) {
+      return <Cloud className="h-3 w-3 text-green-500" />;
+    }
+    return <HardDrive className="h-3 w-3 text-gray-500" />;
   };
 
   return (
@@ -137,33 +170,41 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                           className="flex-1 truncate flex items-center gap-2"
                           onClick={() => handleFileClick(file)}
                         >
-                          {file.isGeneratedOutline ? (
-                            <FileText className="h-4 w-4 text-blue-500" />
-                          ) : (
-                            <Settings className="h-4 w-4 text-purple-500" />
-                          )}
-                          <span className="truncate" title={file.name}>
-                            {file.name}
-                          </span>
+                          {getFileIcon(file)}
+                          <div className="flex-1 truncate">
+                            <div className="flex items-center gap-1">
+                              <span className="truncate" title={file.name}>
+                                {file.name}
+                              </span>
+                              {getFileTypeLabel(file)}
+                            </div>
+                            {file.isCloudFile && (
+                              <Badge variant="secondary" className="text-xs mt-1">
+                                云端文件
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                         <div className="flex space-x-1">
+                          {!file.isCloudFile && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartRename(file.id, file.name);
+                              }}
+                              className="h-8 w-8 opacity-70 hover:opacity-100"
+                            >
+                              <EditIcon className="h-4 w-4" />
+                            </Button>
+                          )}
                           <Button
                             size="icon"
                             variant="ghost"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleStartRename(file.id, file.name);
-                            }}
-                            className="h-8 w-8 opacity-70 hover:opacity-100"
-                          >
-                            <EditIcon className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDelete(file.id);
+                              handleDelete(file);
                             }}
                             className="h-8 w-8 text-destructive opacity-70 hover:opacity-100"
                           >
@@ -180,7 +221,6 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
         </CardContent>
       </Card>
 
-      {/* 大纲内容查看器 */}
       <OutlineContentViewer
         file={viewerFile}
         open={viewerOpen}

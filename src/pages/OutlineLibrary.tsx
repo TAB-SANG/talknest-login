@@ -29,17 +29,18 @@ import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
+import CloudSyncButtons from '@/components/outline/CloudSyncButtons';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   
-  // 使用重构的大纲操作钩子，但移除规则相关操作
   const {
     rules,
     fileName,
     loading,
     localOutlines,
+    cloudOutlines,
     savedNovelOutlines,
     selectedFileId,
     selectedNovelId,
@@ -48,6 +49,10 @@ const OutlineLibrary = () => {
     generatedOutline,
     isGenerating,
     isGenerateDialogOpen,
+    isCloudLoading,
+    isSyncing,
+    isLoggedIn,
+    getAllOutlines,
     setExportDialogOpen,
     setExportFileName,
     loadRulesFromLocalFile,
@@ -55,6 +60,7 @@ const OutlineLibrary = () => {
     handleFileUpload,
     handleUploadClick,
     deleteLocalFile,
+    deleteCloudFile,
     renameLocalFile,
     exportRules,
     openGenerateDialog,
@@ -71,7 +77,10 @@ const OutlineLibrary = () => {
     fileInputRef,
     isImportDialogOpen,
     setIsImportDialogOpen,
-    loadLocalOutlines
+    loadLocalOutlines,
+    uploadToCloud,
+    loadFromCloud,
+    syncAllToCloud
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -104,12 +113,21 @@ const OutlineLibrary = () => {
     setIsRuleFormOpen(false);
   };
 
-  // 修复文件选择函数的参数传递
-  const handleFileSelect = (id: string) => {
-    const success = loadRulesFromLocalFile(id);
-    if (!success) {
-      toast.error('加载文件失败');
-    }
+  // 获取当前选中的文件
+  const allFiles = getAllOutlines();
+  const selectedFile = allFiles.find(f => f.id === selectedFileId);
+
+  // 云端操作的包装函数
+  const handleUploadToCloudWrapper = async (file: any) => {
+    await uploadToCloud(file.id);
+  };
+
+  const handleLoadFromCloudWrapper = async () => {
+    await loadFromCloud();
+  };
+
+  const handleSyncAllToCloudWrapper = async () => {
+    await syncAllToCloud();
   };
 
   // 如果没有规则，显示空状态提示
@@ -172,6 +190,18 @@ const OutlineLibrary = () => {
               <TabsTrigger value="entry">条目视图</TabsTrigger>
             </TabsList>
           </Tabs>
+          
+          {/* 云存储按钮 */}
+          <CloudSyncButtons
+            isLoggedIn={isLoggedIn}
+            isCloudLoading={isCloudLoading}
+            isSyncing={isSyncing}
+            localOutlines={localOutlines}
+            selectedFile={selectedFile}
+            onUploadToCloud={handleUploadToCloudWrapper}
+            onLoadFromCloud={handleLoadFromCloudWrapper}
+            onSyncAllToCloud={handleSyncAllToCloudWrapper}
+          />
           
           {savedNovelOutlines.length > 0 && (
             <Select 
@@ -248,10 +278,11 @@ const OutlineLibrary = () => {
         {/* 左侧大纲文件列表 */}
         <div className="w-64">
           <OutlineSidebar 
-            files={localOutlines}
+            files={allFiles}
             selectedFileId={selectedFileId}
-            onFileSelect={handleFileSelect}
-            onDelete={deleteLocalFile}
+            onFileSelect={loadRulesFromLocalFile}
+            onDeleteLocal={deleteLocalFile}
+            onDeleteCloud={deleteCloudFile}
             onRename={renameLocalFile}
             onUpdate={loadLocalOutlines}
           />
@@ -270,7 +301,7 @@ const OutlineLibrary = () => {
                       : selectedNovelId
                         ? `已加载小说大纲 (${rules.length}条规则)`
                         : selectedFileId
-                          ? `已加载本地大纲 (${rules.length}条规则)`
+                          ? `已加载大纲文件 (${rules.length}条规则)`
                           : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
                     }
                   </CardDescription>

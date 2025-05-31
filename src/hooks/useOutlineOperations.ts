@@ -29,6 +29,7 @@ export const useOutlineOperations = () => {
     setFileName,
     loading,
     localOutlines,
+    cloudOutlines,
     savedNovelOutlines,
     selectedFileId,
     selectedNovelId,
@@ -36,14 +37,23 @@ export const useOutlineOperations = () => {
     setExportDialogOpen,
     exportFileName,
     setExportFileName,
+    isCloudLoading,
+    isSyncing,
+    isLoggedIn,
+    getAllOutlines,
     loadLocalOutlines,
+    loadCloudOutlines,
     loadSavedNovelOutlines,
     loadRulesFromLocalFile,
+    loadRulesFromCloudFile,
     loadRulesFromNovel,
     deleteLocalFile,
+    deleteCloudFile,
     renameLocalFile,
     exportRules,
-    saveGeneratedOutline
+    saveGeneratedOutline,
+    uploadToCloud,
+    syncAllToCloud
   } = useOutlineFiles();
 
   const {
@@ -55,7 +65,6 @@ export const useOutlineOperations = () => {
     handleUploadClick
   } = useOutlineImport(setRules);
 
-  // 使用重构后的不需要规则的大纲生成
   const {
     isGenerating,
     isGenerateDialogOpen,
@@ -74,17 +83,24 @@ export const useOutlineOperations = () => {
     }
   }, [user]);
 
-  // 包装一下从本地文件加载规则的函数
-  const handleLoadRulesFromLocalFile = (id: string) => {
-    return loadRulesFromLocalFile(id, setRules);
+  // 智能文件选择（支持本地和云端）
+  const handleFileSelect = (id: string) => {
+    // 先尝试从本地加载
+    const localSuccess = loadRulesFromLocalFile(id, setRules);
+    if (!localSuccess) {
+      // 如果本地没有，尝试从云端加载
+      const cloudSuccess = loadRulesFromCloudFile(id, setRules);
+      return cloudSuccess;
+    }
+    return localSuccess;
   };
 
-  // 包装一下从小说加载规则的函数
+  // 包装加载小说规则的函数
   const handleLoadRulesFromNovel = async (novelId: string) => {
     return loadRulesFromNovel(novelId, setRules, user?.id);
   };
 
-  // 包装一下保存生成的大纲的函数
+  // 包装保存生成的大纲的函数
   const handleSaveGeneratedOutline = async (title: string, content: string) => {
     const success = await saveGeneratedOutline(title, content);
     if (success) {
@@ -93,9 +109,31 @@ export const useOutlineOperations = () => {
     return success;
   };
 
-  // 包装一下导出规则的函数
+  // 包装导出规则的函数
   const handleExportRules = () => {
     exportRules(rules);
+  };
+
+  // 云端操作包装函数
+  const handleUploadToCloud = async (fileId?: string) => {
+    const allFiles = getAllOutlines();
+    const targetFile = fileId 
+      ? allFiles.find(f => f.id === fileId) 
+      : allFiles.find(f => f.id === selectedFileId);
+    
+    if (targetFile && !targetFile.isCloudFile) {
+      await uploadToCloud(targetFile);
+      await loadCloudOutlines(); // 刷新云端文件列表
+    }
+  };
+
+  const handleLoadFromCloud = async () => {
+    await loadCloudOutlines();
+  };
+
+  const handleSyncAllToCloud = async () => {
+    await syncAllToCloud(localOutlines);
+    await loadCloudOutlines(); // 刷新云端文件列表
   };
 
   return {
@@ -103,6 +141,7 @@ export const useOutlineOperations = () => {
     fileName,
     loading,
     localOutlines,
+    cloudOutlines,
     savedNovelOutlines,
     selectedFileId,
     selectedNovelId,
@@ -116,15 +155,21 @@ export const useOutlineOperations = () => {
     totalPages,
     fileInputRef,
     isImportDialogOpen,
+    isCloudLoading,
+    isSyncing,
+    isLoggedIn,
+    getAllOutlines,
     setExportDialogOpen,
     setExportFileName,
     setIsImportDialogOpen,
     loadLocalOutlines,
-    loadRulesFromLocalFile: handleLoadRulesFromLocalFile,
+    loadCloudOutlines,
+    loadRulesFromLocalFile: handleFileSelect,
     loadRulesFromNovel: handleLoadRulesFromNovel,
     handleFileUpload,
     handleUploadClick,
     deleteLocalFile,
+    deleteCloudFile,
     renameLocalFile,
     exportRules: handleExportRules,
     openGenerateDialog,
@@ -136,6 +181,9 @@ export const useOutlineOperations = () => {
     addRule,
     updateRule,
     deleteRule,
-    importRules
+    importRules,
+    uploadToCloud: handleUploadToCloud,
+    loadFromCloud: handleLoadFromCloud,
+    syncAllToCloud: handleSyncAllToCloud
   };
 };

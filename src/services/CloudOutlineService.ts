@@ -3,25 +3,59 @@ import { supabase } from '@/integrations/supabase/client';
 import { OutlineFile, OutlineRule } from '@/types/outline';
 
 export class CloudOutlineService {
+  private userId: string;
+
+  constructor(userId: string) {
+    this.userId = userId;
+  }
+
   /**
    * 保存大纲文件到云端
    */
-  static async saveToCloud(file: OutlineFile, userId: string): Promise<boolean> {
+  async saveToCloud(file: OutlineFile): Promise<boolean> {
     try {
       console.log('保存大纲文件到云端:', file.name);
       
-      const { data, error } = await supabase
+      // 检查是否已存在同名文件
+      const { data: existing } = await supabase
         .from('novels')
-        .insert({
-          title: file.name,
-          description: `大纲文件 - ${file.name}`,
-          outline: file.rules as any, // 类型转换
-          user_id: userId
-        });
-      
-      if (error) {
-        console.error('保存到云端失败:', error);
-        return false;
+        .select('id')
+        .eq('user_id', this.userId)
+        .eq('title', file.name)
+        .not('outline', 'is', null)
+        .maybeSingle();
+
+      if (existing) {
+        // 更新现有文件
+        const { error } = await supabase
+          .from('novels')
+          .update({
+            outline: file.rules as any,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', existing.id);
+
+        if (error) {
+          console.error('更新云端文件失败:', error);
+          return false;
+        }
+      } else {
+        // 创建新文件
+        const { error } = await supabase
+          .from('novels')
+          .insert({
+            title: file.name,
+            description: file.isGeneratedOutline 
+              ? `生成的大纲 - ${file.name}` 
+              : `大纲规则文件 - ${file.name}`,
+            outline: file.rules as any,
+            user_id: this.userId
+          });
+
+        if (error) {
+          console.error('保存到云端失败:', error);
+          return false;
+        }
       }
       
       console.log('保存到云端成功');
@@ -35,15 +69,16 @@ export class CloudOutlineService {
   /**
    * 从云端加载大纲文件
    */
-  static async loadFromCloud(userId: string): Promise<OutlineFile[]> {
+  async loadFromCloud(): Promise<OutlineFile[]> {
     try {
       console.log('从云端加载大纲文件');
       
       const { data, error } = await supabase
         .from('novels')
-        .select('id, title, outline, created_at')
-        .eq('user_id', userId)
-        .not('outline', 'is', null);
+        .select('id, title, outline, created_at, updated_at, description')
+        .eq('user_id', this.userId)
+        .not('outline', 'is', null)
+        .order('updated_at', { ascending: false });
       
       if (error) {
         console.error('从云端加载失败:', error);
@@ -57,7 +92,8 @@ export class CloudOutlineService {
           name: item.title,
           rules: (item.outline as any) as OutlineRule[] || [],
           createdAt: item.created_at,
-          isCloudFile: true
+          isCloudFile: true,
+          isGeneratedOutline: item.description?.includes('生成的大纲') || false
         }));
       
       console.log('从云端加载大纲文件:', cloudFiles.length, '个');
@@ -71,7 +107,7 @@ export class CloudOutlineService {
   /**
    * 删除云端大纲文件
    */
-  static async deleteFromCloud(fileId: string): Promise<boolean> {
+  async deleteFromCloud(fileId: string): Promise<boolean> {
     try {
       // 提取真实的数据库ID
       const dbId = fileId.replace('cloud-', '');
@@ -79,7 +115,8 @@ export class CloudOutlineService {
       const { error } = await supabase
         .from('novels')
         .delete()
-        .eq('id', dbId);
+        .eq('id', dbId)
+        .eq('user_id', this.userId);
       
       if (error) {
         console.error('删除云端文件失败:', error);
@@ -97,7 +134,7 @@ export class CloudOutlineService {
   /**
    * 更新云端大纲文件
    */
-  static async updateCloudFile(fileId: string, name: string, rules: OutlineRule[]): Promise<boolean> {
+  async updateCloudFile(fileId: string, name: string, rules: OutlineRule[]): Promise<boolean> {
     try {
       // 提取真实的数据库ID
       const dbId = fileId.replace('cloud-', '');
@@ -106,9 +143,11 @@ export class CloudOutlineService {
         .from('novels')
         .update({
           title: name,
-          outline: rules as any // 类型转换
+          outline: rules as any,
+          updated_at: new Date().toISOString()
         })
-        .eq('id', dbId);
+        .eq('id', dbId)
+        .eq('user_id', this.userId);
       
       if (error) {
         console.error('更新云端文件失败:', error);
@@ -121,5 +160,26 @@ export class CloudOutlineService {
       console.error('更新云端文件异常:', error);
       return false;
     }
+  }
+
+  /**
+   * 批量同步本地文件到云端
+   */
+  async syncAllToCloud(localFiles: OutlineFile[]): Promise<{ success: number; failed: number }> {
+    let success = 0;
+    let failed = 0;
+
+    for (const file of localFiles) {
+      if (!file.isCloudFile) { // 只同步本地文件
+        const result = await this.saveToCloud(file);
+        if (result) {
+          success++;
+        } else {
+          failed++;
+        }
+      }
+    }
+
+    return { success, failed };
   }
 }

@@ -1,8 +1,10 @@
+
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { supabase } from '@/integrations/supabase/client';
+import { useCloudOutline } from './useCloudOutline';
 
 export const useOutlineFiles = () => {
   const [fileName, setFileName] = useState<string>('');
@@ -12,6 +14,9 @@ export const useOutlineFiles = () => {
   const [localOutlines, setLocalOutlines] = useState<OutlineFile[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   
+  // 云端文件
+  const [cloudOutlines, setCloudOutlines] = useState<OutlineFile[]>([]);
+  
   // 数据库存储的大纲关联
   const [savedNovelOutlines, setSavedNovelOutlines] = useState<{id: string, name: string}[]>([]);
   const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
@@ -20,16 +25,45 @@ export const useOutlineFiles = () => {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportFileName, setExportFileName] = useState('outline-rules.json');
 
+  // 云存储钩子
+  const { 
+    isCloudLoading, 
+    isSyncing, 
+    uploadToCloud, 
+    loadFromCloud, 
+    deleteFromCloud, 
+    syncAllToCloud,
+    isLoggedIn 
+  } = useCloudOutline();
+
   // 加载本地大纲文件
   useEffect(() => {
     loadLocalOutlines();
   }, []);
+
+  // 自动加载云端文件（如果用户已登录）
+  useEffect(() => {
+    if (isLoggedIn) {
+      loadCloudOutlines();
+    }
+  }, [isLoggedIn]);
 
   // 加载本地大纲文件
   const loadLocalOutlines = () => {
     const files = OutlineFileService.getSortedFiles();
     setLocalOutlines(files);
     console.log('加载本地大纲文件:', files.length, '个');
+  };
+
+  // 加载云端大纲文件
+  const loadCloudOutlines = async () => {
+    const cloudFiles = await loadFromCloud();
+    setCloudOutlines(cloudFiles);
+  };
+
+  // 获取所有文件（本地 + 云端）
+  const getAllOutlines = (): OutlineFile[] => {
+    return [...localOutlines, ...cloudOutlines];
   };
 
   // 加载已保存到小说的大纲规则
@@ -73,6 +107,20 @@ export const useOutlineFiles = () => {
     return false;
   };
 
+  // 从云端文件加载大纲规则
+  const loadRulesFromCloudFile = (id: string, setRules: (rules: OutlineRule[]) => void) => {
+    const file = cloudOutlines.find(f => f.id === id);
+    if (file) {
+      setRules(file.rules);
+      setFileName(file.name);
+      setSelectedFileId(id);
+      setSelectedNovelId(null);
+      toast.success('大纲规则已从云端加载');
+      return true;
+    }
+    return false;
+  };
+
   // 从小说加载大纲规则
   const loadRulesFromNovel = async (
     novelId: string, 
@@ -92,10 +140,8 @@ export const useOutlineFiles = () => {
       if (error) throw error;
       
       if (data && data.outline) {
-        // 使用类型断言确保类型转换正确
         const outlineRules = data.outline as unknown as OutlineRule[];
         
-        // 处理可能没有新字段的旧数据
         const updatedRules = outlineRules.map(rule => ({
           rule_name: rule.rule_name,
           parameters: rule.parameters,
@@ -131,9 +177,8 @@ export const useOutlineFiles = () => {
     const success = OutlineFileService.deleteFile(id);
     if (success) {
       toast.success('文件已删除');
-      loadLocalOutlines(); // 刷新本地文件列表
+      loadLocalOutlines();
       
-      // 如果删除的是当前选中的文件，清空规则
       if (id === selectedFileId) {
         setFileName('');
         setSelectedFileId(null);
@@ -145,14 +190,28 @@ export const useOutlineFiles = () => {
     }
   };
 
+  // 删除云端文件
+  const deleteCloudFile = async (id: string) => {
+    const success = await deleteFromCloud(id);
+    if (success) {
+      await loadCloudOutlines(); // 刷新云端文件列表
+      
+      if (id === selectedFileId) {
+        setFileName('');
+        setSelectedFileId(null);
+      }
+      return true;
+    }
+    return false;
+  };
+
   // 重命名本地文件
   const renameLocalFile = (id: string, newName: string) => {
     const success = OutlineFileService.renameFile(id, newName);
     if (success) {
       toast.success('文件已重命名');
-      loadLocalOutlines(); // 刷新本地文件列表
+      loadLocalOutlines();
       
-      // 如果重命名的是当前选中的文件，更新文件名
       if (id === selectedFileId) {
         setFileName(newName);
       }
@@ -183,19 +242,18 @@ export const useOutlineFiles = () => {
     setExportDialogOpen(false);
   };
 
-  // 保存生成的大纲（修复后的版本）
+  // 保存生成的大纲
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
       return false;
     }
     
-    // 保存为文本格式到本地文件库
     const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
     
     if (savedFile) {
       toast.success('大纲已保存到文件库');
-      loadLocalOutlines(); // 立即刷新本地文件列表
+      loadLocalOutlines();
       return true;
     } else {
       toast.error('保存大纲失败');
@@ -209,6 +267,7 @@ export const useOutlineFiles = () => {
     loading,
     setLoading,
     localOutlines,
+    cloudOutlines,
     savedNovelOutlines,
     selectedFileId,
     selectedNovelId,
@@ -216,13 +275,22 @@ export const useOutlineFiles = () => {
     setExportDialogOpen,
     exportFileName,
     setExportFileName,
+    isCloudLoading,
+    isSyncing,
+    isLoggedIn,
+    getAllOutlines,
     loadLocalOutlines,
+    loadCloudOutlines,
     loadSavedNovelOutlines,
     loadRulesFromLocalFile,
+    loadRulesFromCloudFile,
     loadRulesFromNovel,
     deleteLocalFile,
+    deleteCloudFile,
     renameLocalFile,
     exportRules,
-    saveGeneratedOutline
+    saveGeneratedOutline,
+    uploadToCloud,
+    syncAllToCloud
   };
 };
