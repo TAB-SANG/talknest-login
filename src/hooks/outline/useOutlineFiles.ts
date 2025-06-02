@@ -333,7 +333,7 @@ export const useOutlineFiles = () => {
     await cloudSyncAll(localFiles);
   };
 
-  // 从云端下载文件到本地
+  // 从云端下载文件到本地 - 修复方法调用
   const downloadFromCloudToLocal = async (cloudFile: OutlineFile): Promise<boolean> => {
     try {
       // 检查本地是否已存在同名文件
@@ -350,8 +350,8 @@ export const useOutlineFiles = () => {
         isCloudFile: false
       };
 
-      // 保存到本地存储 - 使用正确的参数调用 saveFile
-      const success = OutlineFileService.saveToFile(newLocalFile.name, newLocalFile.rules);
+      // 保存到本地存储 - 使用正确的方法名 saveFile
+      const success = OutlineFileService.saveFile(newLocalFile.name, newLocalFile.rules);
       if (success) {
         toast.success(`文件 "${cloudFile.name}" 已下载到本地`);
         loadLocalOutlines();
