@@ -80,7 +80,9 @@ const OutlineLibrary = () => {
     loadLocalOutlines,
     uploadToCloud,
     loadFromCloud,
-    syncAllToCloud
+    syncAllToCloud,
+    downloadFromCloud,
+    autoSync
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -197,10 +199,13 @@ const OutlineLibrary = () => {
             isCloudLoading={isCloudLoading}
             isSyncing={isSyncing}
             localOutlines={localOutlines}
+            cloudOutlines={cloudOutlines}
             selectedFile={selectedFile}
             onUploadToCloud={handleUploadToCloudWrapper}
             onLoadFromCloud={handleLoadFromCloudWrapper}
             onSyncAllToCloud={handleSyncAllToCloudWrapper}
+            onDownloadFromCloud={downloadFromCloud}
+            onAutoSync={autoSync}
           />
           
           {savedNovelOutlines.length > 0 && (

@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
@@ -344,15 +343,15 @@ export const useOutlineFiles = () => {
         return false;
       }
 
-      // 创建本地文件
-      const localFile: OutlineFile = {
+      // 创建本地文件 - 修复函数调用：使用正确的参数
+      const newLocalFile: OutlineFile = {
         ...cloudFile,
         id: `local-${Date.now()}`, // 生成新的本地ID
         isCloudFile: false
       };
 
-      // 保存到本地存储
-      const success = OutlineFileService.saveFile(localFile);
+      // 保存到本地存储 - 使用正确的参数调用 saveFile
+      const success = OutlineFileService.saveToFile(newLocalFile.name, newLocalFile.rules);
       if (success) {
         toast.success(`文件 "${cloudFile.name}" 已下载到本地`);
         loadLocalOutlines();

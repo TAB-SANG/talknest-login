@@ -8,8 +8,7 @@ import {
   Loader2,
   Upload,
   Download,
-  RefreshCw,
-  Sync
+  RefreshCw
 } from 'lucide-react';
 import { OutlineFile } from '@/types/outline';
 
@@ -133,7 +132,7 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
           {isCloudLoading || isSyncing ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Sync className="h-4 w-4" />
+            <RefreshCw className="h-4 w-4" />
           )}
           智能同步
         </Button>
