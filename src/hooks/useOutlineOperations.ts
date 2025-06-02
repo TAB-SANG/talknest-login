@@ -53,7 +53,9 @@ export const useOutlineOperations = () => {
     exportRules,
     saveGeneratedOutline,
     uploadToCloud,
-    syncAllToCloud
+    syncAllToCloud,
+    downloadFromCloudToLocal,
+    autoSyncToCloud
   } = useOutlineFiles();
 
   const {
@@ -136,6 +138,16 @@ export const useOutlineOperations = () => {
     await loadCloudOutlines(); // 刷新云端文件列表
   };
 
+  // 新增：从云端下载到本地的包装函数
+  const handleDownloadFromCloud = async (file: any): Promise<boolean> => {
+    return await downloadFromCloudToLocal(file);
+  };
+
+  // 新增：自动同步的包装函数
+  const handleAutoSync = async (): Promise<void> => {
+    await autoSyncToCloud();
+  };
+
   return {
     rules,
     fileName,
@@ -184,6 +196,8 @@ export const useOutlineOperations = () => {
     importRules,
     uploadToCloud: handleUploadToCloud,
     loadFromCloud: handleLoadFromCloud,
-    syncAllToCloud: handleSyncAllToCloud
+    syncAllToCloud: handleSyncAllToCloud,
+    downloadFromCloud: handleDownloadFromCloud,
+    autoSync: handleAutoSync
   };
 };

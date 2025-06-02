@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
@@ -46,6 +47,55 @@ export const useOutlineFiles = () => {
       loadCloudOutlines();
     }
   }, [isLoggedIn]);
+
+  // 自动同步功能：当用户登录且有本地文件时，自动上传到云端
+  useEffect(() => {
+    if (isLoggedIn && localOutlines.length > 0) {
+      // 延迟一段时间后自动同步，避免频繁操作
+      const syncTimer = setTimeout(() => {
+        autoSyncToCloud();
+      }, 2000);
+      
+      return () => clearTimeout(syncTimer);
+    }
+  }, [isLoggedIn, localOutlines]);
+
+  // 自动同步到云端
+  const autoSyncToCloud = async () => {
+    if (!isLoggedIn || localOutlines.length === 0) return;
+    
+    try {
+      console.log('开始自动同步本地大纲文件到云端...');
+      
+      // 获取云端文件列表以避免重复上传
+      const cloudFiles = await loadFromCloud();
+      const cloudFileNames = cloudFiles.map(f => f.name);
+      
+      // 筛选出需要上传的本地文件（云端不存在的）
+      const filesToUpload = localOutlines.filter(localFile => 
+        !cloudFileNames.includes(localFile.name)
+      );
+      
+      if (filesToUpload.length > 0) {
+        console.log(`发现 ${filesToUpload.length} 个新的本地文件需要同步到云端`);
+        
+        let successCount = 0;
+        for (const file of filesToUpload) {
+          const success = await cloudUpload(file);
+          if (success) {
+            successCount++;
+          }
+        }
+        
+        if (successCount > 0) {
+          toast.success(`已自动同步 ${successCount} 个文件到云端`);
+          await loadCloudOutlines(); // 刷新云端文件列表
+        }
+      }
+    } catch (error) {
+      console.error('自动同步失败:', error);
+    }
+  };
 
   // 加载本地大纲文件
   const loadLocalOutlines = () => {
@@ -239,7 +289,7 @@ export const useOutlineFiles = () => {
     setExportDialogOpen(false);
   };
 
-  // 保存生成的大纲
+  // 保存生成的大纲 - 增强版，支持自动上传到云端
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
@@ -251,6 +301,22 @@ export const useOutlineFiles = () => {
     if (savedFile) {
       toast.success('大纲已保存到文件库');
       loadLocalOutlines();
+      
+      // 如果用户已登录，自动上传到云端
+      if (isLoggedIn) {
+        setTimeout(async () => {
+          try {
+            const success = await cloudUpload(savedFile);
+            if (success) {
+              toast.success('大纲文件已自动同步到云端');
+              await loadCloudOutlines();
+            }
+          } catch (error) {
+            console.error('自动上传到云端失败:', error);
+          }
+        }, 1000);
+      }
+      
       return true;
     } else {
       toast.error('保存大纲失败');
@@ -266,6 +332,40 @@ export const useOutlineFiles = () => {
   // 包装云端批量同步函数，确保返回 Promise<void>
   const syncAllToCloud = async (localFiles: OutlineFile[]): Promise<void> => {
     await cloudSyncAll(localFiles);
+  };
+
+  // 从云端下载文件到本地
+  const downloadFromCloudToLocal = async (cloudFile: OutlineFile): Promise<boolean> => {
+    try {
+      // 检查本地是否已存在同名文件
+      const existingLocalFile = localOutlines.find(f => f.name === cloudFile.name);
+      if (existingLocalFile) {
+        toast.warning(`本地已存在文件 "${cloudFile.name}"`);
+        return false;
+      }
+
+      // 创建本地文件
+      const localFile: OutlineFile = {
+        ...cloudFile,
+        id: `local-${Date.now()}`, // 生成新的本地ID
+        isCloudFile: false
+      };
+
+      // 保存到本地存储
+      const success = OutlineFileService.saveFile(localFile);
+      if (success) {
+        toast.success(`文件 "${cloudFile.name}" 已下载到本地`);
+        loadLocalOutlines();
+        return true;
+      } else {
+        toast.error('下载到本地失败');
+        return false;
+      }
+    } catch (error) {
+      console.error('下载到本地失败:', error);
+      toast.error('下载到本地失败');
+      return false;
+    }
   };
 
   return {
@@ -298,6 +398,8 @@ export const useOutlineFiles = () => {
     exportRules,
     saveGeneratedOutline,
     uploadToCloud,
-    syncAllToCloud
+    syncAllToCloud,
+    downloadFromCloudToLocal,
+    autoSyncToCloud
   };
 };

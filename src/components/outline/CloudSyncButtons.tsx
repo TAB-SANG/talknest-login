@@ -8,7 +8,8 @@ import {
   Loader2,
   Upload,
   Download,
-  RefreshCw
+  RefreshCw,
+  Sync
 } from 'lucide-react';
 import { OutlineFile } from '@/types/outline';
 
@@ -17,10 +18,13 @@ interface CloudSyncButtonsProps {
   isCloudLoading: boolean;
   isSyncing: boolean;
   localOutlines: OutlineFile[];
+  cloudOutlines: OutlineFile[];
   selectedFile?: OutlineFile | null;
   onUploadToCloud: (file: OutlineFile) => Promise<void>;
   onLoadFromCloud: () => Promise<void>;
   onSyncAllToCloud: () => Promise<void>;
+  onDownloadFromCloud?: (file: OutlineFile) => Promise<boolean>;
+  onAutoSync?: () => Promise<void>;
 }
 
 const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
@@ -28,10 +32,13 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
   isCloudLoading,
   isSyncing,
   localOutlines,
+  cloudOutlines,
   selectedFile,
   onUploadToCloud,
   onLoadFromCloud,
-  onSyncAllToCloud
+  onSyncAllToCloud,
+  onDownloadFromCloud,
+  onAutoSync
 }) => {
   if (!isLoggedIn) {
     return (
@@ -62,6 +69,24 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
         </Button>
       )}
 
+      {/* 下载云端文件到本地 */}
+      {selectedFile && selectedFile.isCloudFile && onDownloadFromCloud && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => onDownloadFromCloud(selectedFile)}
+          disabled={isCloudLoading}
+          className="gap-2"
+        >
+          {isCloudLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Download className="h-4 w-4" />
+          )}
+          下载到本地
+        </Button>
+      )}
+
       {/* 从云端加载 */}
       <Button
         variant="outline"
@@ -75,7 +100,7 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
         ) : (
           <CloudDownload className="h-4 w-4" />
         )}
-        从云端加载
+        刷新云端
       </Button>
 
       {/* 批量同步本地文件到云端 */}
@@ -94,6 +119,31 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
           )}
           批量同步
         </Button>
+      )}
+
+      {/* 智能自动同步 */}
+      {onAutoSync && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onAutoSync}
+          disabled={isCloudLoading || isSyncing}
+          className="gap-2"
+        >
+          {isCloudLoading || isSyncing ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sync className="h-4 w-4" />
+          )}
+          智能同步
+        </Button>
+      )}
+
+      {/* 显示同步状态 */}
+      {cloudOutlines.length > 0 && (
+        <span className="text-xs text-muted-foreground">
+          云端: {cloudOutlines.length} 个文件
+        </span>
       )}
     </div>
   );
