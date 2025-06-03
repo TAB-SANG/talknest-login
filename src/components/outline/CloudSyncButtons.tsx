@@ -4,19 +4,20 @@ import { Button } from '@/components/ui/button';
 import { 
   Cloud, 
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Upload
 } from 'lucide-react';
-import { OutlineFile, OutlineRule } from '@/types/outline';
-import { OutlineFileService } from '@/services/OutlineFileService';
+import { OutlineFile } from '@/types/outline';
 import { toast } from 'sonner';
 
 interface CloudSyncButtonsProps {
   isLoggedIn: boolean;
   isCloudLoading: boolean;
   isSyncing: boolean;
-  currentRules?: OutlineRule[];
+  currentRules?: any[];
   fileName?: string;
   onAutoSync?: () => Promise<void>;
+  onUploadCurrent?: () => Promise<void>;
   onUpdate?: () => void;
 }
 
@@ -27,6 +28,7 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
   currentRules = [],
   fileName = '',
   onAutoSync,
+  onUploadCurrent,
   onUpdate
 }) => {
   if (!isLoggedIn) {
@@ -38,9 +40,23 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
     );
   }
 
+  const handleUploadCurrent = async () => {
+    if (!onUploadCurrent || currentRules.length === 0) {
+      toast.error('没有可上传的规则');
+      return;
+    }
+    
+    if (!fileName) {
+      toast.error('请先选择或创建一个大纲文件');
+      return;
+    }
+    
+    await onUploadCurrent();
+  };
+
   return (
     <div className="flex items-center gap-2">
-      {/* 智能自动同步 */}
+      {/* 智能同步 */}
       {onAutoSync && (
         <Button
           variant="outline"
@@ -49,12 +65,30 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
           disabled={isCloudLoading || isSyncing}
           className="gap-2"
         >
-          {isCloudLoading || isSyncing ? (
+          {isSyncing ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
             <RefreshCw className="h-4 w-4" />
           )}
           智能同步
+        </Button>
+      )}
+      
+      {/* 上传当前规则 */}
+      {onUploadCurrent && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleUploadCurrent}
+          disabled={isCloudLoading || isSyncing || currentRules.length === 0}
+          className="gap-2"
+        >
+          {isCloudLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Upload className="h-4 w-4" />
+          )}
+          上传当前规则
         </Button>
       )}
     </div>
