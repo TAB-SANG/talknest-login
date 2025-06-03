@@ -1,3 +1,4 @@
+
 import { supabase } from '@/integrations/supabase/client';
 import { OutlineFile, OutlineRule } from '@/types/outline';
 
@@ -87,17 +88,22 @@ export class CloudOutlineService {
       
       const cloudFiles: OutlineFile[] = data
         .filter(item => item.outline !== null)
-        .map(item => ({
-          id: `cloud-${item.id}`,
-          name: item.title,
-          rules: (item.outline as any) as OutlineRule[] || [],
-          createdAt: item.created_at,
-          isCloudFile: true,
-          isGeneratedOutline: item.description?.includes('生成的大纲') || false,
-          // 从 description 字段恢复大纲内容
-          outlineContent: item.isGeneratedOutline ? item.description || '' : '',
-          content: item.isGeneratedOutline ? item.description || '' : ''
-        }));
+        .map(item => {
+          // 判断是否为生成的大纲
+          const isGeneratedOutline = item.description?.includes('生成的大纲') || false;
+          
+          return {
+            id: `cloud-${item.id}`,
+            name: item.title,
+            rules: (item.outline as any) as OutlineRule[] || [],
+            createdAt: item.created_at,
+            isCloudFile: true,
+            isGeneratedOutline: isGeneratedOutline,
+            // 从 description 字段恢复大纲内容
+            outlineContent: isGeneratedOutline ? item.description || '' : '',
+            content: isGeneratedOutline ? item.description || '' : ''
+          };
+        });
       
       console.log('从云端加载大纲文件:', cloudFiles.length, '个');
       return cloudFiles;
