@@ -25,14 +25,24 @@ export class CloudOutlineService {
         .not('outline', 'is', null)
         .maybeSingle();
 
+      // 准备要保存的数据，包含大纲内容
+      const saveData = {
+        title: file.name,
+        description: file.isGeneratedOutline 
+          ? `生成的大纲 - ${file.name}` 
+          : `大纲规则文件 - ${file.name}`,
+        outline: file.rules as any,
+        // 保存大纲内容到 content 字段
+        content: file.outlineContent || file.content || '',
+        user_id: this.userId,
+        updated_at: new Date().toISOString()
+      };
+
       if (existing) {
         // 更新现有文件
         const { error } = await supabase
           .from('novels')
-          .update({
-            outline: file.rules as any,
-            updated_at: new Date().toISOString()
-          })
+          .update(saveData)
           .eq('id', existing.id);
 
         if (error) {
@@ -43,14 +53,7 @@ export class CloudOutlineService {
         // 创建新文件
         const { error } = await supabase
           .from('novels')
-          .insert({
-            title: file.name,
-            description: file.isGeneratedOutline 
-              ? `生成的大纲 - ${file.name}` 
-              : `大纲规则文件 - ${file.name}`,
-            outline: file.rules as any,
-            user_id: this.userId
-          });
+          .insert(saveData);
 
         if (error) {
           console.error('保存到云端失败:', error);
@@ -75,7 +78,7 @@ export class CloudOutlineService {
       
       const { data, error } = await supabase
         .from('novels')
-        .select('id, title, outline, created_at, updated_at, description')
+        .select('id, title, outline, content, created_at, updated_at, description')
         .eq('user_id', this.userId)
         .not('outline', 'is', null)
         .order('updated_at', { ascending: false });
@@ -93,7 +96,10 @@ export class CloudOutlineService {
           rules: (item.outline as any) as OutlineRule[] || [],
           createdAt: item.created_at,
           isCloudFile: true,
-          isGeneratedOutline: item.description?.includes('生成的大纲') || false
+          isGeneratedOutline: item.description?.includes('生成的大纲') || false,
+          // 恢复大纲内容
+          outlineContent: item.content || '',
+          content: item.content || ''
         }));
       
       console.log('从云端加载大纲文件:', cloudFiles.length, '个');

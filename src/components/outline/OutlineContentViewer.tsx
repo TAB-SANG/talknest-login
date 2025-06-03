@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { OutlineFile } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
@@ -64,9 +65,11 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
 
   if (!file) return null;
 
+  const contentText = file.outlineContent || file.content || '暂无内容';
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             {isEditing ? (
@@ -78,7 +81,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
             ) : (
               <span>{file.name}</span>
             )}
-            {!isEditing && (
+            {!isEditing && file.isGeneratedOutline && (
               <Button 
                 variant="outline" 
                 size="sm"
@@ -90,27 +93,27 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 min-h-0">
+        <div className="flex-1 min-h-0 space-y-4">
           {file.isGeneratedOutline ? (
-            <div className="space-y-4 h-full flex flex-col">
+            <>
               <Label>大纲内容</Label>
               {isEditing ? (
                 <Textarea
                   value={editedContent}
                   onChange={(e) => setEditedContent(e.target.value)}
-                  className="flex-1 min-h-[400px] resize-none"
+                  className="min-h-[500px] resize-none"
                   placeholder="请输入大纲内容..."
                 />
               ) : (
-                <div className="flex-1 p-4 border rounded-md bg-muted/30 overflow-auto">
-                  <pre className="whitespace-pre-wrap text-sm">
-                    {file.outlineContent || file.content || '暂无内容'}
-                  </pre>
-                </div>
+                <ScrollArea className="h-[500px] w-full rounded-md border p-4">
+                  <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                    {contentText}
+                  </div>
+                </ScrollArea>
               )}
-            </div>
+            </>
           ) : (
-            <div className="p-4 text-center text-muted-foreground">
+            <div className="p-4 text-center text-muted-foreground border rounded-md">
               <p>此文件包含大纲规则，不是生成的大纲文本</p>
               <p className="text-sm mt-2">规则数量: {file.rules.length}</p>
             </div>

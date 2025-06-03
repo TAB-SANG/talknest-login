@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -193,7 +192,7 @@ const OutlineLibrary = () => {
             </TabsList>
           </Tabs>
           
-          {/* 云存储按钮 */}
+          {/* 云存储按钮 - 传递完整参数 */}
           <CloudSyncButtons
             isLoggedIn={isLoggedIn}
             isCloudLoading={isCloudLoading}
@@ -201,11 +200,14 @@ const OutlineLibrary = () => {
             localOutlines={localOutlines}
             cloudOutlines={cloudOutlines}
             selectedFile={selectedFile}
+            currentRules={rules}
+            fileName={fileName}
             onUploadToCloud={handleUploadToCloudWrapper}
             onLoadFromCloud={handleLoadFromCloudWrapper}
             onSyncAllToCloud={handleSyncAllToCloudWrapper}
             onDownloadFromCloud={downloadFromCloud}
             onAutoSync={autoSync}
+            onUpdate={loadLocalOutlines}
           />
           
           {savedNovelOutlines.length > 0 && (
