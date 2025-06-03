@@ -1,23 +1,19 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowLeft, 
   Upload, 
   FileText, 
   Loader2, 
-  Download, 
-  Database,
   Plus,
-  FileUp,
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
 import { OutlineRule } from '@/types/outline';
 
 // Import components
@@ -26,8 +22,6 @@ import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
-import ExportDialog from '@/components/outline/ExportDialog';
-import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 import CloudSyncButtons from '@/components/outline/CloudSyncButtons';
 
 const OutlineLibrary = () => {
@@ -40,11 +34,7 @@ const OutlineLibrary = () => {
     loading,
     localOutlines,
     cloudOutlines,
-    savedNovelOutlines,
     selectedFileId,
-    selectedNovelId,
-    exportDialogOpen,
-    exportFileName,
     generatedOutline,
     isGenerating,
     isGenerateDialogOpen,
@@ -52,16 +42,12 @@ const OutlineLibrary = () => {
     isSyncing,
     isLoggedIn,
     getAllOutlines,
-    setExportDialogOpen,
-    setExportFileName,
     loadRulesFromLocalFile,
-    loadRulesFromNovel,
     handleFileUpload,
     handleUploadClick,
     deleteLocalFile,
     deleteCloudFile,
     renameLocalFile,
-    exportRules,
     openGenerateDialog,
     generateOutline,
     saveGeneratedOutline,
@@ -72,15 +58,8 @@ const OutlineLibrary = () => {
     currentPage,
     totalPages,
     handlePageChange,
-    importRules,
     fileInputRef,
-    isImportDialogOpen,
-    setIsImportDialogOpen,
     loadLocalOutlines,
-    uploadToCloud,
-    loadFromCloud,
-    syncAllToCloud,
-    downloadFromCloud,
     autoSync
   } = useOutlineOperations();
 
@@ -90,10 +69,6 @@ const OutlineLibrary = () => {
   // 编辑规则的状态
   const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
   const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
-  
-  const handleBackToDashboard = () => {
-    navigate('/dashboard');
-  };
 
   const handleAddRule = () => {
     setEditingRule(null);
@@ -118,19 +93,6 @@ const OutlineLibrary = () => {
   const allFiles = getAllOutlines();
   const selectedFile = allFiles.find(f => f.id === selectedFileId);
 
-  // 云端操作的包装函数 - 修复类型签名为 Promise<void>
-  const handleUploadToCloudWrapper = async (file: any): Promise<void> => {
-    await uploadToCloud(file.id);
-  };
-
-  const handleLoadFromCloudWrapper = async (): Promise<void> => {
-    await loadFromCloud();
-  };
-
-  const handleSyncAllToCloudWrapper = async (): Promise<void> => {
-    await syncAllToCloud();
-  };
-
   // 如果没有规则，显示空状态提示
   const NoRulesContent = () => (
     <div className="flex flex-col items-center justify-center h-[400px] text-center p-6">
@@ -150,20 +112,6 @@ const OutlineLibrary = () => {
           <Upload className="h-4 w-4" />
           上传规则文件
         </Button>
-        {savedNovelOutlines.length > 0 && (
-          <Button 
-            variant="outline" 
-            className="gap-2 button-3d"
-            onClick={() => {
-              if (savedNovelOutlines.length > 0) {
-                loadRulesFromNovel(savedNovelOutlines[0].id);
-              }
-            }}
-          >
-            <Database className="h-4 w-4" />
-            加载小说大纲
-          </Button>
-        )}
       </div>
     </div>
   );
@@ -192,50 +140,16 @@ const OutlineLibrary = () => {
             </TabsList>
           </Tabs>
           
-          {/* 云存储按钮 - 传递完整参数 */}
+          {/* 云存储按钮 - 只保留智能同步 */}
           <CloudSyncButtons
             isLoggedIn={isLoggedIn}
             isCloudLoading={isCloudLoading}
             isSyncing={isSyncing}
-            localOutlines={localOutlines}
-            cloudOutlines={cloudOutlines}
-            selectedFile={selectedFile}
             currentRules={rules}
             fileName={fileName}
-            onUploadToCloud={handleUploadToCloudWrapper}
-            onLoadFromCloud={handleLoadFromCloudWrapper}
-            onSyncAllToCloud={handleSyncAllToCloudWrapper}
-            onDownloadFromCloud={downloadFromCloud}
             onAutoSync={autoSync}
             onUpdate={loadLocalOutlines}
           />
-          
-          {savedNovelOutlines.length > 0 && (
-            <Select 
-              onValueChange={(value) => loadRulesFromNovel(value)} 
-              value={selectedNovelId || ''}
-            >
-              <SelectTrigger className="w-[180px] button-3d">
-                <SelectValue placeholder="选择小说大纲" />
-              </SelectTrigger>
-              <SelectContent>
-                {savedNovelOutlines.map((novel) => (
-                  <SelectItem key={novel.id} value={novel.id}>
-                    {novel.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-          
-          <Button 
-            onClick={() => setIsImportDialogOpen(true)} 
-            variant="outline"
-            className="gap-2 button-3d"
-          >
-            <FileUp className="h-4 w-4" />
-            导入规则
-          </Button>
           
           <Button 
             onClick={handleUploadClick} 
@@ -253,17 +167,6 @@ const OutlineLibrary = () => {
             accept=".json"
             onChange={handleFileUpload}
           />
-          
-          {rules.length > 0 && (
-            <Button 
-              onClick={() => setExportDialogOpen(true)}
-              variant="outline"
-              className="gap-2 button-3d"
-            >
-              <Download className="h-4 w-4" />
-              导出规则
-            </Button>
-          )}
           
           <Button 
             onClick={openGenerateDialog}
@@ -305,11 +208,9 @@ const OutlineLibrary = () => {
                   <CardDescription>
                     {fileName 
                       ? `当前文件: ${fileName} (${rules.length}条规则)` 
-                      : selectedNovelId
-                        ? `已加载小说大纲 (${rules.length}条规则)`
-                        : selectedFileId
-                          ? `已加载大纲文件 (${rules.length}条规则)`
-                          : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
+                      : selectedFileId
+                        ? `已加载大纲文件 (${rules.length}条规则)`
+                        : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
                     }
                   </CardDescription>
                 </CardHeader>
@@ -387,22 +288,6 @@ const OutlineLibrary = () => {
         onGenerate={generateOutline}
         onClose={closeGenerateDialog}
         onSaveOutline={saveGeneratedOutline}
-      />
-
-      {/* 导出对话框 */}
-      <ExportDialog
-        open={exportDialogOpen}
-        onOpenChange={setExportDialogOpen}
-        fileName={exportFileName}
-        onFileNameChange={setExportFileName}
-        onExport={exportRules}
-      />
-      
-      {/* 导入对话框 */}
-      <OutlineImportDialog
-        open={isImportDialogOpen}
-        onOpenChange={setIsImportDialogOpen}
-        onImport={importRules}
       />
     </div>
   );
