@@ -7,17 +7,17 @@ import {
   RefreshCw,
   Upload
 } from 'lucide-react';
-import { OutlineFile } from '@/types/outline';
+import { OutlineRule } from '@/types/outline';
 import { toast } from 'sonner';
 
 interface CloudSyncButtonsProps {
   isLoggedIn: boolean;
   isCloudLoading: boolean;
   isSyncing: boolean;
-  currentRules?: any[];
+  currentRules?: OutlineRule[];
   fileName?: string;
   onAutoSync?: () => Promise<void>;
-  onUploadCurrent?: () => Promise<void>;
+  onUploadCurrent?: (rules: OutlineRule[]) => Promise<void>;
   onUpdate?: () => void;
 }
 
@@ -51,7 +51,7 @@ const CloudSyncButtons: React.FC<CloudSyncButtonsProps> = ({
       return;
     }
     
-    await onUploadCurrent();
+    await onUploadCurrent(currentRules);
   };
 
   return (

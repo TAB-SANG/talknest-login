@@ -1,4 +1,3 @@
-
 import { useOutlineRules } from './outline/useOutlineRules';
 import { useOutlineFiles } from './outline/useOutlineFiles';
 import { useOutlineImport } from './outline/useOutlineImport';
@@ -53,8 +52,7 @@ export const useOutlineOperations = () => {
     exportRules,
     saveGeneratedOutline,
     uploadToCloud,
-    syncAllToCloud,
-    downloadFromCloudToLocal,
+    uploadCurrentRules,
     autoSyncToCloud
   } = useOutlineFiles();
 
@@ -116,7 +114,7 @@ export const useOutlineOperations = () => {
     exportRules(rules);
   };
 
-  // 云端操作包装函数 - 修复返回类型为 Promise<void>
+  // 云端操作包装函数
   const handleUploadToCloud = async (fileId?: string): Promise<void> => {
     const allFiles = getAllOutlines();
     const targetFile = fileId 
@@ -133,17 +131,7 @@ export const useOutlineOperations = () => {
     await loadCloudOutlines();
   };
 
-  const handleSyncAllToCloud = async (): Promise<void> => {
-    await syncAllToCloud(localOutlines);
-    await loadCloudOutlines(); // 刷新云端文件列表
-  };
-
-  // 新增：从云端下载到本地的包装函数
-  const handleDownloadFromCloud = async (file: any): Promise<boolean> => {
-    return await downloadFromCloudToLocal(file);
-  };
-
-  // 新增：自动同步的包装函数
+  // 自动同步的包装函数
   const handleAutoSync = async (): Promise<void> => {
     await autoSyncToCloud();
   };
@@ -196,8 +184,7 @@ export const useOutlineOperations = () => {
     importRules,
     uploadToCloud: handleUploadToCloud,
     loadFromCloud: handleLoadFromCloud,
-    syncAllToCloud: handleSyncAllToCloud,
-    downloadFromCloud: handleDownloadFromCloud,
+    uploadCurrentRules,
     autoSync: handleAutoSync
   };
 };

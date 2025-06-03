@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowLeft, 
@@ -60,7 +59,8 @@ const OutlineLibrary = () => {
     handlePageChange,
     fileInputRef,
     loadLocalOutlines,
-    autoSync
+    autoSync,
+    uploadCurrentRules
   } = useOutlineOperations();
 
   // 当前视图模式：文件模式或条目模式
@@ -140,7 +140,7 @@ const OutlineLibrary = () => {
             </TabsList>
           </Tabs>
           
-          {/* 云存储按钮 - 只保留智能同步 */}
+          {/* 云存储按钮 */}
           <CloudSyncButtons
             isLoggedIn={isLoggedIn}
             isCloudLoading={isCloudLoading}
@@ -148,6 +148,7 @@ const OutlineLibrary = () => {
             currentRules={rules}
             fileName={fileName}
             onAutoSync={autoSync}
+            onUploadCurrent={uploadCurrentRules}
             onUpdate={loadLocalOutlines}
           />
           
@@ -160,7 +161,7 @@ const OutlineLibrary = () => {
             上传规则
           </Button>
           
-          <Input
+          <input
             type="file"
             ref={fileInputRef}
             className="hidden"

@@ -336,6 +336,43 @@ export const useOutlineFiles = () => {
     }
   };
 
+  // 上传当前规则到云端（根据当前规则和文件名创建新文件）
+  const uploadCurrentRules = async (rules: OutlineRule[]): Promise<void> => {
+    if (!isLoggedIn) {
+      toast.error('请先登录');
+      return;
+    }
+
+    if (rules.length === 0) {
+      toast.error('没有可上传的规则');
+      return;
+    }
+
+    if (!fileName) {
+      toast.error('请先选择或创建一个大纲文件');
+      return;
+    }
+
+    try {
+      // 创建临时文件对象用于上传
+      const tempFile: OutlineFile = {
+        id: `temp-${Date.now()}`,
+        name: fileName,
+        rules: rules,
+        createdAt: new Date().toISOString(),
+        isCloudFile: false
+      };
+
+      const success = await cloudUpload(tempFile);
+      if (success) {
+        await loadCloudOutlines(); // 刷新云端文件列表
+      }
+    } catch (error) {
+      console.error('上传当前规则失败:', error);
+      toast.error('上传失败');
+    }
+  };
+
   // 智能同步
   const autoSyncToCloud = async (): Promise<void> => {
     try {
@@ -378,6 +415,7 @@ export const useOutlineFiles = () => {
     exportRules,
     saveGeneratedOutline,
     uploadToCloud,
+    uploadCurrentRules,
     autoSyncToCloud
   };
 };
