@@ -1,7 +1,9 @@
+
 import { useOutlineRules } from './outline/useOutlineRules';
 import { useOutlineFiles } from './outline/useOutlineFiles';
 import { useOutlineImport } from './outline/useOutlineImport';
 import { useOutlineGeneration } from './outline/useOutlineGeneration';
+import { useRulesFiles } from './outline/useRulesFiles';
 import { useAuth } from '@/hooks/useAuth';
 import { useEffect } from 'react';
 
@@ -56,6 +58,19 @@ export const useOutlineOperations = () => {
     autoSyncToCloud
   } = useOutlineFiles();
 
+  // 规则文件管理
+  const {
+    rulesFiles,
+    selectedRulesFileId,
+    currentFileName,
+    loadRulesFiles,
+    saveCurrentRulesAsFile,
+    loadRulesFromFile,
+    saveUploadedRulesFile,
+    deleteRulesFile,
+    renameRulesFile
+  } = useRulesFiles();
+
   const {
     fileInputRef,
     isImportDialogOpen,
@@ -63,7 +78,7 @@ export const useOutlineOperations = () => {
     handleFileUpload,
     importRules,
     handleUploadClick
-  } = useOutlineImport(setRules);
+  } = useOutlineImport(setRules, saveUploadedRulesFile);
 
   const {
     isGenerating,
@@ -136,9 +151,14 @@ export const useOutlineOperations = () => {
     await autoSyncToCloud();
   };
 
+  // 包装规则文件加载函数
+  const handleLoadRulesFromFile = (fileId: string) => {
+    return loadRulesFromFile(fileId, setRules);
+  };
+
   return {
     rules,
-    fileName,
+    fileName: currentFileName || fileName,
     loading,
     localOutlines,
     cloudOutlines,
@@ -158,6 +178,10 @@ export const useOutlineOperations = () => {
     isCloudLoading,
     isSyncing,
     isLoggedIn,
+    // 规则文件相关
+    rulesFiles,
+    selectedRulesFileId,
+    currentFileName,
     getAllOutlines,
     setExportDialogOpen,
     setExportFileName,
@@ -185,6 +209,13 @@ export const useOutlineOperations = () => {
     uploadToCloud: handleUploadToCloud,
     loadFromCloud: handleLoadFromCloud,
     uploadCurrentRules,
-    autoSync: handleAutoSync
+    autoSync: handleAutoSync,
+    // 规则文件管理函数
+    loadRulesFiles,
+    saveCurrentRulesAsFile,
+    loadRulesFromFile: handleLoadRulesFromFile,
+    saveUploadedRulesFile,
+    deleteRulesFile,
+    renameRulesFile
   };
 };

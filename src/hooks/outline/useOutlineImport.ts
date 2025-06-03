@@ -3,7 +3,10 @@ import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule } from '@/types/outline';
 
-export const useOutlineImport = (setRules: (rules: OutlineRule[] | ((prevRules: OutlineRule[]) => OutlineRule[])) => void) => {
+export const useOutlineImport = (
+  setRules: (rules: OutlineRule[] | ((prevRules: OutlineRule[]) => OutlineRule[])) => void,
+  saveUploadedRulesFile?: (fileName: string, rules: OutlineRule[]) => boolean
+) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   // 导入对话框状态
@@ -70,8 +73,19 @@ export const useOutlineImport = (setRules: (rules: OutlineRule[] | ((prevRules: 
             toast.warning('有些规则格式不正确，已被过滤');
           }
           
-          setRules(updatedRules);
-          toast.success('大纲规则已成功加载');
+          // 保存为规则文件
+          const fileName = file.name.replace('.json', '');
+          if (saveUploadedRulesFile) {
+            const saved = saveUploadedRulesFile(fileName, updatedRules);
+            if (saved) {
+              // 只有保存成功才设置到当前规则
+              setRules(updatedRules);
+            }
+          } else {
+            // 如果没有保存函数，直接设置规则
+            setRules(updatedRules);
+            toast.success('大纲规则已成功加载');
+          }
         } else {
           toast.error('文件格式不正确，应为包含规则的数组');
         }

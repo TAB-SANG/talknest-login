@@ -31,22 +31,21 @@ const OutlineLibrary = () => {
     rules,
     fileName,
     loading,
-    localOutlines,
-    cloudOutlines,
-    selectedFileId,
+    rulesFiles,
+    selectedRulesFileId,
+    currentFileName,
     generatedOutline,
     isGenerating,
     isGenerateDialogOpen,
     isCloudLoading,
     isSyncing,
     isLoggedIn,
-    getAllOutlines,
-    loadRulesFromLocalFile,
     handleFileUpload,
     handleUploadClick,
-    deleteLocalFile,
-    deleteCloudFile,
-    renameLocalFile,
+    loadRulesFromFile,
+    deleteRulesFile,
+    renameRulesFile,
+    saveCurrentRulesAsFile,
     openGenerateDialog,
     generateOutline,
     saveGeneratedOutline,
@@ -58,7 +57,6 @@ const OutlineLibrary = () => {
     totalPages,
     handlePageChange,
     fileInputRef,
-    loadLocalOutlines,
     autoSync,
     uploadCurrentRules
   } = useOutlineOperations();
@@ -89,9 +87,13 @@ const OutlineLibrary = () => {
     setIsRuleFormOpen(false);
   };
 
-  // 获取当前选中的文件
-  const allFiles = getAllOutlines();
-  const selectedFile = allFiles.find(f => f.id === selectedFileId);
+  // 保存当前规则为文件
+  const handleSaveCurrentRules = () => {
+    if (rules.length === 0) {
+      return;
+    }
+    saveCurrentRulesAsFile(rules);
+  };
 
   // 如果没有规则，显示空状态提示
   const NoRulesContent = () => (
@@ -101,7 +103,7 @@ const OutlineLibrary = () => {
       </div>
       <h3 className="text-xl font-semibold mb-2 purple-gradient-text">没有大纲规则</h3>
       <p className="text-muted-foreground max-w-md mb-6">
-        上传JSON格式的大纲规则文件，或选择已保存的大纲文件
+        上传JSON格式的大纲规则文件，或从已保存的规则文件中选择
       </p>
       <div className="flex gap-4">
         <Button 
@@ -146,10 +148,9 @@ const OutlineLibrary = () => {
             isCloudLoading={isCloudLoading}
             isSyncing={isSyncing}
             currentRules={rules}
-            fileName={fileName}
+            fileName={currentFileName}
             onAutoSync={autoSync}
             onUploadCurrent={uploadCurrentRules}
-            onUpdate={loadLocalOutlines}
           />
           
           <Button 
@@ -186,17 +187,50 @@ const OutlineLibrary = () => {
       
       {/* 内容区域 */}
       <div className="flex flex-1 gap-6">
-        {/* 左侧大纲文件列表 */}
+        {/* 左侧规则文件列表 */}
         <div className="w-64">
-          <OutlineSidebar 
-            files={allFiles}
-            selectedFileId={selectedFileId}
-            onFileSelect={loadRulesFromLocalFile}
-            onDeleteLocal={deleteLocalFile}
-            onDeleteCloud={deleteCloudFile}
-            onRename={renameLocalFile}
-            onUpdate={loadLocalOutlines}
-          />
+          <Card className="h-full card-3d">
+            <CardHeader>
+              <CardTitle className="text-lg">规则文件</CardTitle>
+              <CardDescription>
+                {rulesFiles.length > 0 ? `共 ${rulesFiles.length} 个规则文件` : '暂无规则文件'}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {rulesFiles.map((file) => (
+                <div key={file.id} className="group">
+                  <Button
+                    variant={selectedRulesFileId === file.id ? "default" : "ghost"}
+                    className="w-full justify-start text-left h-auto p-3"
+                    onClick={() => loadRulesFromFile(file.id)}
+                  >
+                    <div className="flex flex-col items-start">
+                      <span className="font-medium truncate max-w-[180px]">
+                        {file.name}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {file.rules.length} 条规则
+                      </span>
+                    </div>
+                  </Button>
+                </div>
+              ))}
+              
+              {rules.length > 0 && (
+                <div className="pt-2 border-t">
+                  <Button
+                    onClick={handleSaveCurrentRules}
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-2"
+                  >
+                    <Plus className="h-4 w-4" />
+                    保存当前规则
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
         
         {/* 右侧内容区域 */}
@@ -207,11 +241,11 @@ const OutlineLibrary = () => {
                 <CardHeader>
                   <CardTitle className="text-xl">大纲规则</CardTitle>
                   <CardDescription>
-                    {fileName 
-                      ? `当前文件: ${fileName} (${rules.length}条规则)` 
-                      : selectedFileId
-                        ? `已加载大纲文件 (${rules.length}条规则)`
-                        : '请上传JSON格式的大纲规则文件或选择已保存的大纲'
+                    {currentFileName 
+                      ? `当前文件: ${currentFileName} (${rules.length}条规则)` 
+                      : selectedRulesFileId
+                        ? `已加载规则文件 (${rules.length}条规则)`
+                        : '请上传JSON格式的大纲规则文件或选择已保存的规则文件'
                     }
                   </CardDescription>
                 </CardHeader>
@@ -271,14 +305,7 @@ const OutlineLibrary = () => {
         open={isRuleFormOpen}
         onOpenChange={setIsRuleFormOpen}
         editingRule={editingRule}
-        onSuccess={(rule) => {
-          if (editingRule) {
-            updateRule(rule);
-          } else {
-            addRule(rule);
-          }
-          setIsRuleFormOpen(false);
-        }}
+        onSuccess={handleRuleFormSuccess}
       />
 
       {/* 增强的大纲生成对话框 */}
