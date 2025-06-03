@@ -1,4 +1,3 @@
-
 import { supabase } from '@/integrations/supabase/client';
 import { OutlineFile, OutlineRule } from '@/types/outline';
 
@@ -25,15 +24,13 @@ export class CloudOutlineService {
         .not('outline', 'is', null)
         .maybeSingle();
 
-      // 准备要保存的数据，包含大纲内容
+      // 准备要保存的数据，使用 description 字段存储大纲内容
       const saveData = {
         title: file.name,
         description: file.isGeneratedOutline 
-          ? `生成的大纲 - ${file.name}` 
+          ? (file.outlineContent || file.content || `生成的大纲 - ${file.name}`)
           : `大纲规则文件 - ${file.name}`,
         outline: file.rules as any,
-        // 保存大纲内容到 content 字段
-        content: file.outlineContent || file.content || '',
         user_id: this.userId,
         updated_at: new Date().toISOString()
       };
@@ -78,7 +75,7 @@ export class CloudOutlineService {
       
       const { data, error } = await supabase
         .from('novels')
-        .select('id, title, outline, content, created_at, updated_at, description')
+        .select('id, title, outline, description, created_at, updated_at')
         .eq('user_id', this.userId)
         .not('outline', 'is', null)
         .order('updated_at', { ascending: false });
@@ -97,9 +94,9 @@ export class CloudOutlineService {
           createdAt: item.created_at,
           isCloudFile: true,
           isGeneratedOutline: item.description?.includes('生成的大纲') || false,
-          // 恢复大纲内容
-          outlineContent: item.content || '',
-          content: item.content || ''
+          // 从 description 字段恢复大纲内容
+          outlineContent: item.isGeneratedOutline ? item.description || '' : '',
+          content: item.isGeneratedOutline ? item.description || '' : ''
         }));
       
       console.log('从云端加载大纲文件:', cloudFiles.length, '个');
