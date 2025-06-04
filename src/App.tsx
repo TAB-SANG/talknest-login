@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ApiProvider } from "@/contexts/ApiContext";
 import { AiProvider } from "@/contexts/AiContext";
 import { NovelProvider } from "@/contexts/NovelContext";
 import { SettingsProvider } from "@/contexts/SettingsContext";
@@ -31,68 +32,70 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <SettingsProvider>
-            <AiProvider>
-              <NovelProvider>
-                <Toaster />
-                <Sonner />
-                <BrowserRouter>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
-                    <Route path="/dashboard" element={
-                      <ProtectedRoute>
-                        <Chat />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/polish" element={
-                      <ProtectedRoute>
-                        <PolishChat />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/settings" element={
-                      <ProtectedRoute>
-                        <Settings />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/knowledge" element={
-                      <ProtectedRoute>
-                        <KnowledgeBase />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/novel-editor" element={
-                      <ProtectedRoute>
-                        <NovelEditor />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/novel-detail/:id" element={
-                      <ProtectedRoute>
-                        <NovelDetail />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/outline-library" element={
-                      <ProtectedRoute>
-                        <OutlineLibrary />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/cloud-files" element={
-                      <ProtectedRoute>
-                        <CloudFiles />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="/profile" element={
-                      <ProtectedRoute>
-                        <Profile />
-                      </ProtectedRoute>
-                    } />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </BrowserRouter>
-              </NovelProvider>
-            </AiProvider>
-          </SettingsProvider>
+          <ApiProvider>
+            <SettingsProvider>
+              <AiProvider>
+                <NovelProvider>
+                  <Toaster />
+                  <Sonner />
+                  <BrowserRouter>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password" element={<ResetPassword />} />
+                      <Route path="/dashboard" element={
+                        <ProtectedRoute>
+                          <Chat />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/polish" element={
+                        <ProtectedRoute>
+                          <PolishChat />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/settings" element={
+                        <ProtectedRoute>
+                          <Settings />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/knowledge" element={
+                        <ProtectedRoute>
+                          <KnowledgeBase />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/novel-editor" element={
+                        <ProtectedRoute>
+                          <NovelEditor />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/novel-detail/:id" element={
+                        <ProtectedRoute>
+                          <NovelDetail />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/outline-library" element={
+                        <ProtectedRoute>
+                          <OutlineLibrary />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/cloud-files" element={
+                        <ProtectedRoute>
+                          <CloudFiles />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/profile" element={
+                        <ProtectedRoute>
+                          <Profile />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </BrowserRouter>
+                </NovelProvider>
+              </AiProvider>
+            </SettingsProvider>
+          </ApiProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
