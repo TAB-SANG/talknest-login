@@ -7,6 +7,7 @@ import SettingsHeader from '@/components/settings/SettingsHeader';
 import SaveButton from '@/components/settings/SaveButton';
 import ImportPanel from '@/components/settings/ImportPanel';
 import SettingsTabs from '@/components/settings/SettingsTabs';
+import SettingsCloudSync from '@/components/settings/SettingsCloudSync';
 import { useSettingsState } from '@/components/settings/useSettingsState';
 import { ImportContextType } from '@/components/settings/import/types';
 
@@ -52,11 +53,34 @@ const Settings = () => {
     }
   };
 
+  // 准备当前设置数据
+  const currentSettings = {
+    tagsPrompt,
+    writingPrompt,
+    summaryPrompt,
+    outlinePrompt,
+    tagsContext,
+    writingContext,
+    summaryContext,
+    outlineContext,
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <SettingsHeader user={user} onLogin={handleLogin} />
 
-      <div className="max-w-screen-lg mx-auto p-4">
+      <div className="max-w-screen-lg mx-auto p-4 space-y-6">
+        {/* 云端同步卡片 */}
+        {user && (
+          <SettingsCloudSync 
+            settings={currentSettings}
+            onUploadSuccess={() => {
+              console.log('设置上传成功');
+            }}
+          />
+        )}
+
+        {/* 设置选项卡 */}
         <SettingsTabs 
           tagsPrompt={tagsPrompt}
           writingPrompt={writingPrompt}

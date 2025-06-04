@@ -15,7 +15,7 @@ interface NovelListProps {
   editingNovelId?: string | null;
   editTitle?: string;
   onEditTitleChange?: (title: string) => void;
-  onSaveEdit?: (novels: Novel[]) => void;
+  onSaveEdit?: () => void;
   onCancelEdit?: () => void;
 }
 
@@ -65,7 +65,7 @@ const NovelList = ({
             <NovelTitleEditor
               editTitle={editTitle}
               onEditTitleChange={onEditTitleChange}
-              onSaveEdit={() => onSaveEdit?.(novels)}
+              onSaveEdit={onSaveEdit}
               onCancelEdit={onCancelEdit}
             />
           ) : (
