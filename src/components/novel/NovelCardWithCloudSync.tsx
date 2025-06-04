@@ -36,7 +36,7 @@ const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWi
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card className="hover:shadow-md transition-shadow cursor-pointer" onClick={onView}>
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
@@ -45,14 +45,14 @@ const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWi
               {novel.description || '暂无描述'}
             </CardDescription>
           </div>
-          <div className="flex items-center space-x-1 ml-2">
-            <Button variant="ghost" size="icon" onClick={onView}>
+          <div className="flex items-center space-x-1 ml-2" onClick={(e) => e.stopPropagation()}>
+            <Button variant="ghost" size="icon" onClick={onView} title="查看详情">
               <Eye className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={onEdit}>
+            <Button variant="ghost" size="icon" onClick={onEdit} title="编辑标题">
               <Edit className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={onDelete}>
+            <Button variant="ghost" size="icon" onClick={onDelete} title="删除小说">
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -75,6 +75,14 @@ const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWi
             <span>{formatDate(novel.updatedAt)}</span>
           </div>
         </div>
+        
+        {novel.summary && (
+          <div className="text-xs text-gray-600 bg-gray-50 rounded p-2 mt-2">
+            <div className="line-clamp-2">
+              {novel.summary.substring(0, 100)}...
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

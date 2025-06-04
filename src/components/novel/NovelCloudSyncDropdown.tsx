@@ -34,7 +34,14 @@ const NovelCloudSyncDropdown: React.FC<NovelCloudSyncDropdownProps> = ({
       id: novel.id,
       label: novel.title,
       description: `${novel.chapters?.length || 0}章节，${novel.chapters?.reduce((total, chapter) => total + (chapter.content?.length || 0), 0).toLocaleString() || 0}字`,
-      data: () => ({ novel, fileName: novel.title }),
+      data: () => ({ 
+        novel: {
+          ...novel,
+          chapters: novel.chapters || [],
+          summary: novel.summary || ''
+        }, 
+        fileName: novel.title 
+      }),
       subtype: 'single'
     }))
   ];
@@ -130,7 +137,7 @@ const NovelCloudSyncDropdown: React.FC<NovelCloudSyncDropdownProps> = ({
               <CloudUploadButton
                 data={prepareUploadData()}
                 fileName={`选中的小说-${new Date().toLocaleDateString()}`}
-                fileType="novels"
+                fileType="novel"
                 fileSubtype="selected"
                 onSuccess={onUploadSuccess}
                 variant="default"
