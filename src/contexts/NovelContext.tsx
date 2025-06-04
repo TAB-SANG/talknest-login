@@ -25,7 +25,8 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     enableFileSystem,
     loadFromFileSystem,
     exportAllNovels,
-    importNovels
+    importNovels,
+    updateNovelTitle
   } = useAi();
 
   return (
@@ -49,7 +50,8 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         enableFileSystem,
         loadFromFileSystem,
         exportAllNovels,
-        importNovels
+        importNovels,
+        updateNovelTitle
       }}
     >
       {children}

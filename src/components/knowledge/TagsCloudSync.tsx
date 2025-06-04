@@ -19,7 +19,7 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
   onUploadSuccess 
 }) => {
   const [selectedTagFiles, setSelectedTagFiles] = useState<string[]>([]);
-  const [selectedKnowledgeEntries, setSelectedKnowledgeEntries] = useState(boolean>(false);
+  const [selectedKnowledgeEntries, setSelectedKnowledgeEntries] = useState<boolean>(false);
 
   // 获取标签维度文件
   const tagDimensionsFiles = TagDimensionsFileService.getAllFiles();
