@@ -91,12 +91,12 @@ const NovelEditor = () => {
               onNovelClick={handleNovelClick} 
               onCreateClick={() => setIsCreateDialogOpen(true)}
               searchQuery={searchQuery}
-              onEditClick={handleStartEdit}
+              onEditClick={(novelId: string) => handleStartEdit(novelId, novels.find(n => n.id === novelId)?.title || '')}
               onDeleteClick={handleDeleteNovel}
               editingNovelId={editingNovelId}
               editTitle={editTitle}
               onEditTitleChange={setEditTitle}
-              onSaveEdit={handleSaveEdit}
+              onSaveEdit={() => handleSaveEdit(novels)}
               onCancelEdit={handleCancelEdit}
             />
           </ErrorBoundary>

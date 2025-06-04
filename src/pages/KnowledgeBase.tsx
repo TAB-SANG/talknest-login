@@ -1,18 +1,22 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Search, Upload, Tags, ChevronLeft, PlusCircle, FileText, Save } from 'lucide-react';
+import { Search, Upload, Tags, ChevronLeft, PlusCircle, FileText, Save, Cloud, ChevronDown, ChevronUp } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from '@/components/knowledge/ImportDialog';
 import TagDimensionsSidebar from '@/components/knowledge/TagDimensionsSidebar';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useAuth } from '@/hooks/useAuth';
 import TagGenerationDialog from '@/components/knowledge/TagGenerationDialog';
 import KnowledgeEntryForm from '@/components/knowledge/KnowledgeEntryForm';
 import KnowledgeTable from '@/components/knowledge/KnowledgeTable';
+import SimpleKnowledgeHeader from '@/components/knowledge/SimpleKnowledgeHeader';
+import TagsCloudSync from '@/components/knowledge/TagsCloudSync';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -29,6 +33,7 @@ type KnowledgeEntry = {
 
 const KnowledgeBase = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [entries, setEntries] = useState<KnowledgeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -56,6 +61,9 @@ const KnowledgeBase = () => {
   const [viewingFile, setViewingFile] = useState<TagDimensionsFile | null>(null);
   const [editingFileContent, setEditingFileContent] = useState('');
   const [editingFileTags, setEditingFileTags] = useState<string[]>([]);
+
+  // Cloud sync state
+  const [showCloudSync, setShowCloudSync] = useState(false);
 
   // Load tag dimensions files
   useEffect(() => {
@@ -115,6 +123,21 @@ const KnowledgeBase = () => {
   useEffect(() => {
     fetchEntries();
   }, [currentPage, searchTerm]);
+
+  // Login handler
+  const handleLogin = () => {
+    navigate('/login');
+  };
+
+  // Mock cloud loading for demo
+  const handleLoadFromCloud = async () => {
+    setLoading(true);
+    // Simulate cloud loading
+    setTimeout(() => {
+      setLoading(false);
+      toast.success('从云端加载完成');
+    }, 1000);
+  };
 
   // Open form dialog for editing
   const handleEdit = (entry: KnowledgeEntry) => {
@@ -284,7 +307,7 @@ const KnowledgeBase = () => {
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={() => navigate('/')}
+              onClick={() => navigate('/dashboard')}
               className="rounded-full hover:bg-accent hover:text-accent-foreground transition-colors"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -309,6 +332,47 @@ const KnowledgeBase = () => {
               生成标签维度
             </Button>
           </div>
+        </div>
+
+        {/* 头部导航 */}
+        <SimpleKnowledgeHeader 
+          title="标签维度知识库"
+          isLoading={loading}
+          isUserLoggedIn={!!user}
+          onLoadFromCloud={handleLoadFromCloud}
+          onLogin={handleLogin}
+        />
+
+        {/* 云端同步面板 */}
+        <div className="mb-6">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowCloudSync(!showCloudSync)}
+            className="flex items-center space-x-1"
+          >
+            <Cloud className="h-4 w-4" />
+            <span>云端同步</span>
+            {showCloudSync ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </Button>
+          
+          {showCloudSync && (
+            <div className="mt-3 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800">
+              <TagsCloudSync 
+                knowledgeEntries={entries}
+                tagDimensions={tagDimensionsFiles}
+                generatedTags={tagDimensionsFiles.filter(f => f.name.includes('生成'))}
+                onUploadSuccess={() => {
+                  console.log('标签库上传成功');
+                  setShowCloudSync(false);
+                }}
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex justify-between items-center mb-4">

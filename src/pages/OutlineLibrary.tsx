@@ -8,8 +8,7 @@ import {
   Upload, 
   FileText, 
   Loader2, 
-  Plus,
-  ChevronLeft
+  Plus
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
@@ -173,7 +172,7 @@ const OutlineLibrary = () => {
                 key={outline.id}
                 outline={outline}
                 onEdit={() => handleEditRule(outline.rules[0])}
-                onDelete={() => deleteRule(outline.rules[0])}
+                onDelete={() => deleteRule(outline.rules[0].id)}
                 onView={() => console.log('查看大纲:', outline.name)}
               />
             ))}

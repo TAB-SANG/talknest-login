@@ -44,19 +44,24 @@ const NovelCardWithCloudSync = ({
     }
   };
 
+  const chaptersCount = novel.chapters?.length || 0;
+  const totalWords = novel.chapters?.reduce((sum, chapter) => 
+    sum + (chapter.content?.length || 0), 0) || 0;
+
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-lg text-gray-900 dark:text-white truncate">
-              {novel.title}
-            </h3>
-            {novel.description && (
-              <p className="text-sm text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">
-                {novel.description}
-              </p>
-            )}
+            <div className="flex items-center gap-2 mb-1">
+              <FileText className="h-5 w-5 text-blue-500" />
+              <h3 className="font-semibold text-lg text-gray-900 dark:text-white truncate">
+                {novel.title}
+              </h3>
+            </div>
+            <p className="text-sm text-gray-600 dark:text-gray-300 line-clamp-2">
+              {novel.description || '暂无描述'}
+            </p>
           </div>
           
           <div className="flex items-center space-x-1 ml-2">
@@ -85,12 +90,15 @@ const NovelCardWithCloudSync = ({
           {/* 统计信息 */}
           <div className="flex items-center space-x-4 text-sm text-gray-500 dark:text-gray-400">
             <div className="flex items-center space-x-1">
-              <FileText className="h-4 w-4" />
-              <span>{novel.chapters.length} 章节</span>
+              <Calendar className="h-4 w-4" />
+              <span>{formatTime(novel.createdAt)}</span>
             </div>
             <div className="flex items-center space-x-1">
-              <Calendar className="h-4 w-4" />
-              <span>{formatTime(novel.updatedAt)}</span>
+              <FileText className="h-4 w-4" />
+              <span>{chaptersCount} 章节</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <span>{Math.round(totalWords / 1000)}k 字</span>
             </div>
           </div>
 

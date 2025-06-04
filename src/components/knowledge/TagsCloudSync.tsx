@@ -16,16 +16,22 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
   generatedTags = [],
   onUploadSuccess 
 }) => {
-  // 准备知识库条目数据
-  const prepareKnowledgeData = () => {
+  // 准备完整标签库数据
+  const prepareCompleteTagsData = () => {
     return {
-      entries: knowledgeEntries,
-      totalEntries: knowledgeEntries.length
+      knowledgeEntries,
+      tagDimensions,
+      generatedTags,
+      summary: {
+        entriesCount: knowledgeEntries.length,
+        dimensionsCount: tagDimensions.length,
+        generatedTagsCount: generatedTags.length
+      }
     };
   };
 
-  // 准备标签维度数据
-  const prepareTagDimensionsData = () => {
+  // 准备总标签文件数据
+  const prepareTotalTagsData = () => {
     return {
       dimensions: tagDimensions,
       totalDimensions: tagDimensions.length
@@ -40,76 +46,47 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
     };
   };
 
-  // 准备完整标签库数据
-  const prepareAllTagsData = () => {
-    return {
-      knowledgeEntries,
-      tagDimensions,
-      generatedTags,
-      summary: {
-        entriesCount: knowledgeEntries.length,
-        dimensionsCount: tagDimensions.length,
-        generatedTagsCount: generatedTags.length
-      }
-    };
-  };
-
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm">标签库云端同步</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {/* 上传完整标签库 */}
+    <div className="space-y-3">
+      <div className="text-sm font-medium text-gray-700 mb-2">选择上传内容</div>
+      
+      {/* 上传完整标签库 */}
+      <CloudUploadButton
+        data={prepareCompleteTagsData()}
+        fileName={`完整标签库-${new Date().toLocaleDateString()}`}
+        fileType="tags"
+        fileSubtype="complete"
+        onSuccess={onUploadSuccess}
+        variant="default"
+        className="w-full"
+      />
+      
+      {/* 上传总标签文件 */}
+      {tagDimensions.length > 0 && (
         <CloudUploadButton
-          data={prepareAllTagsData()}
-          fileName={`标签库-${new Date().toLocaleDateString()}`}
+          data={prepareTotalTagsData()}
+          fileName={`总标签文件-${new Date().toLocaleDateString()}`}
           fileType="tags"
-          fileSubtype="complete"
+          fileSubtype="dimensions"
           onSuccess={onUploadSuccess}
+          variant="outline"
           className="w-full"
         />
-        
-        {/* 上传知识库条目 */}
-        {knowledgeEntries.length > 0 && (
-          <CloudUploadButton
-            data={prepareKnowledgeData()}
-            fileName={`知识库条目-${new Date().toLocaleDateString()}`}
-            fileType="tags"
-            fileSubtype="knowledge"
-            onSuccess={onUploadSuccess}
-            variant="ghost"
-            className="w-full"
-          />
-        )}
-        
-        {/* 上传标签维度 */}
-        {tagDimensions.length > 0 && (
-          <CloudUploadButton
-            data={prepareTagDimensionsData()}
-            fileName={`标签维度-${new Date().toLocaleDateString()}`}
-            fileType="tags"
-            fileSubtype="dimensions"
-            onSuccess={onUploadSuccess}
-            variant="ghost"
-            className="w-full"
-          />
-        )}
-        
-        {/* 上传生成的标签 */}
-        {generatedTags.length > 0 && (
-          <CloudUploadButton
-            data={prepareGeneratedTagsData()}
-            fileName={`生成的标签-${new Date().toLocaleDateString()}`}
-            fileType="tags"
-            fileSubtype="generated"
-            onSuccess={onUploadSuccess}
-            variant="ghost"
-            className="w-full"
-          />
-        )}
-      </CardContent>
-    </Card>
+      )}
+      
+      {/* 上传生成的标签文件 */}
+      {generatedTags.length > 0 && (
+        <CloudUploadButton
+          data={prepareGeneratedTagsData()}
+          fileName={`生成的标签-${new Date().toLocaleDateString()}`}
+          fileType="tags"
+          fileSubtype="generated"
+          onSuccess={onUploadSuccess}
+          variant="outline"
+          className="w-full"
+        />
+      )}
+    </div>
   );
 };
 
