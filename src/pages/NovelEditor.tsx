@@ -91,7 +91,7 @@ const NovelEditor = () => {
               onNovelClick={handleNovelClick} 
               onCreateClick={() => setIsCreateDialogOpen(true)}
               searchQuery={searchQuery}
-              onEditClick={(novelId: string) => handleStartEdit(novelId, novels.find(n => n.id === novelId)?.title || '')}
+              onEditClick={(novel) => handleStartEdit(novel.id, novel.title)}
               onDeleteClick={handleDeleteNovel}
               editingNovelId={editingNovelId}
               editTitle={editTitle}

@@ -74,6 +74,10 @@ const OutlineLibrary = () => {
     navigate('/login');
   };
 
+  const handleDeleteRule = (ruleId: string) => {
+    deleteRule(ruleId);
+  };
+
   // 如果没有文件，显示空状态提示
   const NoOutlinesContent = () => (
     <div className="flex flex-col items-center justify-center h-[400px] text-center p-6">
@@ -171,8 +175,8 @@ const OutlineLibrary = () => {
               <OutlineCardWithCloudSync
                 key={outline.id}
                 outline={outline}
-                onEdit={() => handleEditRule(outline.rules[0])}
-                onDelete={() => deleteRule(outline.rules[0].id)}
+                onEdit={() => outline.rules && outline.rules.length > 0 && handleEditRule(outline.rules[0])}
+                onDelete={() => outline.rules && outline.rules.length > 0 && handleDeleteRule(outline.rules[0].id)}
                 onView={() => console.log('查看大纲:', outline.name)}
               />
             ))}
