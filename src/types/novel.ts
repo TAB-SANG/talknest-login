@@ -24,6 +24,7 @@ export type NovelContextType = {
   currentNovel: Novel | null;
   createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
+  updateNovelTitle: (novelId: string, title: string) => Promise<void>;
   
   // Chapter operations
   addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;

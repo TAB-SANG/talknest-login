@@ -1,13 +1,12 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { RefreshCw, LogIn } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 
 interface SimpleNovelHeaderProps {
   title: string;
   isLoading: boolean;
   isUserLoggedIn: boolean;
-  onLoadFromCloud: () => void;
   onLogin: () => void;
 }
 
@@ -15,7 +14,6 @@ const SimpleNovelHeader = ({
   title,
   isLoading,
   isUserLoggedIn,
-  onLoadFromCloud,
   onLogin
 }: SimpleNovelHeaderProps) => {
   return (
@@ -27,22 +25,7 @@ const SimpleNovelHeader = ({
           </h1>
           
           <div className="flex items-center space-x-2">
-            {isUserLoggedIn ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onLoadFromCloud}
-                disabled={isLoading}
-                className="flex items-center gap-2"
-              >
-                {isLoading ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                从云端加载
-              </Button>
-            ) : (
+            {!isUserLoggedIn && (
               <Button
                 variant="default"
                 size="sm"

@@ -1,5 +1,6 @@
 
 export interface OutlineRule {
+  id: string;
   rule_name: string;
   parameters: string[];
   explanation: string;

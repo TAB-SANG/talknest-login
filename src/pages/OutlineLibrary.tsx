@@ -6,7 +6,7 @@ import OutlineCardWithCloudSync from '@/components/outline/OutlineCardWithCloudS
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { useOutlineOperations } from '@/hooks/useOutlineOperations';
+import { useSimpleOutlineOperations } from '@/hooks/useSimpleOutlineOperations';
 import { toast } from 'sonner';
 
 const OutlineLibrary = () => {
@@ -23,7 +23,7 @@ const OutlineLibrary = () => {
     loadSavedNovelOutlines,
     deleteOutlineFile,
     deleteRule
-  } = useOutlineOperations();
+  } = useSimpleOutlineOperations();
 
   const handleBackToDashboard = () => {
     navigate('/');
@@ -77,10 +77,7 @@ const OutlineLibrary = () => {
   const allOutlines = [
     ...localOutlines,
     ...cloudOutlines,
-    ...savedNovelOutlines.map(outline => ({
-      ...outline,
-      type: 'novel' as const
-    }))
+    ...savedNovelOutlines
   ];
 
   return (
@@ -139,15 +136,25 @@ const OutlineLibrary = () => {
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {rules.map((rule) => (
-                <OutlineCardWithCloudSync
-                  key={rule.id}
-                  outline={rule}
-                  onEdit={() => {}}
-                  onView={() => {}}
-                  onDelete={() => handleDeleteRule(rule.id)}
-                />
-              ))}
+              {rules.map((rule) => {
+                // 将规则转换为大纲文件格式以便显示
+                const ruleAsOutline = {
+                  id: rule.id,
+                  name: rule.rule_name,
+                  rules: [rule],
+                  createdAt: new Date().toISOString()
+                };
+                
+                return (
+                  <OutlineCardWithCloudSync
+                    key={rule.id}
+                    outline={ruleAsOutline}
+                    onEdit={() => {}}
+                    onView={() => {}}
+                    onDelete={() => handleDeleteRule(rule.id)}
+                  />
+                );
+              })}
             </div>
           )}
         </section>

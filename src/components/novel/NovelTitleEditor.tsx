@@ -1,25 +1,22 @@
 
 import React, { useRef, useEffect } from 'react';
-import { Novel } from '@/types/novel';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Check, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface NovelTitleEditorProps {
-  novel: Novel;
   editTitle: string;
-  onEditTitleChange: (value: string) => void;
-  onSave: () => void;
-  onCancel: () => void;
+  onEditTitleChange: (title: string) => void;
+  onSaveEdit: () => void;
+  onCancelEdit: () => void;
 }
 
 const NovelTitleEditor = ({
-  novel,
   editTitle,
   onEditTitleChange,
-  onSave,
-  onCancel
+  onSaveEdit,
+  onCancelEdit
 }: NovelTitleEditorProps) => {
   const inputRef = useRef<HTMLInputElement>(null);
   
@@ -35,7 +32,7 @@ const NovelTitleEditor = ({
       toast.error('小说标题不能为空');
       return;
     }
-    onSave();
+    onSaveEdit();
   };
   
   return (
@@ -49,7 +46,7 @@ const NovelTitleEditor = ({
       <Button type="submit" size="icon" variant="ghost">
         <Check className="h-4 w-4" />
       </Button>
-      <Button type="button" size="icon" variant="ghost" onClick={onCancel}>
+      <Button type="button" size="icon" variant="ghost" onClick={onCancelEdit}>
         <X className="h-4 w-4" />
       </Button>
     </form>

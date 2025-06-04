@@ -66,6 +66,23 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     isTagsProcessing
   } = useAiOperations(novelState.novels, novelState.setNovels);
 
+  // 添加updateNovelTitle方法
+  const updateNovelTitle = async (novelId: string, title: string) => {
+    const novelIndex = novelState.novels.findIndex(n => n.id === novelId);
+    if (novelIndex === -1) {
+      throw new Error('小说不存在');
+    }
+
+    const updatedNovels = [...novelState.novels];
+    updatedNovels[novelIndex] = {
+      ...updatedNovels[novelIndex],
+      title,
+      updatedAt: new Date()
+    };
+
+    novelState.setNovels(updatedNovels);
+  };
+
   // 自动加载云端数据
   useEffect(() => {
     if (aiIntegration.isLoggedIn) {
@@ -85,6 +102,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     createNovel: novelOperations.createNovel,
     selectNovel: novelState.selectNovel,
     deleteNovel: novelOperations.deleteNovel,
+    updateNovelTitle,
     
     // 章节操作
     addChapter: novelOperations.addChapter,
