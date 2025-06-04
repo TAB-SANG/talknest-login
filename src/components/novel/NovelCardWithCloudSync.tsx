@@ -16,9 +16,9 @@ interface NovelCardWithCloudSyncProps {
 }
 
 const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWithCloudSyncProps) => {
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | Date) => {
     try {
-      const date = new Date(dateString);
+      const date = typeof dateString === 'string' ? new Date(dateString) : dateString;
       return date.toLocaleDateString('zh-CN');
     } catch (error) {
       return '未知时间';

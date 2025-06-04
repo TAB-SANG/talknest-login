@@ -151,7 +151,7 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
               选择要上传到云端的设置内容
             </div>
 
-            {/* 选择列表 */}
+            {/* 选择列表 - 可滚动区域 */}
             <ScrollArea className="max-h-64 border rounded-md p-3">
               <div className="space-y-3">
                 {uploadOptions.map(option => (

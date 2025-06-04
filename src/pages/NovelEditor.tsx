@@ -22,7 +22,6 @@ const NovelEditor = () => {
     isLoading,
     handleNovelClick,
     handleCreateNovel,
-    handleLoadFromSupabase,
     handleDeleteNovel,
     handleLogin,
     handleBackToDashboard
@@ -37,20 +36,6 @@ const NovelEditor = () => {
     handleCancelEdit,
     handleSaveEdit
   } = useNovelTitleEditor();
-
-  // 首次加载时的数据恢复策略
-  useEffect(() => {
-    try {
-      if (user) {
-        console.info('用户已登录，自动从云端加载数据');
-        handleLoadFromSupabase().catch(error => {
-          console.error('云端加载失败，尝试使用本地数据:', error);
-        });
-      }
-    } catch (error) {
-      console.error('初始化数据加载失败:', error);
-    }
-  }, [user]);
 
   return (
     <ErrorBoundary>
@@ -72,7 +57,6 @@ const NovelEditor = () => {
           title="小说库"
           isLoading={isLoading}
           isUserLoggedIn={!!user}
-          onLoadFromCloud={handleLoadFromSupabase}
           onLogin={handleLogin}
         />
 
@@ -96,7 +80,7 @@ const NovelEditor = () => {
               editingNovelId={editingNovelId}
               editTitle={editTitle}
               onEditTitleChange={setEditTitle}
-              onSaveEdit={() => handleSaveEdit(novels)}
+              onSaveEdit={() => handleSaveEdit(editingNovelId!)}
               onCancelEdit={handleCancelEdit}
             />
           </ErrorBoundary>

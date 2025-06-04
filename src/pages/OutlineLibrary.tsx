@@ -14,10 +14,13 @@ const OutlineLibrary = () => {
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const {
-    outlineFiles,
-    savedRules,
-    loadOutlineFiles,
-    loadSavedRules,
+    localOutlines,
+    cloudOutlines,
+    savedNovelOutlines,
+    rules,
+    loadLocalOutlines,
+    loadCloudOutlines,
+    loadSavedNovelOutlines,
     deleteOutlineFile,
     deleteRule
   } = useOutlineOperations();
@@ -38,8 +41,9 @@ const OutlineLibrary = () => {
 
     try {
       setIsLoading(true);
-      await loadOutlineFiles();
-      await loadSavedRules();
+      await loadLocalOutlines();
+      await loadCloudOutlines();
+      await loadSavedNovelOutlines();
       toast.success('从云端加载成功');
     } catch (error) {
       console.error('从云端加载失败:', error);
@@ -69,6 +73,16 @@ const OutlineLibrary = () => {
     }
   };
 
+  // 合并所有大纲文件
+  const allOutlines = [
+    ...localOutlines,
+    ...cloudOutlines,
+    ...savedNovelOutlines.map(outline => ({
+      ...outline,
+      type: 'novel' as const
+    }))
+  ];
+
   return (
     <div className="min-h-screen bg-background">
       {/* 返回按钮 */}
@@ -97,16 +111,18 @@ const OutlineLibrary = () => {
         {/* 生成的大纲 */}
         <section>
           <h2 className="text-xl font-semibold mb-4">生成的大纲</h2>
-          {outlineFiles.length === 0 ? (
+          {allOutlines.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               暂无生成的大纲
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {outlineFiles.map((outline) => (
+              {allOutlines.map((outline) => (
                 <OutlineCardWithCloudSync
                   key={outline.id}
                   outline={outline}
+                  onEdit={() => {}}
+                  onView={() => {}}
                   onDelete={() => handleDeleteOutline(outline.id)}
                 />
               ))}
@@ -117,16 +133,18 @@ const OutlineLibrary = () => {
         {/* 大纲规则 */}
         <section>
           <h2 className="text-xl font-semibold mb-4">大纲规则</h2>
-          {savedRules.length === 0 ? (
+          {rules.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               暂无保存的规则
             </div>
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {savedRules.map((rule) => (
+              {rules.map((rule) => (
                 <OutlineCardWithCloudSync
                   key={rule.id}
                   outline={rule}
+                  onEdit={() => {}}
+                  onView={() => {}}
                   onDelete={() => handleDeleteRule(rule.id)}
                 />
               ))}

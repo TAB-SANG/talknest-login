@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -113,7 +112,7 @@ const KnowledgeBase = () => {
       setTotalPages(Math.ceil((count || 0) / rowsPerPage));
     } catch (error) {
       console.error('Error fetching knowledge base:', error);
-      toast.error('获取知识库数据失败');
+      toast.error('获取标签库数据失败');
     } finally {
       setLoading(false);
     }
@@ -313,7 +312,7 @@ const KnowledgeBase = () => {
               <ChevronLeft className="h-5 w-5" />
               <span className="sr-only">返回</span>
             </Button>
-            <h1 className="text-2xl font-bold">标签维度知识库</h1>
+            <h1 className="text-2xl font-bold">标签库</h1>
           </div>
           <div className="flex items-center gap-2">
             <Button 
@@ -336,7 +335,7 @@ const KnowledgeBase = () => {
 
         {/* 头部导航 */}
         <SimpleKnowledgeHeader 
-          title="标签维度知识库"
+          title="标签库"
           isLoading={loading}
           isUserLoggedIn={!!user}
           onLoadFromCloud={handleLoadFromCloud}
@@ -364,8 +363,6 @@ const KnowledgeBase = () => {
             <div className="mt-3 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800">
               <TagsCloudSync 
                 knowledgeEntries={entries}
-                tagDimensions={tagDimensionsFiles}
-                generatedTags={tagDimensionsFiles.filter(f => f.name.includes('生成'))}
                 onUploadSuccess={() => {
                   console.log('标签库上传成功');
                   setShowCloudSync(false);

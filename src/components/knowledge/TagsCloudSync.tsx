@@ -7,12 +7,10 @@ import { Badge } from '@/components/ui/badge';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
-import { FileText, Tags } from 'lucide-react';
+import { FileText, Database } from 'lucide-react';
 
 interface TagsCloudSyncProps {
   knowledgeEntries?: any[];
-  tagDimensions?: TagDimensionsFile[];
-  generatedTags?: TagDimensionsFile[];
   onUploadSuccess?: () => void;
 }
 
@@ -21,7 +19,7 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
   onUploadSuccess 
 }) => {
   const [selectedTagFiles, setSelectedTagFiles] = useState<string[]>([]);
-  const [selectedKnowledgeEntries, setSelectedKnowledgeEntries] = useState<string[]>([]);
+  const [selectedKnowledgeEntries, setSelectedKnowledgeEntries] = useState(boolean>(false);
 
   // 获取标签维度文件
   const tagDimensionsFiles = TagDimensionsFileService.getAllFiles();
@@ -36,12 +34,8 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
   };
 
   // 处理知识库条目选择
-  const handleKnowledgeEntrySelect = (entryId: string, checked: boolean) => {
-    if (checked) {
-      setSelectedKnowledgeEntries([...selectedKnowledgeEntries, entryId]);
-    } else {
-      setSelectedKnowledgeEntries(selectedKnowledgeEntries.filter(id => id !== entryId));
-    }
+  const handleKnowledgeEntriesSelect = (checked: boolean) => {
+    setSelectedKnowledgeEntries(checked);
   };
 
   // 准备上传的数据
@@ -50,9 +44,7 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
       selectedTagFiles.includes(file.id)
     );
     
-    const selectedEntries = knowledgeEntries.filter(entry => 
-      selectedKnowledgeEntries.includes(entry.id?.toString())
-    );
+    const selectedEntries = selectedKnowledgeEntries ? knowledgeEntries : [];
 
     return {
       tagDimensionsFiles: selectedFiles,
@@ -65,18 +57,48 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
     };
   };
 
-  const hasSelectedItems = selectedTagFiles.length > 0 || selectedKnowledgeEntries.length > 0;
+  const hasSelectedItems = selectedTagFiles.length > 0 || selectedKnowledgeEntries;
 
   return (
     <div className="space-y-4">
       <div className="text-sm font-medium text-gray-700 mb-2">选择要上传的内容</div>
       
+      {/* 知识库条目选择 */}
+      {knowledgeEntries.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Database className="h-4 w-4" />
+            <span>知识库条目</span>
+          </div>
+          <div className="border rounded-md p-3">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="knowledge-entries"
+                checked={selectedKnowledgeEntries}
+                onCheckedChange={handleKnowledgeEntriesSelect}
+              />
+              <label 
+                htmlFor="knowledge-entries" 
+                className="text-sm cursor-pointer flex-1"
+              >
+                <div className="flex items-center justify-between">
+                  <span>知识库所有条目</span>
+                  <Badge variant="secondary" className="text-xs">
+                    {knowledgeEntries.length} 条
+                  </Badge>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 标签维度文件选择 */}
       {tagDimensionsFiles.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm font-medium">
             <FileText className="h-4 w-4" />
-            <span>标签维度文件 ({tagDimensionsFiles.length} 个)</span>
+            <span>标签维度文件</span>
           </div>
           <ScrollArea className="max-h-32 border rounded-md p-2">
             <div className="space-y-2">
@@ -95,53 +117,8 @@ const TagsCloudSync: React.FC<TagsCloudSyncProps> = ({
                   >
                     <div className="flex items-center justify-between">
                       <span>{file.name}</span>
-                      <div className="flex gap-1">
-                        {file.tags?.slice(0, 3).map((tag, index) => (
-                          <Badge key={index} variant="secondary" className="text-xs">
-                            {tag}
-                          </Badge>
-                        ))}
-                        {file.tags && file.tags.length > 3 && (
-                          <Badge variant="outline" className="text-xs">
-                            +{file.tags.length - 3}
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </label>
-                </div>
-              ))}
-            </div>
-          </ScrollArea>
-        </div>
-      )}
-
-      {/* 知识库条目选择 */}
-      {knowledgeEntries.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <Tags className="h-4 w-4" />
-            <span>知识库条目 ({knowledgeEntries.length} 个)</span>
-          </div>
-          <ScrollArea className="max-h-32 border rounded-md p-2">
-            <div className="space-y-2">
-              {knowledgeEntries.map(entry => (
-                <div key={entry.id} className="flex items-center space-x-2">
-                  <Checkbox
-                    id={`entry-${entry.id}`}
-                    checked={selectedKnowledgeEntries.includes(entry.id?.toString())}
-                    onCheckedChange={(checked) => 
-                      handleKnowledgeEntrySelect(entry.id?.toString(), checked as boolean)
-                    }
-                  />
-                  <label 
-                    htmlFor={`entry-${entry.id}`} 
-                    className="text-sm cursor-pointer flex-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span>{entry.axis} - {entry.tag}</span>
-                      <Badge variant="secondary" className="text-xs">
-                        {entry.axis}
+                      <Badge variant="outline" className="text-xs">
+                        {file.tags?.length || 0} 标签
                       </Badge>
                     </div>
                   </label>
