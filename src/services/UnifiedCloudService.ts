@@ -6,7 +6,7 @@ export interface CloudFile {
   id: string;
   name: string;
   type: 'novel' | 'settings' | 'outline' | 'tags';
-  subtype?: 'chapter' | 'summary' | 'prompt' | 'context' | 'rules' | 'generated';
+  subtype?: string;
   content: any;
   size: number;
   createdAt: string;
@@ -29,7 +29,7 @@ export class UnifiedCloudService {
       console.log('上传文件到云端:', file.name, file.type);
       
       const { data, error } = await supabase
-        .from('cloud_files')
+        .from('cloud_files' as any)
         .insert({
           name: file.name,
           type: file.type,
@@ -58,7 +58,7 @@ export class UnifiedCloudService {
   async loadAllFiles(): Promise<CloudFile[]> {
     try {
       const { data, error } = await supabase
-        .from('cloud_files')
+        .from('cloud_files' as any)
         .select('*')
         .eq('user_id', this.userId)
         .order('updated_at', { ascending: false });
@@ -68,7 +68,7 @@ export class UnifiedCloudService {
         return [];
       }
 
-      return (data || []).map(item => ({
+      return (data || []).map((item: any) => ({
         id: item.id,
         name: item.name,
         type: item.type,
@@ -91,7 +91,7 @@ export class UnifiedCloudService {
   async deleteFile(fileId: string): Promise<boolean> {
     try {
       const { error } = await supabase
-        .from('cloud_files')
+        .from('cloud_files' as any)
         .delete()
         .eq('id', fileId)
         .eq('user_id', this.userId);
@@ -114,7 +114,7 @@ export class UnifiedCloudService {
   async updateFile(fileId: string, updates: Partial<CloudFile>): Promise<boolean> {
     try {
       const { error } = await supabase
-        .from('cloud_files')
+        .from('cloud_files' as any)
         .update({
           name: updates.name,
           content: updates.content,

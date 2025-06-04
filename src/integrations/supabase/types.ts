@@ -78,6 +78,42 @@ export type Database = {
         }
         Relationships: []
       }
+      cloud_files: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          name: string
+          size: number
+          subtype: string | null
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          name: string
+          size?: number
+          subtype?: string | null
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          name?: string
+          size?: number
+          subtype?: string | null
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       knowledge_base: {
         Row: {
           axis: string
