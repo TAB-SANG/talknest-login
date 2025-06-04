@@ -1,3 +1,4 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,6 +20,7 @@ import Index from "@/pages/Index";
 import KnowledgeBase from "@/pages/KnowledgeBase";
 import Settings from "@/pages/Settings";
 import OutlineLibrary from "@/pages/OutlineLibrary";
+import CloudFiles from "@/pages/CloudFiles";
 import PolishChat from "@/pages/PolishChat";
 
 const queryClient = new QueryClient();
@@ -52,6 +54,7 @@ const App = () => (
                     <Route path="/knowledge-base" element={<ProtectedRoute><KnowledgeBase /></ProtectedRoute>} />
                     <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
                     <Route path="/outline-library" element={<ProtectedRoute><OutlineLibrary /></ProtectedRoute>} />
+                    <Route path="/cloud-files" element={<ProtectedRoute><CloudFiles /></ProtectedRoute>} />
                     <Route path="/polish-chat" element={<ProtectedRoute><PolishChat /></ProtectedRoute>} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>

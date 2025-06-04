@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,8 @@ import {
   FolderOpen, 
   Settings,
   User,
-  FileUp
+  FileUp,
+  Cloud
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Conversation } from '@/contexts/ApiContext';
@@ -202,6 +204,11 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               onClick={() => navigate('/outline-library')} 
             />
             <SidebarButton 
+              icon={<Cloud className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
+              text="云端文件" 
+              onClick={() => navigate('/cloud-files')} 
+            />
+            <SidebarButton 
               icon={<Settings className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
               text="设置库" 
               onClick={() => navigate('/settings')} 
@@ -235,6 +242,15 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
             >
               <FileUp className="h-4 w-4 text-purple-400" />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate('/cloud-files')}
+              title="云端文件"
+              className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
+            >
+              <Cloud className="h-4 w-4 text-purple-400" />
             </Button>
             <Button 
               variant="ghost" 

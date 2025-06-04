@@ -10,11 +10,14 @@ import {
   FileText, 
   Settings, 
   RefreshCw,
-  Loader2
+  Loader2,
+  Download,
+  Upload
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 
 interface CloudFile {
   id: string;
@@ -23,6 +26,7 @@ interface CloudFile {
   size: number;
   createdAt: string;
   updatedAt: string;
+  content?: any;
 }
 
 interface CloudFileManagerProps {
@@ -31,9 +35,11 @@ interface CloudFileManagerProps {
 
 const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [files, setFiles] = useState<CloudFile[]>([]);
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [loadingFile, setLoadingFile] = useState<string | null>(null);
 
   // 加载云端文件
   const loadCloudFiles = async () => {
@@ -65,7 +71,8 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
             type: isGeneratedOutline ? 'outline' : 'rules',
             size: JSON.stringify(novel.outline).length,
             createdAt: novel.created_at,
-            updatedAt: novel.updated_at
+            updatedAt: novel.updated_at,
+            content: novel.outline
           });
         }
         
@@ -77,7 +84,8 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
             type: 'novel',
             size: (novel.description?.length || 0),
             createdAt: novel.created_at,
-            updatedAt: novel.updated_at
+            updatedAt: novel.updated_at,
+            content: novel.description
           });
         }
       });
@@ -127,12 +135,56 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
     }
   };
 
-  // 初始加载
-  useEffect(() => {
+  // 加载文件到对应的库
+  const loadFileToLibrary = async (file: CloudFile) => {
+    if (!file.content) {
+      toast.error('文件内容为空');
+      return;
+    }
+
+    try {
+      setLoadingFile(file.id);
+
+      // 根据文件类型导航到对应的库并加载数据
+      switch (file.type) {
+        case 'rules':
+        case 'outline':
+          // 保存到本地存储供大纲库使用
+          const rulesData = Array.isArray(file.content) ? file.content : [];
+          localStorage.setItem(`cloudFile_${file.id}`, JSON.stringify({
+            name: file.name,
+            rules: rulesData,
+            type: file.type
+          }));
+          toast.success(`文件 "${file.name}" 已准备就绪`);
+          navigate('/outline-library', { state: { loadCloudFile: file.id } });
+          break;
+        
+        case 'novel':
+          // 导航到小说库
+          const dbId = file.id.replace(/^novel-/, '');
+          navigate(`/novel-editor/detail/${dbId}`);
+          break;
+        
+        default:
+          toast.error('不支持的文件类型');
+      }
+    } catch (error) {
+      console.error('加载文件失败:', error);
+      toast.error('加载文件失败');
+    } finally {
+      setLoadingFile(null);
+    }
+  };
+
+  // 初始加载 - 手动触发
+  const handleManualLoad = () => {
     if (user) {
       loadCloudFiles();
+    } else {
+      toast.error('请先登录');
     }
-  }, [user]);
+  };
 
   // 获取文件类型图标
   const getFileIcon = (type: string) => {
@@ -200,7 +252,7 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
           <Button 
             variant="outline" 
             size="sm" 
-            onClick={loadCloudFiles}
+            onClick={handleManualLoad}
             disabled={loading}
             className="gap-2"
           >
@@ -209,7 +261,7 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            刷新
+            加载云端文件
           </Button>
         </div>
       </CardHeader>
@@ -218,7 +270,7 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
           {files.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Cloud className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>暂无云端文件</p>
+              <p>暂无云端文件，点击"加载云端文件"按钮获取</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -244,19 +296,36 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
                     </div>
                   </div>
                   
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => deleteCloudFile(file)}
-                    disabled={deleting === file.id}
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                  >
-                    {deleting === file.id ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="h-4 w-4" />
-                    )}
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadFileToLibrary(file)}
+                      disabled={loadingFile === file.id}
+                      className="gap-2"
+                    >
+                      {loadingFile === file.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Download className="h-4 w-4" />
+                      )}
+                      加载
+                    </Button>
+                    
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteCloudFile(file)}
+                      disabled={deleting === file.id}
+                      className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      {deleting === file.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
                 </div>
               ))}
             </div>
