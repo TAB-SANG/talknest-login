@@ -3,25 +3,21 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { 
   ArrowLeft, 
   Upload, 
   FileText, 
   Loader2, 
-  Plus
+  Plus,
+  ChevronLeft
 } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
 import { OutlineRule } from '@/types/outline';
-
-// Import components
-import OutlineRulesTable from '@/components/outline/OutlineRulesTable';
-import OutlineSidebar from '@/components/outline/OutlineSidebar';
+import OutlineCardWithCloudSync from '@/components/outline/OutlineCardWithCloudSync';
+import SimpleOutlineHeader from '@/components/outline/SimpleOutlineHeader';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
-import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
-import CloudSyncButtons from '@/components/outline/CloudSyncButtons';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
@@ -31,21 +27,13 @@ const OutlineLibrary = () => {
     rules,
     fileName,
     loading,
-    rulesFiles,
-    selectedRulesFileId,
-    currentFileName,
+    localOutlines,
+    cloudOutlines,
     generatedOutline,
     isGenerating,
     isGenerateDialogOpen,
-    isCloudLoading,
-    isSyncing,
-    isLoggedIn,
     handleFileUpload,
     handleUploadClick,
-    loadRulesFromFile,
-    deleteRulesFile,
-    renameRulesFile,
-    saveCurrentRulesAsFile,
     openGenerateDialog,
     generateOutline,
     saveGeneratedOutline,
@@ -53,20 +41,16 @@ const OutlineLibrary = () => {
     addRule,
     updateRule,
     deleteRule,
-    currentPage,
-    totalPages,
-    handlePageChange,
     fileInputRef,
-    autoSync,
-    uploadCurrentRules
+    loadFromCloud
   } = useOutlineOperations();
 
-  // 当前视图模式：文件模式或条目模式
-  const [viewMode, setViewMode] = useState<'file' | 'entry'>('entry');
-  
   // 编辑规则的状态
   const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
   const [isRuleFormOpen, setIsRuleFormOpen] = useState(false);
+
+  // 获取所有大纲文件（本地 + 云端）
+  const allOutlines = [...localOutlines, ...cloudOutlines];
 
   const handleAddRule = () => {
     setEditingRule(null);
@@ -87,32 +71,36 @@ const OutlineLibrary = () => {
     setIsRuleFormOpen(false);
   };
 
-  // 保存当前规则为文件
-  const handleSaveCurrentRules = () => {
-    if (rules.length === 0) {
-      return;
-    }
-    saveCurrentRulesAsFile(rules);
+  const handleLogin = () => {
+    navigate('/login');
   };
 
-  // 如果没有规则，显示空状态提示
-  const NoRulesContent = () => (
+  // 如果没有文件，显示空状态提示
+  const NoOutlinesContent = () => (
     <div className="flex flex-col items-center justify-center h-[400px] text-center p-6">
       <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-4">
         <FileText className="h-8 w-8 text-purple-500" />
       </div>
-      <h3 className="text-xl font-semibold mb-2 purple-gradient-text">没有大纲规则</h3>
+      <h3 className="text-xl font-semibold mb-2 text-purple-600">没有大纲文件</h3>
       <p className="text-muted-foreground max-w-md mb-6">
-        上传JSON格式的大纲规则文件，或从已保存的规则文件中选择
+        上传JSON格式的大纲规则文件，或创建新的大纲规则
       </p>
       <div className="flex gap-4">
         <Button 
           onClick={handleUploadClick}
           variant="outline" 
-          className="gap-2 button-3d"
+          className="gap-2"
         >
           <Upload className="h-4 w-4" />
           上传规则文件
+        </Button>
+        <Button 
+          onClick={handleAddRule}
+          variant="default" 
+          className="gap-2"
+        >
+          <Plus className="h-4 w-4" />
+          创建规则
         </Button>
       </div>
     </div>
@@ -127,36 +115,18 @@ const OutlineLibrary = () => {
             variant="ghost" 
             size="icon" 
             onClick={() => navigate('/dashboard')}
-            className="hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors button-3d"
+            className="hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-colors"
           >
             <ArrowLeft className="h-5 w-5" />
           </Button>
-          <h1 className="text-2xl font-bold purple-gradient-text">大纲库</h1>
+          <h1 className="text-2xl font-bold text-purple-600">大纲库</h1>
         </div>
         
         <div className="flex items-center space-x-3">
-          <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as 'file' | 'entry')} className="mr-4">
-            <TabsList>
-              <TabsTrigger value="file">文件视图</TabsTrigger>
-              <TabsTrigger value="entry">条目视图</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          
-          {/* 云存储按钮 */}
-          <CloudSyncButtons
-            isLoggedIn={isLoggedIn}
-            isCloudLoading={isCloudLoading}
-            isSyncing={isSyncing}
-            currentRules={rules}
-            fileName={currentFileName}
-            onAutoSync={autoSync}
-            onUploadCurrent={uploadCurrentRules}
-          />
-          
           <Button 
             onClick={handleUploadClick} 
             variant="outline"
-            className="gap-2 button-3d"
+            className="gap-2"
           >
             <Upload className="h-4 w-4" />
             上传规则
@@ -172,7 +142,7 @@ const OutlineLibrary = () => {
           
           <Button 
             onClick={openGenerateDialog}
-            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d"
+            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all"
             disabled={loading}
           >
             {loading ? (
@@ -185,119 +155,52 @@ const OutlineLibrary = () => {
         </div>
       </div>
       
+      {/* 头部导航 */}
+      <SimpleOutlineHeader 
+        title="大纲库"
+        isLoading={loading}
+        isUserLoggedIn={!!user}
+        onLoadFromCloud={loadFromCloud}
+        onLogin={handleLogin}
+      />
+
       {/* 内容区域 */}
-      <div className="flex flex-1 gap-6">
-        {/* 左侧规则文件列表 */}
-        <div className="w-64">
-          <Card className="h-full card-3d">
+      <div className="flex-1 mt-6">
+        {allOutlines.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {allOutlines.map((outline) => (
+              <OutlineCardWithCloudSync
+                key={outline.id}
+                outline={outline}
+                onEdit={() => handleEditRule(outline.rules[0])}
+                onDelete={() => deleteRule(outline.rules[0])}
+                onView={() => console.log('查看大纲:', outline.name)}
+              />
+            ))}
+          </div>
+        ) : (
+          <Card className="h-full">
             <CardHeader>
-              <CardTitle className="text-lg">规则文件</CardTitle>
+              <div className="flex justify-between items-center">
+                <CardTitle className="text-xl">大纲文件</CardTitle>
+                <Button 
+                  onClick={handleAddRule}
+                  variant="outline"
+                  className="gap-2"
+                >
+                  <Plus className="h-4 w-4" />
+                  添加规则
+                </Button>
+              </div>
               <CardDescription>
-                {rulesFiles.length > 0 ? `共 ${rulesFiles.length} 个规则文件` : '暂无规则文件'}
+                管理大纲规则和生成的大纲文件
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2">
-              {rulesFiles.map((file) => (
-                <div key={file.id} className="group">
-                  <Button
-                    variant={selectedRulesFileId === file.id ? "default" : "ghost"}
-                    className="w-full justify-start text-left h-auto p-3"
-                    onClick={() => loadRulesFromFile(file.id)}
-                  >
-                    <div className="flex flex-col items-start">
-                      <span className="font-medium truncate max-w-[180px]">
-                        {file.name}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {file.rules.length} 条规则
-                      </span>
-                    </div>
-                  </Button>
-                </div>
-              ))}
-              
-              {rules.length > 0 && (
-                <div className="pt-2 border-t">
-                  <Button
-                    onClick={handleSaveCurrentRules}
-                    variant="outline"
-                    size="sm"
-                    className="w-full gap-2"
-                  >
-                    <Plus className="h-4 w-4" />
-                    保存当前规则
-                  </Button>
-                </div>
-              )}
+            <CardContent>
+              <NoOutlinesContent />
             </CardContent>
           </Card>
-        </div>
-        
-        {/* 右侧内容区域 */}
-        <div className="flex-1">
-          <Tabs value={viewMode} defaultValue="entry" className="w-full">
-            <TabsContent value="file" className="mt-0">
-              <Card className="h-full card-3d">
-                <CardHeader>
-                  <CardTitle className="text-xl">大纲规则</CardTitle>
-                  <CardDescription>
-                    {currentFileName 
-                      ? `当前文件: ${currentFileName} (${rules.length}条规则)` 
-                      : selectedRulesFileId
-                        ? `已加载规则文件 (${rules.length}条规则)`
-                        : '请上传JSON格式的大纲规则文件或选择已保存的规则文件'
-                    }
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  {rules.length > 0 ? (
-                    <OutlineRulesTable rules={rules} />
-                  ) : (
-                    <NoRulesContent />
-                  )}
-                </CardContent>
-              </Card>
-            </TabsContent>
-            
-            <TabsContent value="entry" className="mt-0">
-              {rules.length > 0 ? (
-                <OutlineRuleTable 
-                  rules={rules}
-                  loading={loading}
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={handlePageChange}
-                  onEdit={handleEditRule}
-                  onDelete={deleteRule}
-                  onCreate={handleAddRule}
-                  onGenerate={openGenerateDialog}
-                />
-              ) : (
-                <Card className="h-full card-3d">
-                  <CardHeader>
-                    <div className="flex justify-between items-center">
-                      <CardTitle className="text-xl">大纲规则条目</CardTitle>
-                      <Button 
-                        onClick={handleAddRule}
-                        variant="outline"
-                        className="gap-2 button-3d"
-                      >
-                        <Plus className="h-4 w-4" />
-                        添加规则
-                      </Button>
-                    </div>
-                    <CardDescription>
-                      管理单条大纲规则
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <NoRulesContent />
-                  </CardContent>
-                </Card>
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
+        )}
       </div>
 
       {/* 大纲规则表单 */}

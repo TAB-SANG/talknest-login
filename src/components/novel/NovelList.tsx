@@ -2,7 +2,8 @@
 import React from 'react';
 import { Novel } from '@/types/novel';
 import NovelCardWithCloudSync from './NovelCardWithCloudSync';
-import CreateNovelCard from './CreateNovelCard';
+import { Button } from '@/components/ui/button';
+import { Plus } from 'lucide-react';
 import NovelTitleEditor from './NovelTitleEditor';
 
 interface NovelListProps {
@@ -53,7 +54,10 @@ const NovelList = ({
           <p className="text-gray-500 dark:text-gray-400 mb-6">
             开始创建您的第一部小说吧
           </p>
-          <CreateNovelCard onCreateClick={onCreateClick} />
+          <Button onClick={onCreateClick} className="gap-2">
+            <Plus className="h-4 w-4" />
+            创建小说
+          </Button>
         </div>
       </div>
     );
@@ -73,10 +77,10 @@ const NovelList = ({
             <div key={novel.id}>
               {editingNovelId === novel.id ? (
                 <NovelTitleEditor
-                  title={editTitle}
-                  onTitleChange={onEditTitleChange}
-                  onSave={onSaveEdit}
-                  onCancel={onCancelEdit}
+                  editTitle={editTitle}
+                  onEditTitleChange={onEditTitleChange}
+                  onSaveEdit={onSaveEdit}
+                  onCancelEdit={onCancelEdit}
                 />
               ) : (
                 <NovelCardWithCloudSync
