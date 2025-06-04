@@ -3,10 +3,8 @@ import React from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
 import { Edit, Trash2, Eye, Calendar, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
-import NovelCloudSync from './NovelCloudSync';
 
 interface NovelCardWithCloudSyncProps {
   novel: Novel;
@@ -62,7 +60,6 @@ const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWi
       </CardHeader>
       
       <CardContent className="pt-0">
-        {/* 统计信息 */}
         <div className="flex items-center justify-between text-sm text-muted-foreground mb-3">
           <div className="flex items-center space-x-4">
             <div className="flex items-center">
@@ -78,11 +75,6 @@ const NovelCardWithCloudSync = ({ novel, onEdit, onDelete, onView }: NovelCardWi
             <span>{formatDate(novel.updatedAt)}</span>
           </div>
         </div>
-
-        <Separator className="my-3" />
-
-        {/* 云端同步 */}
-        <NovelCloudSync novel={novel} />
       </CardContent>
     </Card>
   );

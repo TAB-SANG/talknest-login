@@ -1,10 +1,11 @@
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleNovelHeader from '@/components/novel/SimpleNovelHeader';
 import NovelList from '@/components/novel/NovelList';
 import NovelSearch from '@/components/novel/NovelSearch';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
+import NovelCloudSyncDropdown from '@/components/novel/NovelCloudSyncDropdown';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
 import { useNovelEditing } from '@/hooks/useNovelEditing';
@@ -27,7 +28,6 @@ const NovelEditor = () => {
     handleBackToDashboard
   } = useNovelEditing();
   
-  // 使用标题编辑器钩子
   const {
     editingNovelId,
     editTitle,
@@ -40,7 +40,6 @@ const NovelEditor = () => {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-background">
-        {/* 返回按钮 */}
         <div className="max-w-screen-xl mx-auto pt-4 px-4">
           <Button 
             variant="ghost" 
@@ -52,7 +51,6 @@ const NovelEditor = () => {
           </Button>
         </div>
         
-        {/* 头部导航 */}
         <SimpleNovelHeader 
           title="小说库"
           isLoading={isLoading}
@@ -60,15 +58,22 @@ const NovelEditor = () => {
           onLogin={handleLogin}
         />
 
-        {/* 搜索栏 */}
-        <div className="max-w-screen-xl mx-auto p-4">
+        <div className="max-w-screen-xl mx-auto p-4 space-y-6">
+          {user && (
+            <NovelCloudSyncDropdown 
+              novels={novels}
+              onUploadSuccess={() => {
+                console.log('小说上传成功');
+              }}
+            />
+          )}
+
           <NovelSearch 
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onCreateClick={() => setIsCreateDialogOpen(true)}
           />
 
-          {/* 小说列表 */}
           <ErrorBoundary>
             <NovelList 
               novels={novels} 
@@ -86,7 +91,6 @@ const NovelEditor = () => {
           </ErrorBoundary>
         </div>
 
-        {/* 创建小说对话框 */}
         <CreateNovelDialog 
           isOpen={isCreateDialogOpen}
           onOpenChange={setIsCreateDialogOpen}

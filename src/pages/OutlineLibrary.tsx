@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleOutlineHeader from '@/components/outline/SimpleOutlineHeader';
 import OutlineCardWithCloudSync from '@/components/outline/OutlineCardWithCloudSync';
+import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -73,7 +74,6 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 合并所有大纲文件
   const allOutlines = [
     ...localOutlines,
     ...cloudOutlines,
@@ -82,7 +82,6 @@ const OutlineLibrary = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* 返回按钮 */}
       <div className="max-w-screen-xl mx-auto pt-4 px-4">
         <Button 
           variant="ghost" 
@@ -94,7 +93,6 @@ const OutlineLibrary = () => {
         </Button>
       </div>
       
-      {/* 头部导航 */}
       <SimpleOutlineHeader 
         title="大纲库"
         isLoading={isLoading}
@@ -103,9 +101,17 @@ const OutlineLibrary = () => {
         onLogin={handleLogin}
       />
 
-      {/* 内容区域 */}
       <div className="max-w-screen-xl mx-auto p-4 space-y-8">
-        {/* 生成的大纲 */}
+        {user && (
+          <OutlineCloudSyncDropdown 
+            outlineFiles={allOutlines}
+            rules={rules}
+            onUploadSuccess={() => {
+              console.log('大纲上传成功');
+            }}
+          />
+        )}
+
         <section>
           <h2 className="text-xl font-semibold mb-4">生成的大纲</h2>
           {allOutlines.length === 0 ? (
@@ -127,7 +133,6 @@ const OutlineLibrary = () => {
           )}
         </section>
 
-        {/* 大纲规则 */}
         <section>
           <h2 className="text-xl font-semibold mb-4">大纲规则</h2>
           {rules.length === 0 ? (
@@ -137,7 +142,6 @@ const OutlineLibrary = () => {
           ) : (
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {rules.map((rule) => {
-                // 将规则转换为大纲文件格式以便显示
                 const ruleAsOutline = {
                   id: rule.id,
                   name: rule.rule_name,
