@@ -164,7 +164,8 @@ export const useOutlineFiles = () => {
       if (data && data.outline) {
         const outlineRules = data.outline as unknown as OutlineRule[];
         
-        const updatedRules = outlineRules.map(rule => ({
+        const updatedRules: OutlineRule[] = outlineRules.map(rule => ({
+          id: rule.id || crypto.randomUUID(), // 确保有 id
           rule_name: rule.rule_name,
           parameters: rule.parameters,
           explanation: rule.explanation,

@@ -49,20 +49,25 @@ export function useSimpleOutlineOperations() {
 
   const deleteRule = async (ruleId: string) => {
     try {
-      const rulesFiles = OutlineRulesFileService.getAllFiles();
+      const rulesFiles = OutlineRulesFileService.getAllRulesFiles();
       rulesFiles.forEach(file => {
         const updatedRules = file.rules.filter(rule => rule.id !== ruleId);
         if (updatedRules.length !== file.rules.length) {
-          OutlineRulesFileService.updateFile(file.id, {
+          // 创建新的文件对象
+          const updatedFile = {
             ...file,
             rules: updatedRules
-          });
+          };
+          
+          // 删除旧文件并创建新文件
+          OutlineRulesFileService.deleteRulesFile(file.id);
+          OutlineRulesFileService.saveRulesFile(updatedFile.name, updatedRules);
         }
       });
       
       // 重新加载规则
       const allRules: OutlineRule[] = [];
-      OutlineRulesFileService.getAllFiles().forEach(file => {
+      OutlineRulesFileService.getAllRulesFiles().forEach(file => {
         allRules.push(...file.rules);
       });
       setRules(allRules);
@@ -77,7 +82,7 @@ export function useSimpleOutlineOperations() {
     
     // 加载所有规则
     const allRules: OutlineRule[] = [];
-    OutlineRulesFileService.getAllFiles().forEach(file => {
+    OutlineRulesFileService.getAllRulesFiles().forEach(file => {
       allRules.push(...file.rules);
     });
     setRules(allRules);

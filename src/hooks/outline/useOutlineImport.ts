@@ -35,8 +35,8 @@ export const useOutlineImport = (
             rule.rule_name || rule.rule_type || rule.name
           );
           
-          // 处理可能没有新字段的旧数据
-          const updatedRules = validRules.map(rule => {
+          // 处理可能没有新字段的旧数据，确保有 id
+          const updatedRules: OutlineRule[] = validRules.map(rule => {
             // 处理规则名称
             const ruleName = rule.rule_name || rule.rule_type || rule.name || rule.title || '未命名规则';
             
@@ -57,6 +57,7 @@ export const useOutlineImport = (
             }
             
             return {
+              id: rule.id || crypto.randomUUID(), // 确保有 id
               rule_name: ruleName,
               parameters: parameters,
               explanation: rule.explanation || rule.description || '',
@@ -109,8 +110,9 @@ export const useOutlineImport = (
       return;
     }
     
-    // 处理可能没有新字段的旧数据，确保 parameters 是字符串数组
-    const updatedImportedRules = importedRules.map(rule => ({
+    // 确保导入的规则都有 id
+    const updatedImportedRules: OutlineRule[] = importedRules.map(rule => ({
+      id: rule.id || crypto.randomUUID(), // 确保有 id
       rule_name: rule.rule_name,
       parameters: rule.parameters.map(p => String(p)), // 确保转换为字符串数组
       explanation: rule.explanation,

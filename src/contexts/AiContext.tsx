@@ -16,6 +16,7 @@ export interface AiContextType {
   createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
   deleteNovel: (novelId: string) => Promise<void>;
+  updateNovelTitle: (novelId: string, title: string) => Promise<void>;
   
   // 章节操作
   addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
@@ -66,7 +67,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     isTagsProcessing
   } = useAiOperations(novelState.novels, novelState.setNovels);
 
-  // 添加updateNovelTitle方法
+  // 实现updateNovelTitle方法
   const updateNovelTitle = async (novelId: string, title: string) => {
     const novelIndex = novelState.novels.findIndex(n => n.id === novelId);
     if (novelIndex === -1) {

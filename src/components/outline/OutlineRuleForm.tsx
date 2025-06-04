@@ -24,6 +24,7 @@ const OutlineRuleForm: React.FC<OutlineRuleFormProps> = ({
   onSuccess
 }) => {
   const [formData, setFormData] = useState<OutlineRule>({
+    id: '',
     rule_name: '',
     parameters: [],
     explanation: '',
@@ -41,6 +42,7 @@ const OutlineRuleForm: React.FC<OutlineRuleFormProps> = ({
   useEffect(() => {
     if (editingRule) {
       setFormData({
+        id: editingRule.id,
         rule_name: editingRule.rule_name,
         parameters: [...editingRule.parameters],
         explanation: editingRule.explanation,
@@ -53,6 +55,7 @@ const OutlineRuleForm: React.FC<OutlineRuleFormProps> = ({
       });
     } else {
       setFormData({
+        id: crypto.randomUUID(), // 为新规则生成 id
         rule_name: '',
         parameters: [],
         explanation: '',

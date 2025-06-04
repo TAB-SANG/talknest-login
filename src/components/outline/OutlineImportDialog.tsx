@@ -125,6 +125,7 @@ const OutlineImportDialog: React.FC<OutlineImportDialogProps> = ({
     const parameters = parseParameters(rawData);
     
     return {
+      id: crypto.randomUUID(), // 为导入的规则生成 id
       rule_name: getFieldValue(rawData, 'rule_name', '未命名规则'),
       parameters: parameters,
       explanation: rawData.explanation || getFieldValue(rawData, 'content', ''),
