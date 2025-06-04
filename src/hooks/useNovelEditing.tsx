@@ -22,7 +22,7 @@ export function useNovelEditing() {
   const [isLoading, setIsLoading] = useState(false);
   
   const handleNovelClick = (novel: Novel) => {
-    console.info('选中小说:', novel.id);
+    console.info('选中小说:', novel.id, '导航到详情页面');
     selectNovel(novel.id);
     navigate(`/novel-detail/${novel.id}`);
   };
