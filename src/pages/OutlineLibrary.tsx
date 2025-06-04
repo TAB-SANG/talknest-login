@@ -13,7 +13,7 @@ import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import { generateUniqueId } from '@/utils/uid';
+import { uid } from '@/utils/uid';
 
 const OutlineLibrary = () => {
   const navigate = useNavigate();
@@ -106,7 +106,7 @@ const OutlineLibrary = () => {
   const handleAddRule = () => {
     try {
       const newRule = {
-        id: generateUniqueId(),
+        id: uid(), // 使用现有的 uid 函数替代不存在的 generateUniqueId
         rule_name: '新规则',
         parameters: ['默认参数'],
         explanation: '请编辑规则说明',
