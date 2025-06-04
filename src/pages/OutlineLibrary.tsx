@@ -35,7 +35,6 @@ const OutlineLibrary = () => {
     generatedOutline,
     currentPage,
     totalPages,
-    fileInputRef,
     isImportDialogOpen,
     isCloudLoading,
     isSyncing,
@@ -49,8 +48,6 @@ const OutlineLibrary = () => {
     loadCloudOutlines,
     loadRulesFromLocalFile,
     loadRulesFromNovel,
-    handleFileUpload,
-    handleUploadClick,
     deleteLocalFile,
     deleteCloudFile,
     renameLocalFile,
@@ -102,6 +99,15 @@ const OutlineLibrary = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // 创建包装函数以匹配组件接口
+  const handleAddRule = () => {
+    addRule();
+  };
+
+  const handleImportClick = () => {
+    setIsImportDialogOpen(true);
   };
 
   const allOutlines = getAllOutlines();
@@ -181,11 +187,11 @@ const OutlineLibrary = () => {
                 currentPage={currentPage}
                 totalPages={totalPages}
                 loading={loading}
-                onRuleAdd={addRule}
+                onRuleAdd={handleAddRule}
                 onRuleUpdate={updateRule}
                 onRuleDelete={deleteRule}
                 onPageChange={handlePageChange}
-                onImport={handleUploadClick}
+                onImport={handleImportClick}
                 onExport={() => setExportDialogOpen(true)}
                 onGenerate={openGenerateDialog}
               />
@@ -208,8 +214,6 @@ const OutlineLibrary = () => {
           open={isImportDialogOpen}
           onOpenChange={setIsImportDialogOpen}
           onImport={importRules}
-          fileInputRef={fileInputRef}
-          onFileUpload={handleFileUpload}
         />
 
         <ExportDialog
