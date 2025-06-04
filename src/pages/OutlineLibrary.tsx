@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -101,9 +100,21 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 创建包装函数以匹配组件接口
+  // 创建包装函数以匹配组件接口 - 为addRule提供默认的空规则结构
   const handleAddRule = () => {
-    addRule();
+    const newRule = {
+      id: '',
+      rule_name: '新规则',
+      parameters: [],
+      explanation: '',
+      purpose: '',
+      content: '',
+      chapter_cycle: '',
+      placement: '',
+      reader_attraction: '',
+      novel_types: ''
+    };
+    addRule(newRule);
   };
 
   const handleImportClick = () => {
