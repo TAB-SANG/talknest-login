@@ -40,11 +40,20 @@ function App() {
                   <Sonner />
                   <BrowserRouter>
                     <Routes>
-                      <Route path="/" element={<Index />} />
+                      <Route path="/" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
                       <Route path="/login" element={<Login />} />
                       <Route path="/forgot-password" element={<ForgotPassword />} />
                       <Route path="/reset-password" element={<ResetPassword />} />
                       <Route path="/dashboard" element={
+                        <ProtectedRoute>
+                          <Index />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/chat" element={
                         <ProtectedRoute>
                           <Chat />
                         </ProtectedRoute>
@@ -60,6 +69,11 @@ function App() {
                         </ProtectedRoute>
                       } />
                       <Route path="/knowledge" element={
+                        <ProtectedRoute>
+                          <KnowledgeBase />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="/knowledge-base" element={
                         <ProtectedRoute>
                           <KnowledgeBase />
                         </ProtectedRoute>
