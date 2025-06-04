@@ -9,7 +9,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp, Upload, Download } from 'lucide-react';
 import {
   Pagination,
   PaginationContent,
@@ -20,50 +20,83 @@ import {
 } from "@/components/ui/pagination";
 import { OutlineRule } from '@/types/outline';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface OutlineRuleTableProps {
   rules: OutlineRule[];
+  fileName: string;
   loading: boolean;
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
-  onEdit: (rule: OutlineRule) => void;
-  onDelete: (ruleName: string) => void;
-  onCreate: () => void;
+  onRuleAdd: () => void;
+  onRuleUpdate: (rule: OutlineRule) => void;
+  onRuleDelete: (ruleId: string) => void;
+  onImport: () => void;
+  onExport: () => void;
   onGenerate: () => void;
 }
 
 const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
   rules,
+  fileName,
   loading,
   currentPage,
   totalPages,
   onPageChange,
-  onEdit,
-  onDelete,
-  onCreate,
+  onRuleAdd,
+  onRuleUpdate,
+  onRuleDelete,
+  onImport,
+  onExport,
   onGenerate
 }) => {
   const [expandedRules, setExpandedRules] = useState<Record<string, boolean>>({});
 
-  const toggleRule = (ruleName: string) => {
+  const toggleRule = (ruleId: string) => {
     setExpandedRules(prev => ({
       ...prev,
-      [ruleName]: !prev[ruleName]
+      [ruleId]: !prev[ruleId]
     }));
   };
 
   return (
     <div className="bg-white dark:bg-background rounded-lg shadow overflow-hidden">
-      <div className="flex justify-between p-4 border-b">
-        <h3 className="text-lg font-semibold purple-gradient-text">大纲规则列表</h3>
+      <div className="flex justify-between items-center p-4 border-b">
+        <div>
+          <h3 className="text-lg font-semibold">大纲规则库</h3>
+          {fileName && (
+            <p className="text-sm text-muted-foreground mt-1">
+              当前文件: {fileName}
+            </p>
+          )}
+        </div>
         <div className="flex gap-2">
           <Button 
             variant="outline"
             size="sm"
-            onClick={onCreate}
-            className="gap-1 button-3d"
+            onClick={onImport}
+            className="gap-1"
+          >
+            <Upload className="h-4 w-4" />
+            导入
+          </Button>
+          
+          <Button 
+            variant="outline"
+            size="sm"
+            onClick={onExport}
+            className="gap-1"
+            disabled={rules.length === 0}
+          >
+            <Download className="h-4 w-4" />
+            导出
+          </Button>
+          
+          <Button 
+            variant="outline"
+            size="sm"
+            onClick={onRuleAdd}
+            className="gap-1"
           >
             <PlusCircle className="h-4 w-4" />
             添加规则
@@ -73,7 +106,8 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
             variant="default"
             size="sm"
             onClick={onGenerate}
-            className="gap-1 button-3d bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700"
+            className="gap-1"
+            disabled={rules.length === 0}
           >
             <FileText className="h-4 w-4" />
             生成大纲
@@ -86,7 +120,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[200px]">规则名称</TableHead>
-              <TableHead className="w-[100px]">参数</TableHead>
+              <TableHead className="w-[150px]">参数</TableHead>
               <TableHead className="w-[300px]">规则说明</TableHead>
               <TableHead className="w-[120px] text-right">操作</TableHead>
             </TableRow>
@@ -109,19 +143,19 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                   <Button 
                     variant="outline" 
                     className="mt-4"
-                    onClick={onCreate}
+                    onClick={onRuleAdd}
                   >
                     添加第一条规则
                   </Button>
                 </TableCell>
               </TableRow>
             ) : (
-              rules.map((rule, index) => (
-                <React.Fragment key={index}>
-                  <TableRow className="cursor-pointer" onClick={() => toggleRule(rule.rule_name)}>
+              rules.map((rule) => (
+                <React.Fragment key={rule.id}>
+                  <TableRow className="cursor-pointer" onClick={() => toggleRule(rule.id)}>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
-                        {expandedRules[rule.rule_name] ? (
+                        {expandedRules[rule.id] ? (
                           <ChevronUp className="h-4 w-4" />
                         ) : (
                           <ChevronDown className="h-4 w-4" />
@@ -130,7 +164,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-1">
                         {rule.parameters.map((param, i) => (
                           <span key={i} className="inline-block px-2 py-1 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-md text-xs">
                             {param}
@@ -148,7 +182,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                           size="sm" 
                           onClick={(e) => {
                             e.stopPropagation();
-                            onEdit(rule);
+                            onRuleUpdate(rule);
                           }}
                         >
                           编辑
@@ -158,7 +192,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                           size="sm" 
                           onClick={(e) => {
                             e.stopPropagation();
-                            onDelete(rule.rule_name);
+                            onRuleDelete(rule.id);
                           }}
                           className="text-destructive hover:text-destructive"
                         >
@@ -167,7 +201,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                       </div>
                     </TableCell>
                   </TableRow>
-                  {expandedRules[rule.rule_name] && (
+                  {expandedRules[rule.id] && (
                     <TableRow>
                       <TableCell colSpan={4} className="bg-muted/50 p-0">
                         <div className="p-4 space-y-3">
@@ -238,20 +272,6 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                   </PaginationItem>
                 );
               })}
-              
-              {totalPages > 5 && currentPage < totalPages - 2 && (
-                <PaginationItem>
-                  <span className="px-2">...</span>
-                </PaginationItem>
-              )}
-              
-              {totalPages > 5 && currentPage < totalPages - 1 && (
-                <PaginationItem>
-                  <PaginationLink onClick={() => onPageChange(totalPages)}>
-                    {totalPages}
-                  </PaginationLink>
-                </PaginationItem>
-              )}
               
               <PaginationItem>
                 <PaginationNext 

@@ -177,29 +177,17 @@ const OutlineLibrary = () => {
             <div className="lg:col-span-3">
               <OutlineRuleTable
                 rules={rules}
-                selectedRules={selectedRules}
                 fileName={fileName}
                 currentPage={currentPage}
                 totalPages={totalPages}
                 loading={loading}
-                isCloudLoading={isCloudLoading}
-                isSyncing={isSyncing}
-                isLoggedIn={isLoggedIn}
-                savedNovelOutlines={savedNovelOutlines}
                 onRuleAdd={addRule}
                 onRuleUpdate={updateRule}
                 onRuleDelete={deleteRule}
-                onRuleToggle={toggleRuleSelection}
                 onPageChange={handlePageChange}
                 onImport={handleUploadClick}
                 onExport={() => setExportDialogOpen(true)}
                 onGenerate={openGenerateDialog}
-                onLoadFromNovel={loadRulesFromNovel}
-                onUploadToCloud={uploadCurrentRules}
-                onAutoSync={autoSync}
-                onSaveAsFile={saveCurrentRulesAsFile}
-                onLoadFromFile={loadRulesFromFile}
-                rulesFiles={rulesFiles}
               />
             </div>
           </div>
@@ -208,16 +196,16 @@ const OutlineLibrary = () => {
         {/* 对话框组件 */}
         <OutlineGenerationDialog
           isOpen={isGenerateDialogOpen}
-          onOpenChange={closeGenerateDialog}
-          selectedRules={selectedRules}
           isGenerating={isGenerating}
-          generatedOutline={generatedOutline}
+          rules={rules}
+          selectedRules={selectedRules}
+          onToggleRule={toggleRuleSelection}
           onGenerate={generateOutline}
-          onSave={saveGeneratedOutline}
+          onCancel={closeGenerateDialog}
         />
 
         <OutlineImportDialog
-          isOpen={isImportDialogOpen}
+          open={isImportDialogOpen}
           onOpenChange={setIsImportDialogOpen}
           onImport={importRules}
           fileInputRef={fileInputRef}
@@ -225,7 +213,7 @@ const OutlineLibrary = () => {
         />
 
         <ExportDialog
-          isOpen={exportDialogOpen}
+          open={exportDialogOpen}
           onOpenChange={setExportDialogOpen}
           fileName={exportFileName}
           onFileNameChange={setExportFileName}
