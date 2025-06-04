@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { OutlineFile, OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { OutlineRulesFileService } from '@/services/OutlineRulesFileService';
+import { toast } from 'sonner';
 
 export function useSimpleOutlineOperations() {
   const [localOutlines, setLocalOutlines] = useState<OutlineFile[]>([]);
@@ -13,9 +14,10 @@ export function useSimpleOutlineOperations() {
   const loadLocalOutlines = async () => {
     try {
       const outlines = OutlineFileService.getAllFiles();
-      setLocalOutlines(outlines);
+      setLocalOutlines(outlines || []);
     } catch (error) {
       console.error('加载本地大纲失败:', error);
+      setLocalOutlines([]);
     }
   };
 
@@ -25,6 +27,7 @@ export function useSimpleOutlineOperations() {
       setCloudOutlines([]);
     } catch (error) {
       console.error('加载云端大纲失败:', error);
+      setCloudOutlines([]);
     }
   };
 
@@ -34,15 +37,22 @@ export function useSimpleOutlineOperations() {
       setSavedNovelOutlines([]);
     } catch (error) {
       console.error('加载保存的小说大纲失败:', error);
+      setSavedNovelOutlines([]);
     }
   };
 
   const deleteOutlineFile = async (outlineId: string) => {
     try {
-      OutlineFileService.deleteFile(outlineId);
-      await loadLocalOutlines();
+      const success = OutlineFileService.deleteFile(outlineId);
+      if (success) {
+        await loadLocalOutlines();
+        toast.success('大纲文件已删除');
+      } else {
+        throw new Error('删除失败');
+      }
     } catch (error) {
       console.error('删除大纲文件失败:', error);
+      toast.error('删除大纲文件失败');
       throw error;
     }
   };
@@ -50,29 +60,38 @@ export function useSimpleOutlineOperations() {
   const deleteRule = async (ruleId: string) => {
     try {
       const rulesFiles = OutlineRulesFileService.getAllRulesFiles();
+      let ruleDeleted = false;
+      
       rulesFiles.forEach(file => {
+        const originalLength = file.rules.length;
         const updatedRules = file.rules.filter(rule => rule.id !== ruleId);
-        if (updatedRules.length !== file.rules.length) {
-          // 创建新的文件对象
-          const updatedFile = {
-            ...file,
-            rules: updatedRules
-          };
-          
+        
+        if (updatedRules.length !== originalLength) {
+          ruleDeleted = true;
           // 删除旧文件并创建新文件
           OutlineRulesFileService.deleteRulesFile(file.id);
-          OutlineRulesFileService.saveRulesFile(updatedFile.name, updatedRules);
+          if (updatedRules.length > 0) {
+            OutlineRulesFileService.saveRulesFile(file.name, updatedRules);
+          }
         }
       });
       
-      // 重新加载规则
-      const allRules: OutlineRule[] = [];
-      OutlineRulesFileService.getAllRulesFiles().forEach(file => {
-        allRules.push(...file.rules);
-      });
-      setRules(allRules);
+      if (ruleDeleted) {
+        // 重新加载规则
+        const allRules: OutlineRule[] = [];
+        OutlineRulesFileService.getAllRulesFiles().forEach(file => {
+          if (file.rules) {
+            allRules.push(...file.rules);
+          }
+        });
+        setRules(allRules);
+        toast.success('规则已删除');
+      } else {
+        throw new Error('未找到要删除的规则');
+      }
     } catch (error) {
       console.error('删除规则失败:', error);
+      toast.error('删除规则失败');
       throw error;
     }
   };
@@ -81,11 +100,19 @@ export function useSimpleOutlineOperations() {
     loadLocalOutlines();
     
     // 加载所有规则
-    const allRules: OutlineRule[] = [];
-    OutlineRulesFileService.getAllRulesFiles().forEach(file => {
-      allRules.push(...file.rules);
-    });
-    setRules(allRules);
+    try {
+      const allRules: OutlineRule[] = [];
+      const rulesFiles = OutlineRulesFileService.getAllRulesFiles();
+      rulesFiles.forEach(file => {
+        if (file.rules && Array.isArray(file.rules)) {
+          allRules.push(...file.rules);
+        }
+      });
+      setRules(allRules);
+    } catch (error) {
+      console.error('加载规则失败:', error);
+      setRules([]);
+    }
   }, []);
 
   return {

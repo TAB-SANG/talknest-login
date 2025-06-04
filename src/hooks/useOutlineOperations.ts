@@ -58,7 +58,6 @@ export const useOutlineOperations = () => {
     autoSyncToCloud
   } = useOutlineFiles();
 
-  // 规则文件管理
   const {
     rulesFiles,
     selectedRulesFileId,
@@ -93,67 +92,103 @@ export const useOutlineOperations = () => {
 
   // 如果用户已登录，加载关联小说大纲
   useEffect(() => {
-    if (user) {
-      loadSavedNovelOutlines(user?.id);
+    if (user?.id) {
+      loadSavedNovelOutlines(user.id);
     }
-  }, [user]);
+  }, [user?.id, loadSavedNovelOutlines]);
 
   // 智能文件选择（支持本地和云端）
   const handleFileSelect = (id: string) => {
-    // 先尝试从本地加载
-    const localSuccess = loadRulesFromLocalFile(id, setRules);
-    if (!localSuccess) {
-      // 如果本地没有，尝试从云端加载
-      const cloudSuccess = loadRulesFromCloudFile(id, setRules);
-      return cloudSuccess;
+    try {
+      // 先尝试从本地加载
+      const localSuccess = loadRulesFromLocalFile(id, setRules);
+      if (!localSuccess) {
+        // 如果本地没有，尝试从云端加载
+        const cloudSuccess = loadRulesFromCloudFile(id, setRules);
+        return cloudSuccess;
+      }
+      return localSuccess;
+    } catch (error) {
+      console.error('加载文件失败:', error);
+      return false;
     }
-    return localSuccess;
   };
 
   // 包装加载小说规则的函数
   const handleLoadRulesFromNovel = async (novelId: string) => {
-    return loadRulesFromNovel(novelId, setRules, user?.id);
+    try {
+      return await loadRulesFromNovel(novelId, setRules, user?.id);
+    } catch (error) {
+      console.error('从小说加载规则失败:', error);
+      return false;
+    }
   };
 
   // 包装保存生成的大纲的函数
   const handleSaveGeneratedOutline = async (title: string, content: string) => {
-    const success = await saveGeneratedOutline(title, content);
-    if (success) {
-      setIsGenerateDialogOpen(false);
+    try {
+      const success = await saveGeneratedOutline(title, content);
+      if (success) {
+        setIsGenerateDialogOpen(false);
+      }
+      return success;
+    } catch (error) {
+      console.error('保存大纲失败:', error);
+      return false;
     }
-    return success;
   };
 
   // 包装导出规则的函数
   const handleExportRules = () => {
-    exportRules(rules);
+    try {
+      exportRules(rules);
+    } catch (error) {
+      console.error('导出规则失败:', error);
+    }
   };
 
   // 云端操作包装函数
   const handleUploadToCloud = async (fileId?: string): Promise<void> => {
-    const allFiles = getAllOutlines();
-    const targetFile = fileId 
-      ? allFiles.find(f => f.id === fileId) 
-      : allFiles.find(f => f.id === selectedFileId);
-    
-    if (targetFile && !targetFile.isCloudFile) {
-      await uploadToCloud(targetFile);
-      await loadCloudOutlines(); // 刷新云端文件列表
+    try {
+      const allFiles = getAllOutlines();
+      const targetFile = fileId 
+        ? allFiles.find(f => f.id === fileId) 
+        : allFiles.find(f => f.id === selectedFileId);
+      
+      if (targetFile && !targetFile.isCloudFile) {
+        await uploadToCloud(targetFile);
+        await loadCloudOutlines(); // 刷新云端文件列表
+      }
+    } catch (error) {
+      console.error('上传到云端失败:', error);
     }
   };
 
   const handleLoadFromCloud = async (): Promise<void> => {
-    await loadCloudOutlines();
+    try {
+      await loadCloudOutlines();
+    } catch (error) {
+      console.error('从云端加载失败:', error);
+    }
   };
 
   // 自动同步的包装函数
   const handleAutoSync = async (): Promise<void> => {
-    await autoSyncToCloud();
+    try {
+      await autoSyncToCloud();
+    } catch (error) {
+      console.error('自动同步失败:', error);
+    }
   };
 
   // 包装规则文件加载函数
   const handleLoadRulesFromFile = (fileId: string) => {
-    return loadRulesFromFile(fileId, setRules);
+    try {
+      return loadRulesFromFile(fileId, setRules);
+    } catch (error) {
+      console.error('从规则文件加载失败:', error);
+      return false;
+    }
   };
 
   return {

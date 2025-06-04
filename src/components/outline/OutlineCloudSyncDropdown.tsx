@@ -26,23 +26,23 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
 
   // 准备上传选项
   const uploadOptions = [
-    {
+    ...(rules.length > 0 ? [{
       id: 'current_rules',
       label: '当前规则集',
       description: `当前编辑器中的${rules.length}条规则`,
       data: () => ({ rules, fileName: '当前规则集', totalRules: rules.length }),
       subtype: 'current_rules'
-    },
+    }] : []),
     ...outlineFiles.map(file => ({
       id: file.id,
       label: file.name,
       description: file.isGeneratedOutline 
-        ? `生成的大纲 (${file.rules.length}条规则)` 
-        : `规则文件 (${file.rules.length}条规则)`,
+        ? `生成的大纲 (${file.rules?.length || 0}条规则)` 
+        : `规则文件 (${file.rules?.length || 0}条规则)`,
       data: () => ({
-        rules: file.rules,
+        rules: file.rules || [],
         fileName: file.name,
-        totalRules: file.rules.length,
+        totalRules: file.rules?.length || 0,
         generatedOutline: file.content || file.outlineContent
       }),
       subtype: file.isGeneratedOutline ? 'generated' : 'rules'
@@ -76,6 +76,10 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
   };
 
   const hasSelectedItems = selectedItems.length > 0;
+
+  if (uploadOptions.length === 0) {
+    return null;
+  }
 
   return (
     <Card>
@@ -142,7 +146,12 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
                 fileName={`选中的大纲-${new Date().toLocaleDateString()}`}
                 fileType="outline"
                 fileSubtype="selected"
-                onSuccess={onUploadSuccess}
+                onSuccess={() => {
+                  setSelectedItems([]);
+                  if (onUploadSuccess) {
+                    onUploadSuccess();
+                  }
+                }}
                 variant="default"
                 className="w-full"
               />
