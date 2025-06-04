@@ -32,8 +32,8 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AuthProvider>
-          <ApiProvider>
-            <SettingsProvider>
+          <SettingsProvider>
+            <ApiProvider>
               <AiProvider>
                 <NovelProvider>
                   <Toaster />
@@ -94,8 +94,8 @@ function App() {
                   </BrowserRouter>
                 </NovelProvider>
               </AiProvider>
-            </SettingsProvider>
-          </ApiProvider>
+            </ApiProvider>
+          </SettingsProvider>
         </AuthProvider>
       </TooltipProvider>
     </QueryClientProvider>
