@@ -13,6 +13,7 @@ import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { generateUniqueId } from '@/utils/uid';
 
 const OutlineLibrary = () => {
   const navigate = useNavigate();
@@ -101,10 +102,22 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 修复：直接调用 addRule 而不传递参数，让 hook 内部处理默认值
+  // 修复：创建完整的默认规则对象传递给 addRule
   const handleAddRule = () => {
     try {
-      addRule();
+      const newRule = {
+        id: generateUniqueId(),
+        rule_name: '新规则',
+        parameters: ['默认参数'],
+        explanation: '请编辑规则说明',
+        purpose: '请设置用处',
+        content: '请设置内容',
+        chapter_cycle: '请设置章节周期',
+        placement: '请设置放置位置',
+        reader_attraction: '请设置如何吸引读者',
+        novel_types: '请设置适用小说类别'
+      };
+      addRule(newRule);
     } catch (error) {
       console.error('添加规则失败:', error);
       toast.error('添加规则失败');
