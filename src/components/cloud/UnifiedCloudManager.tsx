@@ -1,0 +1,376 @@
+import React, { useState, useEffect } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { 
+  Cloud, 
+  Trash2, 
+  FileText, 
+  Settings, 
+  RefreshCw,
+  Loader2,
+  Download,
+  BookOpen,
+  Tags,
+  PenTool
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { UnifiedCloudService, CloudFile } from '@/services/UnifiedCloudService';
+import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
+
+const UnifiedCloudManager: React.FC = () => {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [files, setFiles] = useState<CloudFile[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [loadingFile, setLoadingFile] = useState<string | null>(null);
+
+  // 加载云端文件
+  const loadCloudFiles = async () => {
+    if (!user) return;
+
+    try {
+      setLoading(true);
+      const cloudService = new UnifiedCloudService(user.id);
+      const cloudFiles = await cloudService.loadAllFiles();
+      setFiles(cloudFiles);
+      console.log('加载云端文件:', cloudFiles.length, '个');
+    } catch (error) {
+      console.error('加载云端文件失败:', error);
+      toast.error('加载云端文件失败');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 删除云端文件
+  const deleteCloudFile = async (file: CloudFile) => {
+    if (!user) return;
+
+    try {
+      setDeleting(file.id);
+      const cloudService = new UnifiedCloudService(user.id);
+      const success = await cloudService.deleteFile(file.id);
+      
+      if (success) {
+        toast.success(`文件 "${file.name}" 已删除`);
+        await loadCloudFiles();
+      } else {
+        toast.error('删除文件失败');
+      }
+    } catch (error) {
+      console.error('删除云端文件失败:', error);
+      toast.error('删除文件失败');
+    } finally {
+      setDeleting(null);
+    }
+  };
+
+  // 加载文件到对应的库
+  const loadFileToLibrary = async (file: CloudFile) => {
+    try {
+      setLoadingFile(file.id);
+
+      // 根据文件类型导航到对应的库并加载数据
+      switch (file.type) {
+        case 'novel':
+          // 保存小说数据到本地存储
+          localStorage.setItem(`cloudFile_novel_${file.id}`, JSON.stringify(file.content));
+          toast.success(`小说文件 "${file.name}" 已准备就绪`);
+          navigate('/novel-editor');
+          break;
+        
+        case 'settings':
+          // 保存设置数据到本地存储
+          localStorage.setItem(`cloudFile_settings_${file.id}`, JSON.stringify(file.content));
+          toast.success(`设置文件 "${file.name}" 已准备就绪`);
+          navigate('/settings');
+          break;
+        
+        case 'outline':
+          // 保存大纲数据到本地存储
+          localStorage.setItem(`cloudFile_outline_${file.id}`, JSON.stringify(file.content));
+          toast.success(`大纲文件 "${file.name}" 已准备就绪`);
+          navigate('/outline-library');
+          break;
+        
+        case 'tags':
+          // 保存标签数据到本地存储
+          localStorage.setItem(`cloudFile_tags_${file.id}`, JSON.stringify(file.content));
+          toast.success(`标签文件 "${file.name}" 已准备就绪`);
+          navigate('/knowledge-base');
+          break;
+        
+        default:
+          toast.error('不支持的文件类型');
+      }
+    } catch (error) {
+      console.error('加载文件失败:', error);
+      toast.error('加载文件失败');
+    } finally {
+      setLoadingFile(null);
+    }
+  };
+
+  // 初始加载
+  useEffect(() => {
+    if (user) {
+      loadCloudFiles();
+    }
+  }, [user]);
+
+  // 获取文件类型图标
+  const getFileIcon = (type: string) => {
+    switch (type) {
+      case 'novel':
+        return <BookOpen className="h-4 w-4 text-blue-500" />;
+      case 'settings':
+        return <Settings className="h-4 w-4 text-gray-500" />;
+      case 'outline':
+        return <PenTool className="h-4 w-4 text-purple-500" />;
+      case 'tags':
+        return <Tags className="h-4 w-4 text-green-500" />;
+      default:
+        return <FileText className="h-4 w-4 text-gray-500" />;
+    }
+  };
+
+  // 获取文件类型标签
+  const getFileTypeLabel = (type: string, subtype?: string) => {
+    const baseLabel = {
+      novel: '小说',
+      settings: '设置',
+      outline: '大纲',
+      tags: '标签'
+    }[type] || '未知';
+
+    const subtypeLabel = subtype ? ` - ${subtype}` : '';
+    
+    return <Badge variant="outline" className="text-xs">{baseLabel}{subtypeLabel}</Badge>;
+  };
+
+  // 格式化文件大小
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  };
+
+  // 格式化日期
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleString('zh-CN');
+  };
+
+  // 按类型分组文件
+  const groupedFiles = files.reduce((acc, file) => {
+    if (!acc[file.type]) {
+      acc[file.type] = [];
+    }
+    acc[file.type].push(file);
+    return acc;
+  }, {} as Record<string, CloudFile[]>);
+
+  if (!user) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <div className="text-center text-muted-foreground">
+            <Cloud className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            <p>请先登录以查看云端文件</p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Cloud className="h-5 w-5" />
+            统一云端文件管理
+          </CardTitle>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={loadCloudFiles}
+            disabled={loading}
+            className="gap-2"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            刷新
+          </Button>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <Tabs defaultValue="all" className="w-full">
+          <TabsList className="grid w-full grid-cols-5">
+            <TabsTrigger value="all">全部 ({files.length})</TabsTrigger>
+            <TabsTrigger value="novel">小说 ({groupedFiles.novel?.length || 0})</TabsTrigger>
+            <TabsTrigger value="settings">设置 ({groupedFiles.settings?.length || 0})</TabsTrigger>
+            <TabsTrigger value="outline">大纲 ({groupedFiles.outline?.length || 0})</TabsTrigger>
+            <TabsTrigger value="tags">标签 ({groupedFiles.tags?.length || 0})</TabsTrigger>
+          </TabsList>
+          
+          <TabsContent value="all">
+            <ScrollArea className="h-[400px]">
+              {files.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Cloud className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>暂无云端文件</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {files.map((file) => (
+                    <div
+                      key={file.id}
+                      className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        {getFileIcon(file.type)}
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="font-medium truncate" title={file.name}>
+                              {file.name}
+                            </span>
+                            {getFileTypeLabel(file.type, file.subtype)}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            <span>大小: {formatFileSize(file.size)}</span>
+                            <span className="mx-2">•</span>
+                            <span>更新: {formatDate(file.updatedAt)}</span>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => loadFileToLibrary(file)}
+                          disabled={loadingFile === file.id}
+                          className="gap-2"
+                        >
+                          {loadingFile === file.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                          加载
+                        </Button>
+                        
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => deleteCloudFile(file)}
+                          disabled={deleting === file.id}
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        >
+                          {deleting === file.id ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-4 w-4" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+          </TabsContent>
+          
+          {(['novel', 'settings', 'outline', 'tags'] as const).map((fileType) => (
+            <TabsContent key={fileType} value={fileType}>
+              <ScrollArea className="h-[400px]">
+                {!groupedFiles[fileType] || groupedFiles[fileType].length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <Cloud className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <p>暂无此类型的云端文件</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {groupedFiles[fileType].map((file) => (
+                      <div
+                        key={file.id}
+                        className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                      >
+                        
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                          {getFileIcon(file.type)}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-medium truncate" title={file.name}>
+                                {file.name}
+                              </span>
+                              {getFileTypeLabel(file.type, file.subtype)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              <span>大小: {formatFileSize(file.size)}</span>
+                              <span className="mx-2">•</span>
+                              <span>更新: {formatDate(file.updatedAt)}</span>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => loadFileToLibrary(file)}
+                            disabled={loadingFile === file.id}
+                            className="gap-2"
+                          >
+                            {loadingFile === file.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Download className="h-4 w-4" />
+                            )}
+                            加载
+                          </Button>
+                          
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => deleteCloudFile(file)}
+                            disabled={deleting === file.id}
+                            className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          >
+                            {deleting === file.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </TabsContent>
+          ))}
+        </Tabs>
+        
+        {files.length > 0 && (
+          <div className="mt-4 pt-4 border-t text-sm text-muted-foreground text-center">
+            总计 {files.length} 个云端文件
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+export default UnifiedCloudManager;

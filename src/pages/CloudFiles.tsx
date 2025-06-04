@@ -1,20 +1,14 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { 
-  ArrowLeft,
-  Cloud
+  ArrowLeft
 } from 'lucide-react';
-import CloudFileManager from '@/components/cloud/CloudFileManager';
+import UnifiedCloudManager from '@/components/cloud/UnifiedCloudManager';
 
 const CloudFiles = () => {
   const navigate = useNavigate();
-
-  const handleCloudFileUpdate = () => {
-    console.log('云端文件已更新');
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col p-6">
@@ -35,7 +29,7 @@ const CloudFiles = () => {
       
       {/* 内容区域 */}
       <div className="flex-1">
-        <CloudFileManager onUpdate={handleCloudFileUpdate} />
+        <UnifiedCloudManager />
       </div>
     </div>
   );
