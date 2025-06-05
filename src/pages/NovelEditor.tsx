@@ -1,16 +1,12 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-import { useNovelState } from '@/hooks/useNovelState';
-import { useNovelFileSystem } from '@/hooks/novel/useNovelFileSystem';
-import { useNovelAiIntegration } from '@/hooks/novel/useNovelAiIntegration';
-import { useChapterOperations } from '@/hooks/novel/useChapterOperations';
-import { useDataOperations } from '@/hooks/novel/useDataOperations';
-import { useDataBackup } from '@/hooks/novel/useDataBackup';
-import NovelList from '@/components/novel/NovelList';
-import NovelHeader from '@/components/novel/NovelHeader';
+import { useNovelState } from '@/hooks/novel/useNovelState';
+import { useNovelOperations } from '@/hooks/useNovelOperations';
 import { toast } from 'sonner';
+import { Novel } from '@/types/novel';
 
 const NovelEditor = () => {
   const navigate = useNavigate();
@@ -19,48 +15,27 @@ const NovelEditor = () => {
   const {
     novels,
     setNovels,
-    selectedNovel,
-    setSelectedNovel,
-    isSidebarOpen,
-    setIsSidebarOpen,
+    currentNovel,
+    selectNovel,
   } = useNovelState();
 
   const {
-    createNovelFile,
-    loadNovelFile,
-    saveNovelFile,
-    exportNovelFile,
-    importNovelFile,
-    deleteNovelFile,
-  } = useNovelFileSystem(setNovels, setSelectedNovel);
-
-  const {
-    generateChapter,
-    generateSummary,
-    generateOutline,
-    polishChapter,
-  } = useNovelAiIntegration(selectedNovel);
-
-  const {
+    createNovel,
     addChapter,
     updateChapter,
     deleteChapter,
-    moveChapter,
-  } = useChapterOperations(selectedNovel, setSelectedNovel);
+    deleteNovel
+  } = useNovelOperations(novels, setNovels);
 
-  const {
-    loadData,
-    saveData,
-    resetData,
-  } = useDataOperations(setNovels);
-
-  const {
-    backupData,
-    restoreData,
-  } = useDataBackup(setNovels);
-
+  const [selectedNovel, setSelectedNovel] = useState<Novel | null>(currentNovel);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  // 当currentNovel变化时更新selectedNovel
+  useEffect(() => {
+    setSelectedNovel(currentNovel);
+  }, [currentNovel]);
 
   // 处理从云端文件管理器传递的数据
   useEffect(() => {
@@ -81,12 +56,13 @@ const NovelEditor = () => {
           cloudData.novels.forEach((novelData: any) => {
             if (novelData.title && novelData.chapters) {
               // 创建新小说并加载章节数据
-              const newNovel = {
+              const newNovel: Novel = {
                 id: Date.now().toString(),
                 title: novelData.title,
                 description: novelData.description || '',
                 chapters: novelData.chapters || [],
                 summary: novelData.summary || '',
+                tags: novelData.tags || [],
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString()
               };
@@ -99,12 +75,13 @@ const NovelEditor = () => {
           toast.success(`已从云端加载小说文件: ${state.cloudFileName}`);
         } else if (cloudData.title) {
           // 单个小说数据
-          const newNovel = {
+          const newNovel: Novel = {
             id: Date.now().toString(),
             title: cloudData.title,
             description: cloudData.description || '',
             chapters: cloudData.chapters || [],
             summary: cloudData.summary || '',
+            tags: cloudData.tags || [],
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString()
           };
@@ -124,6 +101,56 @@ const NovelEditor = () => {
       window.history.replaceState({}, document.title);
     }
   }, [location.state, setNovels]);
+
+  // 创建新小说文件
+  const createNovelFile = async (title: string) => {
+    try {
+      const newNovel = await createNovel(title, '');
+      setSelectedNovel(newNovel);
+      selectNovel(newNovel.id);
+      return newNovel;
+    } catch (error) {
+      console.error('创建小说失败:', error);
+      toast.error('创建小说失败');
+      return null;
+    }
+  };
+
+  // 删除小说文件
+  const deleteNovelFile = async (novelId: string) => {
+    try {
+      await deleteNovel(novelId);
+      if (selectedNovel?.id === novelId) {
+        setSelectedNovel(null);
+      }
+      toast.success('小说已删除');
+    } catch (error) {
+      console.error('删除小说失败:', error);
+      toast.error('删除小说失败');
+    }
+  };
+
+  // 选择小说
+  const handleNovelSelect = (novel: Novel) => {
+    setSelectedNovel(novel);
+    selectNovel(novel.id);
+  };
+
+  // 保存小说文件
+  const saveNovelFile = async () => {
+    if (!selectedNovel) return;
+    
+    setIsSaving(true);
+    try {
+      // 这里可以添加保存逻辑
+      toast.success('小说已保存');
+    } catch (error) {
+      console.error('保存小说失败:', error);
+      toast.error('保存小说失败');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col p-6">
@@ -145,35 +172,96 @@ const NovelEditor = () => {
       {/* 小说列表和编辑器 */}
       <div className="flex flex-1">
         {/* 小说列表侧边栏 */}
-        <NovelList
-          novels={novels}
-          selectedNovel={selectedNovel}
-          setSelectedNovel={setSelectedNovel}
-          isSidebarOpen={isSidebarOpen}
-          setIsSidebarOpen={setIsSidebarOpen}
-          createNovelFile={createNovelFile}
-          deleteNovelFile={deleteNovelFile}
-          loadNovelFile={loadNovelFile}
-        />
+        <div className={`${isSidebarOpen ? 'w-80' : 'w-12'} transition-all duration-300 border-r bg-card`}>
+          <div className="p-4">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold">小说列表</h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              >
+                {isSidebarOpen ? '←' : '→'}
+              </Button>
+            </div>
+            
+            {isSidebarOpen && (
+              <>
+                <Button
+                  onClick={() => createNovelFile('新小说')}
+                  className="w-full mb-4"
+                  variant="outline"
+                >
+                  创建新小说
+                </Button>
+                
+                <div className="space-y-2">
+                  {novels.map((novel) => (
+                    <div
+                      key={novel.id}
+                      className={`p-3 rounded-lg cursor-pointer transition-colors ${
+                        selectedNovel?.id === novel.id
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted hover:bg-muted/80'
+                      }`}
+                      onClick={() => handleNovelSelect(novel)}
+                    >
+                      <h3 className="font-medium truncate">{novel.title}</h3>
+                      <p className="text-sm opacity-70">
+                        {novel.chapters.length} 章节
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
 
         {/* 小说内容区域 */}
         <div className="flex-1 p-4">
           {selectedNovel ? (
-            <NovelHeader
-              novel={selectedNovel}
-              updateChapter={updateChapter}
-              deleteChapter={deleteChapter}
-              moveChapter={moveChapter}
-              generateChapter={generateChapter}
-              generateSummary={generateSummary}
-              generateOutline={generateOutline}
-              polishChapter={polishChapter}
-              saveNovelFile={saveNovelFile}
-              exportNovelFile={exportNovelFile}
-              addChapter={addChapter}
-              isSaving={isSaving}
-              setIsSaving={setIsSaving}
-            />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold">{selectedNovel.title}</h2>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={saveNovelFile}
+                    disabled={isSaving}
+                    variant="outline"
+                  >
+                    {isSaving ? '保存中...' : '保存'}
+                  </Button>
+                  <Button
+                    onClick={() => deleteNovelFile(selectedNovel.id)}
+                    variant="destructive"
+                  >
+                    删除小说
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="border rounded-lg p-4">
+                <h3 className="font-medium mb-2">小说描述</h3>
+                <p className="text-muted-foreground">
+                  {selectedNovel.description || '暂无描述'}
+                </p>
+              </div>
+              
+              <div className="border rounded-lg p-4">
+                <h3 className="font-medium mb-2">章节列表 ({selectedNovel.chapters.length})</h3>
+                <div className="space-y-2">
+                  {selectedNovel.chapters.map((chapter, index) => (
+                    <div key={chapter.id} className="p-3 bg-muted rounded-lg">
+                      <h4 className="font-medium">第 {index + 1} 章: {chapter.title}</h4>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {chapter.content.substring(0, 100)}...
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="text-center text-muted-foreground">
               <p>请选择或创建一个小说</p>

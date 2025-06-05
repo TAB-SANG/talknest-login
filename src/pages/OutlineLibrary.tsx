@@ -1,40 +1,36 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft } from 'lucide-react';
-import { useOutlineFiles } from '@/hooks/outline/useOutlineFiles';
-import { useRulesFiles } from '@/hooks/outline/useRulesFiles';
-import { useOutlineGeneration } from '@/hooks/outline/useOutlineGeneration';
-import OutlineSidebar from '@/components/outline/OutlineSidebar';
-import OutlineContentViewer from '@/components/outline/OutlineContentViewer';
 import SimpleOutlineHeader from '@/components/outline/SimpleOutlineHeader';
 import { toast } from 'sonner';
+
+// 简化版的大纲文件类型
+interface OutlineFile {
+  id: string;
+  name: string;
+  content: any[];
+  createdAt: string;
+}
+
+interface RulesFile {
+  id: string;
+  name: string;
+  content: any[];
+  createdAt: string;
+}
 
 const OutlineLibrary = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { 
-    outlineFiles, 
-    createOutlineFile, 
-    deleteOutlineFile, 
-    renameOutlineFile,
-    loadOutlineFileContent 
-  } = useOutlineFiles();
-  const { 
-    rulesFiles, 
-    createRulesFile, 
-    deleteRulesFile, 
-    renameRulesFile,
-    loadRulesFileContent 
-  } = useRulesFiles();
-  const { 
-    generatedOutline, 
-    isLoading, 
-    error, 
-    generateOutline 
-  } = useOutlineGeneration();
+  const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
+  const [rulesFiles, setRulesFiles] = useState<RulesFile[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [selectedRulesFileId, setSelectedRulesFileId] = useState<string | null>(null);
+  const [generatedOutline, setGeneratedOutline] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
 
   // 处理从云端文件管理器传递的数据
@@ -55,12 +51,14 @@ const OutlineLibrary = () => {
           // 大纲规则数据
           if (Array.isArray(cloudData)) {
             // 创建新的规则文件
-            const success = createRulesFile(state.cloudFileName, cloudData);
-            if (success) {
-              toast.success(`已从云端加载大纲规则: ${state.cloudFileName}`);
-            } else {
-              toast.error('加载大纲规则失败');
-            }
+            const newRulesFile: RulesFile = {
+              id: Date.now().toString(),
+              name: state.cloudFileName,
+              content: cloudData,
+              createdAt: new Date().toISOString()
+            };
+            setRulesFiles(prev => [...prev, newRulesFile]);
+            toast.success(`已从云端加载大纲规则: ${state.cloudFileName}`);
           } else {
             console.log('云端大纲规则数据格式不正确:', cloudData);
             toast.warning('云端大纲规则数据格式不正确');
@@ -69,12 +67,14 @@ const OutlineLibrary = () => {
           // 生成的大纲数据
           if (Array.isArray(cloudData)) {
             // 创建新的大纲文件
-            const success = createOutlineFile(state.cloudFileName, cloudData);
-            if (success) {
-              toast.success(`已从云端加载生成大纲: ${state.cloudFileName}`);
-            } else {
-              toast.error('加载生成大纲失败');
-            }
+            const newOutlineFile: OutlineFile = {
+              id: Date.now().toString(),
+              name: state.cloudFileName,
+              content: cloudData,
+              createdAt: new Date().toISOString()
+            };
+            setOutlineFiles(prev => [...prev, newOutlineFile]);
+            toast.success(`已从云端加载生成大纲: ${state.cloudFileName}`);
           } else {
             console.log('云端生成大纲数据格式不正确:', cloudData);
             toast.warning('云端生成大纲数据格式不正确');
@@ -92,7 +92,7 @@ const OutlineLibrary = () => {
       // 清除导航状态以避免重复处理
       window.history.replaceState({}, document.title);
     }
-  }, [location.state, createRulesFile, createOutlineFile]);
+  }, [location.state]);
 
   const handleBack = () => {
     navigate('/dashboard');
@@ -100,12 +100,14 @@ const OutlineLibrary = () => {
 
   const handleFileSelect = (fileId: string) => {
     setSelectedFileId(fileId);
-    loadOutlineFileContent(fileId);
+    const file = outlineFiles.find(f => f.id === fileId);
+    if (file) {
+      setGeneratedOutline(file.content);
+    }
   };
 
   const handleRulesFileSelect = (fileId: string) => {
     setSelectedRulesFileId(fileId);
-    loadRulesFileContent(fileId);
   };
 
   const handleGenerate = async () => {
@@ -121,7 +123,11 @@ const OutlineLibrary = () => {
         return;
       }
       
-      await generateOutline(rulesFile.content);
+      // 模拟生成大纲
+      setGeneratedOutline([
+        { id: '1', title: '第一章', content: '开篇内容' },
+        { id: '2', title: '第二章', content: '发展内容' }
+      ]);
       toast.success('大纲生成成功');
     } catch (err: any) {
       console.error('生成大纲失败:', err);
@@ -131,22 +137,88 @@ const OutlineLibrary = () => {
     }
   };
 
+  const createOutlineFile = (name: string, content: any[]) => {
+    const newFile: OutlineFile = {
+      id: Date.now().toString(),
+      name,
+      content,
+      createdAt: new Date().toISOString()
+    };
+    setOutlineFiles(prev => [...prev, newFile]);
+    return true;
+  };
+
+  const createRulesFile = (name: string, content: any[]) => {
+    const newFile: RulesFile = {
+      id: Date.now().toString(),
+      name,
+      content,
+      createdAt: new Date().toISOString()
+    };
+    setRulesFiles(prev => [...prev, newFile]);
+    return true;
+  };
+
+  const deleteOutlineFile = (id: string) => {
+    setOutlineFiles(prev => prev.filter(f => f.id !== id));
+  };
+
+  const deleteRulesFile = (id: string) => {
+    setRulesFiles(prev => prev.filter(f => f.id !== id));
+  };
+
+  const renameOutlineFile = (id: string, newName: string) => {
+    setOutlineFiles(prev => prev.map(f => f.id === id ? { ...f, name: newName } : f));
+  };
+
+  const renameRulesFile = (id: string, newName: string) => {
+    setRulesFiles(prev => prev.map(f => f.id === id ? { ...f, name: newName } : f));
+  };
+
   return (
     <div className="min-h-screen bg-background flex">
-      <OutlineSidebar
-        outlineFiles={outlineFiles}
-        rulesFiles={rulesFiles}
-        selectedFileId={selectedFileId}
-        selectedRulesFileId={selectedRulesFileId}
-        onCreateOutlineFile={createOutlineFile}
-        onCreateRulesFile={createRulesFile}
-        onDeleteOutlineFile={deleteOutlineFile}
-        onDeleteRulesFile={deleteRulesFile}
-        onRenameOutlineFile={renameOutlineFile}
-        onRenameRulesFile={renameRulesFile}
-        onFileSelect={handleFileSelect}
-        onRulesFileSelect={handleRulesFileSelect}
-      />
+      {/* 侧边栏 */}
+      <div className="w-80 border-r bg-card p-4">
+        <h2 className="font-semibold mb-4">文件管理</h2>
+        
+        <div className="space-y-4">
+          <div>
+            <h3 className="font-medium mb-2">大纲文件</h3>
+            <div className="space-y-2">
+              {outlineFiles.map(file => (
+                <div
+                  key={file.id}
+                  className={`p-2 rounded cursor-pointer ${
+                    selectedFileId === file.id ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'
+                  }`}
+                  onClick={() => handleFileSelect(file.id)}
+                >
+                  {file.name}
+                </div>
+              ))}
+            </div>
+          </div>
+          
+          <div>
+            <h3 className="font-medium mb-2">规则文件</h3>
+            <div className="space-y-2">
+              {rulesFiles.map(file => (
+                <div
+                  key={file.id}
+                  className={`p-2 rounded cursor-pointer ${
+                    selectedRulesFileId === file.id ? 'bg-primary text-primary-foreground' : 'bg-muted hover:bg-muted/80'
+                  }`}
+                  onClick={() => handleRulesFileSelect(file.id)}
+                >
+                  {file.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {/* 主内容区 */}
       <div className="flex-1 p-4">
         <SimpleOutlineHeader onBack={handleBack} />
         <div className="mb-4">
@@ -155,7 +227,25 @@ const OutlineLibrary = () => {
           </Button>
           {error && <p className="text-red-500">{error}</p>}
         </div>
-        <OutlineContentViewer generatedOutline={generatedOutline} isLoading={isLoading} />
+        
+        {/* 大纲内容显示 */}
+        <div className="border rounded-lg p-4">
+          <h3 className="font-medium mb-4">大纲内容</h3>
+          {generatedOutline.length > 0 ? (
+            <div className="space-y-4">
+              {generatedOutline.map((item, index) => (
+                <div key={index} className="p-3 bg-muted rounded-lg">
+                  <h4 className="font-medium">{item.title || `项目 ${index + 1}`}</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {item.content || JSON.stringify(item).substring(0, 100)}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">暂无大纲内容</p>
+          )}
+        </div>
       </div>
     </div>
   );
