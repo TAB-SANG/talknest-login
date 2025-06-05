@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 
 import SettingsHeader from '@/components/settings/SettingsHeader';
@@ -10,9 +10,11 @@ import SettingsTabs from '@/components/settings/SettingsTabs';
 import SettingsCloudSync from '@/components/settings/SettingsCloudSync';
 import { useSettingsState } from '@/components/settings/useSettingsState';
 import { ImportContextType } from '@/components/settings/import/types';
+import { toast } from 'sonner';
 
 const Settings = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const { 
     isLoading,
@@ -37,6 +39,49 @@ const Settings = () => {
     resetToDefault
   } = useSettingsState();
   const [importContextType, setImportContextType] = useState<ImportContextType>('tagsContext');
+
+  // 处理从云端文件管理器传递的数据
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.cloudFileData && state?.cloudFileName) {
+      console.log('设置页面接收到云端文件数据:', {
+        fileName: state.cloudFileName,
+        fileId: state.cloudFileId,
+        subtype: state.cloudFileSubtype,
+        dataKeys: Object.keys(state.cloudFileData)
+      });
+
+      try {
+        const cloudData = state.cloudFileData;
+        
+        // 根据子类型或者数据结构来加载设置
+        if (state.cloudFileSubtype === 'selected' || cloudData.tagsPrompt !== undefined) {
+          // 这是完整的设置文件
+          if (cloudData.tagsPrompt !== undefined) setTagsPrompt(cloudData.tagsPrompt);
+          if (cloudData.writingPrompt !== undefined) setWritingPrompt(cloudData.writingPrompt);
+          if (cloudData.summaryPrompt !== undefined) setSummaryPrompt(cloudData.summaryPrompt);
+          if (cloudData.outlinePrompt !== undefined) setOutlinePrompt(cloudData.outlinePrompt);
+          if (cloudData.tagsContext !== undefined) setTagsContext(cloudData.tagsContext);
+          if (cloudData.writingContext !== undefined) setWritingContext(cloudData.writingContext);
+          if (cloudData.summaryContext !== undefined) setSummaryContext(cloudData.summaryContext);
+          if (cloudData.outlineContext !== undefined) setOutlineContext(cloudData.outlineContext);
+          
+          toast.success(`已从云端加载设置文件: ${state.cloudFileName}`);
+        } else {
+          // 这可能是部分设置或者其他格式的数据
+          console.log('未识别的设置文件格式，数据内容:', cloudData);
+          toast.warning(`设置文件格式未识别: ${state.cloudFileName}`);
+        }
+      } catch (error) {
+        console.error('加载云端设置文件失败:', error);
+        toast.error('加载云端设置文件失败');
+      }
+
+      // 清除导航状态以避免重复处理
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state, setTagsPrompt, setWritingPrompt, setSummaryPrompt, setOutlinePrompt, 
+      setTagsContext, setWritingContext, setSummaryContext, setOutlineContext]);
 
   const handleLogin = () => {
     navigate('/login');
