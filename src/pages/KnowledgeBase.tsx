@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,7 +32,6 @@ type KnowledgeEntry = {
 
 const KnowledgeBase = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
   const [entries, setEntries] = useState<KnowledgeEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -298,62 +297,6 @@ const KnowledgeBase = () => {
       setEditingFileTags(tags);
     }
   };
-
-  // 处理从云端文件管理器传递的数据
-  useEffect(() => {
-    const state = location.state as any;
-    if (state?.cloudFileData && state?.cloudFileName) {
-      console.log('知识库页面接收到云端文件数据:', {
-        fileName: state.cloudFileName,
-        fileId: state.cloudFileId,
-        subtype: state.cloudFileSubtype,
-        dataKeys: Object.keys(state.cloudFileData)
-      });
-
-      try {
-        const cloudData = state.cloudFileData;
-        
-        if (state.cloudFileSubtype === 'complete') {
-          // 完整标签库数据
-          if (Array.isArray(cloudData)) {
-            // 直接加载知识库条目
-            handleBulkImport(cloudData).then(() => {
-              toast.success(`已从云端加载完整标签库: ${state.cloudFileName}`);
-            }).catch((error) => {
-              console.error('加载云端标签库失败:', error);
-              toast.error('加载云端标签库失败');
-            });
-          } else {
-            console.log('云端标签库数据格式不正确:', cloudData);
-            toast.warning('云端标签库数据格式不正确');
-          }
-        } else if (state.cloudFileSubtype === 'selected') {
-          // 选中的标签数据
-          if (cloudData.knowledgeEntries && Array.isArray(cloudData.knowledgeEntries)) {
-            handleBulkImport(cloudData.knowledgeEntries).then(() => {
-              toast.success(`已从云端加载选中标签: ${state.cloudFileName}`);
-            }).catch((error) => {
-              console.error('加载云端选中标签失败:', error);
-              toast.error('加载云端选中标签失败');
-            });
-          } else {
-            console.log('云端选中标签数据格式不正确:', cloudData);
-            toast.warning('云端选中标签数据格式不正确');
-          }
-        } else {
-          // 其他格式的标签数据
-          console.log('未识别的标签文件格式，数据内容:', cloudData);
-          toast.warning(`标签文件格式未识别: ${state.cloudFileName}`);
-        }
-      } catch (error) {
-        console.error('加载云端标签文件失败:', error);
-        toast.error('加载云端标签文件失败');
-      }
-
-      // 清除导航状态以避免重复处理
-      window.history.replaceState({}, document.title);
-    }
-  }, [location.state]);
 
   return (
     <div className="min-h-screen bg-background flex">

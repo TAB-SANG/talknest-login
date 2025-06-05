@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -75,59 +74,35 @@ const UnifiedCloudManager: React.FC = () => {
   const loadFileToLibrary = async (file: CloudFile) => {
     try {
       setLoadingFile(file.id);
-      console.log('准备加载文件:', file.name, '类型:', file.type, '子类型:', file.subtype);
 
-      // 根据文件类型导航到对应的库并传递数据
+      // 根据文件类型导航到对应的库并加载数据
       switch (file.type) {
         case 'novel':
-          // 小说文件：直接导航并通过 state 传递数据
-          navigate('/novel-editor', { 
-            state: { 
-              cloudFileData: file.content,
-              cloudFileName: file.name,
-              cloudFileId: file.id 
-            }
-          });
-          toast.success(`小说文件 "${file.name}" 已加载`);
+          // 保存小说数据到本地存储
+          localStorage.setItem(`cloudFile_novel_${file.id}`, JSON.stringify(file.content));
+          toast.success(`小说文件 "${file.name}" 已准备就绪`);
+          navigate('/novel-editor');
           break;
         
         case 'settings':
-          // 设置文件：导航并通过 state 传递数据
-          navigate('/settings', { 
-            state: { 
-              cloudFileData: file.content,
-              cloudFileName: file.name,
-              cloudFileId: file.id,
-              cloudFileSubtype: file.subtype
-            }
-          });
-          toast.success(`设置文件 "${file.name}" 已加载`);
+          // 保存设置数据到本地存储
+          localStorage.setItem(`cloudFile_settings_${file.id}`, JSON.stringify(file.content));
+          toast.success(`设置文件 "${file.name}" 已准备就绪`);
+          navigate('/settings');
           break;
         
         case 'outline':
-          // 大纲文件：导航并通过 state 传递数据
-          navigate('/outline-library', { 
-            state: { 
-              cloudFileData: file.content,
-              cloudFileName: file.name,
-              cloudFileId: file.id,
-              cloudFileSubtype: file.subtype
-            }
-          });
-          toast.success(`大纲文件 "${file.name}" 已加载`);
+          // 保存大纲数据到本地存储
+          localStorage.setItem(`cloudFile_outline_${file.id}`, JSON.stringify(file.content));
+          toast.success(`大纲文件 "${file.name}" 已准备就绪`);
+          navigate('/outline-library');
           break;
         
         case 'tags':
-          // 标签文件：导航并通过 state 传递数据
-          navigate('/knowledge-base', { 
-            state: { 
-              cloudFileData: file.content,
-              cloudFileName: file.name,
-              cloudFileId: file.id,
-              cloudFileSubtype: file.subtype
-            }
-          });
-          toast.success(`标签文件 "${file.name}" 已加载`);
+          // 保存标签数据到本地存储
+          localStorage.setItem(`cloudFile_tags_${file.id}`, JSON.stringify(file.content));
+          toast.success(`标签文件 "${file.name}" 已准备就绪`);
+          navigate('/knowledge-base');
           break;
         
         default:
