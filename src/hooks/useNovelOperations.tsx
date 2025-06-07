@@ -9,6 +9,28 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
   const { addChapter, updateChapter, deleteChapter } = useChapterOperations(novels, setNovels);
   const { moveChapterUp, moveChapterDown } = useChapterOrder(novels, setNovels);
 
+  const updateNovelTitle = async (novelId: string, title: string) => {
+    try {
+      const novelIndex = novels.findIndex(n => n.id === novelId);
+      if (novelIndex === -1) {
+        throw new Error('小说不存在');
+      }
+
+      const updatedNovels = [...novels];
+      updatedNovels[novelIndex] = {
+        ...updatedNovels[novelIndex],
+        title,
+        updatedAt: new Date()
+      };
+
+      setNovels(updatedNovels);
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+    } catch (error) {
+      console.error('更新小说标题失败:', error);
+      throw error;
+    }
+  };
+
   return {
     createNovel,
     addChapter,
@@ -16,6 +38,7 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
     deleteChapter,
     moveChapterUp,
     moveChapterDown,
-    deleteNovel
+    deleteNovel,
+    updateNovelTitle
   };
 }

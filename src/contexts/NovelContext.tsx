@@ -1,59 +1,41 @@
 
 import React, { createContext, useContext } from 'react';
-import { useAi } from '@/contexts/AiContext';
+import { useNovelState } from '@/hooks/useNovelState';
+import { useNovelOperations } from '@/hooks/useNovelOperations';
+import { useNovelAiIntegration } from '@/hooks/novel/useNovelAiIntegration';
 import { Novel, NovelChapter, NovelContextType } from '@/types/novel';
 
 const NovelContext = createContext<NovelContextType | undefined>(undefined);
 
 export function NovelProvider({ children }: { children: React.ReactNode }) {
-  const {
-    novels,
-    currentNovel,
-    createNovel,
-    selectNovel,
-    addChapter,
-    updateChapter,
-    deleteChapter,
-    moveChapterUp,
-    moveChapterDown,
-    deleteNovel,
-    syncToSupabase,
-    loadFromSupabase,
-    clearLocalStorage,
-    isFileSystemEnabled,
-    isFileSystemSupported,
-    enableFileSystem,
-    loadFromFileSystem,
-    exportAllNovels,
-    importNovels,
-    updateNovelTitle,
-    mergeNovels
-  } = useAi();
+  const novelState = useNovelState();
+  const novelOperations = useNovelOperations(novelState.novels, novelState.setNovels);
+  const aiIntegration = useNovelAiIntegration(novelState.novels, novelState.mergeNovels);
 
   return (
     <NovelContext.Provider
       value={{
-        novels,
-        currentNovel,
-        createNovel,
-        selectNovel,
-        addChapter,
-        updateChapter,
-        deleteChapter,
-        moveChapterUp,
-        moveChapterDown,
-        deleteNovel,
-        syncToSupabase,
-        loadFromSupabase,
-        clearLocalStorage,
-        isFileSystemEnabled,
-        isFileSystemSupported,
-        enableFileSystem,
-        loadFromFileSystem,
-        exportAllNovels,
-        importNovels,
-        updateNovelTitle,
-        mergeNovels
+        novels: novelState.novels,
+        currentNovel: novelState.currentNovel,
+        createNovel: novelOperations.createNovel,
+        selectNovel: novelState.selectNovel,
+        addChapter: novelOperations.addChapter,
+        updateChapter: novelOperations.updateChapter,
+        deleteChapter: novelOperations.deleteChapter,
+        moveChapterUp: novelOperations.moveChapterUp,
+        moveChapterDown: novelOperations.moveChapterDown,
+        deleteNovel: novelOperations.deleteNovel,
+        syncToSupabase: aiIntegration.syncToSupabase,
+        loadFromSupabase: aiIntegration.loadFromSupabase,
+        clearLocalStorage: novelState.clearLocalStorage,
+        isFileSystemEnabled: novelState.isFileSystemEnabled,
+        isFileSystemSupported: novelState.isFileSystemSupported,
+        enableFileSystem: novelState.enableFileSystem,
+        loadFromFileSystem: novelState.loadFromFileSystem,
+        exportAllNovels: novelState.exportAllNovels,
+        importNovels: novelState.importNovels,
+        updateNovelTitle: novelOperations.updateNovelTitle,
+        mergeNovels: novelState.mergeNovels
       }}
     >
       {children}
