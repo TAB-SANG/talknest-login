@@ -32,11 +32,13 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   // 当对话框打开时，重置选择并记录可用小说
   useEffect(() => {
     if (isOpen) {
-      console.log('对话框打开，可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+      console.log('对话框打开，接收到的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
       setSelectedNovelId(''); // 重置选择
       if (novels.length > 0) {
         setSelectedNovelId(novels[0].id);
-        console.log('自动选择第一个小说:', novels[0].title);
+        console.log('自动选择第一个小说:', novels[0].title, 'ID:', novels[0].id);
+      } else {
+        console.log('没有可用的小说');
       }
     }
   }, [isOpen, novels]);
@@ -55,13 +57,16 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   const handleConfirm = () => {
     if (selectedNovelId) {
       const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
-      console.log('确认选择小说:', selectedNovel?.title);
+      console.log('确认选择小说:', selectedNovel?.title, 'ID:', selectedNovelId);
       onSelectNovel(selectedNovelId);
       onClose();
+    } else {
+      console.log('没有选择小说');
     }
   };
 
   const handleCreateNovel = () => {
+    console.log('前往创建小说');
     onClose();
     navigate('/novel-editor');
   };

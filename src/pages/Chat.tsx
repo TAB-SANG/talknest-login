@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useApi, Message } from '@/contexts/ApiContext';
@@ -88,7 +87,7 @@ const ConversationList = () => {
   } = useApi();
   
   const handleCreateNew = () => {
-    createNewConversation(); // 修复：不传参数，使用默认标题
+    createNewConversation();
   };
   
   return (
@@ -197,7 +196,7 @@ const EmptyChatState = () => {
       <p className="text-muted-foreground mb-6 max-w-md">
         欢迎使用 TalkNest AI 助手。您可以向我询问任何问题，我会尽力帮助您。
       </p>
-      <Button onClick={createNewConversation}>
+      <Button onClick={() => createNewConversation()}>
         <PlusCircle className="mr-2 h-4 w-4" />
         <span>开始对话</span>
       </Button>
@@ -249,7 +248,7 @@ const Chat = () => {
   // Create new conversation if none exists
   useEffect(() => {
     if (isAuthenticated && conversations.length === 0) {
-      createNewConversation(); // 修复：不传参数
+      createNewConversation();
     }
   }, [isAuthenticated, conversations.length, createNewConversation]);
   
