@@ -50,9 +50,9 @@ const SaveToChapterButton: React.FC<SaveToChapterButtonProps> = ({
   };
 
   const handlePolish = () => {
-    // 使用URL参数传递内容到润色页面
+    // 修复：使用正确的路由路径 /polish 而不是 /polish-chat
     const encodedContent = encodeURIComponent(content);
-    navigate(`/polish-chat?content=${encodedContent}`);
+    navigate(`/polish?content=${encodedContent}`);
   };
 
   return (
