@@ -54,17 +54,13 @@ export const useOutlineGeneration = () => {
           console.log("成功从localStorage获取认证令牌");
         } else {
           console.warn("localStorage中未找到认证令牌");
-          toast.error('未找到有效的认证令牌，请重新登录');
         }
       } catch (tokenError) {
         console.error("获取认证令牌失败:", tokenError);
       }
       
       if (!authToken) {
-        console.error("未找到有效的认证令牌，用户可能未登录");
-        toast.error('未找到有效的认证令牌，请重新登录');
-        setIsGenerating(false);
-        return;
+        console.warn("未找到有效的认证令牌，尝试继续请求");
       }
       
       console.log("准备调用边缘函数，认证令牌状态:", authToken ? "有效" : "无效");
@@ -72,7 +68,9 @@ export const useOutlineGeneration = () => {
       // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
-      headers.append('Authorization', `Bearer ${authToken}`);
+      if (authToken) {
+        headers.append('Authorization', `Bearer ${authToken}`);
+      }
 
       // 发送请求到边缘函数
       const response = await fetch(apiUrl, {
@@ -126,14 +124,20 @@ export const useOutlineGeneration = () => {
       console.log("大纲生成成功，字符数:", data.outline?.length || 0);
       console.log("大纲预览:", data.outline?.substring(0, 100) + "...");
       
-      setGeneratedOutline(data.outline || '');
-      toast.success('大纲生成成功');
+      const outline = data.outline || '';
+      setGeneratedOutline(outline);
+      
+      if (outline) {
+        toast.success('大纲生成成功');
+      } else {
+        toast.warning('大纲生成完成，但内容为空');
+      }
     } catch (error) {
       console.error('生成大纲失败:', error);
-      toast.error(`生成大纲失败: ${error instanceof Error ? error.message : '未知错误'}`);
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      toast.error(`生成大纲失败: ${errorMessage}`);
       
       // 如果错误中包含API密钥相关信息，给出更明确的提示
-      const errorMessage = error instanceof Error ? error.message : '未知错误';
       if (errorMessage.includes('DeepSeek API') || errorMessage.includes('not configured')) {
         toast.error('DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置', {
           duration: 6000
@@ -147,6 +151,7 @@ export const useOutlineGeneration = () => {
   // 关闭对话框
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
+    setGeneratedOutline('');
   };
 
   return {

@@ -61,7 +61,13 @@ export class OutlineFileService {
    */
   static saveGeneratedOutlineText(title: string, content: string): OutlineFile | null {
     try {
-      console.log('开始保存生成的大纲文本:', title);
+      console.log('开始保存生成的大纲文本:', title, '内容长度:', content.length);
+      
+      if (!content || content.trim().length === 0) {
+        console.error('大纲内容为空，无法保存');
+        return null;
+      }
+      
       const files = this.getAllFiles();
       
       // 检查是否达到最大文件数量
@@ -71,25 +77,27 @@ export class OutlineFileService {
       }
 
       // 创建一个特殊的文件结构用于存储生成的大纲文本
+      const fileName = title?.trim() || `生成的大纲-${new Date().toLocaleString('zh-CN', { 
+        year: 'numeric', 
+        month: '2-digit', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      })}`;
+
       const newFile: OutlineFile = {
         id: crypto.randomUUID(),
-        name: title || `生成的大纲-${new Date().toLocaleString('zh-CN', { 
-          year: 'numeric', 
-          month: '2-digit', 
-          day: '2-digit', 
-          hour: '2-digit', 
-          minute: '2-digit' 
-        })}`,
+        name: fileName,
         rules: [], // 生成的大纲文本不包含规则
         createdAt: new Date().toISOString(),
         // 添加额外字段来存储大纲文本内容
         isGeneratedOutline: true,
-        outlineContent: content
+        outlineContent: content.trim()
       };
 
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
-      console.log('保存生成的大纲文本成功:', newFile.name);
+      console.log('保存生成的大纲文本成功:', newFile.name, '文件ID:', newFile.id);
       return newFile;
     } catch (error) {
       console.error('保存生成的大纲文本失败:', error);

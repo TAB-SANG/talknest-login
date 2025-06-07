@@ -7,12 +7,12 @@ import { useNavigate } from 'react-router-dom';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { toast } from 'sonner';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
-import OutlineGenerationDialog from '@/components/outline/OutlineGenerationDialog';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 import ExportDialog from '@/components/outline/ExportDialog';
 import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import { uid } from '@/utils/uid';
 
 const OutlineLibrary = () => {
@@ -102,11 +102,10 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 修复：创建完整的默认规则对象传递给 addRule
   const handleAddRule = () => {
     try {
       const newRule = {
-        id: uid(), // 使用现有的 uid 函数替代不存在的 generateUniqueId
+        id: uid(),
         rule_name: '新规则',
         parameters: ['默认参数'],
         explanation: '请编辑规则说明',
@@ -126,6 +125,25 @@ const OutlineLibrary = () => {
 
   const handleImportClick = () => {
     setIsImportDialogOpen(true);
+  };
+
+  // 生成大纲的处理函数
+  const handleGenerateOutline = async (prompt: string) => {
+    console.log('开始生成大纲，提示词:', prompt);
+    await generateOutline(prompt);
+  };
+
+  // 保存大纲的处理函数
+  const handleSaveOutline = async (title: string, content: string) => {
+    console.log('保存大纲:', title, '内容长度:', content.length);
+    const success = await saveGeneratedOutline(title, content);
+    if (success) {
+      // 重新加载文件列表以显示新保存的大纲
+      await loadLocalOutlines();
+      closeGenerateDialog();
+      toast.success('大纲已保存');
+    }
+    return success;
   };
 
   const allOutlines = getAllOutlines();
@@ -217,15 +235,14 @@ const OutlineLibrary = () => {
           </div>
         </div>
 
-        {/* 对话框组件 */}
-        <OutlineGenerationDialog
+        {/* 使用增强版的生成对话框 */}
+        <EnhancedGenerationDialog
           isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          rules={rules}
-          selectedRules={selectedRules}
-          onToggleRule={toggleRuleSelection}
-          onGenerate={generateOutline}
-          onCancel={closeGenerateDialog}
+          generatedOutline={generatedOutline}
+          onGenerate={handleGenerateOutline}
+          onClose={closeGenerateDialog}
+          onSaveOutline={handleSaveOutline}
         />
 
         <OutlineImportDialog
