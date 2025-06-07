@@ -87,11 +87,15 @@ const ConversationList = () => {
     deleteConversation
   } = useApi();
   
+  const handleCreateNew = () => {
+    createNewConversation(); // 修复：不传参数，使用默认标题
+  };
+  
   return (
     <div className="w-64 h-full border-r bg-sidebar flex flex-col">
       <div className="p-3">
         <Button 
-          onClick={createNewConversation} 
+          onClick={handleCreateNew} 
           className="w-full justify-start"
           variant="outline"
         >
@@ -245,7 +249,7 @@ const Chat = () => {
   // Create new conversation if none exists
   useEffect(() => {
     if (isAuthenticated && conversations.length === 0) {
-      createNewConversation();
+      createNewConversation(); // 修复：不传参数
     }
   }, [isAuthenticated, conversations.length, createNewConversation]);
   

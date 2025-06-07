@@ -29,27 +29,33 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   const [selectedNovelId, setSelectedNovelId] = useState<string>('');
   const navigate = useNavigate();
 
-  // 当对话框打开且有小说时，自动选择第一个小说
+  // 当对话框打开时，重置选择并记录可用小说
   useEffect(() => {
-    if (isOpen && novels.length > 0 && !selectedNovelId) {
-      setSelectedNovelId(novels[0].id);
+    if (isOpen) {
+      console.log('对话框打开，可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+      setSelectedNovelId(''); // 重置选择
+      if (novels.length > 0) {
+        setSelectedNovelId(novels[0].id);
+        console.log('自动选择第一个小说:', novels[0].title);
+      }
     }
-  }, [isOpen, novels, selectedNovelId]);
+  }, [isOpen, novels]);
 
-  // 当小说列表变化时，重置选择
+  // 当小说列表变化时，验证当前选择是否仍然有效
   useEffect(() => {
-    if (novels.length > 0) {
+    if (selectedNovelId && novels.length > 0) {
       const currentNovelExists = novels.some(novel => novel.id === selectedNovelId);
       if (!currentNovelExists) {
+        console.log('当前选择的小说不存在，重新选择第一个');
         setSelectedNovelId(novels[0].id);
       }
-    } else {
-      setSelectedNovelId('');
     }
   }, [novels, selectedNovelId]);
 
   const handleConfirm = () => {
     if (selectedNovelId) {
+      const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
+      console.log('确认选择小说:', selectedNovel?.title);
       onSelectNovel(selectedNovelId);
       onClose();
     }
@@ -93,7 +99,10 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
             <>
               <div className="space-y-2">
                 <label className="text-sm font-medium">选择小说：</label>
-                <Select value={selectedNovelId} onValueChange={setSelectedNovelId}>
+                <Select value={selectedNovelId} onValueChange={(value) => {
+                  console.log('用户选择小说:', value, novels.find(n => n.id === value)?.title);
+                  setSelectedNovelId(value);
+                }}>
                   <SelectTrigger>
                     <SelectValue placeholder="请选择一本小说" />
                   </SelectTrigger>
