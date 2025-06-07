@@ -1,9 +1,9 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { toast } from 'sonner';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
@@ -14,9 +14,11 @@ import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import { uid } from '@/utils/uid';
+import { OutlineFileService } from '@/services/OutlineFileService';
 
 const OutlineLibrary = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -74,6 +76,95 @@ const OutlineLibrary = () => {
     deleteRulesFile,
     renameRulesFile
   } = useOutlineOperations();
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.cloudFile && state?.loadAction) {
+      console.log('检测到云端文件加载请求:', state);
+      handleCloudFileLoad(state);
+      
+      // 清除location state以避免重复加载
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  const handleCloudFileLoad = async (state: any) => {
+    try {
+      const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
+      
+      console.log('处理云端文件加载:', cloudFile.name, '动作:', loadAction);
+      console.log('文件内容:', cloudFile.content);
+      
+      if (loadAction === 'loadCloudRules' && cloudRules) {
+        // 加载规则文件
+        console.log('加载云端规则:', cloudRules.length, '条规则');
+        console.log('规则详情:', cloudRules);
+        
+        // 将规则保存为本地文件
+        const savedFile = OutlineFileService.saveFile(cloudFileName || cloudFile.name, cloudRules);
+        if (savedFile) {
+          // 重新加载本地文件列表
+          await loadLocalOutlines();
+          
+          // 加载刚保存的文件
+          const success = loadRulesFromLocalFile(savedFile.id);
+          if (success) {
+            toast.success(`云端规则文件 "${cloudFile.name}" 已成功加载到本地`);
+          } else {
+            toast.error('加载规则文件失败');
+          }
+        } else {
+          toast.error('保存规则文件失败');
+        }
+      } else if (loadAction === 'loadCloudOutline' && outlineContent) {
+        // 加载生成的大纲
+        console.log('加载云端生成的大纲，内容长度:', outlineContent.length);
+        
+        // 将大纲保存为本地文件
+        const savedFile = OutlineFileService.saveGeneratedOutlineText(cloudFileName || cloudFile.name, outlineContent);
+        if (savedFile) {
+          // 重新加载本地文件列表
+          await loadLocalOutlines();
+          toast.success(`云端大纲文件 "${cloudFile.name}" 已成功加载到本地`);
+        } else {
+          toast.error('保存大纲文件失败');
+        }
+      } else {
+        // 默认处理
+        console.log('使用默认处理方式加载云端文件');
+        
+        // 尝试从content中提取数据
+        const content = cloudFile.content;
+        if (content.rules && Array.isArray(content.rules)) {
+          // 包含规则的文件
+          const savedFile = OutlineFileService.saveFile(content.fileName || cloudFile.name, content.rules);
+          if (savedFile) {
+            await loadLocalOutlines();
+            loadRulesFromLocalFile(savedFile.id);
+            toast.success(`云端文件 "${cloudFile.name}" 已成功加载`);
+          } else {
+            toast.error('保存文件失败');
+          }
+        } else if (content.outline) {
+          // 包含大纲内容的文件
+          const savedFile = OutlineFileService.saveGeneratedOutlineText(content.fileName || cloudFile.name, content.outline);
+          if (savedFile) {
+            await loadLocalOutlines();
+            toast.success(`云端大纲 "${cloudFile.name}" 已成功加载`);
+          } else {
+            toast.error('保存大纲失败');
+          }
+        } else {
+          console.warn('云端文件内容格式不正确:', content);
+          toast.error('云端文件格式不正确');
+        }
+      }
+    } catch (error) {
+      console.error('处理云端文件加载失败:', error);
+      toast.error('加载云端文件失败');
+    }
+  };
 
   const handleBackToDashboard = () => {
     navigate('/dashboard');

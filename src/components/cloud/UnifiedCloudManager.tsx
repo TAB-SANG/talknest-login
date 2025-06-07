@@ -39,6 +39,7 @@ const UnifiedCloudManager: React.FC = () => {
       const cloudFiles = await cloudService.loadAllFiles();
       setFiles(cloudFiles);
       console.log('加载云端文件:', cloudFiles.length, '个');
+      console.log('文件详情:', cloudFiles.map(f => ({ name: f.name, type: f.type, size: f.size, contentLength: JSON.stringify(f.content).length })));
     } catch (error) {
       console.error('加载云端文件失败:', error);
       toast.error('加载云端文件失败');
@@ -74,38 +75,84 @@ const UnifiedCloudManager: React.FC = () => {
   const loadFileToLibrary = async (file: CloudFile) => {
     try {
       setLoadingFile(file.id);
+      
+      console.log('开始加载文件到库:', file.name, '类型:', file.type, '子类型:', file.subtype);
+      console.log('文件内容:', file.content);
 
-      // 根据文件类型导航到对应的库并加载数据
+      // 根据文件类型导航到对应的库并传递数据
       switch (file.type) {
         case 'novel':
-          // 保存小说数据到本地存储
-          localStorage.setItem(`cloudFile_novel_${file.id}`, JSON.stringify(file.content));
-          toast.success(`小说文件 "${file.name}" 已准备就绪`);
-          navigate('/novel-editor');
+          console.log('导航到小说编辑器，传递数据:', file.content);
+          navigate('/novel-editor', { 
+            state: { 
+              cloudFile: file,
+              loadAction: 'loadCloudFile'
+            } 
+          });
+          toast.success(`小说文件 "${file.name}" 已加载`);
           break;
         
         case 'settings':
-          // 保存设置数据到本地存储
-          localStorage.setItem(`cloudFile_settings_${file.id}`, JSON.stringify(file.content));
-          toast.success(`设置文件 "${file.name}" 已准备就绪`);
-          navigate('/settings');
+          console.log('导航到设置页面，传递数据:', file.content);
+          navigate('/settings', { 
+            state: { 
+              cloudFile: file,
+              loadAction: 'loadCloudFile'
+            } 
+          });
+          toast.success(`设置文件 "${file.name}" 已加载`);
           break;
         
         case 'outline':
-          // 保存大纲数据到本地存储
-          localStorage.setItem(`cloudFile_outline_${file.id}`, JSON.stringify(file.content));
-          toast.success(`大纲文件 "${file.name}" 已准备就绪`);
-          navigate('/outline-library');
+          console.log('导航到大纲库，传递数据:', file.content);
+          console.log('大纲文件子类型:', file.subtype);
+          
+          // 对于大纲文件，需要根据子类型处理不同的数据结构
+          if (file.subtype === 'rules') {
+            // 规则文件包含rules数组
+            navigate('/outline-library', { 
+              state: { 
+                cloudFile: file,
+                loadAction: 'loadCloudRules',
+                rules: file.content.rules || [],
+                fileName: file.content.fileName || file.name
+              } 
+            });
+          } else if (file.subtype === 'generated') {
+            // 生成的大纲包含outline文本
+            navigate('/outline-library', { 
+              state: { 
+                cloudFile: file,
+                loadAction: 'loadCloudOutline',
+                outlineContent: file.content.outline || '',
+                fileName: file.content.fileName || file.name
+              } 
+            });
+          } else {
+            // 默认处理
+            navigate('/outline-library', { 
+              state: { 
+                cloudFile: file,
+                loadAction: 'loadCloudFile'
+              } 
+            });
+          }
+          toast.success(`大纲文件 "${file.name}" 已加载`);
           break;
         
         case 'tags':
-          // 保存标签数据到本地存储
-          localStorage.setItem(`cloudFile_tags_${file.id}`, JSON.stringify(file.content));
-          toast.success(`标签文件 "${file.name}" 已准备就绪`);
-          navigate('/knowledge-base');
+          console.log('导航到知识库，传递数据:', file.content);
+          navigate('/knowledge-base', { 
+            state: { 
+              cloudFile: file,
+              loadAction: 'loadCloudFile'
+            } 
+          });
+          toast.success(`标签文件 "${file.name}" 已加载`);
           break;
         
         default:
+          console.error('不支持的文件类型:', file.type);
           toast.error('不支持的文件类型');
       }
     } catch (error) {

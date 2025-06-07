@@ -27,10 +27,12 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存大纲文件
+   * 保存大纲文件（规则类型）
    */
   static saveFile(name: string, rules: OutlineRule[]): OutlineFile | null {
     try {
+      console.log('开始保存大纲规则文件:', name, '规则数量:', rules.length);
+      
       const files = this.getAllFiles();
       
       // 检查是否达到最大文件数量
@@ -39,16 +41,32 @@ export class OutlineFileService {
         return null;
       }
 
+      // 确保规则数据完整性
+      const validatedRules = rules.map(rule => ({
+        id: rule.id || crypto.randomUUID(),
+        rule_name: rule.rule_name || '未命名规则',
+        parameters: rule.parameters || ['默认参数'],
+        explanation: rule.explanation || '无说明',
+        purpose: rule.purpose || '',
+        content: rule.content || '',
+        chapter_cycle: rule.chapter_cycle || '',
+        placement: rule.placement || '',
+        reader_attraction: rule.reader_attraction || '',
+        novel_types: rule.novel_types || ''
+      }));
+
       const newFile: OutlineFile = {
         id: crypto.randomUUID(),
         name: name || `大纲规则-${files.length + 1}`,
-        rules: rules,
-        createdAt: new Date().toISOString()
+        rules: validatedRules,
+        createdAt: new Date().toISOString(),
+        isGeneratedOutline: false
       };
 
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
-      console.log('保存大纲文件成功:', newFile.name);
+      console.log('保存大纲规则文件成功:', newFile.name, '文件ID:', newFile.id);
+      console.log('保存的规则:', validatedRules);
       return newFile;
     } catch (error) {
       console.error('保存大纲文件失败:', error);
@@ -62,6 +80,7 @@ export class OutlineFileService {
   static saveGeneratedOutlineText(title: string, content: string): OutlineFile | null {
     try {
       console.log('开始保存生成的大纲文本:', title, '内容长度:', content.length);
+      console.log('大纲内容预览:', content.substring(0, 200) + '...');
       
       if (!content || content.trim().length === 0) {
         console.error('大纲内容为空，无法保存');
@@ -326,7 +345,8 @@ export class OutlineFileService {
       const files = this.getAllFiles();
       const file = files.find(file => file.id === id) || null;
       if (file) {
-        console.log('获取文件详情成功:', file.name);
+        console.log('获取文件详情成功:', file.name, '规则数量:', file.rules.length);
+        console.log('文件详情:', file);
       } else {
         console.log('文件不存在:', id);
       }
