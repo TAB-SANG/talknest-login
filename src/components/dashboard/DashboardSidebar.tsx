@@ -99,7 +99,7 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
         </h1>
       </div>
       
-      {/* 新建对话按钮 - 始终可用，会打开小说选择对话框 */}
+      {/* 新建对话按钮 */}
       <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>
         <Button 
           onClick={novels.length > 0 ? createNewConversation : () => navigate('/novel-editor')}
@@ -123,13 +123,11 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
           )}
         </Button>
         
-        {/* 当前小说状态提示 */}
+        {/* 简化的状态提示 */}
         {sidebarVisible && (
           <div className="mt-2 text-xs text-center">
             {novels.length === 0 ? (
               <span className="text-orange-600">需要先创建小说</span>
-            ) : currentNovel ? (
-              <span className="text-green-600">当前：《{currentNovel.title}》</span>
             ) : (
               <span className="text-blue-600">点击按钮选择小说</span>
             )}

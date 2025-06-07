@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useApi } from '@/contexts/ApiContext';
 import { Button } from '@/components/ui/button';
@@ -63,13 +64,14 @@ const Index = () => {
     setIsNovelSelectionOpen(true);
   };
 
-  // 选择小说后创建对话
+  // 选择小说后创建对话 - 使用小说名称作为对话标题
   const handleSelectNovelForConversation = (novelId: string) => {
     selectNovel(novelId);
     const selectedNovel = novels.find(n => n.id === novelId);
     if (selectedNovel) {
       localStorage.setItem('currentNovelId', novelId);
-      createNewConversation();
+      // 使用小说名称创建对话
+      createNewConversation(selectedNovel.title);
       toast.success(`已为《${selectedNovel.title}》创建新对话`);
     }
   };

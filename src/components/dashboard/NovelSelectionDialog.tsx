@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -29,6 +29,25 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   const [selectedNovelId, setSelectedNovelId] = useState<string>('');
   const navigate = useNavigate();
 
+  // 当对话框打开且有小说时，自动选择第一个小说
+  useEffect(() => {
+    if (isOpen && novels.length > 0 && !selectedNovelId) {
+      setSelectedNovelId(novels[0].id);
+    }
+  }, [isOpen, novels, selectedNovelId]);
+
+  // 当小说列表变化时，重置选择
+  useEffect(() => {
+    if (novels.length > 0) {
+      const currentNovelExists = novels.some(novel => novel.id === selectedNovelId);
+      if (!currentNovelExists) {
+        setSelectedNovelId(novels[0].id);
+      }
+    } else {
+      setSelectedNovelId('');
+    }
+  }, [novels, selectedNovelId]);
+
   const handleConfirm = () => {
     if (selectedNovelId) {
       onSelectNovel(selectedNovelId);
@@ -40,6 +59,8 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
     onClose();
     navigate('/novel-editor');
   };
+
+  const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -85,6 +106,19 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                   </SelectContent>
                 </Select>
               </div>
+              
+              {selectedNovel && (
+                <div className="p-3 bg-purple-50 rounded-lg">
+                  <p className="text-sm text-purple-700">
+                    将为小说《{selectedNovel.title}》创建新对话
+                  </p>
+                  {selectedNovel.description && (
+                    <p className="text-xs text-purple-600 mt-1">
+                      {selectedNovel.description}
+                    </p>
+                  )}
+                </div>
+              )}
               
               <div className="flex gap-2 pt-4">
                 <Button variant="outline" onClick={onClose} className="flex-1">

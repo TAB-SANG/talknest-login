@@ -24,7 +24,7 @@ export interface Conversation {
 interface ApiContextType {
   conversations: Conversation[];
   currentConversation: Conversation | null;
-  createNewConversation: () => void;
+  createNewConversation: (title?: string) => void;
   selectConversation: (id: string) => void;
   sendMessage: (content: string) => Promise<void>;
   deleteConversation: (id: string) => void;
@@ -78,10 +78,10 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
     }
   }, [conversations]);
 
-  const createNewConversation = useCallback(() => {
+  const createNewConversation = useCallback((title?: string) => {
     const newConversation: Conversation = {
       id: uid(),
-      title: '新对话',
+      title: title || '新对话',
       messages: [],
       createdAt: new Date(),
     };
