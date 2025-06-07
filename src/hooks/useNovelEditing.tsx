@@ -15,7 +15,7 @@ export function useNovelEditing() {
     selectNovel, 
     deleteNovel,
     updateNovelTitle,
-    importNovels
+    mergeNovels
   } = useNovel();
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -63,19 +63,19 @@ export function useNovelEditing() {
     navigate('/dashboard');
   };
 
-  // 添加云端小说导入处理
   const handleImportFromCloud = async (cloudNovels: Novel[]) => {
     try {
       setIsLoading(true);
       
-      // 这里可以调用导入逻辑
-      if (importNovels && typeof importNovels === 'function') {
-        await importNovels();
+      // 合并云端小说到本地
+      if (mergeNovels && typeof mergeNovels === 'function') {
+        const mergedNovels = mergeNovels(cloudNovels);
+        console.log('合并后的小说数量:', mergedNovels.length);
+        toast.success(`成功导入 ${cloudNovels.length} 本小说`);
       } else {
-        console.log('导入函数不可用，需要手动处理合并');
+        console.log('合并函数不可用');
+        toast.error('导入功能不可用');
       }
-      
-      toast.success(`成功导入 ${cloudNovels.length} 本小说`);
     } catch (error) {
       console.error('导入云端小说失败:', error);
       toast.error('导入云端小说失败');

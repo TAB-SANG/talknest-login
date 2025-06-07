@@ -19,7 +19,7 @@ import { Novel } from '@/types/novel';
 const NovelEditor = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const { importNovels } = useNovel();
+  const { mergeNovels } = useNovel();
   const {
     novels,
     searchQuery,
@@ -63,83 +63,80 @@ const NovelEditor = () => {
       
       const content = cloudFile.content;
       
-      // 处理不同类型的小说文件
       if (cloudFile.subtype === 'complete' && content.novels) {
         // 完整小说库
         console.log('加载完整小说库，小说数量:', content.novels.length);
-        const novelsToImport = content.novels;
+        const novelsToImport = content.novels.map((novel: any) => ({
+          ...novel,
+          createdAt: new Date(novel.createdAt),
+          updatedAt: new Date(novel.updatedAt),
+          chapters: novel.chapters?.map((chapter: any) => ({
+            ...chapter,
+            createdAt: new Date(chapter.createdAt),
+            updatedAt: new Date(chapter.updatedAt)
+          })) || []
+        }));
         
-        // 确保日期对象正确恢复
-        novelsToImport.forEach((novel: Novel) => {
-          novel.createdAt = new Date(novel.createdAt);
-          novel.updatedAt = new Date(novel.updatedAt);
-          if (novel.chapters) {
-            novel.chapters.forEach(chapter => {
-              chapter.createdAt = new Date(chapter.createdAt);
-              chapter.updatedAt = new Date(chapter.updatedAt);
-            });
-          }
-        });
-        
-        // 使用现有的导入逻辑来合并小说
-        await mergeNovelsFromCloud(novelsToImport);
-        
+        const mergedNovels = mergeNovels(novelsToImport);
+        console.log('合并后小说数量:', mergedNovels.length);
         toast.success(`云端小说库 "${cloudFile.name}" 已成功加载，包含 ${novelsToImport.length} 本小说`);
+        
       } else if (cloudFile.subtype === 'single' && content.novel) {
         // 单个小说文件
         console.log('加载单个小说:', content.novel.title);
-        const novelToImport = content.novel;
+        const novelToImport = {
+          ...content.novel,
+          createdAt: new Date(content.novel.createdAt),
+          updatedAt: new Date(content.novel.updatedAt),
+          chapters: content.novel.chapters?.map((chapter: any) => ({
+            ...chapter,
+            createdAt: new Date(chapter.createdAt),
+            updatedAt: new Date(chapter.updatedAt)
+          })) || []
+        };
         
-        // 确保日期对象正确恢复
-        novelToImport.createdAt = new Date(novelToImport.createdAt);
-        novelToImport.updatedAt = new Date(novelToImport.updatedAt);
-        if (novelToImport.chapters) {
-          novelToImport.chapters.forEach((chapter: any) => {
-            chapter.createdAt = new Date(chapter.createdAt);
-            chapter.updatedAt = new Date(chapter.updatedAt);
-          });
-        }
-        
-        await mergeNovelsFromCloud([novelToImport]);
-        
+        const mergedNovels = mergeNovels([novelToImport]);
+        console.log('合并后小说数量:', mergedNovels.length);
         toast.success(`云端小说 "${cloudFile.name}" 已成功加载`);
+        
       } else if (cloudFile.subtype === 'selected' && content.novels) {
-        // 选中的多个小说/选项
+        // 选中的多个小说
         console.log('加载选中的小说内容');
         const allNovels: Novel[] = [];
         
-        // 处理选中的内容
         Object.values(content.novels).forEach((item: any) => {
           if (item.novel) {
-            // 单个小说
-            const novelToImport = item.novel;
-            novelToImport.createdAt = new Date(novelToImport.createdAt);
-            novelToImport.updatedAt = new Date(novelToImport.updatedAt);
-            if (novelToImport.chapters) {
-              novelToImport.chapters.forEach((chapter: any) => {
-                chapter.createdAt = new Date(chapter.createdAt);
-                chapter.updatedAt = new Date(chapter.updatedAt);
-              });
-            }
+            const novelToImport = {
+              ...item.novel,
+              createdAt: new Date(item.novel.createdAt),
+              updatedAt: new Date(item.novel.updatedAt),
+              chapters: item.novel.chapters?.map((chapter: any) => ({
+                ...chapter,
+                createdAt: new Date(chapter.createdAt),
+                updatedAt: new Date(chapter.updatedAt)
+              })) || []
+            };
             allNovels.push(novelToImport);
           } else if (item.novels) {
-            // 完整小说库
-            item.novels.forEach((novel: Novel) => {
-              novel.createdAt = new Date(novel.createdAt);
-              novel.updatedAt = new Date(novel.updatedAt);
-              if (novel.chapters) {
-                novel.chapters.forEach((chapter: any) => {
-                  chapter.createdAt = new Date(chapter.createdAt);
-                  chapter.updatedAt = new Date(chapter.updatedAt);
-                });
-              }
-              allNovels.push(novel);
+            item.novels.forEach((novel: any) => {
+              const novelToImport = {
+                ...novel,
+                createdAt: new Date(novel.createdAt),
+                updatedAt: new Date(novel.updatedAt),
+                chapters: novel.chapters?.map((chapter: any) => ({
+                  ...chapter,
+                  createdAt: new Date(chapter.createdAt),
+                  updatedAt: new Date(chapter.updatedAt)
+                })) || []
+              };
+              allNovels.push(novelToImport);
             });
           }
         });
         
         if (allNovels.length > 0) {
-          await mergeNovelsFromCloud(allNovels);
+          const mergedNovels = mergeNovels(allNovels);
+          console.log('合并后小说数量:', mergedNovels.length);
           toast.success(`云端文件 "${cloudFile.name}" 已成功加载，包含 ${allNovels.length} 本小说`);
         } else {
           toast.error('云端文件中没有找到有效的小说数据');
@@ -151,32 +148,6 @@ const NovelEditor = () => {
     } catch (error) {
       console.error('处理云端小说文件加载失败:', error);
       toast.error('加载云端小说文件失败');
-    }
-  };
-
-  // 合并云端小说到本地
-  const mergeNovelsFromCloud = async (cloudNovels: Novel[]) => {
-    try {
-      // 创建一个包含云端小说的模拟导入数据
-      const importData = JSON.stringify(cloudNovels, null, 2);
-      const blob = new Blob([importData], { type: 'application/json' });
-      
-      // 模拟文件导入流程，但直接使用数据而不是真实文件
-      console.log('开始合并云端小说到本地库');
-      
-      // 直接调用导入逻辑（如果有的话）或者手动合并
-      // 这里需要使用小说上下文中的合并逻辑
-      if (importNovels) {
-        // 如果有导入函数，使用它
-        await importNovels();
-      } else {
-        // 否则手动处理合并逻辑
-        console.log('使用手动合并逻辑');
-        // 这里可以添加手动合并的逻辑
-      }
-    } catch (error) {
-      console.error('合并云端小说失败:', error);
-      throw error;
     }
   };
 
@@ -207,6 +178,7 @@ const NovelEditor = () => {
               novels={novels}
               onUploadSuccess={() => {
                 console.log('小说上传成功');
+                toast.success('小说已成功上传到云端');
               }}
             />
           )}

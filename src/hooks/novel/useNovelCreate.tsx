@@ -5,9 +5,8 @@ import { Novel } from '@/types/novel';
 export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const createNovel = async (title: string, description: string): Promise<Novel> => {
     try {
-      // 使用crypto.randomUUID()生成标准UUID
       const newNovel: Novel = {
-        id: crypto.randomUUID(), // 生成标准UUID格式
+        id: crypto.randomUUID(),
         title,
         description,
         chapters: [],
@@ -20,7 +19,6 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
       const updatedNovels = [...novels, newNovel];
       setNovels(updatedNovels);
       
-      // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
       
       console.info('新小说创建成功:', { id: newNovel.id, title: newNovel.title });
@@ -37,7 +35,6 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
       const updatedNovels = novels.filter(novel => novel.id !== novelId);
       setNovels(updatedNovels);
       
-      // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
       
       console.info('小说删除成功:', novelId);

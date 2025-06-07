@@ -38,6 +38,7 @@ export type NovelContextType = {
   syncToSupabase: (novelId: string) => Promise<void>;
   loadFromSupabase: () => Promise<void>;
   clearLocalStorage: () => boolean;
+  mergeNovels: (cloudNovels: Novel[]) => Novel[];
   
   // File system operations
   isFileSystemEnabled: boolean;

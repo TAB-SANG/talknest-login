@@ -26,7 +26,8 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
     loadFromFileSystem,
     exportAllNovels,
     importNovels,
-    updateNovelTitle
+    updateNovelTitle,
+    mergeNovels
   } = useAi();
 
   return (
@@ -51,7 +52,8 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         loadFromFileSystem,
         exportAllNovels,
         importNovels,
-        updateNovelTitle
+        updateNovelTitle,
+        mergeNovels
       }}
     >
       {children}
@@ -67,5 +69,4 @@ export function useNovel() {
   return context;
 }
 
-// Re-export types
 export type { Novel, NovelChapter };
