@@ -77,7 +77,24 @@ const UnifiedCloudManager: React.FC = () => {
       setLoadingFile(file.id);
       
       console.log('开始加载文件到库:', file.name, '类型:', file.type, '子类型:', file.subtype);
-      console.log('文件内容:', file.content);
+      console.log('文件内容结构分析:');
+      console.log('- 内容根键:', Object.keys(file.content));
+      console.log('- 文件大小:', file.size, 'bytes');
+      
+      // 分析文件内容结构
+      const content = file.content;
+      if (content.rules) {
+        console.log('- 检测到 rules 数组，长度:', content.rules.length);
+      }
+      if (content.outline) {
+        console.log('- 检测到 outline 字符串，长度:', content.outline.length);
+      }
+      if (content.outlines) {
+        console.log('- 检测到 outlines 对象，包含项目:', Object.keys(content.outlines).length);
+      }
+      if (content.summary) {
+        console.log('- 检测到 summary 对象:', content.summary);
+      }
 
       // 根据文件类型导航到对应的库并传递数据
       switch (file.type) {
@@ -104,32 +121,35 @@ const UnifiedCloudManager: React.FC = () => {
           break;
         
         case 'outline':
-          console.log('导航到大纲库，传递数据:', file.content);
+          console.log('导航到大纲库，传递数据');
           console.log('大纲文件子类型:', file.subtype);
           
           // 对于大纲文件，需要根据子类型处理不同的数据结构
           if (file.subtype === 'rules') {
             // 规则文件包含rules数组
+            console.log('处理规则文件，规则数量:', content.rules?.length || 0);
             navigate('/outline-library', { 
               state: { 
                 cloudFile: file,
                 loadAction: 'loadCloudRules',
-                rules: file.content.rules || [],
-                fileName: file.content.fileName || file.name
+                rules: content.rules || [],
+                fileName: content.fileName || file.name
               } 
             });
           } else if (file.subtype === 'generated') {
             // 生成的大纲包含outline文本
+            console.log('处理生成的大纲文件，内容长度:', content.outline?.length || 0);
             navigate('/outline-library', { 
               state: { 
                 cloudFile: file,
                 loadAction: 'loadCloudOutline',
-                outlineContent: file.content.outline || '',
-                fileName: file.content.fileName || file.name
+                outlineContent: content.outline || '',
+                fileName: content.fileName || file.name
               } 
             });
           } else {
-            // 默认处理
+            // 默认处理，让目标页面自己解析
+            console.log('使用默认处理方式，让目标页面解析文件内容');
             navigate('/outline-library', { 
               state: { 
                 cloudFile: file,

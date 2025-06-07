@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -94,70 +93,92 @@ const OutlineLibrary = () => {
       const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
       
       console.log('处理云端文件加载:', cloudFile.name, '动作:', loadAction);
-      console.log('文件内容:', cloudFile.content);
+      console.log('文件内容结构:', Object.keys(cloudFile.content));
+      console.log('文件完整内容:', cloudFile.content);
+      
+      // 检查文件内容结构，确定如何处理
+      const content = cloudFile.content;
       
       if (loadAction === 'loadCloudRules' && cloudRules) {
-        // 加载规则文件
+        // 直接传递的规则数据
         console.log('加载云端规则:', cloudRules.length, '条规则');
-        console.log('规则详情:', cloudRules);
-        
-        // 将规则保存为本地文件
         const savedFile = OutlineFileService.saveFile(cloudFileName || cloudFile.name, cloudRules);
         if (savedFile) {
-          // 重新加载本地文件列表
           await loadLocalOutlines();
-          
-          // 加载刚保存的文件
           const success = loadRulesFromLocalFile(savedFile.id);
           if (success) {
             toast.success(`云端规则文件 "${cloudFile.name}" 已成功加载到本地`);
-          } else {
-            toast.error('加载规则文件失败');
           }
-        } else {
-          toast.error('保存规则文件失败');
         }
       } else if (loadAction === 'loadCloudOutline' && outlineContent) {
-        // 加载生成的大纲
+        // 直接传递的大纲内容
         console.log('加载云端生成的大纲，内容长度:', outlineContent.length);
-        
-        // 将大纲保存为本地文件
         const savedFile = OutlineFileService.saveGeneratedOutlineText(cloudFileName || cloudFile.name, outlineContent);
         if (savedFile) {
-          // 重新加载本地文件列表
           await loadLocalOutlines();
           toast.success(`云端大纲文件 "${cloudFile.name}" 已成功加载到本地`);
-        } else {
-          toast.error('保存大纲文件失败');
         }
       } else {
-        // 默认处理
-        console.log('使用默认处理方式加载云端文件');
-        
-        // 尝试从content中提取数据
-        const content = cloudFile.content;
+        // 处理不同的文件结构
         if (content.rules && Array.isArray(content.rules)) {
-          // 包含规则的文件
+          // 标准规则文件格式
+          console.log('检测到标准规则文件格式');
           const savedFile = OutlineFileService.saveFile(content.fileName || cloudFile.name, content.rules);
           if (savedFile) {
             await loadLocalOutlines();
             loadRulesFromLocalFile(savedFile.id);
             toast.success(`云端文件 "${cloudFile.name}" 已成功加载`);
-          } else {
-            toast.error('保存文件失败');
           }
         } else if (content.outline) {
-          // 包含大纲内容的文件
+          // 包含生成大纲的文件
+          console.log('检测到生成大纲文件格式');
           const savedFile = OutlineFileService.saveGeneratedOutlineText(content.fileName || cloudFile.name, content.outline);
           if (savedFile) {
             await loadLocalOutlines();
             toast.success(`云端大纲 "${cloudFile.name}" 已成功加载`);
-          } else {
-            toast.error('保存大纲失败');
           }
+        } else if (content.outlines && typeof content.outlines === 'object') {
+          // 处理"选中的大纲"格式 - 包含多个大纲
+          console.log('检测到多大纲选集格式，包含大纲数量:', Object.keys(content.outlines).length);
+          
+          let successCount = 0;
+          for (const [outlineId, outlineData] of Object.entries(content.outlines)) {
+            try {
+              const data = outlineData as any;
+              
+              if (data.rules && Array.isArray(data.rules) && data.rules.length > 0) {
+                // 保存规则文件
+                const savedFile = OutlineFileService.saveFile(
+                  data.fileName || `规则-${outlineId.substring(0, 8)}`, 
+                  data.rules
+                );
+                if (savedFile) successCount++;
+              } else if (data.generatedOutline) {
+                // 保存生成的大纲
+                const savedFile = OutlineFileService.saveGeneratedOutlineText(
+                  data.fileName || `生成大纲-${outlineId.substring(0, 8)}`, 
+                  data.generatedOutline
+                );
+                if (savedFile) successCount++;
+              }
+            } catch (error) {
+              console.error('处理单个大纲失败:', error);
+            }
+          }
+          
+          if (successCount > 0) {
+            await loadLocalOutlines();
+            toast.success(`成功加载 ${successCount} 个大纲文件`);
+          } else {
+            toast.error('没有找到有效的大纲内容');
+          }
+        } else if (content.summary && content.selectedCount) {
+          // 处理其他选集格式，但没有有效的大纲数据
+          console.log('检测到选集格式但没有有效大纲数据');
+          toast.warning('该文件没有包含有效的大纲内容');
         } else {
-          console.warn('云端文件内容格式不正确:', content);
-          toast.error('云端文件格式不正确');
+          console.warn('未识别的云端文件格式:', content);
+          toast.error('云端文件格式不正确或不支持');
         }
       }
     } catch (error) {
