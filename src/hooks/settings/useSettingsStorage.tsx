@@ -15,7 +15,6 @@ export function useSettingsStorage(user: any | null) {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [settings, setSettings] = useState<AISettings | null>(null);
-  const [localSettings, setLocalSettings] = useState<AISettings | null>(null);
 
   // Local storage and database hooks
   const { saveToLocalStorage, loadFromLocalStorage } = useSettingsLocalStorage();
@@ -51,18 +50,15 @@ export function useSettingsStorage(user: any | null) {
       
       if (loadedSettings) {
         setSettings(loadedSettings);
-        setLocalSettings(loadedSettings);
       } else {
         // Create default settings if none found
         await createDefaultInDatabase();
         setSettings(defaultSettings);
-        setLocalSettings(defaultSettings);
       }
     } catch (error) {
       console.error('从Supabase加载设置失败:', error);
       toast.error('加载设置失败，使用默认设置');
       setSettings(defaultSettings);
-      setLocalSettings(defaultSettings);
     } finally {
       setIsLoading(false);
     }
@@ -76,26 +72,24 @@ export function useSettingsStorage(user: any | null) {
       setIsLoading(true);
       const loadedSettings = loadFromLocalStorage();
       setSettings(loadedSettings);
-      setLocalSettings(loadedSettings);
     } finally {
       setIsLoading(false);
     }
   };
 
   /**
-   * Update settings locally - 修复状态同步问题
+   * Update settings - 直接更新设置状态
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
-    if (!localSettings) return;
+    if (!settings) return;
     
     try {
-      const updatedSettings = { ...localSettings, ...newSettings };
+      const updatedSettings = { ...settings, ...newSettings };
       
-      // 同步更新两个状态
-      setLocalSettings(updatedSettings);
+      // 立即更新状态
       setSettings(updatedSettings);
       
-      console.log('设置已更新:', updatedSettings);
+      console.log('设置状态已更新:', updatedSettings);
     } catch (error) {
       console.error('更新设置失败:', error);
       toast.error('更新设置失败');
@@ -107,20 +101,20 @@ export function useSettingsStorage(user: any | null) {
    * Update tags context with knowledge base content
    */
   const updateTagsContext = async (knowledgeBaseContent: string): Promise<void> => {
-    if (!localSettings) return;
+    if (!settings) return;
     
     try {
       const updatedTagsContext = appendKnowledgeBaseToContext(
-        localSettings.tagsContext, 
+        settings.tagsContext, 
         knowledgeBaseContent
       );
       
       const updatedSettings = {
-        ...localSettings,
+        ...settings,
         tagsContext: updatedTagsContext
       };
       
-      setLocalSettings(updatedSettings);
+      setSettings(updatedSettings);
       
       // Save to storage based on user status
       if (user) {
@@ -128,17 +122,8 @@ export function useSettingsStorage(user: any | null) {
         if (!success) throw new Error('更新数据库标签上下文失败');
       } else {
         // Save to localStorage
-        saveToLocalStorage({
-          ...localSettings,
-          tagsContext: updatedTagsContext
-        });
+        saveToLocalStorage(updatedSettings);
       }
-      
-      // Update current settings state
-      setSettings(prev => prev ? {
-        ...prev,
-        tagsContext: updatedTagsContext
-      } : null);
       
     } catch (error) {
       console.error('更新标签上下文失败:', error);
@@ -148,11 +133,10 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Save current settings to storage - 修复保存逻辑，确保使用最新状态
+   * Save current settings to storage - 修复保存逻辑
    */
   const saveSettings = async (): Promise<void> => {
-    // 使用当前的 localSettings，因为它应该包含最新的状态
-    const settingsToSave = localSettings;
+    const settingsToSave = settings;
     if (!settingsToSave) {
       console.error('没有可保存的设置');
       return;
@@ -160,7 +144,7 @@ export function useSettingsStorage(user: any | null) {
     
     setIsSaving(true);
     try {
-      console.log('开始保存设置:', settingsToSave);
+      console.log('开始保存设置到存储:', settingsToSave);
       
       if (user) {
         // Save to Supabase
@@ -171,9 +155,7 @@ export function useSettingsStorage(user: any | null) {
         saveToLocalStorage(settingsToSave);
       }
       
-      // 确保 settings 状态与 localSettings 同步
-      setSettings({ ...settingsToSave });
-      console.log('设置保存成功:', settingsToSave);
+      console.log('设置保存到存储成功');
       
     } catch (error) {
       console.error('保存设置失败:', error);
@@ -196,7 +178,7 @@ export function useSettingsStorage(user: any | null) {
 
   return {
     settings,
-    localSettings,
+    localSettings: settings, // 简化状态管理，只维护一个settings状态
     isLoading: isLoading || isDbLoading,
     isSaving: isSaving || isDbSaving,
     loadSettings,

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { AISettings } from '@/types/settings';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -97,10 +98,11 @@ export function useSettingsState() {
     setOutlineContext(value);
   };
 
-  // Handle saving settings - 实现双重保存机制确保一次点击生效
+  // Handle saving settings - 修复根本问题，直接使用当前本地状态值
   const handleSaveSettings = async () => {
     try {
-      const newSettings = {
+      // 直接使用当前本地状态构建设置对象，不依赖Context同步
+      const currentSettings = {
         tagsPrompt,
         writingPrompt,
         summaryPrompt,
@@ -111,30 +113,18 @@ export function useSettingsState() {
         outlineContext,
       };
       
-      console.log('开始双重保存设置:', newSettings);
+      console.log('保存当前设置值:', currentSettings);
       
-      // 第一次保存
-      await updateSettings(newSettings);
-      await new Promise(resolve => setTimeout(resolve, 100));
+      // 一次性更新和保存，使用当前最新值
+      await updateSettings(currentSettings);
+      
+      // 稍微延迟确保状态更新完成
+      await new Promise(resolve => setTimeout(resolve, 200));
+      
+      // 执行保存操作
       await saveSettings();
       
-      console.log('第一次保存完成，2秒后执行第二次保存');
-      
-      // 2秒后执行第二次保存，确保设置真正生效
-      setTimeout(async () => {
-        try {
-          console.log('开始第二次保存，确保设置生效');
-          await updateSettings(newSettings);
-          await new Promise(resolve => setTimeout(resolve, 100));
-          await saveSettings();
-          console.log('第二次保存完成，设置应该已生效');
-        } catch (error) {
-          console.error('第二次保存失败:', error);
-          // 第二次保存失败不显示错误提示，避免困扰用户
-        }
-      }, 2000);
-      
-      // 立即显示成功提示，让用户感觉保存已完成
+      console.log('设置保存完成');
       toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);
