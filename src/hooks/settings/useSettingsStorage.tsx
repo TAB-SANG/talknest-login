@@ -1,3 +1,4 @@
+
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -82,14 +83,19 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Update settings locally
+   * Update settings locally - 修复状态同步问题
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
     if (!localSettings) return;
     
     try {
       const updatedSettings = { ...localSettings, ...newSettings };
+      
+      // 同步更新两个状态
       setLocalSettings(updatedSettings);
+      setSettings(updatedSettings);
+      
+      console.log('设置已更新:', updatedSettings);
     } catch (error) {
       console.error('更新设置失败:', error);
       toast.error('更新设置失败');
@@ -142,25 +148,32 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Save current settings to storage - 修复保存后状态不同步的问题
+   * Save current settings to storage - 修复保存逻辑，确保使用最新状态
    */
   const saveSettings = async (): Promise<void> => {
-    if (!localSettings) return;
+    // 使用当前的 localSettings，因为它应该包含最新的状态
+    const settingsToSave = localSettings;
+    if (!settingsToSave) {
+      console.error('没有可保存的设置');
+      return;
+    }
     
     setIsSaving(true);
     try {
+      console.log('开始保存设置:', settingsToSave);
+      
       if (user) {
         // Save to Supabase
-        const success = await saveToDatabase(localSettings);
+        const success = await saveToDatabase(settingsToSave);
         if (!success) throw new Error('保存到数据库失败');
       } else {
         // Save to localStorage
-        saveToLocalStorage(localSettings);
+        saveToLocalStorage(settingsToSave);
       }
       
-      // 立即更新当前设置状态，确保UI显示最新数据
-      setSettings({ ...localSettings });
-      console.log('设置已保存并更新状态:', localSettings);
+      // 确保 settings 状态与 localSettings 同步
+      setSettings({ ...settingsToSave });
+      console.log('设置保存成功:', settingsToSave);
       
     } catch (error) {
       console.error('保存设置失败:', error);

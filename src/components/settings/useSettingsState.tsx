@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { AISettings } from '@/types/settings';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -97,7 +98,7 @@ export function useSettingsState() {
     setOutlineContext(value);
   };
 
-  // Handle saving settings - 优化保存流程确保状态正确更新
+  // Handle saving settings - 修复保存流程，确保一次性同步更新和保存
   const handleSaveSettings = async () => {
     try {
       const newSettings = {
@@ -113,8 +114,11 @@ export function useSettingsState() {
       
       console.log('准备保存设置:', newSettings);
       
-      // 先更新上下文中的设置
+      // 直接传递完整的设置对象进行更新和保存
       await updateSettings(newSettings);
+      
+      // 等待状态更新完成后再保存
+      await new Promise(resolve => setTimeout(resolve, 100));
       
       // 然后保存到存储
       await saveSettings();
