@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,8 +50,20 @@ const QuickActionPanel: React.FC<QuickActionPanelProps> = ({ onSelectAction }) =
         },
         {
           id: '4',
-          name: '修复语法错误',
-          prompt: '请检查并修复文字中的语法错误、标点符号使用不当等问题，保持文字的准确性。'
+          name: '去AI化',
+          prompt: `对小说原文进行去AI化润色，保留原剧情、角色和事件，优化语言表达：
+
+1. 结构自然化：用场景描写、疑问句或内心独白替换刻板开头，段落间用隐喻或细节衔接
+
+2. 语言人性化：确保主动语态为主，融入俚语成语，添加感官细节和情感化表达，使用口语化词汇
+
+3. 段落优化：控制段落长度，长短句交错，随机插入括号补充细节
+
+4. 反AI检测：替换AI高频词，加入轻微语法容错，避免过于严密的逻辑叙述
+
+5. 风格匹配：语言贴合角色性格与故事背景，融入环境文化细节，保留人性化缺陷
+
+确保润色后文本自然、情感丰富且不易被检测为AI创作。`
         }
       ];
       setActions(defaultActions);
