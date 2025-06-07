@@ -29,44 +29,58 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   const [selectedNovelId, setSelectedNovelId] = useState<string>('');
   const navigate = useNavigate();
 
-  // 当对话框打开时，重置选择并记录可用小说
+  // 当对话框打开时进行完整的数据验证和重置
   useEffect(() => {
     if (isOpen) {
-      console.log('对话框打开，接收到的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
-      setSelectedNovelId(''); // 重置选择
+      console.log('=== 小说选择对话框打开 ===');
+      console.log('接收到的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+      console.log('小说数量:', novels.length);
+      
+      // 强制重置选择状态
+      setSelectedNovelId('');
+      
       if (novels.length > 0) {
-        setSelectedNovelId(novels[0].id);
-        console.log('自动选择第一个小说:', novels[0].title, 'ID:', novels[0].id);
+        // 选择第一个有效的小说
+        const firstNovel = novels[0];
+        setSelectedNovelId(firstNovel.id);
+        console.log('自动选择第一个小说:', firstNovel.title, 'ID:', firstNovel.id);
       } else {
-        console.log('没有可用的小说');
+        console.log('警告：没有可用的小说');
       }
     }
   }, [isOpen, novels]);
 
-  // 当小说列表变化时，验证当前选择是否仍然有效
+  // 验证选择的小说是否仍然有效
   useEffect(() => {
     if (selectedNovelId && novels.length > 0) {
       const currentNovelExists = novels.some(novel => novel.id === selectedNovelId);
       if (!currentNovelExists) {
-        console.log('当前选择的小说不存在，重新选择第一个');
+        console.log('当前选择的小说已失效，重新选择第一个:', selectedNovelId);
         setSelectedNovelId(novels[0].id);
       }
     }
   }, [novels, selectedNovelId]);
 
   const handleConfirm = () => {
+    console.log('=== 确认选择小说 ===');
+    console.log('选择的小说ID:', selectedNovelId);
+    
     if (selectedNovelId) {
       const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
-      console.log('确认选择小说:', selectedNovel?.title, 'ID:', selectedNovelId);
-      onSelectNovel(selectedNovelId);
-      onClose();
+      if (selectedNovel) {
+        console.log('确认选择的小说:', selectedNovel.title);
+        onSelectNovel(selectedNovelId);
+        onClose();
+      } else {
+        console.error('错误：找不到选择的小说', selectedNovelId);
+      }
     } else {
-      console.log('没有选择小说');
+      console.log('没有选择任何小说');
     }
   };
 
   const handleCreateNovel = () => {
-    console.log('前往创建小说');
+    console.log('前往创建小说页面');
     onClose();
     navigate('/novel-editor');
   };
@@ -104,10 +118,13 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
             <>
               <div className="space-y-2">
                 <label className="text-sm font-medium">选择小说：</label>
-                <Select value={selectedNovelId} onValueChange={(value) => {
-                  console.log('用户选择小说:', value, novels.find(n => n.id === value)?.title);
-                  setSelectedNovelId(value);
-                }}>
+                <Select 
+                  value={selectedNovelId} 
+                  onValueChange={(value) => {
+                    console.log('用户选择小说:', value, novels.find(n => n.id === value)?.title);
+                    setSelectedNovelId(value);
+                  }}
+                >
                   <SelectTrigger>
                     <SelectValue placeholder="请选择一本小说" />
                   </SelectTrigger>

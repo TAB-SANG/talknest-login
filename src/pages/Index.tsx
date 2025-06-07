@@ -31,80 +31,106 @@ const Index = () => {
     setSidebarVisible(!sidebarVisible);
   };
   
-  // 清理可能存在的无效小说ID缓存，并确保使用最新的小说列表
+  // 强制清理无效的小说数据和缓存
   useEffect(() => {
+    console.log('=== 开始检查小说数据一致性 ===');
     console.log('当前小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
+    // 获取localStorage中的所有相关数据
+    const storedNovels = localStorage.getItem('novels');
     const storedNovelId = localStorage.getItem('currentNovelId');
-    if (storedNovelId && novels.length > 0) {
-      // 检查存储的小说ID是否还存在
+    
+    console.log('localStorage中的novels数据:', storedNovels);
+    console.log('localStorage中的currentNovelId:', storedNovelId);
+    
+    if (novels.length === 0) {
+      console.log('小说列表为空，清理所有相关缓存');
+      localStorage.removeItem('currentNovelId');
+      localStorage.removeItem('novels');
+      return;
+    }
+    
+    // 检查当前选中的小说是否存在于小说列表中
+    if (storedNovelId) {
       const novelExists = novels.some(novel => novel.id === storedNovelId);
+      console.log(`检查小说ID ${storedNovelId} 是否存在:`, novelExists);
+      
       if (!novelExists) {
-        console.log('清理无效的小说ID缓存:', storedNovelId);
+        console.log('检测到无效的小说ID，清理缓存并选择新的小说');
         localStorage.removeItem('currentNovelId');
-        // 如果当前选中的小说不存在，选择第一个小说
+        
+        // 选择第一个有效的小说
         if (novels.length > 0) {
-          console.log('选择第一个有效小说:', novels[0].title);
-          selectNovel(novels[0].id);
-          localStorage.setItem('currentNovelId', novels[0].id);
+          const firstNovel = novels[0];
+          console.log('选择第一个有效小说:', firstNovel.title, 'ID:', firstNovel.id);
+          selectNovel(firstNovel.id);
+          localStorage.setItem('currentNovelId', firstNovel.id);
         }
       } else {
         // 小说存在，确保选中状态正确
-        console.log('恢复已选择的小说:', storedNovelId);
+        console.log('小说存在，确保选中状态正确');
         selectNovel(storedNovelId);
       }
-    } else if (novels.length > 0 && !currentNovel) {
+    } else if (novels.length > 0) {
       // 没有缓存但有小说，选择第一个
-      console.log('没有缓存，选择第一个小说:', novels[0].title);
-      selectNovel(novels[0].id);
-      localStorage.setItem('currentNovelId', novels[0].id);
-    } else if (novels.length === 0) {
-      // 没有小说，清理缓存
-      console.log('没有小说，清理缓存');
-      localStorage.removeItem('currentNovelId');
+      const firstNovel = novels[0];
+      console.log('没有缓存，选择第一个小说:', firstNovel.title, 'ID:', firstNovel.id);
+      selectNovel(firstNovel.id);
+      localStorage.setItem('currentNovelId', firstNovel.id);
     }
-  }, [novels, currentNovel, selectNovel]);
+    
+    console.log('=== 小说数据一致性检查完成 ===');
+  }, [novels, selectNovel]);
   
   // 当当前小说改变时，更新localStorage
   useEffect(() => {
     if (currentNovel) {
-      console.log('更新当前小说缓存:', currentNovel.title);
+      console.log('当前小说更新为:', currentNovel.title, 'ID:', currentNovel.id);
       localStorage.setItem('currentNovelId', currentNovel.id);
     }
   }, [currentNovel]);
 
-  // 新的创建对话逻辑 - 打开小说选择对话框
+  // 创建新对话 - 打开小说选择对话框
   const handleCreateNewConversation = () => {
-    console.log('准备创建新对话，当前小说数量:', novels.length);
+    console.log('=== 准备创建新对话 ===');
+    console.log('当前小说数量:', novels.length);
+    console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
     if (novels.length === 0) {
-      console.log('没有小说，跳转到小说编辑器');
+      console.log('没有可用小说，跳转到小说编辑器');
       toast.error('请先在小说库中创建一本小说');
       return;
     }
     
-    // 确保对话框获取的是最新的小说列表
-    console.log('打开小说选择对话框，最新小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    // 传递最新的小说列表给对话框
+    console.log('打开小说选择对话框，传递小说列表:', novels.length, '本');
     setIsNovelSelectionOpen(true);
   };
 
-  // 选择小说后创建对话 - 使用小说名称作为对话标题
+  // 选择小说后创建对话
   const handleSelectNovelForConversation = (novelId: string) => {
-    console.log('用户选择小说ID:', novelId);
-    console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.log('=== 处理小说选择 ===');
+    console.log('用户选择的小说ID:', novelId);
+    console.log('当前可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
     const selectedNovel = novels.find(n => n.id === novelId);
     if (selectedNovel) {
       console.log('找到选择的小说:', selectedNovel.title);
+      
+      // 更新当前小说
       selectNovel(novelId);
       localStorage.setItem('currentNovelId', novelId);
+      
       // 使用小说名称创建对话
       createNewConversation(selectedNovel.title);
       toast.success(`已为《${selectedNovel.title}》创建新对话`);
+      
+      console.log('对话创建成功，小说:', selectedNovel.title);
     } else {
-      console.error('未找到选择的小说:', novelId);
-      console.error('当前小说列表:', novels);
-      toast.error('选择的小说不存在，请重新选择');
+      console.error('严重错误：找不到选择的小说');
+      console.error('选择的ID:', novelId);
+      console.error('可用小说:', novels);
+      toast.error('选择的小说不存在，请刷新页面重试');
     }
   };
 
@@ -146,7 +172,7 @@ const Index = () => {
         novels={novels}
       />
       
-      {/* 小说选择对话框 - 传入最新的小说列表并添加调试信息 */}
+      {/* 小说选择对话框 */}
       <NovelSelectionDialog
         isOpen={isNovelSelectionOpen}
         onClose={() => {
