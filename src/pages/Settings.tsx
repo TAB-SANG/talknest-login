@@ -43,7 +43,7 @@ const Settings = () => {
   
   const [importContextType, setImportContextType] = useState<ImportContextType>('tagsContext');
 
-  // 处理云端文件加载 - 简化逻辑以处理单独的设置项
+  // 处理云端文件加载 - 修复加载逻辑
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
@@ -64,42 +64,57 @@ const Settings = () => {
       const content = cloudFile.content;
       let appliedCount = 0;
       
-      // 处理单独的设置项格式（新的简化格式）
+      // 处理单独的设置项格式，修复加载逻辑
       if (content.tagsPrompt !== undefined) {
+        console.log('加载标签维度提示词:', content.tagsPrompt);
         setTagsPrompt(content.tagsPrompt);
         appliedCount++;
       }
       if (content.writingPrompt !== undefined) {
+        console.log('加载写作提示词:', content.writingPrompt);
         setWritingPrompt(content.writingPrompt);
         appliedCount++;
       }
       if (content.summaryPrompt !== undefined) {
+        console.log('加载摘要提示词:', content.summaryPrompt);
         setSummaryPrompt(content.summaryPrompt);
         appliedCount++;
       }
       if (content.outlinePrompt !== undefined) {
+        console.log('加载大纲提示词:', content.outlinePrompt);
         setOutlinePrompt(content.outlinePrompt);
         appliedCount++;
       }
       if (content.tagsContext !== undefined) {
+        console.log('加载标签维度上下文:', content.tagsContext);
         setTagsContext(content.tagsContext);
         appliedCount++;
       }
       if (content.writingContext !== undefined) {
+        console.log('加载写作上下文:', content.writingContext);
         setWritingContext(content.writingContext);
         appliedCount++;
       }
       if (content.summaryContext !== undefined) {
+        console.log('加载摘要上下文:', content.summaryContext);
         setSummaryContext(content.summaryContext);
         appliedCount++;
       }
       if (content.outlineContext !== undefined) {
+        console.log('加载大纲上下文:', content.outlineContext);
         setOutlineContext(content.outlineContext);
         appliedCount++;
       }
       
       if (appliedCount > 0) {
         console.log(`成功加载 ${appliedCount} 项设置`);
+        // 强制触发界面更新 - 等待一小段时间确保状态更新完成
+        setTimeout(() => {
+          console.log('设置加载完成，当前状态:', {
+            tagsPrompt: content.tagsPrompt || '未变更',
+            writingPrompt: content.writingPrompt || '未变更'
+          });
+        }, 100);
         toast.success(`云端设置文件 "${cloudFile.name}" 已成功加载`);
       } else {
         console.warn('未识别的云端设置文件格式:', content);

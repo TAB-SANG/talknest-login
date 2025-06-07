@@ -128,7 +128,7 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
             </div>
 
             {/* 选择列表 - 增加高度以显示全部8个选项 */}
-            <ScrollArea className="max-h-80 border rounded-md p-3">
+            <ScrollArea className="max-h-96 border rounded-md p-3">
               <div className="space-y-3">
                 {uploadOptions.map(option => (
                   <div key={option.id} className="flex items-start space-x-3">
