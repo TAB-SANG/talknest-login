@@ -4,7 +4,7 @@ import { useApi } from '@/contexts/ApiContext';
 import { Button } from '@/components/ui/button';
 import { PanelLeft } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useAi } from '@/contexts/AiContext';
+import { useNovel } from '@/contexts/NovelContext'; // 直接使用 NovelContext
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import ChatArea from '@/components/dashboard/ChatArea';
 import NovelSelectionDialog from '@/components/dashboard/NovelSelectionDialog';
@@ -22,7 +22,8 @@ const Index = () => {
     updateConversationTitle
   } = useApi();
   
-  const { novels, currentNovel, selectNovel } = useAi();
+  // 直接从 NovelContext 获取数据，而不是通过 AiContext
+  const { novels, currentNovel, selectNovel } = useNovel();
   
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [isNovelSelectionOpen, setIsNovelSelectionOpen] = useState(false);
@@ -33,10 +34,11 @@ const Index = () => {
   
   // 强制清理无效的小说数据和缓存
   useEffect(() => {
-    console.log('=== 开始检查小说数据一致性 ===');
-    console.log('当前小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.log('=== 数据一致性检查 - 直接从 NovelContext ===');
+    console.log('NovelContext 中的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.log('NovelContext 中的小说数量:', novels.length);
     
-    // 获取localStorage中的所有相关数据
+    // 获取localStorage中的数据进行比较
     const storedNovels = localStorage.getItem('novels');
     const storedNovelId = localStorage.getItem('currentNovelId');
     
@@ -44,16 +46,15 @@ const Index = () => {
     console.log('localStorage中的currentNovelId:', storedNovelId);
     
     if (novels.length === 0) {
-      console.log('小说列表为空，清理所有相关缓存');
+      console.log('NovelContext 小说列表为空，清理所有相关缓存');
       localStorage.removeItem('currentNovelId');
-      localStorage.removeItem('novels');
       return;
     }
     
     // 检查当前选中的小说是否存在于小说列表中
     if (storedNovelId) {
       const novelExists = novels.some(novel => novel.id === storedNovelId);
-      console.log(`检查小说ID ${storedNovelId} 是否存在:`, novelExists);
+      console.log(`检查小说ID ${storedNovelId} 是否在 NovelContext 中存在:`, novelExists);
       
       if (!novelExists) {
         console.log('检测到无效的小说ID，清理缓存并选择新的小说');
@@ -62,60 +63,60 @@ const Index = () => {
         // 选择第一个有效的小说
         if (novels.length > 0) {
           const firstNovel = novels[0];
-          console.log('选择第一个有效小说:', firstNovel.title, 'ID:', firstNovel.id);
+          console.log('从 NovelContext 选择第一个有效小说:', firstNovel.title, 'ID:', firstNovel.id);
           selectNovel(firstNovel.id);
           localStorage.setItem('currentNovelId', firstNovel.id);
         }
       } else {
         // 小说存在，确保选中状态正确
-        console.log('小说存在，确保选中状态正确');
+        console.log('小说在 NovelContext 中存在，确保选中状态正确');
         selectNovel(storedNovelId);
       }
     } else if (novels.length > 0) {
       // 没有缓存但有小说，选择第一个
       const firstNovel = novels[0];
-      console.log('没有缓存，选择第一个小说:', firstNovel.title, 'ID:', firstNovel.id);
+      console.log('没有缓存，从 NovelContext 选择第一个小说:', firstNovel.title, 'ID:', firstNovel.id);
       selectNovel(firstNovel.id);
       localStorage.setItem('currentNovelId', firstNovel.id);
     }
     
-    console.log('=== 小说数据一致性检查完成 ===');
+    console.log('=== NovelContext 数据一致性检查完成 ===');
   }, [novels, selectNovel]);
   
   // 当当前小说改变时，更新localStorage
   useEffect(() => {
     if (currentNovel) {
-      console.log('当前小说更新为:', currentNovel.title, 'ID:', currentNovel.id);
+      console.log('NovelContext 当前小说更新为:', currentNovel.title, 'ID:', currentNovel.id);
       localStorage.setItem('currentNovelId', currentNovel.id);
     }
   }, [currentNovel]);
 
   // 创建新对话 - 打开小说选择对话框
   const handleCreateNewConversation = () => {
-    console.log('=== 准备创建新对话 ===');
-    console.log('当前小说数量:', novels.length);
-    console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.log('=== 准备创建新对话 - 使用 NovelContext 数据 ===');
+    console.log('NovelContext 中的小说数量:', novels.length);
+    console.log('NovelContext 可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
     if (novels.length === 0) {
-      console.log('没有可用小说，跳转到小说编辑器');
+      console.log('NovelContext 中没有可用小说，跳转到小说编辑器');
       toast.error('请先在小说库中创建一本小说');
       return;
     }
     
     // 传递最新的小说列表给对话框
-    console.log('打开小说选择对话框，传递小说列表:', novels.length, '本');
+    console.log('打开小说选择对话框，传递 NovelContext 小说列表:', novels.length, '本');
     setIsNovelSelectionOpen(true);
   };
 
   // 选择小说后创建对话
   const handleSelectNovelForConversation = (novelId: string) => {
-    console.log('=== 处理小说选择 ===');
+    console.log('=== 处理小说选择 - 使用 NovelContext 数据 ===');
     console.log('用户选择的小说ID:', novelId);
-    console.log('当前可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    console.log('NovelContext 当前可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
     const selectedNovel = novels.find(n => n.id === novelId);
     if (selectedNovel) {
-      console.log('找到选择的小说:', selectedNovel.title);
+      console.log('在 NovelContext 中找到选择的小说:', selectedNovel.title);
       
       // 更新当前小说
       selectNovel(novelId);
@@ -127,9 +128,9 @@ const Index = () => {
       
       console.log('对话创建成功，小说:', selectedNovel.title);
     } else {
-      console.error('严重错误：找不到选择的小说');
+      console.error('严重错误：在 NovelContext 中找不到选择的小说');
       console.error('选择的ID:', novelId);
-      console.error('可用小说:', novels);
+      console.error('NovelContext 可用小说:', novels);
       toast.error('选择的小说不存在，请刷新页面重试');
     }
   };

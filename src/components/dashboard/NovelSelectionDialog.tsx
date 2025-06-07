@@ -33,17 +33,42 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   useEffect(() => {
     if (isOpen) {
       console.log('=== 小说选择对话框打开 ===');
-      console.log('接收到的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
-      console.log('小说数量:', novels.length);
+      console.log('接收到的小说列表详细信息:');
+      novels.forEach((novel, index) => {
+        console.log(`小说 ${index + 1}:`, {
+          id: novel.id,
+          title: novel.title,
+          description: novel.description,
+          chaptersCount: novel.chapters?.length || 0,
+          createdAt: novel.createdAt,
+          updatedAt: novel.updatedAt
+        });
+      });
+      console.log('小说总数量:', novels.length);
       
       // 强制重置选择状态
       setSelectedNovelId('');
       
       if (novels.length > 0) {
-        // 选择第一个有效的小说
-        const firstNovel = novels[0];
-        setSelectedNovelId(firstNovel.id);
-        console.log('自动选择第一个小说:', firstNovel.title, 'ID:', firstNovel.id);
+        // 检查每个小说是否有效
+        const validNovels = novels.filter(novel => 
+          novel && 
+          novel.id && 
+          novel.title && 
+          typeof novel.id === 'string' && 
+          typeof novel.title === 'string'
+        );
+        
+        console.log('有效小说数量:', validNovels.length);
+        console.log('有效小说列表:', validNovels.map(n => ({ id: n.id, title: n.title })));
+        
+        if (validNovels.length > 0) {
+          const firstValidNovel = validNovels[0];
+          setSelectedNovelId(firstValidNovel.id);
+          console.log('自动选择第一个有效小说:', firstValidNovel.title, 'ID:', firstValidNovel.id);
+        } else {
+          console.error('没有有效的小说！');
+        }
       } else {
         console.log('警告：没有可用的小说');
       }
@@ -53,10 +78,16 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   // 验证选择的小说是否仍然有效
   useEffect(() => {
     if (selectedNovelId && novels.length > 0) {
-      const currentNovelExists = novels.some(novel => novel.id === selectedNovelId);
+      const currentNovelExists = novels.some(novel => novel && novel.id === selectedNovelId);
+      console.log(`验证选择的小说 ${selectedNovelId} 是否存在:`, currentNovelExists);
+      
       if (!currentNovelExists) {
         console.log('当前选择的小说已失效，重新选择第一个:', selectedNovelId);
-        setSelectedNovelId(novels[0].id);
+        const validNovels = novels.filter(novel => novel && novel.id && novel.title);
+        if (validNovels.length > 0) {
+          setSelectedNovelId(validNovels[0].id);
+          console.log('重新选择为:', validNovels[0].title, 'ID:', validNovels[0].id);
+        }
       }
     }
   }, [novels, selectedNovelId]);
@@ -64,15 +95,22 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   const handleConfirm = () => {
     console.log('=== 确认选择小说 ===');
     console.log('选择的小说ID:', selectedNovelId);
+    console.log('当前可用小说:', novels.map(n => ({ id: n.id, title: n.title })));
     
     if (selectedNovelId) {
-      const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
+      const selectedNovel = novels.find(novel => novel && novel.id === selectedNovelId);
       if (selectedNovel) {
-        console.log('确认选择的小说:', selectedNovel.title);
+        console.log('确认选择的小说详细信息:', {
+          id: selectedNovel.id,
+          title: selectedNovel.title,
+          description: selectedNovel.description,
+          chaptersCount: selectedNovel.chapters?.length || 0
+        });
         onSelectNovel(selectedNovelId);
         onClose();
       } else {
         console.error('错误：找不到选择的小说', selectedNovelId);
+        console.error('可用的小说ID列表:', novels.map(n => n?.id));
       }
     } else {
       console.log('没有选择任何小说');
@@ -85,7 +123,16 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
     navigate('/novel-editor');
   };
 
-  const selectedNovel = novels.find(novel => novel.id === selectedNovelId);
+  const selectedNovel = novels.find(novel => novel && novel.id === selectedNovelId);
+
+  // 过滤有效小说
+  const validNovels = novels.filter(novel => 
+    novel && 
+    novel.id && 
+    novel.title && 
+    typeof novel.id === 'string' && 
+    typeof novel.title === 'string'
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -101,7 +148,7 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
         </DialogHeader>
         
         <div className="space-y-4 py-4">
-          {novels.length === 0 ? (
+          {validNovels.length === 0 ? (
             <div className="text-center space-y-4">
               <p className="text-muted-foreground">
                 您还没有创建任何小说
@@ -121,7 +168,8 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                 <Select 
                   value={selectedNovelId} 
                   onValueChange={(value) => {
-                    console.log('用户选择小说:', value, novels.find(n => n.id === value)?.title);
+                    const selectedNovel = validNovels.find(n => n.id === value);
+                    console.log('用户选择小说:', value, selectedNovel?.title);
                     setSelectedNovelId(value);
                   }}
                 >
@@ -129,7 +177,7 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                     <SelectValue placeholder="请选择一本小说" />
                   </SelectTrigger>
                   <SelectContent>
-                    {novels.map((novel) => (
+                    {validNovels.map((novel) => (
                       <SelectItem key={novel.id} value={novel.id}>
                         {novel.title}
                       </SelectItem>
@@ -148,6 +196,9 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                       {selectedNovel.description}
                     </p>
                   )}
+                  <p className="text-xs text-purple-500 mt-1">
+                    章节数量: {selectedNovel.chapters?.length || 0}
+                  </p>
                 </div>
               )}
               
