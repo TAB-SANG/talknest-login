@@ -19,39 +19,8 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
   const [isOpen, setIsOpen] = useState(false);
   const [selectedSettings, setSelectedSettings] = useState<string[]>([]);
 
-  // 八个上传选项配置
+  // 简化为8个独立的上传选项
   const uploadOptions = [
-    {
-      id: 'all_settings',
-      label: '完整设置库',
-      description: '包含所有AI设置',
-      data: () => settings,
-      subtype: 'complete'
-    },
-    {
-      id: 'all_prompts',
-      label: '所有提示词',
-      description: '包含四个AI的提示词',
-      data: () => ({
-        tagsPrompt: settings.tagsPrompt,
-        writingPrompt: settings.writingPrompt,
-        summaryPrompt: settings.summaryPrompt,
-        outlinePrompt: settings.outlinePrompt
-      }),
-      subtype: 'prompts'
-    },
-    {
-      id: 'all_contexts',
-      label: '所有上下文',
-      description: '包含四个AI的上下文环境',
-      data: () => ({
-        tagsContext: settings.tagsContext,
-        writingContext: settings.writingContext,
-        summaryContext: settings.summaryContext,
-        outlineContext: settings.outlineContext
-      }),
-      subtype: 'contexts'
-    },
     {
       id: 'tags_prompt',
       label: '标签维度提示词',
@@ -86,6 +55,27 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
       description: '标签维度AI的上下文环境',
       data: () => ({ tagsContext: settings.tagsContext }),
       subtype: 'tags_context'
+    },
+    {
+      id: 'writing_context',
+      label: '写作上下文',
+      description: '写作AI的上下文环境',
+      data: () => ({ writingContext: settings.writingContext }),
+      subtype: 'writing_context'
+    },
+    {
+      id: 'summary_context',
+      label: '摘要上下文',
+      description: '摘要AI的上下文环境',
+      data: () => ({ summaryContext: settings.summaryContext }),
+      subtype: 'summary_context'
+    },
+    {
+      id: 'outline_context',
+      label: '大纲上下文',
+      description: '大纲AI的上下文环境',
+      data: () => ({ outlineContext: settings.outlineContext }),
+      subtype: 'outline_context'
     }
   ];
 
@@ -98,23 +88,9 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
     }
   };
 
-  // 准备上传数据
-  const prepareUploadData = () => {
-    const selectedOptions = uploadOptions.filter(option => 
-      selectedSettings.includes(option.id)
-    );
-    
-    return {
-      selectedCount: selectedOptions.length,
-      settings: selectedOptions.reduce((acc, option) => ({
-        ...acc,
-        [option.id]: option.data()
-      }), {}),
-      summary: {
-        optionsCount: selectedOptions.length,
-        optionNames: selectedOptions.map(option => option.label)
-      }
-    };
+  // 准备上传数据 - 现在是单独上传每个选项
+  const prepareUploadData = (option: typeof uploadOptions[0]) => {
+    return option.data();
   };
 
   const hasSelectedItems = selectedSettings.length > 0;
@@ -148,11 +124,11 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
         <CollapsibleContent>
           <CardContent className="space-y-4">
             <div className="text-sm text-muted-foreground mb-3">
-              选择要上传到云端的设置内容
+              选择要上传到云端的设置内容（每项独立上传）
             </div>
 
-            {/* 选择列表 - 可滚动区域 */}
-            <ScrollArea className="max-h-64 border rounded-md p-3">
+            {/* 选择列表 - 增加高度以显示全部8个选项 */}
+            <ScrollArea className="max-h-80 border rounded-md p-3">
               <div className="space-y-3">
                 {uploadOptions.map(option => (
                   <div key={option.id} className="flex items-start space-x-3">
@@ -179,17 +155,33 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
               </div>
             </ScrollArea>
 
-            {/* 上传按钮 */}
+            {/* 上传按钮区域 - 为每个选中的项目显示独立的上传按钮 */}
             {hasSelectedItems && (
-              <CloudUploadButton
-                data={prepareUploadData()}
-                fileName={`选中的设置-${new Date().toLocaleDateString()}`}
-                fileType="settings"
-                fileSubtype="selected"
-                onSuccess={onUploadSuccess}
-                variant="default"
-                className="w-full"
-              />
+              <div className="space-y-2">
+                <div className="text-sm font-medium text-muted-foreground mb-2">
+                  点击下方按钮单独上传每项设置：
+                </div>
+                <div className="grid gap-2">
+                  {selectedSettings.map(settingId => {
+                    const option = uploadOptions.find(opt => opt.id === settingId);
+                    if (!option) return null;
+                    
+                    return (
+                      <CloudUploadButton
+                        key={settingId}
+                        data={prepareUploadData(option)}
+                        fileName={`${option.label}-${new Date().toLocaleDateString()}`}
+                        fileType="settings"
+                        fileSubtype={option.subtype}
+                        onSuccess={onUploadSuccess}
+                        variant="outline"
+                        size="sm"
+                        className="w-full justify-start"
+                      />
+                    );
+                  })}
+                </div>
+              </div>
             )}
 
             {!hasSelectedItems && (
