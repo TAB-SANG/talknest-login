@@ -303,8 +303,10 @@ export type Database = {
           created_at: string | null
           id: string
           membership_tier: string
+          payment_method: string | null
           referral_code: string | null
           user_id: string
+          wechat_order_id: string | null
         }
         Insert: {
           agent_code?: string | null
@@ -312,8 +314,10 @@ export type Database = {
           created_at?: string | null
           id?: string
           membership_tier: string
+          payment_method?: string | null
           referral_code?: string | null
           user_id: string
+          wechat_order_id?: string | null
         }
         Update: {
           agent_code?: string | null
@@ -321,7 +325,68 @@ export type Database = {
           created_at?: string | null
           id?: string
           membership_tier?: string
+          payment_method?: string | null
           referral_code?: string | null
+          user_id?: string
+          wechat_order_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_wechat_order_id_fkey"
+            columns: ["wechat_order_id"]
+            isOneToOne: false
+            referencedRelation: "wechat_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wechat_orders: {
+        Row: {
+          body: string
+          code_url: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          membership_tier: string
+          out_trade_no: string
+          paid_at: string | null
+          prepay_id: string | null
+          status: string
+          total_fee: number
+          transaction_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          code_url?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          membership_tier: string
+          out_trade_no: string
+          paid_at?: string | null
+          prepay_id?: string | null
+          status?: string
+          total_fee: number
+          transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          code_url?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          membership_tier?: string
+          out_trade_no?: string
+          paid_at?: string | null
+          prepay_id?: string | null
+          status?: string
+          total_fee?: number
+          transaction_id?: string | null
+          updated_at?: string
           user_id?: string
         }
         Relationships: []

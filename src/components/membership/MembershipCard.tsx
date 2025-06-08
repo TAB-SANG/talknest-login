@@ -1,105 +1,124 @@
 
 import React from 'react';
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Tag, CheckCircle2, Stars, CreditCard } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Check, Star, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
-export type MembershipTier = {
+export interface MembershipTier {
   id: string;
   name: string;
   price: number;
   wordLimit: number;
-  isPopular?: boolean;
   features: string[];
+  isPopular?: boolean;
   discountPercentage?: number;
-};
+}
 
 interface MembershipCardProps {
   tier: MembershipTier;
-  isActive?: boolean;
+  isActive: boolean;
   onSelectPlan: (tierId: string) => void;
-  isLoading?: boolean;
+  isLoading: boolean;
 }
 
-export const MembershipCard = ({
+export const MembershipCard: React.FC<MembershipCardProps> = ({
   tier,
-  isActive = false,
+  isActive,
   onSelectPlan,
-  isLoading = false,
-}: MembershipCardProps) => {
-  const { id, name, price, wordLimit, isPopular, features, discountPercentage } = tier;
-  const originalPrice = discountPercentage ? Math.round(price / (1 - discountPercentage / 100)) : price;
+  isLoading
+}) => {
+  const navigate = useNavigate();
   
+  const originalPrice = tier.price;
+  const discountedPrice = tier.discountPercentage 
+    ? tier.price * (1 - tier.discountPercentage / 100)
+    : tier.price;
+
+  // 格式化字数限制显示
+  const formatWordLimit = (limit: number): string => {
+    if (limit >= 10000) {
+      return `${(limit / 10000).toFixed(0)}万字`;
+    }
+    return `${limit.toLocaleString()}字`;
+  };
+
+  const handleSelectPlan = () => {
+    if (isActive) return;
+    
+    // 跳转到微信支付页面
+    navigate(`/wechat-pay?tier=${tier.id}&amount=${discountedPrice}`);
+  };
+
   return (
-    <Card className={cn(
-      "flex flex-col h-full transition-all duration-300 shadow-lg",
-      isPopular 
-        ? "bg-gradient-to-br from-white to-purple-50 border-purple-300 relative before:absolute before:inset-0 before:rounded-lg before:shadow-[0_0_0_2px] before:shadow-primary/30 before:-z-10" 
-        : "bg-gradient-to-br from-white to-slate-50 border-slate-200 hover:border-primary/30",
-      isActive 
-        ? "ring-2 ring-primary ring-offset-2 shadow-xl" 
-        : "hover:shadow-xl hover:translate-y-[-2px]"
-    )}>
-      <CardHeader className={cn(
-        "space-y-1 pb-6 relative overflow-hidden",
-        isPopular 
-          ? "bg-gradient-to-r from-primary/10 to-purple-50 after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[1px] after:bg-gradient-to-r after:from-transparent after:via-primary/30 after:to-transparent" 
-          : "after:content-[''] after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[1px] after:bg-gradient-to-r after:from-transparent after:via-slate-200 after:to-transparent"
-      )}>
-        {isPopular && (
-          <div className="px-3 py-1 text-xs font-medium bg-primary text-white rounded-full w-fit mb-2 flex items-center gap-1 shadow-md">
-            <Stars className="h-3 w-3" />
+    <Card className={`relative transition-all duration-300 hover:shadow-lg ${
+      tier.isPopular ? 'border-primary shadow-md scale-105' : ''
+    } ${isActive ? 'border-green-500 bg-green-50' : ''}`}>
+      {tier.isPopular && (
+        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+          <Badge className="bg-primary text-primary-foreground px-3 py-1 rounded-full">
+            <Star className="w-3 h-3 mr-1" />
             最受欢迎
-          </div>
-        )}
-        <CardTitle className="text-xl flex items-center gap-2 text-gray-800">
-          {name}
-          {isActive && <CheckCircle2 className="h-5 w-5 text-green-500" />}
-        </CardTitle>
-        <CardDescription className="flex items-baseline gap-2">
-          <span className="text-3xl font-bold bg-gradient-to-r from-primary to-purple-700 bg-clip-text text-transparent">{price}¥</span>
-          <span className="text-muted-foreground">/月</span>
-          {discountPercentage && (
-            <span className="text-sm line-through text-muted-foreground">{originalPrice}¥</span>
-          )}
-          {discountPercentage && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700 shadow-sm">省{discountPercentage}%</span>
-          )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex-1 pt-4">
-        <div className="text-base font-medium mb-5 flex items-center gap-2 p-2 rounded-md bg-gradient-to-r from-primary/10 to-purple-100/50 shadow-inner border border-purple-100">
-          <Tag className="h-4 w-4 text-primary" />
-          <span className="text-primary/80">{wordLimit.toLocaleString()}字/月</span>
+          </Badge>
         </div>
-        <ul className="space-y-3 text-sm mt-4">
-          {features.map((feature, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-              <span className="text-gray-600">{feature}</span>
+      )}
+      
+      {tier.discountPercentage && (
+        <div className="absolute -top-2 -right-2">
+          <Badge variant="destructive" className="rounded-full px-2 py-1 text-xs">
+            省{tier.discountPercentage}%
+          </Badge>
+        </div>
+      )}
+
+      <CardHeader className="text-center pb-4">
+        <h3 className="text-xl font-bold">{tier.name}</h3>
+        <div className="space-y-1">
+          {tier.discountPercentage ? (
+            <div className="space-y-1">
+              <p className="text-2xl font-bold text-primary">¥{discountedPrice}</p>
+              <p className="text-sm text-muted-foreground line-through">¥{originalPrice}</p>
+            </div>
+          ) : (
+            <p className="text-3xl font-bold text-primary">¥{tier.price}</p>
+          )}
+          <p className="text-sm text-muted-foreground">每月 / {formatWordLimit(tier.wordLimit)}</p>
+        </div>
+      </CardHeader>
+
+      <CardContent>
+        <ul className="space-y-3">
+          {tier.features.map((feature, index) => (
+            <li key={index} className="flex items-start gap-2">
+              <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+              <span className="text-sm">{feature}</span>
             </li>
           ))}
         </ul>
       </CardContent>
-      <CardFooter className="pt-2">
-        <Button 
-          onClick={() => onSelectPlan(id)} 
+
+      <CardFooter>
+        <Button
+          className="w-full"
+          onClick={handleSelectPlan}
           disabled={isLoading || isActive}
-          variant={isActive ? "outline" : "default"}
-          className={cn(
-            "w-full transition-all duration-300",
-            isPopular 
-              ? "bg-gradient-to-r from-primary to-purple-600 shadow-md hover:shadow-lg hover:from-primary/90 hover:to-purple-600/90" 
-              : isActive 
-                ? "border-primary text-primary hover:bg-primary/5"
-                : ""
-          )}
+          variant={isActive ? "secondary" : (tier.isPopular ? "default" : "outline")}
         >
-          <CreditCard className="mr-2 h-4 w-4" />
-          {isActive ? "当前方案" : "选择此方案"}
+          {isLoading ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              处理中...
+            </>
+          ) : isActive ? (
+            "当前方案"
+          ) : (
+            "立即开通"
+          )}
         </Button>
       </CardFooter>
     </Card>
   );
 };
+
+export default MembershipCard;

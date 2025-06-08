@@ -17,3 +17,12 @@ verify_jwt = true
 
 [functions.polish-ai]
 verify_jwt = true
+
+[functions.wechat-pay]
+verify_jwt = true
+
+[functions.wechat-callback]
+verify_jwt = false
+
+[functions.wechat-status]
+verify_jwt = true
