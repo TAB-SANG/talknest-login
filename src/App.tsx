@@ -1,9 +1,8 @@
-
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Toaster } from '@/components/ui/sonner';
-import { ErrorBoundary } from '@/components/ErrorBoundary';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import { NetworkStatus } from '@/components/common/NetworkStatus';
 
 // Import pages

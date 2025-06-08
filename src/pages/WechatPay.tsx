@@ -87,25 +87,26 @@ const WechatPay = () => {
     }
   };
 
-  // 检查支付状态
+  // 检查支付状态 - 使用安全的方式调用状态查询
   const checkPaymentStatus = async () => {
     if (!paymentData) return;
 
     try {
-      const { data, error } = await supabase.functions.invoke('wechat-status', {
-        body: {},
-        headers: {},
-      });
-
-      // 使用URL参数方式调用
+      // 使用正确的方式调用wechat-status函数，传递orderId作为查询参数
       const response = await fetch(
-        `${supabase.supabaseUrl}/functions/v1/wechat-status?orderId=${paymentData.orderId}`,
+        `https://fsbrmyqvzfbndwtkiugd.supabase.co/functions/v1/wechat-status?orderId=${paymentData.orderId}`,
         {
+          method: 'GET',
           headers: {
-            Authorization: `Bearer ${supabase.supabaseKey}`,
+            'Authorization': `Bearer ${supabase.supabaseKey}`,
+            'apikey': supabase.supabaseKey,
           },
         }
       );
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
       const result = await response.json();
 
