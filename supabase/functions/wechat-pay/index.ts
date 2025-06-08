@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
 
     // 微信统一下单参数
     const params = {
-      appid: 'wx_app_id', // 这里需要您的微信公众号或小程序的appid
+      appid: 'wxf4e3fb3b826f9e0a', // 使用提供的真实AppID
       mch_id: merchantId,
       nonce_str: nonceStr,
       body: `会员充值-${membershipTier}`,
@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 400,
+      status: 400,
       }
     );
   }
