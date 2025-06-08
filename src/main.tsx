@@ -4,7 +4,6 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { BrowserRouter } from 'react-router-dom';
-import { Toaster } from '@/components/ui/sonner';
 import { AuthProvider } from './contexts/AuthContext';
 import { NovelProvider } from './contexts/NovelContext';
 import { AiProvider } from './contexts/AiContext';
@@ -24,7 +23,6 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <SettingsProvider>
                 <ApiProvider>
                   <App />
-                  <Toaster />
                 </ApiProvider>
               </SettingsProvider>
             </AiProvider>
