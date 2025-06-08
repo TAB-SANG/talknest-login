@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Check, Star, Loader2 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
 export interface MembershipTier {
   id: string;
@@ -14,6 +13,7 @@ export interface MembershipTier {
   features: string[];
   isPopular?: boolean;
   discountPercentage?: number;
+  isTest?: boolean;
 }
 
 interface MembershipCardProps {
@@ -29,8 +29,6 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
   onSelectPlan,
   isLoading
 }) => {
-  const navigate = useNavigate();
-  
   const originalPrice = tier.price;
   const discountedPrice = tier.discountPercentage 
     ? tier.price * (1 - tier.discountPercentage / 100)
@@ -47,14 +45,16 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
   const handleSelectPlan = () => {
     if (isActive) return;
     
-    // 跳转到微信支付页面
-    navigate(`/wechat-pay?tier=${tier.id}&amount=${discountedPrice}`);
+    // 调用父组件的选择函数，让父组件处理验证和支付逻辑
+    onSelectPlan(tier.id);
   };
 
   return (
     <Card className={`relative transition-all duration-300 hover:shadow-lg ${
       tier.isPopular ? 'border-primary shadow-md scale-105' : ''
-    } ${isActive ? 'border-green-500 bg-green-50' : ''}`}>
+    } ${tier.isTest ? 'border-orange-500 bg-orange-50' : ''} ${
+      isActive ? 'border-green-500 bg-green-50' : ''
+    }`}>
       {tier.isPopular && (
         <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
           <Badge className="bg-primary text-primary-foreground px-3 py-1 rounded-full">
@@ -64,7 +64,15 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
         </div>
       )}
       
-      {tier.discountPercentage && (
+      {tier.isTest && (
+        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+          <Badge className="bg-orange-500 text-white px-3 py-1 rounded-full">
+            测试套餐
+          </Badge>
+        </div>
+      )}
+      
+      {tier.discountPercentage && !tier.isTest && (
         <div className="absolute -top-2 -right-2">
           <Badge variant="destructive" className="rounded-full px-2 py-1 text-xs">
             省{tier.discountPercentage}%
@@ -75,7 +83,7 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
       <CardHeader className="text-center pb-4">
         <h3 className="text-xl font-bold">{tier.name}</h3>
         <div className="space-y-1">
-          {tier.discountPercentage ? (
+          {tier.discountPercentage && !tier.isTest ? (
             <div className="space-y-1">
               <p className="text-2xl font-bold text-primary">¥{discountedPrice}</p>
               <p className="text-sm text-muted-foreground line-through">¥{originalPrice}</p>

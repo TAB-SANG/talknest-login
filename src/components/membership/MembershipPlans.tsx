@@ -10,8 +10,17 @@ import { useCharacterCount } from '@/hooks/useCharacterCount';
 import { useMembership } from '@/hooks/useMembership';
 import { AgentSelector } from './AgentSelector';
 import { ReferralCodeInput } from './ReferralCodeInput';
+import { useNavigate } from 'react-router-dom';
 
-const MEMBERSHIP_TIERS: MembershipTier[] = [{
+const MEMBERSHIP_TIERS: MembershipTier[] = [
+{
+  id: 'test',
+  name: '测试套餐',
+  price: 0.01,
+  wordLimit: 200000, // 20万字
+  isTest: true,
+  features: ['每月20万字AI生成', '测试用套餐', '完整功能体验', '会员专属优先客服']
+}, {
   id: 'basic',
   name: '基础会员',
   price: 50,
@@ -49,6 +58,7 @@ export const MembershipPlans = ({
   onOpenChange
 }: MembershipPlansProps) => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { updateCharacterCount, loadCharacterUsage } = useCharacterCount();
   
   const {
@@ -84,73 +94,20 @@ export const MembershipPlans = ({
       if (!isValid) return;
     }
     
-    setIsProcessing(true);
-    try {
-      // 模拟支付过程 - 实际项目中应该重定向到支付页面
-      // 在实际场景中，这里应该跳转到支付网关（如支付宝、微信支付等）
-      // 支付成功后，由支付回调更新会员状态
-
-      await new Promise(resolve => setTimeout(resolve, 1500)); // 模拟网络请求
-
-      const selectedTier = MEMBERSHIP_TIERS.find(tier => tier.id === tierId);
-      if (!selectedTier) {
-        throw new Error('未找到选择的会员方案');
-      }
-      
-      const vipExpiry = new Date();
-      vipExpiry.setMonth(vipExpiry.getMonth() + 1); // 设置过期时间为1个月后
-      
-      // 记录交易
-      const { data: transactionData, error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: user.id,
-          amount: selectedTier.price,
-          membership_tier: tierId,
-          agent_code: agentCode,
-          referral_code: showReferralField ? referralCode : null
-        })
-        .select();
-        
-      if (transactionError) throw transactionError;
-
-      // 更新用户资料
-      const { error } = await supabase.auth.updateUser({
-        data: {
-          is_vip: true,
-          vip_expiry: vipExpiry.toISOString(),
-          membership_tier: tierId,
-          words_quota: selectedTier.wordLimit
-        }
-      });
-      
-      if (error) throw error;
-
-      // 更新数据库中的信息
-      const { error: profileError } = await supabase.from('profiles').update({
-        is_vip: true,
-        vip_expiry: vipExpiry.toISOString(),
-        membership_tier: tierId,
-        words_quota: selectedTier.wordLimit,
-        membership_start_date: new Date().toISOString()
-      }).eq('id', user.id);
-      
-      if (profileError) throw profileError;
-      
-      // 处理推荐奖励
-      if (showReferralField && referralCode) {
-        await processReferralReward(referralCode, user.id, tierId);
-      }
-      
-      toast.success('会员方案更新成功！');
-      loadCharacterUsage(); // 重新加载字符使用情况
-      onOpenChange(false);
-    } catch (error) {
-      console.error('更新会员失败:', error);
-      toast.error('更新会员失败，请重试');
-    } finally {
-      setIsProcessing(false);
+    const selectedTier = MEMBERSHIP_TIERS.find(tier => tier.id === tierId);
+    if (!selectedTier) {
+      toast.error('未找到选择的会员方案');
+      return;
     }
+
+    // 计算最终价格
+    const finalPrice = selectedTier.discountPercentage 
+      ? selectedTier.price * (1 - selectedTier.discountPercentage / 100)
+      : selectedTier.price;
+    
+    // 跳转到微信支付页面
+    navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}`);
+    onOpenChange(false);
   };
   
   const getCurrentTierId = () => {
@@ -187,7 +144,7 @@ export const MembershipPlans = ({
           />
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 pb-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 p-4 pb-20">
           {MEMBERSHIP_TIERS.map(tier => (
             <MembershipCard 
               key={tier.id} 
