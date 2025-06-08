@@ -87,31 +87,23 @@ const WechatPay = () => {
     }
   };
 
-  // 检查支付状态 - 使用安全的方式调用状态查询
+  // 检查支付状态 - 使用正确的方式调用状态查询
   const checkPaymentStatus = async () => {
     if (!paymentData) return;
 
     try {
-      // 使用正确的方式调用wechat-status函数，传递orderId作为查询参数
-      const response = await fetch(
-        `https://fsbrmyqvzfbndwtkiugd.supabase.co/functions/v1/wechat-status?orderId=${paymentData.orderId}`,
-        {
-          method: 'GET',
-          headers: {
-            'Authorization': `Bearer ${supabase.supabaseKey}`,
-            'apikey': supabase.supabaseKey,
-          },
-        }
-      );
+      // 使用 supabase.functions.invoke 方法来调用 edge function
+      const { data, error } = await supabase.functions.invoke('wechat-status', {
+        body: { orderId: paymentData.orderId }
+      });
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+      if (error) {
+        console.error('检查支付状态失败:', error);
+        return;
       }
 
-      const result = await response.json();
-
-      if (result.success) {
-        const status = result.data.status;
+      if (data?.success) {
+        const status = data.data.status;
         console.log('支付状态:', status);
         
         if (status === 'PAID') {
