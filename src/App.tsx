@@ -1,3 +1,4 @@
+
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -89,6 +90,7 @@ function App() {
               <Settings />
             </ProtectedRoute>
           } />
+          {/* 小说库 - 修复路由 */}
           <Route path="/novel-editor" element={
             <ProtectedRoute>
               <NovelEditor />
@@ -99,26 +101,31 @@ function App() {
               <NovelDetail />
             </ProtectedRoute>
           } />
+          {/* 知识库 */}
           <Route path="/knowledge-base" element={
             <ProtectedRoute>
               <KnowledgeBase />
             </ProtectedRoute>
           } />
+          {/* 大纲库 */}
           <Route path="/outline-library" element={
             <ProtectedRoute>
               <OutlineLibrary />
             </ProtectedRoute>
           } />
+          {/* 润色聊天 */}
           <Route path="/polish-chat" element={
             <ProtectedRoute>
               <PolishChat />
             </ProtectedRoute>
           } />
+          {/* 云端文件 */}
           <Route path="/cloud-files" element={
             <ProtectedRoute>
               <CloudFiles />
             </ProtectedRoute>
           } />
+          {/* 微信支付 */}
           <Route path="/wechat-pay" element={
             <ProtectedRoute>
               <WechatPay />

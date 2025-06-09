@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -25,7 +24,7 @@ export function useNovelEditing() {
   const handleNovelClick = (novel: Novel) => {
     console.info('选中小说:', novel.id, '导航到详情页面');
     selectNovel(novel.id);
-    navigate(`/novel-detail/${novel.id}`);
+    navigate(`/novel/${novel.id}`); // 修复路由路径
   };
 
   const handleCreateNovel = async (title: string, description: string) => {
