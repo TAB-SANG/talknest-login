@@ -8,7 +8,6 @@ import { AuthProvider } from './contexts/AuthContext';
 import { NovelProvider } from './contexts/NovelContext';
 import { SettingsProvider } from './contexts/SettingsContext';
 import { ApiProvider } from './contexts/ApiContext';
-import { AiProvider } from './contexts/AiContext';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const queryClient = new QueryClient();
@@ -21,9 +20,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <NovelProvider>
             <SettingsProvider>
               <ApiProvider>
-                <AiProvider>
-                  <App />
-                </AiProvider>
+                <App />
               </ApiProvider>
             </SettingsProvider>
           </NovelProvider>
