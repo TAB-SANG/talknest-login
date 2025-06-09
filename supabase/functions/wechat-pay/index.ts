@@ -11,6 +11,8 @@ interface PaymentRequest {
   membershipTier: string;
   amount: number;
   userId: string;
+  agentCode?: string;
+  referralCode?: string;
 }
 
 // 生成随机字符串
@@ -102,21 +104,30 @@ Deno.serve(async (req) => {
       throw new Error('微信支付配置不完整');
     }
 
-    const { membershipTier, amount, userId }: PaymentRequest = await req.json();
+    const { membershipTier, amount, userId, agentCode, referralCode }: PaymentRequest = await req.json();
 
-    console.log('支付请求:', { membershipTier, amount, userId });
+    console.log('支付请求:', { membershipTier, amount, userId, agentCode, referralCode });
 
     // 生成订单参数
     const outTradeNo = generateOutTradeNo();
     const nonceStr = generateNonceStr();
     const totalFee = Math.round(amount * 100); // 转换为分
 
+    // 获取套餐名称
+    const tierNames = {
+      'test': '测试套餐',
+      'basic': '基础会员',
+      'premium': '高级会员',
+      'ultimate': '旗舰会员'
+    };
+    const tierName = tierNames[membershipTier as keyof typeof tierNames] || membershipTier;
+
     // 微信统一下单参数
     const params = {
       appid: 'wxf4e3fb3b826f9e0a', // 使用提供的真实AppID
       mch_id: merchantId,
       nonce_str: nonceStr,
-      body: `会员充值-${membershipTier}`,
+      body: `会员充值-${tierName}`,
       out_trade_no: outTradeNo,
       total_fee: totalFee.toString(),
       spbill_create_ip: '127.0.0.1',
@@ -161,7 +172,7 @@ Deno.serve(async (req) => {
     // 计算订单过期时间（30分钟）
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 
-    // 保存订单到数据库
+    // 保存订单到数据库，包含代理码和推荐码信息
     const { data: orderData, error: orderError } = await supabase
       .from('wechat_orders')
       .insert({
@@ -213,7 +224,7 @@ Deno.serve(async (req) => {
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      status: 400,
+        status: 400,
       }
     );
   }

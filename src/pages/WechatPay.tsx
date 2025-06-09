@@ -31,6 +31,8 @@ const WechatPay = () => {
   useEffect(() => {
     const membershipTier = searchParams.get('tier');
     const amount = searchParams.get('amount');
+    const agentCode = searchParams.get('agent');
+    const referralCode = searchParams.get('referral');
     
     if (!membershipTier || !amount || !user) {
       toast.error('支付参数错误');
@@ -38,23 +40,28 @@ const WechatPay = () => {
       return;
     }
 
-    createWechatOrder(membershipTier, parseFloat(amount));
+    console.log('支付页面参数:', { membershipTier, amount, agentCode, referralCode });
+    createWechatOrder(membershipTier, parseFloat(amount), agentCode || '', referralCode || '');
   }, [searchParams, user]);
 
   // 创建微信支付订单
-  const createWechatOrder = async (membershipTier: string, amount: number) => {
+  const createWechatOrder = async (membershipTier: string, amount: number, agentCode: string, referralCode: string) => {
     try {
       setIsLoading(true);
       
-      console.log('创建微信支付订单:', { membershipTier, amount, userId: user?.id });
+      console.log('创建微信支付订单:', { membershipTier, amount, userId: user?.id, agentCode, referralCode });
 
       const { data, error } = await supabase.functions.invoke('wechat-pay', {
         body: {
           membershipTier,
           amount,
-          userId: user?.id
+          userId: user?.id,
+          agentCode,
+          referralCode
         }
       });
+
+      console.log('微信支付响应:', { data, error });
 
       if (error) {
         console.error('创建订单失败:', error);
@@ -62,6 +69,7 @@ const WechatPay = () => {
       }
 
       if (!data?.success) {
+        console.error('订单创建失败:', data);
         throw new Error(data?.error || '创建订单失败');
       }
 
@@ -87,12 +95,11 @@ const WechatPay = () => {
     }
   };
 
-  // 检查支付状态 - 使用正确的方式调用状态查询
+  // 检查支付状态
   const checkPaymentStatus = async () => {
     if (!paymentData) return;
 
     try {
-      // 使用 supabase.functions.invoke 方法来调用 edge function
       const { data, error } = await supabase.functions.invoke('wechat-status', {
         body: { orderId: paymentData.orderId }
       });
@@ -156,6 +163,7 @@ const WechatPay = () => {
   // 获取会员方案名称
   const getMembershipName = (tier: string): string => {
     const names = {
+      'test': '测试套餐',
       'basic': '基础会员',
       'premium': '高级会员',
       'ultimate': '旗舰会员'
@@ -294,6 +302,7 @@ const WechatPay = () => {
               <ul className="text-blue-600 space-y-1">
                 <li>• 请在30分钟内完成支付</li>
                 <li>• 支付完成后会员立即生效</li>
+                <li>• 测试套餐也使用真实支付流程</li>
                 <li>• 如遇问题请联系客服</li>
               </ul>
             </div>

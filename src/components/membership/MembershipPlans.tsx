@@ -108,14 +108,11 @@ export const MembershipPlans = ({
         ? selectedTier.price * (1 - selectedTier.discountPercentage / 100)
         : selectedTier.price;
       
-      // 如果是测试套餐，直接模拟支付成功
-      if (tierId === 'test') {
-        await simulateTestPayment(selectedTier, user.id);
-        return;
-      }
+      // 所有套餐都使用真实的微信支付，包括测试套餐
+      console.log('发起支付请求:', { tierId, finalPrice, userId: user.id, agentCode, referralCode });
       
-      // 其他套餐跳转到微信支付页面
-      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}`);
+      // 跳转到微信支付页面
+      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}&agent=${agentCode}&referral=${referralCode || ''}`);
       onOpenChange(false);
       
     } catch (error) {
@@ -123,60 +120,6 @@ export const MembershipPlans = ({
       toast.error('处理支付时出错');
     } finally {
       setIsProcessing(false);
-    }
-  };
-
-  // 模拟测试支付
-  const simulateTestPayment = async (tier: MembershipTier, userId: string) => {
-    try {
-      // 更新用户会员状态
-      const vipExpiry = new Date();
-      vipExpiry.setMonth(vipExpiry.getMonth() + 1);
-
-      const { error: updateUserError } = await supabase
-        .from('profiles')
-        .update({
-          is_vip: true,
-          vip_expiry: vipExpiry.toISOString(),
-          membership_tier: tier.id,
-          words_quota: tier.wordLimit,
-          membership_start_date: new Date().toISOString()
-        })
-        .eq('id', userId);
-
-      if (updateUserError) {
-        console.error('更新用户会员状态失败:', updateUserError);
-        throw updateUserError;
-      }
-
-      // 处理推荐奖励
-      if (showReferralField && referralCode) {
-        await processReferralReward(referralCode, userId, tier.id);
-      }
-
-      // 记录模拟交易
-      const { error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: userId,
-          amount: tier.price,
-          membership_tier: tier.id,
-          payment_method: 'SIMULATE_TEST'
-        });
-
-      if (transactionError) {
-        console.error('记录交易失败:', transactionError);
-      }
-
-      toast.success('测试支付成功！会员已激活');
-      onOpenChange(false);
-      
-      // 刷新用户数据
-      await loadCharacterUsage();
-      
-    } catch (error) {
-      console.error('模拟支付失败:', error);
-      toast.error('模拟支付失败');
     }
   };
   
@@ -229,7 +172,7 @@ export const MembershipPlans = ({
         <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent">
           <div className="max-w-lg mx-auto flex items-center gap-3 bg-primary/10 p-3 rounded-lg">
             <Shield className="h-5 w-5 text-primary" />
-            <p className="text-sm">测试套餐为模拟支付，其他套餐使用微信支付。</p>
+            <p className="text-sm">付款安全由微信支付提供保障，测试套餐同样支持真实支付。</p>
           </div>
         </div>
       </SheetContent>
