@@ -1,8 +1,8 @@
+
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { SparklesIcon, Lightbulb, BookText, MessageSquare } from 'lucide-react';
-import LibraryStatusChecker from '@/components/debug/LibraryStatusChecker';
 
 const Index = () => {
   return (
@@ -43,11 +43,6 @@ const Index = () => {
               </Link>
             </div>
           </div>
-        </div>
-        
-        {/* 添加库状态检查 */}
-        <div className="mb-12">
-          <LibraryStatusChecker />
         </div>
         
         <div className="bg-white shadow overflow-hidden sm:rounded-lg">
