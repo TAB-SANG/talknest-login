@@ -43,17 +43,40 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
   };
 
   const handleSelectPlan = () => {
-    if (isActive) return;
+    // 测试套餐始终可以购买，其他套餐检查是否已激活
+    if (!tier.isTest && isActive) return;
     
     // 调用父组件的选择函数，让父组件处理验证和支付逻辑
     onSelectPlan(tier.id);
+  };
+
+  // 获取按钮文字
+  const getButtonText = () => {
+    if (isLoading) {
+      return (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          处理中...
+        </>
+      );
+    }
+    
+    if (tier.isTest) {
+      return "立即测试"; // 测试套餐始终显示"立即测试"
+    }
+    
+    if (isActive) {
+      return "当前方案";
+    }
+    
+    return "立即开通";
   };
 
   return (
     <Card className={`relative transition-all duration-300 hover:shadow-lg ${
       tier.isPopular ? 'border-primary shadow-md scale-105' : ''
     } ${tier.isTest ? 'border-orange-500 bg-orange-50' : ''} ${
-      isActive ? 'border-green-500 bg-green-50' : ''
+      isActive && !tier.isTest ? 'border-green-500 bg-green-50' : ''
     }`}>
       {tier.isPopular && (
         <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
@@ -110,19 +133,10 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
         <Button
           className="w-full"
           onClick={handleSelectPlan}
-          disabled={isLoading || isActive}
-          variant={isActive ? "secondary" : (tier.isPopular ? "default" : "outline")}
+          disabled={isLoading || (!tier.isTest && isActive)}
+          variant={(!tier.isTest && isActive) ? "secondary" : (tier.isPopular ? "default" : "outline")}
         >
-          {isLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              处理中...
-            </>
-          ) : isActive ? (
-            "当前方案"
-          ) : (
-            "立即开通"
-          )}
+          {getButtonText()}
         </Button>
       </CardFooter>
     </Card>

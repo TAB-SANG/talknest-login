@@ -1,3 +1,4 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { crypto } from 'https://deno.land/std@0.177.0/crypto/mod.ts';
 
@@ -230,33 +231,50 @@ Deno.serve(async (req) => {
         console.error('记录交易失败:', transactionError);
       }
 
-      // 更新用户会员状态
-      const membershipTiers = {
-        'basic': { wordLimit: 100000, price: 50 },
-        'premium': { wordLimit: 220000, price: 100 },
-        'ultimate': { wordLimit: 500000, price: 200 }
-      };
+      // 处理会员状态更新
+      if (order.membership_tier === 'test') {
+        // 测试套餐：不更新会员状态，只给予5000字符奖励
+        console.log('测试套餐支付成功，给予5000字符奖励');
+        
+        const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
+          user_id_param: order.user_id,
+          amount_param: 5000
+        });
 
-      const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
-      if (tierInfo) {
-        const vipExpiry = new Date();
-        vipExpiry.setMonth(vipExpiry.getMonth() + 1);
-
-        const { error: updateUserError } = await supabase
-          .from('profiles')
-          .update({
-            is_vip: true,
-            vip_expiry: vipExpiry.toISOString(),
-            membership_tier: order.membership_tier,
-            words_quota: tierInfo.wordLimit,
-            membership_start_date: new Date().toISOString()
-          })
-          .eq('id', order.user_id);
-
-        if (updateUserError) {
-          console.error('更新用户会员状态失败:', updateUserError);
+        if (updateQuotaError) {
+          console.error('为测试用户增加字符额度失败:', updateQuotaError);
         } else {
-          console.log('用户会员状态更新成功');
+          console.log('测试套餐字符额度增加成功');
+        }
+      } else {
+        // 正式会员套餐：更新会员状态
+        const membershipTiers = {
+          'basic': { wordLimit: 100000, price: 50 },
+          'premium': { wordLimit: 220000, price: 100 },
+          'ultimate': { wordLimit: 500000, price: 200 }
+        };
+
+        const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
+        if (tierInfo) {
+          const vipExpiry = new Date();
+          vipExpiry.setMonth(vipExpiry.getMonth() + 1);
+
+          const { error: updateUserError } = await supabase
+            .from('profiles')
+            .update({
+              is_vip: true,
+              vip_expiry: vipExpiry.toISOString(),
+              membership_tier: order.membership_tier,
+              words_quota: tierInfo.wordLimit,
+              membership_start_date: new Date().toISOString()
+            })
+            .eq('id', order.user_id);
+
+          if (updateUserError) {
+            console.error('更新用户会员状态失败:', updateUserError);
+          } else {
+            console.log('用户会员状态更新成功');
+          }
         }
       }
 

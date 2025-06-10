@@ -128,8 +128,11 @@ export const MembershipPlans = ({
     }
   };
   
+  // 修改getCurrentTierId函数，让测试套餐始终显示为可购买状态
   const getCurrentTierId = () => {
-    return user?.membershipTier || null;
+    // 测试套餐永远不显示为当前方案，始终可以购买
+    const currentTier = user?.membershipTier || null;
+    return currentTier;
   };
   
   return (
@@ -167,7 +170,7 @@ export const MembershipPlans = ({
             <MembershipCard 
               key={tier.id} 
               tier={tier} 
-              isActive={getCurrentTierId() === tier.id} 
+              isActive={tier.id !== 'test' && getCurrentTierId() === tier.id} 
               onSelectPlan={handleSelectPlan} 
               isLoading={isProcessing} 
             />
