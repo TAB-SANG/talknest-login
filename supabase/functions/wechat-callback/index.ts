@@ -1,3 +1,4 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
@@ -265,7 +266,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // 获取微信支付配置
-    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb010203040506070809101112131415';
+    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb123456789101112131415161718192';
 
     console.log('环境变量配置状态:');
     console.log('- SUPABASE_URL:', supabaseUrl ? '已配置' : '未配置');

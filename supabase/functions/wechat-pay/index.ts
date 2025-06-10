@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
 
     // 获取微信支付配置
     const merchantId = Deno.env.get('WECHAT_MERCHANT_ID')!;
-    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb010203040506070809101112131415';
+    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb123456789101112131415161718192';
     
     // 修复回调URL，指向正确的edge function
     const notifyUrl = `${supabaseUrl}/functions/v1/wechat-callback`;
