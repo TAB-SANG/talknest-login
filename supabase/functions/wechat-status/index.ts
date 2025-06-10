@@ -17,7 +17,10 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const orderId = url.searchParams.get('orderId');
 
+    console.log('收到支付状态查询请求，订单ID:', orderId);
+
     if (!orderId) {
+      console.error('订单ID为空');
       throw new Error('订单ID不能为空');
     }
 
@@ -56,6 +59,14 @@ Deno.serve(async (req) => {
       
       order.status = 'EXPIRED';
     }
+
+    console.log('返回订单状态:', {
+      orderId: order.id,
+      status: order.status,
+      membershipTier: order.membership_tier,
+      amount: order.total_fee / 100,
+      isExpired: isExpired
+    });
 
     return new Response(
       JSON.stringify({

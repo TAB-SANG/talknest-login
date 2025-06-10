@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -100,9 +99,19 @@ const WechatPay = () => {
     if (!paymentData) return;
 
     try {
+      console.log('检查支付状态，订单ID:', paymentData.orderId);
+      
       const { data, error } = await supabase.functions.invoke('wechat-status', {
-        body: { orderId: paymentData.orderId }
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        }
+      }, {
+        // 通过URL参数传递订单ID
+        urlParams: new URLSearchParams({ orderId: paymentData.orderId })
       });
+
+      console.log('支付状态检查响应:', { data, error });
 
       if (error) {
         console.error('检查支付状态失败:', error);
