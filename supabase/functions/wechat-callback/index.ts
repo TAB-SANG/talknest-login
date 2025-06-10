@@ -1,4 +1,3 @@
-
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
@@ -186,18 +185,18 @@ Deno.serve(async (req) => {
 
       // 处理会员状态更新
       if (order.membership_tier === 'test') {
-        // 测试套餐：给予5000字符奖励
-        console.log('处理测试套餐，给予5000字符奖励，用户ID:', order.user_id);
+        // 测试套餐：给予200万字符奖励
+        console.log('处理测试套餐，给予200万字符奖励，用户ID:', order.user_id);
         
         const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
           user_id_param: order.user_id,
-          amount_param: 5000
+          amount_param: 2000000 // 200万字符
         });
 
         if (updateQuotaError) {
           console.error('为测试用户增加字符额度失败:', updateQuotaError);
         } else {
-          console.log('测试套餐字符额度增加成功');
+          console.log('测试套餐字符额度增加成功，已增加200万字符');
         }
       } else {
         // 正式会员套餐：更新会员状态
