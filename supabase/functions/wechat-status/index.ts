@@ -13,9 +13,8 @@ Deno.serve(async (req) => {
   }
 
   try {
-    // 从URL参数获取订单ID
-    const url = new URL(req.url);
-    const orderId = url.searchParams.get('orderId');
+    // 从请求体获取订单ID
+    const { orderId } = await req.json();
 
     console.log('收到支付状态查询请求，订单ID:', orderId);
 

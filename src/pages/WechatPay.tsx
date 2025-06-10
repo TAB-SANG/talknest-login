@@ -101,14 +101,9 @@ const WechatPay = () => {
     try {
       console.log('检查支付状态，订单ID:', paymentData.orderId);
       
+      // 正确的方式：通过body传递订单ID
       const { data, error } = await supabase.functions.invoke('wechat-status', {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        }
-      }, {
-        // 通过URL参数传递订单ID
-        urlParams: new URLSearchParams({ orderId: paymentData.orderId })
+        body: { orderId: paymentData.orderId }
       });
 
       console.log('支付状态检查响应:', { data, error });
