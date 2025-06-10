@@ -264,13 +264,13 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 获取微信支付配置 - 使用新的API密钥
-    const apiKey = 'zb010203040506070809101112131415';
+    // 获取微信支付配置
+    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb010203040506070809101112131415';
 
     console.log('环境变量配置状态:');
     console.log('- SUPABASE_URL:', supabaseUrl ? '已配置' : '未配置');
     console.log('- SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? '已配置' : '未配置');
-    console.log('- 新的微信API密钥已更新为:', apiKey);
+    console.log('- 使用的微信API密钥:', apiKey);
 
     // 处理支付结果通知（POST请求）
     if (req.method === 'POST') {

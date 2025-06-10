@@ -93,18 +93,18 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // 获取微信支付配置 - 使用新的API密钥
+    // 获取微信支付配置
     const merchantId = Deno.env.get('WECHAT_MERCHANT_ID')!;
-    const apiKey = 'zb010203040506070809101112131415';
+    const apiKey = Deno.env.get('WECHAT_API_KEY') || 'zb010203040506070809101112131415';
     
     // 修复回调URL，指向正确的edge function
     const notifyUrl = `${supabaseUrl}/functions/v1/wechat-callback`;
 
     console.log('微信支付配置:', { merchantId: merchantId ? '已配置' : '未配置', notifyUrl });
-    console.log('使用新的API密钥:', apiKey);
+    console.log('使用API密钥:', apiKey);
 
-    if (!merchantId || !apiKey) {
-      throw new Error('微信支付配置不完整');
+    if (!merchantId) {
+      throw new Error('微信支付配置不完整：缺少商户ID');
     }
 
     const { membershipTier, amount, userId, agentCode, referralCode }: PaymentRequest = await req.json();
