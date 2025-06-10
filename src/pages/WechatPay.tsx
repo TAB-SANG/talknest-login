@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -132,7 +133,7 @@ const WechatPay = () => {
                 amount: paymentData.amount 
               } 
             });
-          }, 3000);
+          }, 2000); // 减少延迟时间到2秒
         } else if (status === 'EXPIRED') {
           setPaymentStatus('expired');
           toast.error('订单已过期，请重新支付');
@@ -160,20 +161,29 @@ const WechatPay = () => {
       });
     }, 1000);
 
-    // 支付状态检查逻辑：
-    // 前30秒每3秒检查一次，30秒后每5秒检查一次，最多检查60次
-    const statusCheckInterval = setInterval(() => {
-      if (checkCount < 60 && paymentStatus === 'pending') {
-        const checkFrequency = checkCount < 10 ? 3000 : 5000; // 前10次每3秒，之后每5秒
-        checkPaymentStatus();
-      }
-    }, checkCount < 10 ? 3000 : 5000);
-
     return () => {
       clearInterval(interval);
+    };
+  }, [paymentData, paymentStatus]);
+
+  // 独立的支付状态检查
+  useEffect(() => {
+    if (!paymentData || paymentStatus !== 'pending') return;
+
+    // 立即检查一次
+    checkPaymentStatus();
+
+    // 设置定期检查
+    const statusCheckInterval = setInterval(() => {
+      if (checkCount < 120 && paymentStatus === 'pending') { // 增加最大检查次数
+        checkPaymentStatus();
+      }
+    }, 2000); // 减少检查间隔到2秒，提高响应速度
+
+    return () => {
       clearInterval(statusCheckInterval);
     };
-  }, [paymentData, paymentStatus, checkCount]);
+  }, [paymentData, paymentStatus]);
 
   // 手动检查支付状态
   const handleManualCheck = () => {
@@ -311,7 +321,7 @@ const WechatPay = () => {
                       手动检查支付状态
                     </Button>
                     <p className="text-xs text-muted-foreground mt-1">
-                      已检查 {checkCount} 次
+                      已检查 {checkCount} 次，每2秒自动检查
                     </p>
                   </div>
                 </div>
@@ -325,7 +335,7 @@ const WechatPay = () => {
                   <h3 className="text-xl font-semibold text-green-600 mb-2">支付成功！</h3>
                   <p className="text-muted-foreground">
                     {paymentData.membershipTier === 'test' 
-                      ? '测试套餐购买成功，已为您增加5000字符额度' 
+                      ? '测试套餐购买成功，已为您增加200万字符额度' 
                       : '您的会员已激活'}
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">正在跳转到个人中心...</p>
@@ -354,7 +364,7 @@ const WechatPay = () => {
               <h4 className="font-medium text-blue-700 mb-2">支付说明：</h4>
               <ul className="text-blue-600 space-y-1">
                 <li>• 请在30分钟内完成支付</li>
-                <li>• 支付完成后系统会自动检测</li>
+                <li>• 支付完成后系统每2秒自动检测</li>
                 <li>• 测试套餐支持0.01元多次购买</li>
                 <li>• 如长时间未检测到，可点击手动检查</li>
                 <li>• 如遇问题请联系客服</li>
