@@ -18,7 +18,7 @@ function parseXmlResponse(xml: string): Record<string, string> {
   return result;
 }
 
-// MD5 hash function - 简化的MD5实现
+// MD5 hash function - 完整实现
 function md5(str: string): string {
   function toHexStr(n: number): string {
     return n.toString(16).padStart(8, '0');
@@ -193,7 +193,7 @@ function md5(str: string): string {
   return (wordToHex(a) + wordToHex(b) + wordToHex(c) + wordToHex(d)).toLowerCase();
 }
 
-// 验证微信支付签名 - 修复版本
+// 验证微信支付签名 - 严格按照微信标准
 function verifySignature(params: Record<string, any>, apiKey: string): boolean {
   const receivedSign = params.sign;
   if (!receivedSign) {
@@ -205,57 +205,72 @@ function verifySignature(params: Record<string, any>, apiKey: string): boolean {
   const signParams = { ...params };
   delete signParams.sign;
   
-  console.log('验证签名的参数:', JSON.stringify(signParams, null, 2));
+  console.log('=== 微信签名验证开始 ===');
+  console.log('原始参数:', JSON.stringify(signParams, null, 2));
+  console.log('接收的签名:', receivedSign);
+  console.log('API密钥前4位:', apiKey ? apiKey.substring(0, 4) + '***' : '未配置');
   
-  // 按照微信要求：过滤空值，按ASCII码排序
+  // 严格按照微信文档：1. 过滤空值参数  2. 按参数名ASCII码排序
   const filteredParams: Record<string, string> = {};
   Object.keys(signParams).forEach(key => {
     const value = signParams[key];
-    // 过滤空值 - 微信要求过滤空字符串、null、undefined
-    if (value !== '' && value !== null && value !== undefined) {
+    // 微信要求：参数值为空不参与签名
+    if (value !== null && value !== undefined && value !== '') {
       filteredParams[key] = String(value);
     }
   });
   
+  console.log('过滤后的参数:', JSON.stringify(filteredParams, null, 2));
+  
   // 按参数名ASCII码排序
   const sortedKeys = Object.keys(filteredParams).sort();
-  console.log('过滤并排序后的参数键:', sortedKeys);
-  console.log('过滤后的参数:', filteredParams);
+  console.log('排序后的参数键:', sortedKeys);
   
-  // 拼接字符串
+  // 拼接字符串：key1=value1&key2=value2...
   const stringA = sortedKeys
     .map(key => `${key}=${filteredParams[key]}`)
     .join('&');
     
-  console.log('拼接字符串A:', stringA);
+  console.log('步骤1 - 拼接字符串A:', stringA);
   
-  // 拼接密钥
+  // 拼接密钥：stringA + "&key=" + API密钥
   const stringSignTemp = `${stringA}&key=${apiKey}`;
-  console.log('签名字符串:', stringSignTemp);
+  console.log('步骤2 - 拼接密钥后的字符串:', stringSignTemp.substring(0, 100) + '...');
+  console.log('待签名字符串长度:', stringSignTemp.length);
   
   // MD5签名并转大写
   try {
     const calculatedSign = md5(stringSignTemp).toUpperCase();
-    console.log('计算的签名:', calculatedSign);
-    console.log('接收的签名:', receivedSign);
-    console.log('签名是否匹配:', calculatedSign === receivedSign);
+    console.log('步骤3 - 计算的MD5签名:', calculatedSign);
+    console.log('步骤4 - 微信传入的签名:', receivedSign);
     
-    // 如果签名不匹配，输出更详细的调试信息
-    if (calculatedSign !== receivedSign) {
-      console.error('签名验证失败 - 详细信息:');
-      console.error('- 参数数量:', Object.keys(filteredParams).length);
-      console.error('- 字符串长度:', stringSignTemp.length);
-      console.error('- API密钥长度:', apiKey.length);
-      console.error('- 计算签名长度:', calculatedSign.length);
-      console.error('- 接收签名长度:', receivedSign.length);
+    const isMatch = calculatedSign === receivedSign;
+    console.log('签名验证结果:', isMatch ? '✅ 成功' : '❌ 失败');
+    
+    if (!isMatch) {
+      console.error('=== 签名验证失败详细分析 ===');
+      console.error('1. 参数对比:');
+      console.error('   - 过滤后参数数量:', Object.keys(filteredParams).length);
+      console.error('   - 排序后的键:', sortedKeys.join(', '));
+      console.error('2. 字符串对比:');
+      console.error('   - 拼接字符串长度:', stringA.length);
+      console.error('   - 签名字符串长度:', stringSignTemp.length);
+      console.error('   - API密钥长度:', apiKey.length);
+      console.error('3. 签名对比:');
+      console.error('   - 计算签名长度:', calculatedSign.length);
+      console.error('   - 接收签名长度:', receivedSign.length);
+      console.error('   - 签名格式正确:', calculatedSign.length === 32 && receivedSign.length === 32);
       
-      // 逐字符比较前10个字符
-      for (let i = 0; i < Math.min(10, calculatedSign.length, receivedSign.length); i++) {
-        console.error(`字符${i}: 计算='${calculatedSign[i]}' 接收='${receivedSign[i]}' 匹配=${calculatedSign[i] === receivedSign[i]}`);
+      // 逐字符对比前20个字符
+      console.error('4. 字符逐位对比（前20位）:');
+      for (let i = 0; i < Math.min(20, calculatedSign.length, receivedSign.length); i++) {
+        const match = calculatedSign[i] === receivedSign[i];
+        console.error(`   [${i.toString().padStart(2, '0')}] 计算='${calculatedSign[i]}' 接收='${receivedSign[i]}' ${match ? '✅' : '❌'}`);
       }
     }
     
-    return calculatedSign === receivedSign;
+    console.log('=== 微信签名验证结束 ===');
+    return isMatch;
   } catch (error) {
     console.error('MD5计算失败:', error);
     return false;
@@ -273,7 +288,6 @@ Deno.serve(async (req) => {
   console.log('请求时间:', new Date().toISOString());
   console.log('请求方法:', req.method);
   console.log('请求URL:', req.url);
-  console.log('请求头:', JSON.stringify(Object.fromEntries(req.headers.entries()), null, 2));
   
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -297,11 +311,12 @@ Deno.serve(async (req) => {
       throw new Error('微信支付API密钥未配置');
     }
 
-    console.log('环境变量配置状态:');
-    console.log('- SUPABASE_URL:', supabaseUrl ? '已配置' : '未配置');
-    console.log('- SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? '已配置' : '未配置');
-    console.log('- WECHAT_API_KEY:', apiKey ? '已配置' : '未配置');
-    console.log('- API密钥前4位:', apiKey ? apiKey.substring(0, 4) + '***' : '未配置');
+    console.log('=== 环境配置检查 ===');
+    console.log('- SUPABASE_URL:', supabaseUrl ? '✅ 已配置' : '❌ 未配置');
+    console.log('- SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? '✅ 已配置' : '❌ 未配置');
+    console.log('- WECHAT_API_KEY:', apiKey ? '✅ 已配置' : '❌ 未配置');
+    console.log('- 微信API密钥:', apiKey ? `${apiKey.substring(0, 8)}***${apiKey.substring(apiKey.length - 4)}` : '未配置');
+    console.log('- API密钥长度:', apiKey ? apiKey.length : 0);
 
     // 处理支付结果通知（POST请求）
     if (req.method === 'POST') {
@@ -310,7 +325,7 @@ Deno.serve(async (req) => {
       // 解析XML请求体
       const xmlBody = await req.text();
       console.log('收到的XML内容长度:', xmlBody.length);
-      console.log('XML内容:', xmlBody);
+      console.log('XML内容预览:', xmlBody.substring(0, 200) + '...');
       
       if (!xmlBody || xmlBody.trim() === '') {
         console.error('收到空的XML内容');
@@ -352,7 +367,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      console.log('微信支付回调签名验证成功');
+      console.log('✅ 微信支付回调签名验证成功');
 
       // 检查支付是否成功
       if (callbackData.return_code !== 'SUCCESS' || callbackData.result_code !== 'SUCCESS') {
