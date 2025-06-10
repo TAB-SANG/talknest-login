@@ -1,3 +1,4 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { crypto } from 'https://deno.land/std@0.177.0/crypto/mod.ts';
 
@@ -71,16 +72,23 @@ function buildXmlResponse(returnCode: string, returnMsg: string): string {
 }
 
 Deno.serve(async (req) => {
-  console.log('收到微信支付回调请求，方法:', req.method);
-  console.log('请求头:', Object.fromEntries(req.headers.entries()));
+  // 记录所有请求
+  console.log('=== 微信回调函数被调用 ===');
+  console.log('请求时间:', new Date().toISOString());
+  console.log('请求方法:', req.method);
+  console.log('请求URL:', req.url);
+  console.log('请求头:', JSON.stringify(Object.fromEntries(req.headers.entries()), null, 2));
+  console.log('User-Agent:', req.headers.get('User-Agent'));
+  console.log('Content-Type:', req.headers.get('Content-Type'));
   
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
+    console.log('处理OPTIONS请求');
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    console.log('收到微信支付回调');
+    console.log('开始处理微信支付回调');
     
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -91,19 +99,52 @@ Deno.serve(async (req) => {
     const apiKey = Deno.env.get('WECHAT_API_KEY')!;
 
     if (!apiKey) {
+      console.error('微信支付API密钥未配置');
       throw new Error('微信支付API密钥未配置');
     }
 
+    console.log('环境变量配置状态:');
+    console.log('- SUPABASE_URL:', supabaseUrl ? '已配置' : '未配置');
+    console.log('- SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? '已配置' : '未配置');
+    console.log('- WECHAT_API_KEY:', apiKey ? '已配置' : '未配置');
+
     // 处理支付结果通知（POST请求）
     if (req.method === 'POST') {
+      console.log('收到POST请求，开始处理支付通知');
+      
       // 解析XML请求体
       const xmlBody = await req.text();
-      console.log('收到微信支付回调XML:', xmlBody);
+      console.log('收到的XML内容长度:', xmlBody.length);
+      console.log('XML内容前200字符:', xmlBody.substring(0, 200));
+      
+      if (!xmlBody || xmlBody.trim() === '') {
+        console.error('收到空的XML内容');
+        return new Response(
+          buildXmlResponse('FAIL', '请求体为空'),
+          {
+            headers: { 'Content-Type': 'application/xml' },
+            status: 200,
+          }
+        );
+      }
       
       const callbackData = parseXmlResponse(xmlBody);
-      console.log('解析后的回调数据:', callbackData);
+      console.log('解析后的回调数据:', JSON.stringify(callbackData, null, 2));
+
+      // 验证必要字段
+      if (!callbackData.out_trade_no) {
+        console.error('缺少订单号字段');
+        return new Response(
+          buildXmlResponse('FAIL', '缺少订单号'),
+          {
+            headers: { 'Content-Type': 'application/xml' },
+            status: 200,
+          }
+        );
+      }
 
       // 验证签名
+      console.log('开始验证签名...');
       const isValidSignature = await verifySignature({ ...callbackData }, apiKey);
       if (!isValidSignature) {
         console.error('签名验证失败');
@@ -134,9 +175,13 @@ Deno.serve(async (req) => {
       const transactionId = callbackData.transaction_id;
       const totalFee = parseInt(callbackData.total_fee);
 
-      console.log('微信支付成功回调:', { outTradeNo, transactionId, totalFee });
+      console.log('微信支付成功回调详情:');
+      console.log('- 商户订单号:', outTradeNo);
+      console.log('- 微信交易号:', transactionId);
+      console.log('- 支付金额(分):', totalFee);
 
       // 查找订单
+      console.log('开始查找订单...');
       const { data: order, error: orderError } = await supabase
         .from('wechat_orders')
         .select('*')
@@ -145,9 +190,19 @@ Deno.serve(async (req) => {
         .single();
 
       if (orderError || !order) {
-        console.error('订单不存在或已处理:', orderError);
+        console.error('订单查找失败:', orderError);
+        console.log('尝试查找所有相关订单...');
+        
+        const { data: allOrders, error: allOrdersError } = await supabase
+          .from('wechat_orders')
+          .select('*')
+          .eq('out_trade_no', outTradeNo);
+          
+        console.log('所有相关订单:', allOrders);
+        console.log('查询错误:', allOrdersError);
+        
         return new Response(
-          buildXmlResponse('FAIL', '订单不存在'),
+          buildXmlResponse('FAIL', '订单不存在或已处理'),
           {
             headers: { 'Content-Type': 'application/xml' },
             status: 200,
@@ -155,11 +210,13 @@ Deno.serve(async (req) => {
         );
       }
 
-      console.log('找到待处理订单:', order);
+      console.log('找到待处理订单:', JSON.stringify(order, null, 2));
 
       // 验证金额
       if (order.total_fee !== totalFee) {
-        console.error('金额不匹配:', { orderAmount: order.total_fee, paidAmount: totalFee });
+        console.error('金额不匹配:');
+        console.log('- 订单金额:', order.total_fee);
+        console.log('- 支付金额:', totalFee);
         return new Response(
           buildXmlResponse('FAIL', '金额不匹配'),
           {
@@ -170,6 +227,7 @@ Deno.serve(async (req) => {
       }
 
       // 更新订单状态
+      console.log('开始更新订单状态...');
       const { error: updateOrderError } = await supabase
         .from('wechat_orders')
         .update({
@@ -194,6 +252,7 @@ Deno.serve(async (req) => {
       console.log('订单状态更新成功，开始处理会员权益');
 
       // 记录交易
+      console.log('开始记录交易...');
       const { error: transactionError } = await supabase
         .from('transactions')
         .insert({
@@ -206,12 +265,14 @@ Deno.serve(async (req) => {
 
       if (transactionError) {
         console.error('记录交易失败:', transactionError);
+      } else {
+        console.log('交易记录成功');
       }
 
       // 处理会员状态更新
       if (order.membership_tier === 'test') {
         // 测试套餐：给予5000字符奖励
-        console.log('处理测试套餐，给予5000字符奖励');
+        console.log('处理测试套餐，给予5000字符奖励，用户ID:', order.user_id);
         
         const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
           user_id_param: order.user_id,
@@ -221,10 +282,12 @@ Deno.serve(async (req) => {
         if (updateQuotaError) {
           console.error('为测试用户增加字符额度失败:', updateQuotaError);
         } else {
-          console.log('测试套餐字符额度增加成功，用户ID:', order.user_id);
+          console.log('测试套餐字符额度增加成功');
         }
       } else {
         // 正式会员套餐：更新会员状态
+        console.log('处理正式会员套餐:', order.membership_tier);
+        
         const membershipTiers = {
           'basic': { wordLimit: 100000, price: 50 },
           'premium': { wordLimit: 220000, price: 100 },
@@ -250,12 +313,14 @@ Deno.serve(async (req) => {
           if (updateUserError) {
             console.error('更新用户会员状态失败:', updateUserError);
           } else {
-            console.log('用户会员状态更新成功，用户ID:', order.user_id);
+            console.log('用户会员状态更新成功');
           }
         }
       }
 
-      console.log('支付回调处理完成，订单号:', outTradeNo);
+      console.log('=== 支付回调处理完成 ===');
+      console.log('订单号:', outTradeNo);
+      console.log('处理结果: 成功');
 
       // 返回成功响应给微信
       return new Response(
@@ -269,11 +334,16 @@ Deno.serve(async (req) => {
 
     // GET请求处理（微信验证）
     if (req.method === 'GET') {
+      console.log('收到GET请求，处理微信验证');
       const url = new URL(req.url);
+      const params = Object.fromEntries(url.searchParams);
+      console.log('GET请求参数:', params);
+      
       const echostr = url.searchParams.get('echostr');
       console.log('微信回调验证请求，echostr:', echostr);
       
       if (echostr) {
+        console.log('返回echostr进行验证');
         return new Response(echostr, {
           headers: { 'Content-Type': 'text/plain' },
           status: 200,
@@ -282,10 +352,13 @@ Deno.serve(async (req) => {
     }
 
     // 其他请求方法
+    console.log('不支持的请求方法:', req.method);
     return new Response('Method not allowed', { status: 405 });
 
   } catch (error) {
-    console.error('支付回调处理错误:', error);
+    console.error('=== 支付回调处理错误 ===');
+    console.error('错误详情:', error);
+    console.error('错误堆栈:', error.stack);
     return new Response(
       buildXmlResponse('FAIL', '处理失败'),
       {
