@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useTokenTracking } from '@/hooks/useTokenTracking';
+import { estimatePromptTokens } from '@/utils/tokenCalculator';
 import { Novel, NovelChapter } from '@/types/novel';
 
 const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) => {
   const { user } = useAuth();
   const { settings } = useSettings();
+  const { recordTokenUsage, checkBeforeAPICall } = useTokenTracking();
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
@@ -22,7 +25,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     // 获取所有章节的内容并按创建时间排序
     const content = novel.chapters
       .sort((a, b) => {
-        // 使用创建时间来排序，而不是order属性
         return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       })
       .map(chapter => chapter.content)
@@ -33,14 +35,26 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return '';
     }
 
+    // 预估token使用量
+    const estimatedTokens = estimatePromptTokens(
+      content, 
+      settings?.summaryContext || '', 
+      novel.summary || ''
+    );
+    
+    console.log(`摘要生成预估token使用量: ${estimatedTokens}`);
+    
+    // 检查token限制
+    if (!checkBeforeAPICall(estimatedTokens)) {
+      return '';
+    }
+
     try {
       setIsSummaryProcessing(true);
       
-      // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
       
-      // 从localStorage获取令牌
       let authToken = null;
       try {
         const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
@@ -56,7 +70,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         throw new Error('认证令牌获取失败');
       }
 
-      // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
@@ -65,7 +78,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('请求内容长度:', content.length);
       console.log('请求用户ID:', user?.id || '未登录');
       
-      // 发送API请求
+      const requestInput = content + (novel.summary ? `\n\n之前的摘要：${novel.summary}` : '');
+      
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -97,7 +111,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         } else if (response.status === 401 || response.status === 403) {
           errorMessage = '认证失败，请重新登录';
         } else if (response.status === 500) {
-          // 检查是否是DeepSeek API相关错误
           if (errorMessage.includes('zhaiyaoDEEPSEEK_API_KEY')) {
             errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
           } else if (errorMessage.includes('DeepSeek API错误')) {
@@ -111,7 +124,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
 
       const data = await response.json();
       
-      // 检查响应数据是否包含摘要
       if (!data.summary) {
         const errorMsg = '摘要生成失败：API返回空响应';
         console.error(errorMsg, data);
@@ -122,7 +134,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const summary = data.summary;
       console.log('摘要生成成功, 长度:', summary.length);
 
-      // 更新小说摘要
+      // 记录token使用
+      await recordTokenUsage(
+        requestInput,
+        summary,
+        settings?.summaryPrompt || '默认摘要提示词'
+      );
+
       setNovels(novels.map(n => {
         if (n.id === novelId) {
           return { ...n, summary: summary };
@@ -134,7 +152,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return summary;
     } catch (error) {
       console.error('摘要生成失败:', error);
-      // 不要在这里再次显示toast，因为上面已经处理了
       return '';
     } finally {
       setIsSummaryProcessing(false);
@@ -149,7 +166,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       return '';
     }
 
-    // 获取最新一章的内容（按创建时间排序）
     const lastChapter = novel.chapters.length > 0 ? 
       novel.chapters.sort((a, b) => {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -157,14 +173,26 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     
     const lastContent = lastChapter ? lastChapter.content : '';
     
+    // 预估token使用量
+    const estimatedTokens = estimatePromptTokens(
+      prompt, 
+      settings?.writingContext || '', 
+      lastContent
+    );
+    
+    console.log(`写作生成预估token使用量: ${estimatedTokens}`);
+    
+    // 检查token限制
+    if (!checkBeforeAPICall(estimatedTokens)) {
+      return '';
+    }
+    
     try {
       setIsWritingProcessing(true);
 
-      // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
       
-      // 从localStorage获取令牌
       let authToken = null;
       try {
         const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
@@ -183,17 +211,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('准备调用写作AI函数，URL:', apiUrl);
       console.log('请求提示词长度:', prompt.length);
       console.log('最新一章内容长度:', lastContent.length);
-      console.log('请求用户ID:', user?.id || '未登录');
-      console.log('写作提示词已提供:', !!settings?.writingPrompt);
-      console.log('写作上下文环境已提供:', !!settings?.writingContext);
-      console.log('认证令牌状态:', authToken ? '有效' : '无效');
       
-      // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
       
-      // 发送API请求
+      const requestInput = prompt + (novel.summary ? `\n\n摘要：${novel.summary}` : '') + (lastContent ? `\n\n最新章节：${lastContent}` : '');
+      
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -236,7 +260,13 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const content = data.content || '';
       
       console.log('章节内容生成成功, 长度:', content.length);
-      console.log('内容前100字符:', content.substring(0, 100) + '...');
+      
+      // 记录token使用
+      await recordTokenUsage(
+        requestInput,
+        content,
+        settings?.writingPrompt || '默认写作提示词'
+      );
 
       return content;
     } catch (error) {
@@ -250,14 +280,22 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
   
   // Function to generate tag dimensions
   const generateTagDimensions = async (prompt: string) => {
+    // 预估token使用量
+    const estimatedTokens = estimatePromptTokens(prompt, settings?.tagsContext || '');
+    
+    console.log(`标签维度生成预估token使用量: ${estimatedTokens}`);
+    
+    // 检查token限制
+    if (!checkBeforeAPICall(estimatedTokens)) {
+      return [];
+    }
+    
     try {
       setIsTagsProcessing(true);
       
-      // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/tags-ai`;
       
-      // 从localStorage获取令牌
       let authToken = null;
       try {
         const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
@@ -273,15 +311,14 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
         throw new Error('认证令牌获取失败');
       }
       
-      // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
       
-      // 从localStorage获取标签维度上下文
       const tagDimensionsContext = localStorage.getItem('tagDimensionsKnowledgeBase') || '';
       
-      // 发送API请求
+      const requestInput = prompt + (tagDimensionsContext ? `\n\n知识库：${tagDimensionsContext}` : '');
+      
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -311,7 +348,16 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       }
       
       const data = await response.json();
-      return data.tags || [];
+      const tags = data.tags || [];
+      
+      // 记录token使用
+      await recordTokenUsage(
+        requestInput,
+        JSON.stringify(tags),
+        settings?.tagsPrompt || '默认标签提示词'
+      );
+      
+      return tags;
       
     } catch (error) {
       console.error('标签维度生成失败:', error);
