@@ -1,4 +1,3 @@
-
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { crypto } from 'https://deno.land/std@0.177.0/crypto/mod.ts';
 
@@ -72,6 +71,9 @@ function buildXmlResponse(returnCode: string, returnMsg: string): string {
 }
 
 Deno.serve(async (req) => {
+  console.log('收到微信支付回调请求，方法:', req.method);
+  console.log('请求头:', Object.fromEntries(req.headers.entries()));
+  
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -87,43 +89,16 @@ Deno.serve(async (req) => {
 
     // 获取微信支付配置
     const apiKey = Deno.env.get('WECHAT_API_KEY')!;
-    const wechatToken = Deno.env.get('WECHAT_TOKEN')!;
 
-    if (!apiKey || !wechatToken) {
-      throw new Error('微信支付配置不完整');
-    }
-
-    // 检查是否是Token验证请求（GET请求）
-    if (req.method === 'GET') {
-      const url = new URL(req.url);
-      const signature = url.searchParams.get('signature');
-      const timestamp = url.searchParams.get('timestamp');
-      const nonce = url.searchParams.get('nonce');
-      const echostr = url.searchParams.get('echostr');
-
-      console.log('收到Token验证请求:', { signature, timestamp, nonce, echostr });
-
-      if (signature && timestamp && nonce && echostr) {
-        // 验证Token
-        const isValidToken = verifyWechatToken(signature, timestamp, nonce, wechatToken);
-        if (isValidToken) {
-          console.log('Token验证成功');
-          return new Response(echostr, {
-            headers: { 'Content-Type': 'text/plain' },
-            status: 200,
-          });
-        } else {
-          console.log('Token验证失败');
-          return new Response('Token验证失败', { status: 403 });
-        }
-      }
+    if (!apiKey) {
+      throw new Error('微信支付API密钥未配置');
     }
 
     // 处理支付结果通知（POST请求）
     if (req.method === 'POST') {
       // 解析XML请求体
       const xmlBody = await req.text();
-      console.log('回调XML:', xmlBody);
+      console.log('收到微信支付回调XML:', xmlBody);
       
       const callbackData = parseXmlResponse(xmlBody);
       console.log('解析后的回调数据:', callbackData);
@@ -141,7 +116,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      console.log('签名验证成功');
+      console.log('微信支付回调签名验证成功');
 
       // 检查支付是否成功
       if (callbackData.return_code !== 'SUCCESS' || callbackData.result_code !== 'SUCCESS') {
@@ -159,7 +134,7 @@ Deno.serve(async (req) => {
       const transactionId = callbackData.transaction_id;
       const totalFee = parseInt(callbackData.total_fee);
 
-      console.log('支付成功:', { outTradeNo, transactionId, totalFee });
+      console.log('微信支付成功回调:', { outTradeNo, transactionId, totalFee });
 
       // 查找订单
       const { data: order, error: orderError } = await supabase
@@ -180,7 +155,7 @@ Deno.serve(async (req) => {
         );
       }
 
-      console.log('找到订单:', order);
+      console.log('找到待处理订单:', order);
 
       // 验证金额
       if (order.total_fee !== totalFee) {
@@ -216,12 +191,14 @@ Deno.serve(async (req) => {
         );
       }
 
+      console.log('订单状态更新成功，开始处理会员权益');
+
       // 记录交易
       const { error: transactionError } = await supabase
         .from('transactions')
         .insert({
           user_id: order.user_id,
-          amount: totalFee / 100, // 转换为元
+          amount: totalFee / 100,
           membership_tier: order.membership_tier,
           wechat_order_id: order.id,
           payment_method: 'WECHAT_PAY'
@@ -233,8 +210,8 @@ Deno.serve(async (req) => {
 
       // 处理会员状态更新
       if (order.membership_tier === 'test') {
-        // 测试套餐：不更新会员状态，只给予5000字符奖励
-        console.log('测试套餐支付成功，给予5000字符奖励');
+        // 测试套餐：给予5000字符奖励
+        console.log('处理测试套餐，给予5000字符奖励');
         
         const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
           user_id_param: order.user_id,
@@ -244,7 +221,7 @@ Deno.serve(async (req) => {
         if (updateQuotaError) {
           console.error('为测试用户增加字符额度失败:', updateQuotaError);
         } else {
-          console.log('测试套餐字符额度增加成功');
+          console.log('测试套餐字符额度增加成功，用户ID:', order.user_id);
         }
       } else {
         // 正式会员套餐：更新会员状态
@@ -273,12 +250,12 @@ Deno.serve(async (req) => {
           if (updateUserError) {
             console.error('更新用户会员状态失败:', updateUserError);
           } else {
-            console.log('用户会员状态更新成功');
+            console.log('用户会员状态更新成功，用户ID:', order.user_id);
           }
         }
       }
 
-      console.log('支付处理完成');
+      console.log('支付回调处理完成，订单号:', outTradeNo);
 
       // 返回成功响应给微信
       return new Response(
@@ -288,6 +265,20 @@ Deno.serve(async (req) => {
           status: 200,
         }
       );
+    }
+
+    // GET请求处理（微信验证）
+    if (req.method === 'GET') {
+      const url = new URL(req.url);
+      const echostr = url.searchParams.get('echostr');
+      console.log('微信回调验证请求，echostr:', echostr);
+      
+      if (echostr) {
+        return new Response(echostr, {
+          headers: { 'Content-Type': 'text/plain' },
+          status: 200,
+        });
+      }
     }
 
     // 其他请求方法

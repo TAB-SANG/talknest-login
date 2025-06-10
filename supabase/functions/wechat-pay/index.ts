@@ -1,4 +1,3 @@
-
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 import { crypto } from 'https://deno.land/std@0.177.0/crypto/mod.ts';
 
@@ -96,11 +95,13 @@ Deno.serve(async (req) => {
     // 获取微信支付配置
     const merchantId = Deno.env.get('WECHAT_MERCHANT_ID')!;
     const apiKey = Deno.env.get('WECHAT_API_KEY')!;
-    const notifyUrl = Deno.env.get('WECHAT_NOTIFY_URL')!;
+    
+    // 修复回调URL，指向正确的edge function
+    const notifyUrl = `${supabaseUrl}/functions/v1/wechat-callback`;
 
     console.log('微信支付配置:', { merchantId: merchantId ? '已配置' : '未配置', notifyUrl });
 
-    if (!merchantId || !apiKey || !notifyUrl) {
+    if (!merchantId || !apiKey) {
       throw new Error('微信支付配置不完整');
     }
 
@@ -122,17 +123,17 @@ Deno.serve(async (req) => {
     };
     const tierName = tierNames[membershipTier as keyof typeof tierNames] || membershipTier;
 
-    // 微信统一下单参数 - 使用新的AppID
+    // 微信统一下单参数
     const params = {
-      appid: 'wxcda7075b3d8337d8', // 更新为新的AppID
+      appid: 'wxcda7075b3d8337d8',
       mch_id: merchantId,
       nonce_str: nonceStr,
       body: `会员充值-${tierName}`,
       out_trade_no: outTradeNo,
       total_fee: totalFee.toString(),
       spbill_create_ip: '127.0.0.1',
-      notify_url: notifyUrl,
-      trade_type: 'NATIVE', // 扫码支付
+      notify_url: notifyUrl, // 使用修复后的回调URL
+      trade_type: 'NATIVE',
     };
 
     // 生成签名
@@ -194,7 +195,7 @@ Deno.serve(async (req) => {
       throw new Error('订单创建失败');
     }
 
-    console.log('订单创建成功:', orderData);
+    console.log('订单创建成功，回调URL:', notifyUrl);
 
     // 返回支付信息
     return new Response(
