@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ProfileForm } from '@/components/profile/ProfileForm';
@@ -6,9 +5,10 @@ import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
 import { CharacterUsageDisplay } from '@/components/CharacterUsageDisplay';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ChevronLeft, CreditCard, Shield, Lock, LogOut } from 'lucide-react';
+import { ChevronLeft, CreditCard, Shield, Lock, LogOut, CheckCircle2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,6 +21,45 @@ export default function Profile() {
   const [isPasswordReset, setIsPasswordReset] = useState(false);
   const [activeTab, setActiveTab] = useState('profile');
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [showPaymentSuccess, setShowPaymentSuccess] = useState(false);
+  
+  // 检查支付成功状态
+  useEffect(() => {
+    const paymentState = location.state as any;
+    if (paymentState?.paymentSuccess) {
+      setShowPaymentSuccess(true);
+      const { membershipTier, amount } = paymentState;
+      
+      if (membershipTier === 'test') {
+        toast.success(`测试套餐购买成功！已为您增加5000字符额度`, {
+          duration: 5000,
+        });
+      } else {
+        toast.success(`会员开通成功！欢迎成为${getMembershipName(membershipTier)}`, {
+          duration: 5000,
+        });
+      }
+      
+      // 清除状态，避免刷新页面时重复显示
+      window.history.replaceState({}, document.title, window.location.pathname);
+      
+      // 3秒后隐藏成功提示
+      setTimeout(() => {
+        setShowPaymentSuccess(false);
+      }, 3000);
+    }
+  }, [location.state]);
+
+  // 获取会员方案名称
+  const getMembershipName = (tier: string): string => {
+    const names = {
+      'test': '测试套餐',
+      'basic': '基础会员',
+      'premium': '高级会员',
+      'ultimate': '旗舰会员'
+    };
+    return names[tier as keyof typeof names] || tier;
+  };
   
   // 检查URL中是否有密码重置令牌
   useEffect(() => {
@@ -57,6 +96,26 @@ export default function Profile() {
   
   return (
     <div className="container max-w-6xl py-10 space-y-8">
+      {/* 支付成功提示 */}
+      {showPaymentSuccess && (
+        <Alert className="border-green-500 bg-green-50">
+          <CheckCircle2 className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-700">
+            <div className="flex items-center justify-between">
+              <span>🎉 支付成功！您的账户已更新</span>
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setShowPaymentSuccess(false)}
+                className="text-green-600 hover:text-green-700"
+              >
+                ✕
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex items-center justify-between mb-6">
         <Button 
           variant="ghost" 

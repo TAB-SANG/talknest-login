@@ -25,6 +25,7 @@ const WechatPay = () => {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [isLoading, setIsLoading] = useState(true);
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
+  const [checkCount, setCheckCount] = useState(0);
 
   // 从URL参数获取支付信息
   useEffect(() => {
@@ -94,14 +95,13 @@ const WechatPay = () => {
     }
   };
 
-  // 检查支付状态
+  // 检查支付状态 - 优化版本
   const checkPaymentStatus = async () => {
     if (!paymentData) return;
 
     try {
-      console.log('检查支付状态，订单ID:', paymentData.orderId);
+      console.log('检查支付状态，订单ID:', paymentData.orderId, '检查次数:', checkCount + 1);
       
-      // 正确的方式：通过body传递订单ID
       const { data, error } = await supabase.functions.invoke('wechat-status', {
         body: { orderId: paymentData.orderId }
       });
@@ -119,22 +119,33 @@ const WechatPay = () => {
         
         if (status === 'PAID') {
           setPaymentStatus('paid');
-          toast.success('支付成功！');
-          // 延迟跳转到个人中心
+          toast.success('支付成功！正在为您开通会员...', {
+            duration: 3000,
+          });
+          
+          // 延迟跳转，让用户看到成功提示
           setTimeout(() => {
-            navigate('/profile');
-          }, 2000);
+            navigate('/profile', { 
+              state: { 
+                paymentSuccess: true, 
+                membershipTier: paymentData.membershipTier,
+                amount: paymentData.amount 
+              } 
+            });
+          }, 3000);
         } else if (status === 'EXPIRED') {
           setPaymentStatus('expired');
-          toast.error('订单已过期');
+          toast.error('订单已过期，请重新支付');
         }
       }
+      
+      setCheckCount(prev => prev + 1);
     } catch (error) {
       console.error('检查支付状态失败:', error);
     }
   };
 
-  // 倒计时和状态检查
+  // 优化的倒计时和状态检查
   useEffect(() => {
     if (!paymentData || paymentStatus !== 'pending') return;
 
@@ -142,20 +153,35 @@ const WechatPay = () => {
       setTimeLeft(prev => {
         if (prev <= 1) {
           setPaymentStatus('expired');
-          toast.error('支付已超时');
+          toast.error('支付已超时，请重新发起支付');
           return 0;
         }
         return prev - 1;
       });
-
-      // 每5秒检查一次支付状态
-      if (Date.now() % 5000 < 1000) {
-        checkPaymentStatus();
-      }
     }, 1000);
 
-    return () => clearInterval(interval);
-  }, [paymentData, paymentStatus]);
+    // 支付状态检查逻辑：
+    // 前30秒每3秒检查一次，30秒后每5秒检查一次，最多检查60次
+    const statusCheckInterval = setInterval(() => {
+      if (checkCount < 60 && paymentStatus === 'pending') {
+        const checkFrequency = checkCount < 10 ? 3000 : 5000; // 前10次每3秒，之后每5秒
+        checkPaymentStatus();
+      }
+    }, checkCount < 10 ? 3000 : 5000);
+
+    return () => {
+      clearInterval(interval);
+      clearInterval(statusCheckInterval);
+    };
+  }, [paymentData, paymentStatus, checkCount]);
+
+  // 手动检查支付状态
+  const handleManualCheck = () => {
+    if (paymentStatus === 'pending') {
+      checkPaymentStatus();
+      toast.info('正在检查支付状态...');
+    }
+  };
 
   // 格式化倒计时
   const formatTime = (seconds: number): string => {
@@ -271,18 +297,41 @@ const WechatPay = () => {
                     <span>剩余时间: {formatTime(timeLeft)}</span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    支付完成后页面将自动跳转
+                    支付完成后页面将自动检测并跳转
                   </p>
+                  
+                  {/* 手动检查按钮 */}
+                  <div className="mt-4">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={handleManualCheck}
+                      className="text-xs"
+                    >
+                      手动检查支付状态
+                    </Button>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      已检查 {checkCount} 次
+                    </p>
+                  </div>
                 </div>
               </div>
             )}
 
             {paymentStatus === 'paid' && (
               <div className="text-center space-y-4">
-                <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto" />
+                <CheckCircle2 className="h-16 w-16 text-green-500 mx-auto animate-pulse" />
                 <div>
                   <h3 className="text-xl font-semibold text-green-600 mb-2">支付成功！</h3>
-                  <p className="text-muted-foreground">您的会员已激活，正在跳转...</p>
+                  <p className="text-muted-foreground">
+                    {paymentData.membershipTier === 'test' 
+                      ? '测试套餐购买成功，已为您增加5000字符额度' 
+                      : '您的会员已激活'}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2">正在跳转到个人中心...</p>
+                </div>
+                <div className="w-full bg-primary/20 rounded-full h-2">
+                  <div className="bg-primary h-2 rounded-full animate-pulse" style={{ width: '100%' }}></div>
                 </div>
               </div>
             )}
@@ -305,8 +354,9 @@ const WechatPay = () => {
               <h4 className="font-medium text-blue-700 mb-2">支付说明：</h4>
               <ul className="text-blue-600 space-y-1">
                 <li>• 请在30分钟内完成支付</li>
-                <li>• 支付完成后会员立即生效</li>
-                <li>• 测试套餐也使用真实支付流程</li>
+                <li>• 支付完成后系统会自动检测</li>
+                <li>• 测试套餐支持0.01元多次购买</li>
+                <li>• 如长时间未检测到，可点击手动检查</li>
                 <li>• 如遇问题请联系客服</li>
               </ul>
             </div>
