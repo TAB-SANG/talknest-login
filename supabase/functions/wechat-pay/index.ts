@@ -122,9 +122,9 @@ Deno.serve(async (req) => {
     };
     const tierName = tierNames[membershipTier as keyof typeof tierNames] || membershipTier;
 
-    // 微信统一下单参数
+    // 微信统一下单参数 - 使用新的AppID
     const params = {
-      appid: 'wxf4e3fb3b826f9e0a', // 使用提供的真实AppID
+      appid: 'wxcda7075b3d8337d8', // 更新为新的AppID
       mch_id: merchantId,
       nonce_str: nonceStr,
       body: `会员充值-${tierName}`,
