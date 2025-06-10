@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
           console.log('测试套餐字符额度增加成功，已增加200万字符');
         }
       } else {
-        // 正式会员套餐：更新会员状态
+        // 正式会员套餐：更新会员状态并增加对应字符
         console.log('处理正式会员套餐:', order.membership_tier);
         
         const membershipTiers = {
@@ -213,14 +213,28 @@ Deno.serve(async (req) => {
           const vipExpiry = new Date();
           vipExpiry.setMonth(vipExpiry.getMonth() + 1);
 
+          // 先增加字符额度
+          console.log(`为${order.membership_tier}用户增加${tierInfo.wordLimit}字符`);
+          const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
+            user_id_param: order.user_id,
+            amount_param: tierInfo.wordLimit
+          });
+
+          if (updateQuotaError) {
+            console.error('增加字符额度失败:', updateQuotaError);
+          } else {
+            console.log(`字符额度增加成功，已增加${tierInfo.wordLimit}字符`);
+          }
+
+          // 更新会员状态
           const { error: updateUserError } = await supabase
             .from('profiles')
             .update({
               is_vip: true,
               vip_expiry: vipExpiry.toISOString(),
               membership_tier: order.membership_tier,
-              words_quota: tierInfo.wordLimit,
-              membership_start_date: new Date().toISOString()
+              membership_start_date: new Date().toISOString(),
+              updated_at: new Date().toISOString()
             })
             .eq('id', order.user_id);
 
@@ -229,6 +243,8 @@ Deno.serve(async (req) => {
           } else {
             console.log('用户会员状态更新成功');
           }
+        } else {
+          console.error('未知的会员套餐类型:', order.membership_tier);
         }
       }
 

@@ -396,6 +396,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_character_quota: {
+        Args: { user_id_param: string; amount_param: number }
+        Returns: undefined
+      }
       generate_padded_user_code: {
         Args: Record<PropertyKey, never>
         Returns: string
