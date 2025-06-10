@@ -193,7 +193,7 @@ function md5(str: string): string {
   return (wordToHex(a) + wordToHex(b) + wordToHex(c) + wordToHex(d)).toLowerCase();
 }
 
-// 验证微信支付签名 - 修复版本
+// 验证微信支付签名
 function verifySignature(params: Record<string, any>, apiKey: string): boolean {
   const receivedSign = params.sign;
   if (!receivedSign) {
@@ -207,24 +207,14 @@ function verifySignature(params: Record<string, any>, apiKey: string): boolean {
   
   console.log('验证签名的参数:', JSON.stringify(signParams, null, 2));
   
-  // 按照微信要求：过滤空值，按ASCII码排序
-  const filteredParams: Record<string, string> = {};
-  Object.keys(signParams).forEach(key => {
-    const value = signParams[key];
-    // 过滤空值 - 微信要求过滤空字符串、null、undefined
-    if (value !== '' && value !== null && value !== undefined) {
-      filteredParams[key] = String(value);
-    }
-  });
+  // 参数排序 - 按照微信要求排序
+  const sortedKeys = Object.keys(signParams).sort();
+  console.log('排序后的参数键:', sortedKeys);
   
-  // 按参数名ASCII码排序
-  const sortedKeys = Object.keys(filteredParams).sort();
-  console.log('过滤并排序后的参数键:', sortedKeys);
-  console.log('过滤后的参数:', filteredParams);
-  
-  // 拼接字符串
+  // 拼接字符串 - 过滤空值
   const stringA = sortedKeys
-    .map(key => `${key}=${filteredParams[key]}`)
+    .filter(key => signParams[key] !== '' && signParams[key] !== null && signParams[key] !== undefined)
+    .map(key => `${key}=${signParams[key]}`)
     .join('&');
     
   console.log('拼接字符串A:', stringA);
@@ -239,21 +229,6 @@ function verifySignature(params: Record<string, any>, apiKey: string): boolean {
     console.log('计算的签名:', calculatedSign);
     console.log('接收的签名:', receivedSign);
     console.log('签名是否匹配:', calculatedSign === receivedSign);
-    
-    // 如果签名不匹配，输出更详细的调试信息
-    if (calculatedSign !== receivedSign) {
-      console.error('签名验证失败 - 详细信息:');
-      console.error('- 参数数量:', Object.keys(filteredParams).length);
-      console.error('- 字符串长度:', stringSignTemp.length);
-      console.error('- API密钥长度:', apiKey.length);
-      console.error('- 计算签名长度:', calculatedSign.length);
-      console.error('- 接收签名长度:', receivedSign.length);
-      
-      // 逐字符比较前10个字符
-      for (let i = 0; i < Math.min(10, calculatedSign.length, receivedSign.length); i++) {
-        console.error(`字符${i}: 计算='${calculatedSign[i]}' 接收='${receivedSign[i]}' 匹配=${calculatedSign[i] === receivedSign[i]}`);
-      }
-    }
     
     return calculatedSign === receivedSign;
   } catch (error) {
@@ -301,7 +276,6 @@ Deno.serve(async (req) => {
     console.log('- SUPABASE_URL:', supabaseUrl ? '已配置' : '未配置');
     console.log('- SUPABASE_SERVICE_ROLE_KEY:', supabaseServiceKey ? '已配置' : '未配置');
     console.log('- WECHAT_API_KEY:', apiKey ? '已配置' : '未配置');
-    console.log('- API密钥前4位:', apiKey ? apiKey.substring(0, 4) + '***' : '未配置');
 
     // 处理支付结果通知（POST请求）
     if (req.method === 'POST') {
@@ -340,9 +314,9 @@ Deno.serve(async (req) => {
 
       // 验证签名
       console.log('开始验证签名...');
-      const isValidSignature = verifySignature(callbackData, apiKey);
+      const isValidSignature = await verifySignature(callbackData, apiKey);
       if (!isValidSignature) {
-        console.error('签名验证失败 - 返回FAIL响应');
+        console.error('签名验证失败');
         return new Response(
           buildXmlResponse('FAIL', '签名验证失败'),
           {
@@ -563,5 +537,3 @@ Deno.serve(async (req) => {
     );
   }
 });
-
-</edits_to_apply>
