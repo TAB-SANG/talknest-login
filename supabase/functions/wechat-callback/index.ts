@@ -1,6 +1,5 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
-import { crypto } from 'https://deno.land/std@0.177.0/crypto/mod.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -20,50 +19,56 @@ function parseXmlResponse(xml: string): Record<string, string> {
   return result;
 }
 
+// MD5 hash function using Web Crypto API
+async function md5(message: string): Promise<string> {
+  const msgBuffer = new TextEncoder().encode(message);
+  const hashBuffer = await crypto.subtle.digest('MD5', msgBuffer);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 // 验证微信支付签名
 async function verifySignature(params: Record<string, any>, apiKey: string): Promise<boolean> {
   const receivedSign = params.sign;
-  delete params.sign;
+  if (!receivedSign) {
+    console.error('缺少签名字段');
+    return false;
+  }
   
-  // 参数排序
-  const sortedKeys = Object.keys(params).sort();
+  // 创建参数副本并删除sign字段
+  const signParams = { ...params };
+  delete signParams.sign;
   
-  // 拼接字符串
+  console.log('验证签名的参数:', JSON.stringify(signParams, null, 2));
+  
+  // 参数排序 - 按照微信要求排序
+  const sortedKeys = Object.keys(signParams).sort();
+  console.log('排序后的参数键:', sortedKeys);
+  
+  // 拼接字符串 - 过滤空值
   const stringA = sortedKeys
-    .filter(key => params[key] !== '')
-    .map(key => `${key}=${params[key]}`)
+    .filter(key => signParams[key] !== '' && signParams[key] !== null && signParams[key] !== undefined)
+    .map(key => `${key}=${signParams[key]}`)
     .join('&');
     
+  console.log('拼接字符串A:', stringA);
+  
   // 拼接密钥
   const stringSignTemp = `${stringA}&key=${apiKey}`;
+  console.log('签名字符串:', stringSignTemp);
   
   // MD5签名并转大写
-  const encoder = new TextEncoder();
-  const data = encoder.encode(stringSignTemp);
-  const hashBuffer = await crypto.subtle.digest('MD5', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-  const calculatedSign = hashHex.toUpperCase();
-  
-  console.log('计算的签名:', calculatedSign);
-  console.log('接收的签名:', receivedSign);
-  
-  return calculatedSign === receivedSign;
-}
-
-// 验证微信Token
-function verifyWechatToken(signature: string, timestamp: string, nonce: string, token: string): boolean {
-  const tmpArr = [token, timestamp, nonce].sort();
-  const tmpStr = tmpArr.join('');
-  
-  // 使用SHA1加密
-  const encoder = new TextEncoder();
-  const data = encoder.encode(tmpStr);
-  
-  // 注意：这里需要使用SHA1，但Web Crypto API不支持SHA1
-  // 在实际场景中，您可能需要使用其他库或方法来计算SHA1
-  // 这里简化处理，在生产环境中请使用正确的SHA1实现
-  return true; // 临时返回true，实际应该验证SHA1
+  try {
+    const calculatedSign = (await md5(stringSignTemp)).toUpperCase();
+    console.log('计算的签名:', calculatedSign);
+    console.log('接收的签名:', receivedSign);
+    console.log('签名是否匹配:', calculatedSign === receivedSign);
+    
+    return calculatedSign === receivedSign;
+  } catch (error) {
+    console.error('MD5计算失败:', error);
+    return false;
+  }
 }
 
 // 构建XML响应
@@ -78,8 +83,6 @@ Deno.serve(async (req) => {
   console.log('请求方法:', req.method);
   console.log('请求URL:', req.url);
   console.log('请求头:', JSON.stringify(Object.fromEntries(req.headers.entries()), null, 2));
-  console.log('User-Agent:', req.headers.get('User-Agent'));
-  console.log('Content-Type:', req.headers.get('Content-Type'));
   
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -115,7 +118,7 @@ Deno.serve(async (req) => {
       // 解析XML请求体
       const xmlBody = await req.text();
       console.log('收到的XML内容长度:', xmlBody.length);
-      console.log('XML内容前200字符:', xmlBody.substring(0, 200));
+      console.log('XML内容:', xmlBody);
       
       if (!xmlBody || xmlBody.trim() === '') {
         console.error('收到空的XML内容');
@@ -145,7 +148,7 @@ Deno.serve(async (req) => {
 
       // 验证签名
       console.log('开始验证签名...');
-      const isValidSignature = await verifySignature({ ...callbackData }, apiKey);
+      const isValidSignature = await verifySignature(callbackData, apiKey);
       if (!isValidSignature) {
         console.error('签名验证失败');
         return new Response(
