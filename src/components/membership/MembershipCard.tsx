@@ -33,22 +33,12 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
     ? tier.price * (1 - tier.discountPercentage / 100)
     : tier.price;
 
-  // 格式化字数限制显示 - 使用保守估计值
-  const formatWordLimit = (limit: number): string => {
-    // 根据不同的wordLimit值返回保守的估计
-    if (limit === 150000) {
-      return '10万字';
-    } else if (limit === 300000) {
-      return '20万字';
-    } else if (limit === 600000) {
-      return '40万字';
-    }
-    
-    // 默认格式化逻辑（备用）
+  // 格式化token限制显示
+  const formatTokenLimit = (limit: number): string => {
     if (limit >= 10000) {
-      return `${(limit / 10000).toFixed(0)}万字`;
+      return `${(limit / 10000).toFixed(0)}万token`;
     }
-    return `${limit.toLocaleString()}字`;
+    return `${limit.toLocaleString()}token`;
   };
 
   const handleSelectPlan = () => {
@@ -107,7 +97,7 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
           ) : (
             <p className="text-3xl font-bold text-primary">¥{tier.price}</p>
           )}
-          <p className="text-sm text-muted-foreground">每月 / {formatWordLimit(tier.wordLimit)}</p>
+          <p className="text-sm text-muted-foreground">每月 / {formatTokenLimit(tier.wordLimit)}</p>
         </div>
       </CardHeader>
 
