@@ -184,78 +184,57 @@ Deno.serve(async (req) => {
         console.log('交易记录成功');
       }
 
-      // 处理会员状态更新
-      if (order.membership_tier === 'test') {
-        // 测试套餐：给予200万字符奖励
-        console.log('处理测试套餐，给予200万字符奖励，用户ID:', order.user_id);
-        
+      // 根据DeepSeek token价值处理会员状态更新
+      console.log('处理会员套餐:', order.membership_tier);
+      
+      // 定义基于DeepSeek token价值的会员套餐配置
+      const membershipTiers = {
+        'basic': { wordLimit: 2500000, price: 50 },    // 250万字符
+        'premium': { wordLimit: 4500000, price: 90 },  // 450万字符  
+        'ultimate': { wordLimit: 9000000, price: 180 } // 900万字符
+      };
+
+      const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
+      if (tierInfo) {
+        const vipExpiry = new Date();
+        vipExpiry.setMonth(vipExpiry.getMonth() + 1);
+
+        // 先增加字符额度
+        console.log(`为${order.membership_tier}用户增加${tierInfo.wordLimit}字符`);
         try {
           const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
             user_id_param: order.user_id,
-            amount_param: 2000000 // 200万字符
+            amount_param: tierInfo.wordLimit
           });
 
           if (updateQuotaError) {
-            console.error('为测试用户增加字符额度失败:', updateQuotaError);
-            // 即使字符增加失败，也返回成功，避免重复回调
+            console.error('增加字符额度失败:', updateQuotaError);
           } else {
-            console.log('测试套餐字符额度增加成功，已增加200万字符');
+            console.log(`字符额度增加成功，已增加${tierInfo.wordLimit}字符`);
           }
         } catch (error) {
           console.error('调用add_character_quota函数失败:', error);
         }
-      } else {
-        // 正式会员套餐：更新会员状态并增加对应字符
-        console.log('处理正式会员套餐:', order.membership_tier);
-        
-        const membershipTiers = {
-          'basic': { wordLimit: 100000, price: 50 },
-          'premium': { wordLimit: 220000, price: 100 },
-          'ultimate': { wordLimit: 500000, price: 200 }
-        };
 
-        const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
-        if (tierInfo) {
-          const vipExpiry = new Date();
-          vipExpiry.setMonth(vipExpiry.getMonth() + 1);
+        // 更新会员状态
+        const { error: updateUserError } = await supabase
+          .from('profiles')
+          .update({
+            is_vip: true,
+            vip_expiry: vipExpiry.toISOString(),
+            membership_tier: order.membership_tier,
+            membership_start_date: new Date().toISOString(),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', order.user_id);
 
-          // 先增加字符额度
-          console.log(`为${order.membership_tier}用户增加${tierInfo.wordLimit}字符`);
-          try {
-            const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
-              user_id_param: order.user_id,
-              amount_param: tierInfo.wordLimit
-            });
-
-            if (updateQuotaError) {
-              console.error('增加字符额度失败:', updateQuotaError);
-            } else {
-              console.log(`字符额度增加成功，已增加${tierInfo.wordLimit}字符`);
-            }
-          } catch (error) {
-            console.error('调用add_character_quota函数失败:', error);
-          }
-
-          // 更新会员状态
-          const { error: updateUserError } = await supabase
-            .from('profiles')
-            .update({
-              is_vip: true,
-              vip_expiry: vipExpiry.toISOString(),
-              membership_tier: order.membership_tier,
-              membership_start_date: new Date().toISOString(),
-              updated_at: new Date().toISOString()
-            })
-            .eq('id', order.user_id);
-
-          if (updateUserError) {
-            console.error('更新用户会员状态失败:', updateUserError);
-          } else {
-            console.log('用户会员状态更新成功');
-          }
+        if (updateUserError) {
+          console.error('更新用户会员状态失败:', updateUserError);
         } else {
-          console.error('未知的会员套餐类型:', order.membership_tier);
+          console.log('用户会员状态更新成功');
         }
+      } else {
+        console.error('未知的会员套餐类型:', order.membership_tier);
       }
 
       console.log('=== 支付回调处理完成 ===');
