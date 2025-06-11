@@ -1,4 +1,3 @@
-
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
@@ -184,14 +183,14 @@ Deno.serve(async (req) => {
         console.log('交易记录成功');
       }
 
-      // 处理会员套餐（调整后的token额度）
+      // 处理会员套餐（token额度，不是字符数）
       console.log('处理会员套餐:', order.membership_tier);
       
-      // 定义调整后的会员套餐配置（token额度）
+      // 定义会员套餐配置（token额度）
       const membershipTiers = {
-        'basic': { wordLimit: 500000, price: 50 },    // 50万token
-        'premium': { wordLimit: 1000000, price: 90 },  // 100万token  
-        'ultimate': { wordLimit: 2000000, price: 180 } // 200万token
+        'basic': { tokenLimit: 500000, price: 50 },    // 50万token
+        'premium': { tokenLimit: 1000000, price: 90 },  // 100万token  
+        'ultimate': { tokenLimit: 2000000, price: 180 } // 200万token
       };
 
       const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
@@ -199,24 +198,28 @@ Deno.serve(async (req) => {
         const vipExpiry = new Date();
         vipExpiry.setMonth(vipExpiry.getMonth() + 1);
 
-        // 先增加字符额度
-        console.log(`为${order.membership_tier}用户增加${tierInfo.wordLimit}字符`);
+        // 增加token额度（不是字符数）
+        console.log(`为${order.membership_tier}用户增加${tierInfo.tokenLimit}个token`);
         try {
+          // 这里需要将token转换为字符数来适配现有的character_quota系统
+          // 暂时使用1 token ≈ 2 字符的估算
+          const estimatedCharacters = tierInfo.tokenLimit * 2;
+          
           const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
             user_id_param: order.user_id,
-            amount_param: tierInfo.wordLimit
+            amount_param: estimatedCharacters
           });
 
           if (updateQuotaError) {
-            console.error('增加字符额度失败:', updateQuotaError);
+            console.error('增加token额度失败:', updateQuotaError);
           } else {
-            console.log(`字符额度增加成功，已增加${tierInfo.wordLimit}字符`);
+            console.log(`token额度增加成功，已增加${tierInfo.tokenLimit}个token（约${estimatedCharacters}字符）`);
           }
         } catch (error) {
           console.error('调用add_character_quota函数失败:', error);
         }
 
-        // 更新会员状态
+        // 更新用户会员状态
         const { error: updateUserError } = await supabase
           .from('profiles')
           .update({
