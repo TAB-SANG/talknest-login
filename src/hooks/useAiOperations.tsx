@@ -1,15 +1,16 @@
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useTokenTracking } from '@/hooks/useTokenTracking';
+import { useTokenCount } from '@/hooks/useTokenCount';
 import { estimatePromptTokens } from '@/utils/tokenCalculator';
 import { Novel, NovelChapter } from '@/types/novel';
 
 const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) => {
   const { user } = useAuth();
   const { settings } = useSettings();
-  const { recordTokenUsage, checkBeforeAPICall } = useTokenTracking();
+  const { checkLimit, updateTokenCount } = useTokenCount();
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
@@ -45,7 +46,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     console.log(`摘要生成预估token使用量: ${estimatedTokens}`);
     
     // 检查token限制
-    if (!checkBeforeAPICall(estimatedTokens)) {
+    if (checkLimit(estimatedTokens)) {
+      toast.error('Token配额不足，无法进行此操作');
       return '';
     }
 
@@ -77,8 +79,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       console.log('准备调用摘要AI函数，URL:', apiUrl);
       console.log('请求内容长度:', content.length);
       console.log('请求用户ID:', user?.id || '未登录');
-      
-      const requestInput = content + (novel.summary ? `\n\n之前的摘要：${novel.summary}` : '');
       
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -134,13 +134,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const summary = data.summary;
       console.log('摘要生成成功, 长度:', summary.length);
 
-      // 记录token使用
-      await recordTokenUsage(
-        requestInput,
-        summary,
-        settings?.summaryPrompt || '默认摘要提示词'
-      );
-
       setNovels(novels.map(n => {
         if (n.id === novelId) {
           return { ...n, summary: summary };
@@ -183,7 +176,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     console.log(`写作生成预估token使用量: ${estimatedTokens}`);
     
     // 检查token限制
-    if (!checkBeforeAPICall(estimatedTokens)) {
+    if (checkLimit(estimatedTokens)) {
+      toast.error('Token配额不足，无法进行此操作');
       return '';
     }
     
@@ -215,8 +209,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
-      
-      const requestInput = prompt + (novel.summary ? `\n\n摘要：${novel.summary}` : '') + (lastContent ? `\n\n最新章节：${lastContent}` : '');
       
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -260,13 +252,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       const content = data.content || '';
       
       console.log('章节内容生成成功, 长度:', content.length);
-      
-      // 记录token使用
-      await recordTokenUsage(
-        requestInput,
-        content,
-        settings?.writingPrompt || '默认写作提示词'
-      );
 
       return content;
     } catch (error) {
@@ -286,7 +271,8 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     console.log(`标签维度生成预估token使用量: ${estimatedTokens}`);
     
     // 检查token限制
-    if (!checkBeforeAPICall(estimatedTokens)) {
+    if (checkLimit(estimatedTokens)) {
+      toast.error('Token配额不足，无法进行此操作');
       return [];
     }
     
@@ -316,8 +302,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       headers.append('Authorization', `Bearer ${authToken}`);
       
       const tagDimensionsContext = localStorage.getItem('tagDimensionsKnowledgeBase') || '';
-      
-      const requestInput = prompt + (tagDimensionsContext ? `\n\n知识库：${tagDimensionsContext}` : '');
       
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -349,13 +333,6 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
       
       const data = await response.json();
       const tags = data.tags || [];
-      
-      // 记录token使用
-      await recordTokenUsage(
-        requestInput,
-        JSON.stringify(tags),
-        settings?.tagsPrompt || '默认标签提示词'
-      );
       
       return tags;
       

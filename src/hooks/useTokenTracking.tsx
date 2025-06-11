@@ -34,22 +34,18 @@ export function useTokenTracking() {
     
     setIsLoading(true);
     try {
-      // 这里可以从数据库加载真实的token使用数据
-      // 暂时使用character_usage表作为基础，后续可以创建专门的token_usage表
+      // 从token_usage表加载真实的token使用数据
       const { data: usage } = await supabase
-        .from('character_usage')
-        .select('total_characters')
+        .from('token_usage')
+        .select('total_tokens')
         .eq('user_id', user.id)
         .maybeSingle();
       
       if (usage) {
-        // 将字符数转换为粗略的token估算（作为临时方案）
-        const estimatedTokens = Math.ceil(usage.total_characters * 0.7); // 假设1字符≈0.7token
-        
         setTokenUsage(prev => ({
           ...prev,
-          monthly_tokens: estimatedTokens,
-          daily_tokens: Math.min(estimatedTokens, prev.daily_limit)
+          monthly_tokens: usage.total_tokens,
+          daily_tokens: Math.min(usage.total_tokens, prev.daily_limit)
         }));
       }
     } catch (error) {
@@ -108,21 +104,7 @@ export function useTokenTracking() {
       toast.warning(`您本月token使用量已达${(monthlyCheck.percentage * 100).toFixed(0)}%`);
     }
     
-    // TODO: 这里可以将详细的token使用记录保存到数据库
-    // 暂时使用现有的character_usage表
-    try {
-      const newTotal = tokenUsage.monthly_tokens + tokenStats.totalTokens;
-      await supabase
-        .from('character_usage')
-        .upsert({
-          user_id: user.id,
-          total_characters: Math.ceil(newTotal / 0.7), // 转回字符数
-          updated_at: new Date().toISOString()
-        });
-    } catch (error) {
-      console.error('保存token使用记录失败:', error);
-    }
-    
+    // 保存到数据库的逻辑已在边缘函数中处理
     return true; // 允许继续
   };
 

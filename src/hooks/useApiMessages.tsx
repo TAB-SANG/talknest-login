@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
-import { useCharacterCount } from '@/hooks/useCharacterCount';
+import { useTokenCount } from '@/hooks/useTokenCount';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
@@ -10,7 +10,7 @@ export function useApiMessages() {
   const { getSettings } = useSettings();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
-  const { updateCharacterCount, checkLimit } = useCharacterCount();
+  const { updateTokenCount, checkLimit } = useTokenCount();
 
   // 直接调用写作AI服务，避免循环依赖
   const callWritingAI = async (prompt: string, novelId: string): Promise<string> => {
@@ -111,12 +111,12 @@ export function useApiMessages() {
       // 获取最新设置
       const currentSettings = await getSettings();
       
-      // 计算预估响应字符数
+      // 计算预估响应token数
       const estimatedResponseLength = content.length * 2;
       
-      // 检查是否会超出字符限制
+      // 检查是否会超出token限制
       if (checkLimit(estimatedResponseLength)) {
-        throw new Error('您的字符使用配额已耗尽，请升级会员计划获取更多配额');
+        throw new Error('您的Token使用配额已耗尽，请升级会员计划获取更多配额');
       }
       
       let responseText = "";
@@ -162,9 +162,6 @@ export function useApiMessages() {
       if (writingContext) {
         responseText += "\n\n(已使用您配置的上下文环境作为参考)";
       }
-      
-      // 更新字符使用统计
-      await updateCharacterCount(responseText.length);
       
       // 返回 AI 消息
       return {
