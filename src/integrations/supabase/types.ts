@@ -296,6 +296,30 @@ export type Database = {
         }
         Relationships: []
       }
+      token_usage: {
+        Row: {
+          created_at: string
+          id: string
+          total_tokens: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          total_tokens?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          total_tokens?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           agent_code: string | null
@@ -397,6 +421,10 @@ export type Database = {
     }
     Functions: {
       add_character_quota: {
+        Args: { user_id_param: string; amount_param: number }
+        Returns: undefined
+      }
+      add_token_quota: {
         Args: { user_id_param: string; amount_param: number }
         Returns: undefined
       }

@@ -1,0 +1,104 @@
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+
+export function useTokenCount() {
+  const { user } = useAuth();
+  const [totalTokens, setTotalTokens] = useState(0);
+  const [totalUsage, setTotalUsage] = useState(0);
+  const [tokenLimit, setTokenLimit] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLimitExceeded, setIsLimitExceeded] = useState(false);
+
+  // 加载用户的token使用统计信息
+  const loadTokenUsage = async () => {
+    if (!user) {
+      setTotalTokens(0);
+      setTotalUsage(0);
+      setTokenLimit(10000); // 默认限制
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      // 获取用户资料
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('words_quota')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      if (profileError) throw profileError;
+
+      // 获取用户的token使用统计
+      const { data: usageData, error: usageError } = await supabase
+        .from('token_usage')
+        .select('total_tokens')
+        .eq('user_id', user.id)
+        .maybeSingle();
+        
+      if (usageError && usageError.code !== 'PGRST116') throw usageError;
+
+      const limit = profile?.words_quota || 10000;
+      // 若找不到记录则默认为0
+      const usage = usageData ? Number(usageData.total_tokens) || 0 : 0;
+      
+      setTokenLimit(limit);
+      setTotalTokens(usage);
+      setTotalUsage(Math.round((usage / limit) * 100));
+      setIsLimitExceeded(usage >= limit);
+      
+    } catch (error) {
+      console.error('加载token使用统计失败:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 更新token使用统计
+  const updateTokenCount = async (newTokens: number) => {
+    if (!user) return;
+    
+    const updatedTotal = totalTokens + newTokens;
+    setTotalTokens(updatedTotal);
+    setTotalUsage(Math.round((updatedTotal / tokenLimit) * 100));
+    setIsLimitExceeded(updatedTotal >= tokenLimit);
+
+    try {
+      const { error } = await supabase
+        .from('token_usage')
+        .upsert({
+          user_id: user.id,
+          total_tokens: updatedTotal,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) throw error;
+    } catch (error) {
+      console.error('更新token使用统计失败:', error);
+    }
+  };
+
+  // 检查是否超出限制
+  const checkLimit = (additionalTokens: number = 0): boolean => {
+    return totalTokens + additionalTokens >= tokenLimit;
+  };
+
+  // 初始加载
+  useEffect(() => {
+    loadTokenUsage();
+  }, [user]);
+
+  return {
+    totalTokens,
+    totalUsage,
+    tokenLimit,
+    isLoading,
+    isLimitExceeded,
+    updateTokenCount,
+    checkLimit,
+    loadTokenUsage
+  };
+}

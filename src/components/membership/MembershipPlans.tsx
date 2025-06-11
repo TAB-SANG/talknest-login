@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { MembershipCard, MembershipTier } from './MembershipCard';
 import { useAuth } from '@/contexts/AuthContext';
@@ -5,7 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Stars, Shield } from 'lucide-react';
-import { useCharacterCount } from '@/hooks/useCharacterCount';
+import { useTokenCount } from '@/hooks/useTokenCount';
 import { useMembership } from '@/hooks/useMembership';
 import { AgentSelector } from './AgentSelector';
 import { ReferralCodeInput } from './ReferralCodeInput';
@@ -17,7 +18,7 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   name: '基础会员',
   price: 50,
   wordLimit: 500000, // 50万token
-  features: ['每月10-20万字AI生成', '（实际计费为token计费，字数正常会更多一些）', '基础AI模型', '会员专属优先客服']
+  features: ['每月50万token', '基础AI模型', '会员专属优先客服']
 }, {
   id: 'premium',
   name: '高级会员',
@@ -25,14 +26,14 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   wordLimit: 1000000, // 100万token
   isPopular: true,
   discountPercentage: 15,
-  features: ['每月20-40万字AI生成', '（实际计费为token计费，字数正常会更多一些）', '无限小说数量', '基础AI模型', '优先生成队列', '会员专属优先客服']
+  features: ['每月100万token', '无限小说数量', '基础AI模型', '优先生成队列', '会员专属优先客服']
 }, {
   id: 'ultimate',
   name: 'SVIP会员',
   price: 225,
   wordLimit: 2000000, // 200万token
   discountPercentage: 20,
-  features: ['每月40-80万字AI生成', '（实际计费为token计费，字数正常会更多一些）', '无限小说数量', '个性化AI模型调优', '最高优先生成队列', '24小时会员专享客服']
+  features: ['每月200万token', '无限小说数量', '个性化AI模型调优', '最高优先生成队列', '24小时会员专享客服']
 }];
 
 export interface MembershipPlansProps {
@@ -46,7 +47,7 @@ export const MembershipPlans = ({
 }: MembershipPlansProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { updateCharacterCount, loadCharacterUsage } = useCharacterCount();
+  const { updateTokenCount, loadTokenUsage } = useTokenCount();
   
   const {
     isProcessing, 

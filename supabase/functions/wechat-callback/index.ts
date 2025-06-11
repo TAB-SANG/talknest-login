@@ -1,3 +1,4 @@
+
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
 
 const corsHeaders = {
@@ -183,10 +184,10 @@ Deno.serve(async (req) => {
         console.log('交易记录成功');
       }
 
-      // 处理会员套餐（token额度，不是字符数）
+      // 处理会员套餐（直接使用token配额）
       console.log('处理会员套餐:', order.membership_tier);
       
-      // 定义会员套餐配置（token额度）
+      // 定义会员套餐配置（token配额）
       const membershipTiers = {
         'basic': { tokenLimit: 500000, price: 50 },    // 50万token
         'premium': { tokenLimit: 1000000, price: 90 },  // 100万token  
@@ -198,25 +199,21 @@ Deno.serve(async (req) => {
         const vipExpiry = new Date();
         vipExpiry.setMonth(vipExpiry.getMonth() + 1);
 
-        // 增加token额度（不是字符数）
+        // 增加token配额
         console.log(`为${order.membership_tier}用户增加${tierInfo.tokenLimit}个token`);
         try {
-          // 这里需要将token转换为字符数来适配现有的character_quota系统
-          // 暂时使用1 token ≈ 2 字符的估算
-          const estimatedCharacters = tierInfo.tokenLimit * 2;
-          
-          const { error: updateQuotaError } = await supabase.rpc('add_character_quota', {
+          const { error: updateQuotaError } = await supabase.rpc('add_token_quota', {
             user_id_param: order.user_id,
-            amount_param: estimatedCharacters
+            amount_param: tierInfo.tokenLimit
           });
 
           if (updateQuotaError) {
-            console.error('增加token额度失败:', updateQuotaError);
+            console.error('增加token配额失败:', updateQuotaError);
           } else {
-            console.log(`token额度增加成功，已增加${tierInfo.tokenLimit}个token（约${estimatedCharacters}字符）`);
+            console.log(`token配额增加成功，已增加${tierInfo.tokenLimit}个token`);
           }
         } catch (error) {
-          console.error('调用add_character_quota函数失败:', error);
+          console.error('调用add_token_quota函数失败:', error);
         }
 
         // 更新用户会员状态
