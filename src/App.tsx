@@ -109,6 +109,11 @@ function App() {
               <OutlineLibrary />
             </ProtectedRoute>
           } />
+          <Route path="/polish" element={
+            <ProtectedRoute>
+              <PolishChat />
+            </ProtectedRoute>
+          } />
           <Route path="/polish-chat" element={
             <ProtectedRoute>
               <PolishChat />
