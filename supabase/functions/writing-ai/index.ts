@@ -1,5 +1,6 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
 // 使用专门的写作AI密钥
 const DEEPSEEK_API_KEY = Deno.env.get('xiezuoDEEPSEEK_API_KEY');
@@ -9,6 +10,16 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Token计算函数 - 中文按1.3倍字符数，英文按0.25倍字符数
+function calculateTokens(text: string): number {
+  if (!text) return 0;
+  
+  const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const otherChars = text.length - chineseChars;
+  
+  return Math.ceil(chineseChars * 1.3 + otherChars * 0.25);
+}
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -29,8 +40,6 @@ serve(async (req) => {
     }
     
     console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY');
-    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
-    console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
 
     const requestBody = await req.json();
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = requestBody;
@@ -45,16 +54,55 @@ serve(async (req) => {
         }
       );
     }
+
+    if (!userId) {
+      console.error('请求缺少用户ID');
+      return new Response(
+        JSON.stringify({ error: '用户未登录' }),
+        { 
+          status: 401, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
     
-    console.log('请求负载:', {
-      promptLength: prompt?.length || 0,
-      promptPreview: prompt ? (prompt.substring(0, 50) + "...") : "无",
-      summaryLength: summary?.length || 0,
-      lastChapterLength: lastChapter?.length || 0,
-      userId: userId || "未登录",
-      writingPromptProvided: !!writingPrompt,
-      writingContextProvided: !!writingContext
-    });
+    // 初始化Supabase客户端
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Supabase配置缺失');
+    }
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // 检查用户token限制
+    const { data: tokenUsage } = await supabase
+      .from('token_usage')
+      .select('total_tokens')
+      .eq('user_id', userId)
+      .maybeSingle();
+      
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('words_quota')
+      .eq('id', userId)
+      .maybeSingle();
+      
+    const currentTokens = tokenUsage?.total_tokens || 0;
+    const tokenLimit = profile?.words_quota || 10000;
+    
+    if (currentTokens >= tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本月token配额已用完，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
+    console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
     
     // 使用从前端传来的提示词，如果没有则使用默认值
     const systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
@@ -72,20 +120,31 @@ serve(async (req) => {
       userPrompt += `最后一章内容：${lastChapter}\n\n`;
     }
     
-    // 如果有写作上下文环境，添加到用户提示中
     if (writingContext) {
       userPrompt += `写作上下文环境：${writingContext}\n\n`;
     }
     
     userPrompt += "请创作小说的下一章节：";
     
+    // 计算输入token
+    const inputTokens = calculateTokens(systemPrompt + userPrompt);
+    console.log(`输入token计算: ${inputTokens}`);
+    
+    // 预估检查：如果输入+预估输出会超过限制，直接拒绝
+    const estimatedOutputTokens = Math.min(2000, inputTokens * 2); // 预估输出不超过2000token
+    if (currentTokens + inputTokens + estimatedOutputTokens > tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本次操作预计会超出token限制，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+    
     console.log('准备调用DeepSeek API进行写作');
-    console.log('提示词长度:', prompt?.length || 0);
-    console.log('摘要长度:', summary?.length || 0);
-    console.log('上一章内容长度:', lastChapter?.length || 0);
 
     // 调用DeepSeek API
-    console.log('发送请求到:', API_URL);
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
@@ -119,10 +178,8 @@ serve(async (req) => {
       try {
         const errorData = JSON.parse(errorText);
         errorMessage = errorData.error?.message || errorData.error || errorMessage;
-        console.error('解析的错误信息:', errorMessage);
       } catch (e) {
         errorMessage = errorText || errorMessage;
-        console.error('无法解析错误响应:', e);
       }
       
       return new Response(
@@ -135,8 +192,6 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    console.log('API响应数据类型:', typeof data);
-    console.log('API响应字段:', Object.keys(data));
 
     if (!data.choices || !data.choices[0] || !data.choices[0].message) {
       console.error('API响应格式不符合预期:', data);
@@ -150,56 +205,33 @@ serve(async (req) => {
     }
     
     const content = data.choices[0].message.content;
-    console.log('内容生成成功, 长度:', content.length);
-    console.log('内容前100字符:', content.substring(0, 100) + '...');
-
-    // 统计字符使用量并记录
-    if (userId) {
-      try {
-        const supabaseUrl = Deno.env.get('SUPABASE_URL');
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    // 计算输出token
+    const outputTokens = calculateTokens(content);
+    const totalTokensUsed = inputTokens + outputTokens;
+    
+    console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
+    
+    // 更新用户token使用量
+    try {
+      const { error: updateError } = await supabase
+        .from('token_usage')
+        .upsert({
+          user_id: userId,
+          total_tokens: currentTokens + totalTokensUsed,
+          updated_at: new Date().toISOString()
+        });
         
-        if (supabaseUrl && supabaseKey) {  
-          // 获取当前用户的字符使用情况
-          const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${supabaseKey}`,
-              'apikey': supabaseKey
-            }
-          }).then(res => res.json());
-          
-          const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
-          const newTotal = currentUsage + content.length;
-          
-          // 更新字符使用统计
-          await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${supabaseKey}`,
-              'apikey': supabaseKey,
-              'Prefer': 'resolution=merge-duplicates'
-            },
-            body: JSON.stringify({
-              user_id: userId,
-              total_characters: newTotal,
-              updated_at: new Date().toISOString()
-            })
-          });
-          
-          console.log(`更新用户${userId}的字符使用量: +${content.length} = ${newTotal}`);
-        } else {
-          console.warn('Supabase URL或密钥未配置，跳过字符统计更新');
-        }
-      } catch (usageError) {
-        console.error('更新字符使用统计出错:', usageError);
-        // 继续执行，不要因为统计错误影响主要功能
+      if (updateError) {
+        console.error('更新token使用量失败:', updateError);
+      } else {
+        console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
       }
+    } catch (usageError) {
+      console.error('token使用量统计失败:', usageError);
     }
 
-    console.log('章节内容生成成功');
+    console.log('章节内容生成成功, 长度:', content.length);
 
     return new Response(
       JSON.stringify({ content }),

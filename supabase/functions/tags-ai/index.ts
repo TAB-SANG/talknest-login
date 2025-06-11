@@ -1,5 +1,6 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
 // 使用专门的标签AI密钥
 const DEEPSEEK_API_KEY = Deno.env.get('biaoqianDEEPSEEK_API_KEY');
@@ -9,6 +10,16 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Token计算函数
+function calculateTokens(text: string): number {
+  if (!text) return 0;
+  
+  const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const otherChars = text.length - chineseChars;
+  
+  return Math.ceil(chineseChars * 1.3 + otherChars * 0.25);
+}
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -29,10 +40,55 @@ serve(async (req) => {
     }
     
     console.log('标签AI函数被调用 - 使用biaoqianDEEPSEEK_API_KEY');
-    console.log('API密钥状态:', DEEPSEEK_API_KEY ? '已配置' : '未配置');
-    console.log('API密钥前6位:', DEEPSEEK_API_KEY ? DEEPSEEK_API_KEY.substring(0, 6) + '...' : '无');
     
     const { prompt, tagsContext, tagsPrompt, userId } = await req.json();
+
+    if (!userId) {
+      console.error('请求缺少用户ID');
+      return new Response(
+        JSON.stringify({ error: '用户未登录' }),
+        { 
+          status: 401, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    // 初始化Supabase客户端
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Supabase配置缺失');
+    }
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // 检查用户token限制
+    const { data: tokenUsage } = await supabase
+      .from('token_usage')
+      .select('total_tokens')
+      .eq('user_id', userId)
+      .maybeSingle();
+      
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('words_quota')
+      .eq('id', userId)
+      .maybeSingle();
+      
+    const currentTokens = tokenUsage?.total_tokens || 0;
+    const tokenLimit = profile?.words_quota || 10000;
+    
+    if (currentTokens >= tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本月token配额已用完，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
     
     // 检查是否包含知识库内容
     const hasKnowledgeBase = tagsContext && tagsContext.includes('# 标签维度知识库');
@@ -67,18 +123,29 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
       { role: "system", content: systemPrompt },
     ];
     
-    // 如果有标签维度上下文，添加到消息中
     if (tagsContext) {
       messages.push({ role: "user", content: `这是我的标签维度知识库，请参考这些内容：\n\n${tagsContext}` });
     }
     
-    // 添加用户的具体提示
     messages.push({ role: "user", content: userPrompt });
 
-    console.log('发送到DeepSeek的消息数量:', messages.length);
-    console.log('提示词长度:', prompt.length);
-    console.log('标签上下文长度:', tagsContext ? tagsContext.length : 0);
+    // 计算输入token
+    const allMessagesContent = messages.map(m => m.content).join('\n');
+    const inputTokens = calculateTokens(allMessagesContent);
+    console.log(`输入token计算: ${inputTokens}`);
     
+    // 预估检查
+    const estimatedOutputTokens = Math.min(2000, inputTokens * 1.5);
+    if (currentTokens + inputTokens + estimatedOutputTokens > tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本次操作预计会超出token限制，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     console.log('准备调用DeepSeek API生成标签');
 
     const response = await fetch(API_URL, {
@@ -105,10 +172,8 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
       try {
         const errorData = JSON.parse(errorText);
         errorMessage = errorData.error?.message || errorData.error || errorMessage;
-        console.error('解析的错误信息:', errorMessage);
       } catch (e) {
         errorMessage = errorText || errorMessage;
-        console.error('无法解析错误响应:', e);
       }
       
       return new Response(
@@ -131,48 +196,29 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
 
     console.log('标签生成成功:', tags.length, '个标签');
 
-    // 统计字符使用量并记录
-    if (userId) {
-      try {
-        const supabaseUrl = Deno.env.get('SUPABASE_URL');
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    // 计算输出token
+    const outputTokens = calculateTokens(tagsText);
+    const totalTokensUsed = inputTokens + outputTokens;
+    
+    console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
+    
+    // 更新用户token使用量
+    try {
+      const { error: updateError } = await supabase
+        .from('token_usage')
+        .upsert({
+          user_id: userId,
+          total_tokens: currentTokens + totalTokensUsed,
+          updated_at: new Date().toISOString()
+        });
         
-        if (supabaseUrl && supabaseKey) {
-          // 获取当前用户的字符使用情况
-          const { data: usageData } = await fetch(`${supabaseUrl}/rest/v1/character_usage?user_id=eq.${userId}`, {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${supabaseKey}`,
-              'apikey': supabaseKey
-            }
-          }).then(res => res.json());
-          
-          const currentUsage = usageData && usageData.length > 0 ? usageData[0].total_characters : 0;
-          const newTotal = currentUsage + tagsText.length;
-          
-          // 更新字符使用统计
-          await fetch(`${supabaseUrl}/rest/v1/character_usage`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${supabaseKey}`,
-              'apikey': supabaseKey,
-              'Prefer': 'resolution=merge-duplicates'
-            },
-            body: JSON.stringify({
-              user_id: userId,
-              total_characters: newTotal,
-              updated_at: new Date().toISOString()
-            })
-          });
-          
-          console.log(`更新用户${userId}的字符使用量: +${tagsText.length} = ${newTotal}`);
-        }
-      } catch (usageError) {
-        console.error('更新字符使用统计出错:', usageError);
-        // 继续执行，不要因为统计错误影响主要功能
+      if (updateError) {
+        console.error('更新token使用量失败:', updateError);
+      } else {
+        console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
       }
+    } catch (usageError) {
+      console.error('token使用量统计失败:', usageError);
     }
 
     return new Response(

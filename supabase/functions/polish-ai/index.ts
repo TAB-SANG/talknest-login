@@ -8,6 +8,16 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Token计算函数
+function calculateTokens(text: string): number {
+  if (!text) return 0;
+  
+  const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+  const otherChars = text.length - chineseChars;
+  
+  return Math.ceil(chineseChars * 1.3 + otherChars * 0.25);
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
@@ -22,10 +32,75 @@ serve(async (req) => {
 
     const { prompt, originalContent, polishRequirement } = await req.json();
 
+    // 从认证头获取用户ID
+    const authHeader = req.headers.get('authorization');
+    let userId = null;
+    
+    if (authHeader) {
+      try {
+        const supabaseUrl = Deno.env.get('SUPABASE_URL');
+        const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        
+        if (supabaseUrl && supabaseServiceKey) {
+          const supabase = createClient(supabaseUrl, supabaseServiceKey);
+          const token = authHeader.replace('Bearer ', '');
+          const { data: userData } = await supabase.auth.getUser(token);
+          userId = userData.user?.id;
+        }
+      } catch (error) {
+        console.error('获取用户信息失败:', error);
+      }
+    }
+
+    if (!userId) {
+      return new Response(
+        JSON.stringify({ error: '用户未登录' }),
+        { 
+          status: 401, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
+    // 初始化Supabase客户端检查token限制
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!supabaseUrl || !supabaseServiceKey) {
+      throw new Error('Supabase配置缺失');
+    }
+    
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // 检查用户token限制
+    const { data: tokenUsage } = await supabase
+      .from('token_usage')
+      .select('total_tokens')
+      .eq('user_id', userId)
+      .maybeSingle();
+      
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('words_quota')
+      .eq('id', userId)
+      .maybeSingle();
+      
+    const currentTokens = tokenUsage?.total_tokens || 0;
+    const tokenLimit = profile?.words_quota || 10000;
+    
+    if (currentTokens >= tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本月token配额已用完，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     console.log('润色AI函数被调用');
-    console.log('原始内容长度:', originalContent?.length || 0);
-    console.log('润色要求长度:', polishRequirement?.length || 0);
-    console.log('提示词长度:', prompt?.length || 0);
+    console.log('用户ID:', userId);
+    console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
 
     // 构建完整的润色提示词
     let fullPrompt = `你是一位专业的小说编辑和文学润色专家。请按照以下要求对小说内容进行润色：
@@ -61,8 +136,23 @@ ${originalContent}
 
 请直接输出润色后的内容，不需要额外说明。`;
 
+    // 计算输入token
+    const inputTokens = calculateTokens(fullPrompt);
+    console.log(`输入token计算: ${inputTokens}`);
+    
+    // 预估检查
+    const estimatedOutputTokens = Math.min(4000, Math.max(inputTokens, originalContent ? calculateTokens(originalContent) : 0));
+    if (currentTokens + inputTokens + estimatedOutputTokens > tokenLimit) {
+      return new Response(
+        JSON.stringify({ error: '本次操作预计会超出token限制，请升级会员计划' }),
+        { 
+          status: 403, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     console.log('准备调用DeepSeek API进行润色');
-    console.log('完整提示词长度:', fullPrompt.length);
 
     const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
       method: 'POST',
@@ -97,44 +187,31 @@ ${originalContent}
     }
 
     const data = await response.json();
-    console.log('API响应数据类型:', typeof data);
-    console.log('API响应字段:', Object.keys(data));
-
     const content = data.choices?.[0]?.message?.content || '';
     
-    console.log('润色内容生成成功, 长度:', content.length);
-    console.log('内容前100字符:', content.substring(0, 100) + '...');
-
-    // 更新用户字符使用量
+    // 计算输出token
+    const outputTokens = calculateTokens(content);
+    const totalTokensUsed = inputTokens + outputTokens;
+    
+    console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
+    
+    // 更新用户token使用量
     try {
-      const supabaseUrl = Deno.env.get('SUPABASE_URL');
-      const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-      
-      if (supabaseUrl && supabaseServiceKey) {
-        const supabase = createClient(supabaseUrl, supabaseServiceKey);
+      const { error: updateError } = await supabase
+        .from('token_usage')
+        .upsert({
+          user_id: userId,
+          total_tokens: currentTokens + totalTokensUsed,
+          updated_at: new Date().toISOString()
+        });
         
-        // 获取认证用户ID
-        const authHeader = req.headers.get('authorization');
-        if (authHeader) {
-          const token = authHeader.replace('Bearer ', '');
-          const { data: userData } = await supabase.auth.getUser(token);
-          
-          if (userData.user) {
-            const { error: updateError } = await supabase.rpc('update_character_usage', {
-              user_id: userData.user.id,
-              characters_used: content.length
-            });
-            
-            if (updateError) {
-              console.error('更新字符使用量失败:', updateError);
-            } else {
-              console.log(`更新用户${userData.user.id}的字符使用量: +${content.length}`);
-            }
-          }
-        }
+      if (updateError) {
+        console.error('更新token使用量失败:', updateError);
+      } else {
+        console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
       }
     } catch (usageError) {
-      console.error('字符使用量统计失败:', usageError);
+      console.error('token使用量统计失败:', usageError);
     }
 
     console.log('润色内容生成成功');

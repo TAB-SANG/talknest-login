@@ -86,9 +86,17 @@ export function useTokenCount() {
     return totalTokens + additionalTokens >= tokenLimit;
   };
 
-  // 初始加载
+  // 设置定时刷新，每30秒检查一次token使用量
   useEffect(() => {
+    if (!user) return;
+
     loadTokenUsage();
+    
+    const interval = setInterval(() => {
+      loadTokenUsage();
+    }, 30000); // 30秒刷新一次
+
+    return () => clearInterval(interval);
   }, [user]);
 
   return {
