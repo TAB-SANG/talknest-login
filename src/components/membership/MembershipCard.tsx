@@ -33,8 +33,18 @@ export const MembershipCard: React.FC<MembershipCardProps> = ({
     ? tier.price * (1 - tier.discountPercentage / 100)
     : tier.price;
 
-  // 格式化字数限制显示
+  // 格式化字数限制显示 - 使用保守估计值
   const formatWordLimit = (limit: number): string => {
+    // 根据不同的wordLimit值返回保守的估计
+    if (limit === 150000) {
+      return '10万字';
+    } else if (limit === 300000) {
+      return '20万字';
+    } else if (limit === 600000) {
+      return '40万字';
+    }
+    
+    // 默认格式化逻辑（备用）
     if (limit >= 10000) {
       return `${(limit / 10000).toFixed(0)}万字`;
     }
