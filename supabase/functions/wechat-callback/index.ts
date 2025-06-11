@@ -184,14 +184,14 @@ Deno.serve(async (req) => {
         console.log('交易记录成功');
       }
 
-      // 根据DeepSeek token价值处理会员状态更新
+      // 处理会员套餐（调整后的token额度）
       console.log('处理会员套餐:', order.membership_tier);
       
-      // 定义基于DeepSeek token价值的会员套餐配置
+      // 定义调整后的会员套餐配置（token额度）
       const membershipTiers = {
-        'basic': { wordLimit: 2500000, price: 50 },    // 250万字符
-        'premium': { wordLimit: 4500000, price: 90 },  // 450万字符  
-        'ultimate': { wordLimit: 9000000, price: 180 } // 900万字符
+        'basic': { wordLimit: 500000, price: 50 },    // 50万token
+        'premium': { wordLimit: 1000000, price: 90 },  // 100万token  
+        'ultimate': { wordLimit: 2000000, price: 180 } // 200万token
       };
 
       const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
