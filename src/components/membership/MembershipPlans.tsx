@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { MembershipCard, MembershipTier } from './MembershipCard';
 import { useAuth } from '@/contexts/AuthContext';
@@ -14,33 +13,26 @@ import { useNavigate } from 'react-router-dom';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
 {
-  id: 'test',
-  name: '测试套餐',
-  price: 0.01, // 确保是0.01元
-  wordLimit: 200000, // 20万字
-  isTest: true,
-  features: ['每月20万字AI生成', '0.01元测试支付', '完整功能体验', '无限次数测试', '会员专属优先客服']
-}, {
   id: 'basic',
   name: '基础会员',
   price: 50,
   wordLimit: 100000,
-  features: ['每月10万字AI生成', '无限小说数量', '专属AI写作模型', '会员专属优先客服']
+  features: ['每月10万字AI生成', '基础AI模型', '会员专属优先客服']
 }, {
   id: 'premium',
   name: '高级会员',
-  price: 100,
-  wordLimit: 220000,
+  price: 106,
+  wordLimit: 300000,
   isPopular: true,
   discountPercentage: 15,
-  features: ['每月22万字AI生成', '无限小说数量', '专属AI写作模型', '优先生成队列', '会员专属优先客服']
+  features: ['每月20-40万字AI生成', '无限小说数量', '基础AI模型', '优先生成队列', '会员专属优先客服']
 }, {
   id: 'ultimate',
-  name: '旗舰会员',
-  price: 200,
-  wordLimit: 500000,
+  name: 'SVIP会员',
+  price: 225,
+  wordLimit: 600000,
   discountPercentage: 20,
-  features: ['每月50万字AI生成', '无限小说数量', '专属AI写作模型', '最高优先生成队列', '24小时会员专享客服', '个性化AI模型调优']
+  features: ['每月40-80万字AI生成', '无限小说数量', '个性化AI模型调优', '最高优先生成队列', '24小时会员专享客服']
 }];
 
 export interface MembershipPlansProps {
@@ -103,21 +95,17 @@ export const MembershipPlans = ({
         ? selectedTier.price * (1 - selectedTier.discountPercentage / 100)
         : selectedTier.price;
       
-      // 测试套餐特殊处理：保持0.01元价格，无限次测试
-      const actualPrice = selectedTier.id === 'test' ? 0.01 : finalPrice;
-      
       console.log('发起支付请求:', { 
         tierId, 
         originalPrice: selectedTier.price,
-        finalPrice: actualPrice, 
+        finalPrice, 
         userId: user.id, 
         agentCode, 
-        referralCode,
-        isTestTier: selectedTier.id === 'test'
+        referralCode
       });
       
       // 跳转到微信支付页面
-      navigate(`/wechat-pay?tier=${tierId}&amount=${actualPrice}&agent=${agentCode}&referral=${referralCode || ''}`);
+      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}&agent=${agentCode}&referral=${referralCode || ''}`);
       onOpenChange(false);
       
     } catch (error) {
@@ -128,9 +116,7 @@ export const MembershipPlans = ({
     }
   };
   
-  // 修改getCurrentTierId函数，让测试套餐始终显示为可购买状态
   const getCurrentTierId = () => {
-    // 测试套餐永远不显示为当前方案，始终可以购买
     const currentTier = user?.membershipTier || null;
     return currentTier;
   };
@@ -144,7 +130,7 @@ export const MembershipPlans = ({
             <SheetTitle className="text-2xl">会员方案</SheetTitle>
           </div>
           <SheetDescription className="text-center max-w-lg mx-auto">
-            选择适合您需求的会员方案，立即提升写作效率和AI生成能力。测试套餐支持无限次数0.01元支付测试。
+            选择适合您需求的会员方案，立即提升写作效率和AI生成能力。
           </SheetDescription>
         </SheetHeader>
         
@@ -165,12 +151,12 @@ export const MembershipPlans = ({
           />
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 p-4 pb-20">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 pb-20">
           {MEMBERSHIP_TIERS.map(tier => (
             <MembershipCard 
               key={tier.id} 
               tier={tier} 
-              isActive={tier.id !== 'test' && getCurrentTierId() === tier.id} 
+              isActive={getCurrentTierId() === tier.id} 
               onSelectPlan={handleSelectPlan} 
               isLoading={isProcessing} 
             />
@@ -180,7 +166,7 @@ export const MembershipPlans = ({
         <div className="fixed bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-background via-background to-transparent">
           <div className="max-w-lg mx-auto flex items-center gap-3 bg-primary/10 p-3 rounded-lg">
             <Shield className="h-5 w-5 text-primary" />
-            <p className="text-sm">付款安全由微信支付提供保障。测试套餐支持0.01元无限次数真实支付测试。</p>
+            <p className="text-sm">付款安全由微信支付提供保障。</p>
           </div>
         </div>
       </SheetContent>
