@@ -9,7 +9,6 @@ import { Stars, Shield } from 'lucide-react';
 import { useTokenCount } from '@/hooks/useTokenCount';
 import { useMembership } from '@/hooks/useMembership';
 import { AgentSelector } from './AgentSelector';
-import { ReferralCodeInput } from './ReferralCodeInput';
 import { useNavigate } from 'react-router-dom';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
@@ -54,14 +53,7 @@ export const MembershipPlans = ({
     setIsProcessing,
     agentCode,
     setAgentCode,
-    agents,
-    referralCode, 
-    setReferralCode,
-    validationError,
-    showReferralField,
-    toggleReferralField,
-    validateReferralCode,
-    processReferralReward
+    agents
   } = useMembership(open);
 
   const handleSelectPlan = async (tierId: string) => {
@@ -77,12 +69,6 @@ export const MembershipPlans = ({
       if (!agentCode) {
         toast.error('请选择代理');
         return;
-      }
-      
-      // 验证推荐码
-      if (showReferralField && referralCode) {
-        const isValid = await validateReferralCode(referralCode);
-        if (!isValid) return;
       }
       
       const selectedTier = MEMBERSHIP_TIERS.find(tier => tier.id === tierId);
@@ -101,12 +87,11 @@ export const MembershipPlans = ({
         originalPrice: selectedTier.price,
         finalPrice, 
         userId: user.id, 
-        agentCode, 
-        referralCode
+        agentCode
       });
       
-      // 跳转到微信支付页面
-      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}&agent=${agentCode}&referral=${referralCode || ''}`);
+      // 跳转到微信支付页面，不再传递推荐码
+      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}&agent=${agentCode}`);
       onOpenChange(false);
       
     } catch (error) {
@@ -140,15 +125,6 @@ export const MembershipPlans = ({
             agentCode={agentCode}
             setAgentCode={setAgentCode}
             agents={agents}
-          />
-          
-          <ReferralCodeInput 
-            showReferralField={showReferralField}
-            toggleReferralField={toggleReferralField}
-            referralCode={referralCode}
-            setReferralCode={setReferralCode}
-            validationError={validationError}
-            validateReferralCode={validateReferralCode}
           />
         </div>
         

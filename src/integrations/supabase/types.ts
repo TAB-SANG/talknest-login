@@ -221,6 +221,7 @@ export type Database = {
       profiles: {
         Row: {
           agent_code: string | null
+          assigned_agent_code: string | null
           avatar_url: string | null
           created_at: string | null
           display_name: string | null
@@ -230,6 +231,7 @@ export type Database = {
           membership_start_date: string | null
           membership_tier: string | null
           phone: string | null
+          total_recharged: number | null
           updated_at: string | null
           user_code: string | null
           vip_expiry: string | null
@@ -237,6 +239,7 @@ export type Database = {
         }
         Insert: {
           agent_code?: string | null
+          assigned_agent_code?: string | null
           avatar_url?: string | null
           created_at?: string | null
           display_name?: string | null
@@ -246,6 +249,7 @@ export type Database = {
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
+          total_recharged?: number | null
           updated_at?: string | null
           user_code?: string | null
           vip_expiry?: string | null
@@ -253,6 +257,7 @@ export type Database = {
         }
         Update: {
           agent_code?: string | null
+          assigned_agent_code?: string | null
           avatar_url?: string | null
           created_at?: string | null
           display_name?: string | null
@@ -262,6 +267,7 @@ export type Database = {
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
+          total_recharged?: number | null
           updated_at?: string | null
           user_code?: string | null
           vip_expiry?: string | null

@@ -166,7 +166,7 @@ Deno.serve(async (req) => {
 
       console.log('订单状态更新成功，开始处理会员权益');
 
-      // 记录交易
+      // 记录交易并保存代理编号
       console.log('开始记录交易...');
       const { error: transactionError } = await supabase
         .from('transactions')
@@ -175,7 +175,8 @@ Deno.serve(async (req) => {
           amount: (order.total_fee || totalFee) / 100,
           membership_tier: order.membership_tier,
           wechat_order_id: order.id,
-          payment_method: 'WECHAT_PAY'
+          payment_method: 'WECHAT_PAY',
+          agent_code: order.agent_code // 保存代理编号到交易记录
         });
 
       if (transactionError) {
@@ -216,7 +217,8 @@ Deno.serve(async (req) => {
           console.error('调用add_token_quota函数失败:', error);
         }
 
-        // 更新用户会员状态
+        // 更新用户会员状态和代理编号、充值金额
+        const paymentAmount = (order.total_fee || totalFee) / 100;
         const { error: updateUserError } = await supabase
           .from('profiles')
           .update({
@@ -224,6 +226,8 @@ Deno.serve(async (req) => {
             vip_expiry: vipExpiry.toISOString(),
             membership_tier: order.membership_tier,
             membership_start_date: new Date().toISOString(),
+            assigned_agent_code: order.agent_code, // 保存代理编号
+            total_recharged: supabase.sql`COALESCE(total_recharged, 0) + ${paymentAmount}`, // 累加充值金额
             updated_at: new Date().toISOString()
           })
           .eq('id', order.user_id);
@@ -231,7 +235,7 @@ Deno.serve(async (req) => {
         if (updateUserError) {
           console.error('更新用户会员状态失败:', updateUserError);
         } else {
-          console.log('用户会员状态更新成功');
+          console.log('用户会员状态、代理编号和充值金额更新成功');
         }
       } else {
         console.error('未知的会员套餐类型:', order.membership_tier);
