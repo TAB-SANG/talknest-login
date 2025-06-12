@@ -14,6 +14,7 @@ export const useOutlineGeneration = () => {
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
+    console.log('大纲生成完成，触发token更新事件');
     const event = new CustomEvent('ai-operation-complete');
     window.dispatchEvent(event);
   };

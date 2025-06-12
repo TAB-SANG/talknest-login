@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -28,6 +29,7 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
+    console.log('AI操作完成，触发token更新事件');
     const event = new CustomEvent('ai-operation-complete');
     window.dispatchEvent(event);
   };
@@ -143,6 +145,13 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
 
+      console.log('调用写作AI函数:', {
+        prompt: prompt.substring(0, 50) + '...',
+        summary: novel.summary ? novel.summary.substring(0, 50) + '...' : '无摘要',
+        lastChapter: getLastChapterContent(novel) ? 'yes' : 'no',
+        userId: user.id
+      });
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -155,6 +164,8 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
           writingContext: settings?.writingContext
         })
       });
+
+      console.log('写作AI响应状态:', response.status);
 
       if (!response.ok) {
         let errorText;
@@ -184,6 +195,7 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const data: APIResponse = await response.json();
 
       if (data.content) {
+        console.log('章节内容生成成功，字符数:', data.content.length);
         toast.success('章节内容生成成功');
         // 触发token使用量更新
         triggerAIComplete();
@@ -223,6 +235,11 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
 
+      console.log('调用标签AI函数:', {
+        prompt: prompt.substring(0, 50) + '...',
+        userId: user.id
+      });
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -233,6 +250,8 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
           tagsContext: settings?.tagsContext
         })
       });
+
+      console.log('标签AI响应状态:', response.status);
 
       if (!response.ok) {
         let errorText;
@@ -262,6 +281,7 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const data: APIResponse = await response.json();
 
       if (data.tags && Array.isArray(data.tags)) {
+        console.log('标签维度生成成功，数量:', data.tags.length);
         toast.success('标签维度生成成功');
         // 触发token使用量更新
         triggerAIComplete();

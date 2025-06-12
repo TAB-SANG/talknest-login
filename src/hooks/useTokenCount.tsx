@@ -75,6 +75,8 @@ export function useTokenCount() {
           user_id: user.id,
           total_tokens: updatedTotal,
           updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id'
         });
 
       if (error) throw error;
@@ -88,27 +90,18 @@ export function useTokenCount() {
     return totalTokens + additionalTokens >= tokenLimit;
   };
 
-  // 设置定时刷新，每30秒检查一次token使用量
+  // 初始加载和用户变更时重新加载
   useEffect(() => {
     if (!user) return;
 
     loadTokenUsage();
-    
-    const interval = setInterval(() => {
-      loadTokenUsage();
-    }, 30000); // 30秒刷新一次
-
-    return () => clearInterval(interval);
   }, [user]);
 
   // 监听AI操作完成事件，立即刷新token使用量
   useEffect(() => {
     const handleAIComplete = () => {
-      console.log('检测到AI操作完成，刷新token使用量');
-      // 延迟1秒后刷新，确保后端已经更新完成
-      setTimeout(() => {
-        loadTokenUsage();
-      }, 1000);
+      console.log('检测到AI操作完成，立即刷新token使用量');
+      loadTokenUsage();
     };
 
     // 监听自定义事件
@@ -117,7 +110,19 @@ export function useTokenCount() {
     return () => {
       window.removeEventListener('ai-operation-complete', handleAIComplete);
     };
-  }, []);
+  }, [user]);
+
+  // 设置定时刷新，每30秒检查一次token使用量
+  useEffect(() => {
+    if (!user) return;
+
+    const interval = setInterval(() => {
+      console.log('定时刷新token使用量');
+      loadTokenUsage();
+    }, 30000); // 30秒刷新一次
+
+    return () => clearInterval(interval);
+  }, [user]);
 
   return {
     totalTokens,

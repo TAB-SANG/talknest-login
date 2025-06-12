@@ -202,7 +202,7 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
     
     console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
     
-    // 更新用户token使用量
+    // 更新用户token使用量 - 使用UPSERT避免唯一约束冲突
     try {
       const { error: updateError } = await supabase
         .from('token_usage')
@@ -210,6 +210,8 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
           user_id: userId,
           total_tokens: currentTokens + totalTokensUsed,
           updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id'
         });
         
       if (updateError) {
