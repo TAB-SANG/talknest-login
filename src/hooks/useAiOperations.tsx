@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useTokenCount } from '@/hooks/useTokenCount';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 
@@ -22,6 +23,7 @@ const getLastChapterContent = (novel: Novel): string => {
 export default function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const { user } = useAuth();
   const { settings } = useSettings();
+  const { isLimitExceeded, checkLimit, totalTokens, tokenLimit } = useTokenCount();
   
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
@@ -34,11 +36,49 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
     window.dispatchEvent(event);
   };
 
+  // 检查token限制的通用函数
+  const checkTokenLimit = (operationName: string): boolean => {
+    if (isLimitExceeded) {
+      toast.error(`您的Token使用配额已耗尽，无法使用${operationName}`, {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      return false;
+    }
+
+    if (checkLimit(500)) { // 预估最小token消耗
+      toast.error(`您的Token配额即将耗尽，无法进行${operationName}操作`, {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      return false;
+    }
+
+    return true;
+  };
+
   const generateSummary = async (novelId: string): Promise<string> => {
     if (!user) {
       toast.error('请先登录');
       return '';
     }
+
+    // 检查token限制
+    if (!checkTokenLimit('摘要生成')) {
+      return '';
+    }
+
+    console.log('开始生成摘要，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
 
     setIsSummaryProcessing(true);
     
@@ -130,6 +170,13 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       toast.warning('请输入写作提示');
       return '';
     }
+
+    // 检查token限制
+    if (!checkTokenLimit('章节生成')) {
+      return '';
+    }
+
+    console.log('开始生成章节，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
 
     setIsWritingProcessing(true);
     
@@ -225,6 +272,13 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       toast.warning('请输入标签生成提示');
       return [];
     }
+
+    // 检查token限制
+    if (!checkTokenLimit('标签维度生成')) {
+      return [];
+    }
+
+    console.log('开始生成标签维度，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
 
     setIsTagsProcessing(true);
     

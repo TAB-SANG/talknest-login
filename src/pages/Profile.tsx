@@ -1,9 +1,10 @@
+
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
-import { CharacterUsageDisplay } from '@/components/CharacterUsageDisplay';
+import { TokenUsageDisplay } from '@/components/TokenUsageDisplay';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ChevronLeft, CreditCard, Shield, Lock, LogOut, CheckCircle2 } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -194,7 +195,7 @@ export default function Profile() {
               </CardDescription>
             </CardHeader>
             <CardContent className="pt-5">
-              <CharacterUsageDisplay />
+              <TokenUsageDisplay />
               
               <div className="mt-6">
                 <Button 

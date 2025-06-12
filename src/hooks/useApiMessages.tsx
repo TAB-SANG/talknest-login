@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
@@ -10,10 +9,31 @@ export function useApiMessages() {
   const { getSettings } = useSettings();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
-  const { updateTokenCount, checkLimit } = useTokenCount();
+  const { updateTokenCount, checkLimit, isLimitExceeded, totalTokens, tokenLimit } = useTokenCount();
+
+  // 触发AI操作完成事件
+  const triggerAIComplete = () => {
+    console.log('AI操作完成，触发token更新事件');
+    const event = new CustomEvent('ai-operation-complete');
+    window.dispatchEvent(event);
+  };
 
   // 直接调用写作AI服务，避免循环依赖
   const callWritingAI = async (prompt: string, novelId: string): Promise<string> => {
+    // 检查token限制
+    if (isLimitExceeded || checkLimit(1000)) {
+      toast.error('您的Token使用配额已耗尽，请充值获取更多配额', {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      throw new Error('Token配额已耗尽，请充值');
+    }
+
     try {
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
@@ -52,6 +72,7 @@ export function useApiMessages() {
       console.log('调用写作AI函数，URL:', apiUrl);
       console.log('请求提示词长度:', prompt.length);
       console.log('最新一章内容长度:', lastContent.length);
+      console.log('当前token使用情况:', `${totalTokens}/${tokenLimit}`);
       
       // 创建请求头
       const headers = new Headers();
@@ -97,6 +118,10 @@ export function useApiMessages() {
       const content = data.content || '';
       
       console.log('章节内容生成成功, 长度:', content.length);
+      
+      // 触发token使用量更新
+      triggerAIComplete();
+      
       return content;
     } catch (error) {
       console.error('章节生成失败:', error);
@@ -105,6 +130,20 @@ export function useApiMessages() {
   };
 
   const sendMessageToAI = async (content: string): Promise<Message> => {
+    // 检查token限制
+    if (isLimitExceeded) {
+      toast.error('您的Token使用配额已耗尽，请充值获取更多配额', {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      throw new Error('Token配额已耗尽，请充值');
+    }
+
     setIsProcessing(true);
     
     try {

@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
+import { useTokenCount } from '@/hooks/useTokenCount';
 
 export const useOutlineGeneration = () => {
   const { user } = useAuth();
   const { settings } = useSettings();
+  const { isLimitExceeded, checkLimit, totalTokens, tokenLimit } = useTokenCount();
   
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
@@ -31,6 +33,35 @@ export const useOutlineGeneration = () => {
       toast.warning('请输入大纲要求');
       return;
     }
+
+    // 检查token限制
+    if (isLimitExceeded) {
+      toast.error('您的Token使用配额已耗尽，无法生成大纲', {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      return;
+    }
+
+    if (checkLimit(1000)) { // 预估大纲生成token消耗
+      toast.error('您的Token配额即将耗尽，无法进行大纲生成操作', {
+        duration: 5000,
+        action: {
+          label: '去充值',
+          onClick: () => {
+            window.location.href = '/profile';
+          }
+        }
+      });
+      return;
+    }
+
+    console.log('开始生成大纲，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
 
     setIsGenerating(true);
     
