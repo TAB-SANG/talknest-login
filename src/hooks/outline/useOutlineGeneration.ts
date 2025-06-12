@@ -12,6 +12,12 @@ export const useOutlineGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
 
+  // 触发AI操作完成事件
+  const triggerAIComplete = () => {
+    const event = new CustomEvent('ai-operation-complete');
+    window.dispatchEvent(event);
+  };
+
   // 打开生成大纲对话框
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
@@ -129,6 +135,8 @@ export const useOutlineGeneration = () => {
       
       if (outline) {
         toast.success('大纲生成成功');
+        // 触发token使用量更新
+        triggerAIComplete();
       } else {
         toast.warning('大纲生成完成，但内容为空');
       }

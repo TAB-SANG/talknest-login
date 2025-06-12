@@ -50,6 +50,8 @@ export function useTokenCount() {
       setTotalUsage(Math.round((usage / limit) * 100));
       setIsLimitExceeded(usage >= limit);
       
+      console.log('Token使用量已更新:', { usage, limit, percentage: Math.round((usage / limit) * 100) });
+      
     } catch (error) {
       console.error('加载token使用统计失败:', error);
     } finally {
@@ -98,6 +100,24 @@ export function useTokenCount() {
 
     return () => clearInterval(interval);
   }, [user]);
+
+  // 监听AI操作完成事件，立即刷新token使用量
+  useEffect(() => {
+    const handleAIComplete = () => {
+      console.log('检测到AI操作完成，刷新token使用量');
+      // 延迟1秒后刷新，确保后端已经更新完成
+      setTimeout(() => {
+        loadTokenUsage();
+      }, 1000);
+    };
+
+    // 监听自定义事件
+    window.addEventListener('ai-operation-complete', handleAIComplete);
+    
+    return () => {
+      window.removeEventListener('ai-operation-complete', handleAIComplete);
+    };
+  }, []);
 
   return {
     totalTokens,

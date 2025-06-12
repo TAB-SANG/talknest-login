@@ -27,6 +27,7 @@ export function TokenUsageDisplay() {
 
   // 刷新使用统计
   const handleRefresh = () => {
+    console.log('手动刷新token使用量');
     loadTokenUsage();
   };
 
@@ -63,6 +64,7 @@ export function TokenUsageDisplay() {
             onClick={handleRefresh}
             disabled={isLoading}
             className="h-8 w-8"
+            title="刷新使用统计"
           >
             <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
           </Button>
@@ -113,6 +115,7 @@ export function TokenUsageDisplay() {
             {isLimitExceeded 
               ? "您的Token配额已用尽，请升级会员计划以获取更多配额" 
               : `还可以使用约 ${formatNumber(tokenLimit - totalTokens)} 个Token`}
+            {isLoading && <span className="ml-2">正在更新...</span>}
           </p>
         </div>
       </div>

@@ -1,350 +1,286 @@
-
 import { useState } from 'react';
-import { toast } from 'sonner';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useTokenCount } from '@/hooks/useTokenCount';
-import { estimatePromptTokens } from '@/utils/tokenCalculator';
-import { Novel, NovelChapter } from '@/types/novel';
+import { Novel } from '@/types/novel';
+import { toast } from 'sonner';
 
-const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) => {
+interface APIResponse {
+  summary?: string;
+  content?: string;
+  tags?: string[];
+  error?: string;
+}
+
+const getLastChapterContent = (novel: Novel): string => {
+  if (!novel || !novel.chapters || novel.chapters.length === 0) {
+    return '';
+  }
+  return novel.chapters[novel.chapters.length - 1].content || '';
+};
+
+export default function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const { user } = useAuth();
   const { settings } = useSettings();
-  const { checkLimit, updateTokenCount } = useTokenCount();
+  
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
   const [isTagsProcessing, setIsTagsProcessing] = useState(false);
 
-  // Function to generate a summary for a novel
-  const generateSummary = async (novelId: string) => {
-    const novel = novels.find(n => n.id === novelId);
-    if (!novel) {
-      toast.error('小说不存在');
+  // 触发AI操作完成事件
+  const triggerAIComplete = () => {
+    const event = new CustomEvent('ai-operation-complete');
+    window.dispatchEvent(event);
+  };
+
+  const generateSummary = async (novelId: string): Promise<string> => {
+    if (!user) {
+      toast.error('请先登录');
       return '';
     }
 
-    // 获取所有章节的内容并按创建时间排序
-    const content = novel.chapters
-      .sort((a, b) => {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      })
-      .map(chapter => chapter.content)
-      .join('\n');
-
-    if (!content) {
-      toast.warning('小说内容为空，无法生成摘要');
-      return '';
-    }
-
-    // 预估token使用量
-    const estimatedTokens = estimatePromptTokens(
-      content, 
-      settings?.summaryContext || '', 
-      novel.summary || ''
-    );
+    setIsSummaryProcessing(true);
     
-    console.log(`摘要生成预估token使用量: ${estimatedTokens}`);
-    
-    // 检查token限制
-    if (checkLimit(estimatedTokens)) {
-      toast.error('Token配额不足，无法进行此操作');
-      return '';
-    }
-
     try {
-      setIsSummaryProcessing(true);
-      
+      const novel = novels.find(n => n.id === novelId);
+      if (!novel) {
+        throw new Error('小说不存在');
+      }
+
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
-      
-      let authToken = null;
-      try {
-        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
-        if (tokenStr) {
-          const tokenData = JSON.parse(tokenStr);
-          authToken = tokenData.access_token;
-        } else {
-          toast.error('未找到有效的认证令牌，请重新登录');
-          throw new Error('认证令牌未找到');
-        }
-      } catch (tokenError) {
-        console.error("获取认证令牌失败:", tokenError);
-        throw new Error('认证令牌获取失败');
-      }
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
-      headers.append('Authorization', `Bearer ${authToken}`);
-      
-      console.log('准备调用摘要AI函数，URL:', apiUrl);
-      console.log('请求内容长度:', content.length);
-      console.log('请求用户ID:', user?.id || '未登录');
-      
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          content,
-          lastSummary: novel.summary || '',
-          userId: user?.id,
+          novelId,
+          userId: user.id,
           summaryPrompt: settings?.summaryPrompt,
           summaryContext: settings?.summaryContext
         })
       });
 
-      console.log('摘要AI响应状态:', response.status, response.statusText);
-
       if (!response.ok) {
-        let errorMessage = '生成摘要失败';
+        let errorText;
         try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-          console.error('摘要生成API错误:', errorData);
+          errorText = await response.text();
         } catch (e) {
-          const text = await response.text();
-          errorMessage = text || errorMessage;
-          console.error('无法解析错误响应:', e, '原始响应:', text);
+          errorText = '无法获取错误详情';
+          console.error("获取错误响应文本失败:", e);
         }
         
-        if (response.status === 404) {
-          errorMessage = '边缘函数未找到，请确认服务已部署';
-        } else if (response.status === 401 || response.status === 403) {
-          errorMessage = '认证失败，请重新登录';
-        } else if (response.status === 500) {
-          if (errorMessage.includes('zhaiyaoDEEPSEEK_API_KEY')) {
-            errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
-          } else if (errorMessage.includes('DeepSeek API错误')) {
-            errorMessage = `DeepSeek API调用失败: ${errorMessage}`;
-          }
+        console.error("错误响应:", errorText);
+        
+        let errorMessage = '生成摘要失败';
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+          console.error("解析的错误数据:", errorData);
+        } catch (e) {
+          console.error("解析错误响应失败:", e);
+          errorMessage = errorText || errorMessage;
         }
         
-        toast.error(errorMessage);
         throw new Error(errorMessage);
       }
 
-      const data = await response.json();
-      
-      if (!data.summary) {
-        const errorMsg = '摘要生成失败：API返回空响应';
-        console.error(errorMsg, data);
-        toast.error(errorMsg);
-        throw new Error(errorMsg);
+      const data: APIResponse = await response.json();
+
+      if (data.summary) {
+        setNovels(prevNovels => 
+          prevNovels.map(n => 
+            n.id === novelId 
+              ? { ...n, summary: data.summary }
+              : n
+          )
+        );
+        
+        toast.success('摘要生成成功');
+        // 触发token使用量更新
+        triggerAIComplete();
+        return data.summary;
       }
-      
-      const summary = data.summary;
-      console.log('摘要生成成功, 长度:', summary.length);
 
-      setNovels(novels.map(n => {
-        if (n.id === novelId) {
-          return { ...n, summary: summary };
-        }
-        return n;
-      }));
-
-      toast.success('摘要生成成功');
-      return summary;
+      if (data.error) {
+        throw new Error(data.error);
+      }
     } catch (error) {
-      console.error('摘要生成失败:', error);
-      return '';
+      console.error('生成摘要失败:', error);
+      toast.error(`生成摘要失败: ${error.message}`);
     } finally {
       setIsSummaryProcessing(false);
     }
+    
+    return '';
   };
 
-  // Function to generate the next chapter for a novel
-  const generateNextChapter = async (novelId: string, prompt: string) => {
-    const novel = novels.find(n => n.id === novelId);
-    if (!novel) {
-      toast.error('小说不存在');
+  const generateNextChapter = async (novelId: string, prompt: string): Promise<string> => {
+    if (!user) {
+      toast.error('请先登录');
       return '';
     }
 
-    const lastChapter = novel.chapters.length > 0 ? 
-      novel.chapters.sort((a, b) => {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      })[0] : null;
-    
-    const lastContent = lastChapter ? lastChapter.content : '';
-    
-    // 预估token使用量
-    const estimatedTokens = estimatePromptTokens(
-      prompt, 
-      settings?.writingContext || '', 
-      lastContent
-    );
-    
-    console.log(`写作生成预估token使用量: ${estimatedTokens}`);
-    
-    // 检查token限制
-    if (checkLimit(estimatedTokens)) {
-      toast.error('Token配额不足，无法进行此操作');
+    if (!prompt.trim()) {
+      toast.warning('请输入写作提示');
       return '';
     }
+
+    setIsWritingProcessing(true);
     
     try {
-      setIsWritingProcessing(true);
+      const novel = novels.find(n => n.id === novelId);
+      if (!novel) {
+        throw new Error('小说不存在');
+      }
 
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
-      
-      let authToken = null;
-      try {
-        const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
-        if (tokenStr) {
-          const tokenData = JSON.parse(tokenStr);
-          authToken = tokenData.access_token;
-        } else {
-          toast.error('未找到有效的认证令牌，请重新登录');
-          throw new Error('认证令牌未找到');
-        }
-      } catch (tokenError) {
-        console.error("获取认证令牌失败:", tokenError);
-        throw new Error('认证令牌获取失败');
-      }
 
-      console.log('准备调用写作AI函数，URL:', apiUrl);
-      console.log('请求提示词长度:', prompt.length);
-      console.log('最新一章内容长度:', lastContent.length);
-      
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
-      headers.append('Authorization', `Bearer ${authToken}`);
-      
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
           prompt,
-          summary: novel.summary || '',
-          lastChapter: lastContent,
-          userId: user?.id,
+          summary: novel.summary,
+          lastChapter: getLastChapterContent(novel),
+          userId: user.id,
           writingPrompt: settings?.writingPrompt,
           writingContext: settings?.writingContext
         })
       });
 
-      console.log('写作AI响应状态:', response.status, response.statusText);
-
       if (!response.ok) {
-        let errorMessage = '生成章节内容失败';
+        let errorText;
         try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-          console.error('错误响应数据:', errorData);
+          errorText = await response.text();
         } catch (e) {
-          const text = await response.text();
-          errorMessage = text || errorMessage;
-          console.error('无法解析错误响应:', e, '原始响应:', text);
+          errorText = '无法获取错误详情';
+          console.error("获取错误响应文本失败:", e);
         }
         
-        if (response.status === 404) {
-          errorMessage = '边缘函数未找到，请确认服务已部署';
-        } else if (response.status === 401 || response.status === 403) {
-          errorMessage = '认证失败，请重新登录';
-        } else if (response.status === 500 && errorMessage.includes('xiezuoDEEPSEEK_API_KEY')) {
-          errorMessage = 'DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置';
+        console.error("错误响应:", errorText);
+        
+        let errorMessage = '生成章节内容失败';
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+          console.error("解析的错误数据:", errorData);
+        } catch (e) {
+          console.error("解析错误响应失败:", e);
+          errorMessage = errorText || errorMessage;
         }
         
         throw new Error(errorMessage);
       }
 
-      const data = await response.json();
-      const content = data.content || '';
-      
-      console.log('章节内容生成成功, 长度:', content.length);
+      const data: APIResponse = await response.json();
 
-      return content;
+      if (data.content) {
+        toast.success('章节内容生成成功');
+        // 触发token使用量更新
+        triggerAIComplete();
+        return data.content;
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
     } catch (error) {
-      console.error('章节生成失败:', error);
-      toast.error(`章节生成失败: ${error instanceof Error ? error.message : '未知错误'}`);
-      return '';
+      console.error('生成章节内容失败:', error);
+      toast.error(`生成章节内容失败: ${error.message}`);
     } finally {
       setIsWritingProcessing(false);
     }
+    
+    return '';
   };
-  
-  // Function to generate tag dimensions
-  const generateTagDimensions = async (prompt: string) => {
-    // 预估token使用量
-    const estimatedTokens = estimatePromptTokens(prompt, settings?.tagsContext || '');
-    
-    console.log(`标签维度生成预估token使用量: ${estimatedTokens}`);
-    
-    // 检查token限制
-    if (checkLimit(estimatedTokens)) {
-      toast.error('Token配额不足，无法进行此操作');
+
+  const generateTagDimensions = async (prompt: string): Promise<string[]> => {
+    if (!user) {
+      toast.error('请先登录');
       return [];
     }
+
+    if (!prompt.trim()) {
+      toast.warning('请输入标签生成提示');
+      return [];
+    }
+
+    setIsTagsProcessing(true);
     
     try {
-      setIsTagsProcessing(true);
-      
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/tags-ai`;
-      
-      let authToken = null;
-      try {
-        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
-        if (tokenStr) {
-          const tokenData = JSON.parse(tokenStr);
-          authToken = tokenData.access_token;
-        } else {
-          toast.error('未找到有效的认证令牌，请重新登录');
-          throw new Error('认证令牌未找到');
-        }
-      } catch (tokenError) {
-        console.error("获取认证令牌失败:", tokenError);
-        throw new Error('认证令牌获取失败');
-      }
-      
+
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
-      headers.append('Authorization', `Bearer ${authToken}`);
-      
-      const tagDimensionsContext = localStorage.getItem('tagDimensionsKnowledgeBase') || '';
-      
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
           prompt,
-          tagsContext: tagDimensionsContext,
+          userId: user.id,
           tagsPrompt: settings?.tagsPrompt,
-          userId: user?.id
+          tagsContext: settings?.tagsContext
         })
       });
-      
+
       if (!response.ok) {
-        let errorMessage = '生成标签维度失败';
+        let errorText;
         try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
+          errorText = await response.text();
         } catch (e) {
-          const text = await response.text();
-          errorMessage = text || errorMessage;
+          errorText = '无法获取错误详情';
+          console.error("获取错误响应文本失败:", e);
         }
         
-        if (response.status === 404) {
-          errorMessage = '边缘函数未找到，请确认服务已部署';
+        console.error("错误响应:", errorText);
+        
+        let errorMessage = '生成标签维度失败';
+        
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+          console.error("解析的错误数据:", errorData);
+        } catch (e) {
+          console.error("解析错误响应失败:", e);
+          errorMessage = errorText || errorMessage;
         }
         
         throw new Error(errorMessage);
       }
-      
-      const data = await response.json();
-      const tags = data.tags || [];
-      
-      return tags;
-      
+
+      const data: APIResponse = await response.json();
+
+      if (data.tags && Array.isArray(data.tags)) {
+        toast.success('标签维度生成成功');
+        // 触发token使用量更新
+        triggerAIComplete();
+        return data.tags;
+      }
+
+      if (data.error) {
+        throw new Error(data.error);
+      }
     } catch (error) {
-      console.error('标签维度生成失败:', error);
-      toast.error(`标签维度生成失败: ${error instanceof Error ? error.message : '未知错误'}`);
-      return [];
+      console.error('生成标签维度失败:', error);
+      toast.error(`生成标签维度失败: ${error.message}`);
     } finally {
       setIsTagsProcessing(false);
     }
+    
+    return [];
   };
-  
+
   return {
     generateSummary,
     generateNextChapter,
@@ -353,6 +289,4 @@ const useAiOperations = (novels: Novel[], setNovels: React.Dispatch<React.SetSta
     isWritingProcessing,
     isTagsProcessing
   };
-};
-
-export default useAiOperations;
+}
