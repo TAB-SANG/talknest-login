@@ -1,9 +1,9 @@
+
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Toaster } from '@/components/ui/sonner';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import { NetworkStatus } from '@/components/common/NetworkStatus';
 
 // Import pages
 import Login from '@/pages/Login';
@@ -56,7 +56,6 @@ function App() {
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-background">
-        <NetworkStatus />
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
