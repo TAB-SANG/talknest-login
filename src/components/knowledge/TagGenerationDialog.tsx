@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Tags, Save } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAuth } from '@/hooks/useAuth';
 
 interface TagGenerationDialogProps {
   open: boolean;
@@ -31,6 +31,7 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   onFileCreated,
   onFileUpdated
 }) => {
+  const { user } = useAuth();
   const [promptText, setPromptText] = useState('');
   const [generatedTags, setGeneratedTags] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -39,8 +40,20 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   const [saveMode, setSaveMode] = useState<'new' | 'existing'>('new');
   const [selectedFileId, setSelectedFileId] = useState<string>('');
 
+  // 触发AI操作完成事件
+  const triggerAIComplete = () => {
+    console.log('标签AI操作完成，触发token更新事件');
+    const event = new CustomEvent('ai-operation-complete');
+    window.dispatchEvent(event);
+  };
+
   // 生成标签维度
   const generateTags = async () => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
+
     if (!promptText.trim()) {
       toast.error('请输入提示词');
       return;
@@ -48,22 +61,42 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
 
     setIsGenerating(true);
     try {
+      console.log('开始调用标签AI，用户ID:', user.id);
+      console.log('提示词:', promptText.substring(0, 50) + '...');
+      
       const { data, error } = await supabase.functions.invoke('tags-ai', {
         body: { 
           prompt: promptText,
           tagsContext: tagsContext || '',
           tagsPrompt: tagsPrompt || '',
-          userId: null
+          userId: user.id
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('标签AI调用错误:', error);
+        throw error;
+      }
       
-      setGeneratedTags(data.tags || []);
-      toast.success('标签生成成功');
+      console.log('标签AI响应:', data);
+      
+      if (data.tags && Array.isArray(data.tags)) {
+        setGeneratedTags(data.tags);
+        toast.success(`成功生成 ${data.tags.length} 个标签维度`);
+        // 触发token使用量更新
+        triggerAIComplete();
+      } else {
+        throw new Error('未返回有效的标签数据');
+      }
     } catch (error) {
-      console.error('Error generating tags:', error);
-      toast.error('生成标签失败');
+      console.error('生成标签失败:', error);
+      let errorMessage = '生成标签失败';
+      
+      if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
     } finally {
       setIsGenerating(false);
     }
@@ -163,7 +196,7 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
 
             <Button 
               onClick={generateTags} 
-              disabled={isGenerating || !promptText.trim()}
+              disabled={isGenerating || !promptText.trim() || !user}
               className="w-full"
             >
               {isGenerating ? (
@@ -178,6 +211,12 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
                 </>
               )}
             </Button>
+
+            {!user && (
+              <p className="text-sm text-muted-foreground text-center">
+                请先登录后再使用标签生成功能
+              </p>
+            )}
 
             {generatedTags.length > 0 && (
               <div className="space-y-2 mt-4">
