@@ -65,40 +65,7 @@ export function useSettingsState() {
     }
   }, [settings]);
 
-  // 创建包装函数，确保状态立即更新
-  const handleSetTagsPrompt = (value: string) => {
-    setTagsPrompt(value);
-  };
-
-  const handleSetWritingPrompt = (value: string) => {
-    setWritingPrompt(value);
-  };
-
-  const handleSetSummaryPrompt = (value: string) => {
-    setSummaryPrompt(value);
-  };
-
-  const handleSetOutlinePrompt = (value: string) => {
-    setOutlinePrompt(value);
-  };
-
-  const handleSetTagsContext = (value: string) => {
-    setTagsContext(value);
-  };
-
-  const handleSetWritingContext = (value: string) => {
-    setWritingContext(value);
-  };
-
-  const handleSetSummaryContext = (value: string) => {
-    setSummaryContext(value);
-  };
-
-  const handleSetOutlineContext = (value: string) => {
-    setOutlineContext(value);
-  };
-
-  // 修复保存设置逻辑 - 确保保存后立即同步页面状态
+  // 优化保存设置逻辑 - 确保立即同步状态
   const handleSaveSettings = async () => {
     try {
       // 合成当前可见本地所有 state
@@ -114,13 +81,13 @@ export function useSettingsState() {
       };
       console.log('保存当前设置值:', currentSettings);
 
-      // updateSettings 立即同步最新 context 状态
+      // 立即更新context状态
       await updateSettings(currentSettings);
 
-      // saveSettings 会 persist 到数据库/本地，并 reload
+      // 保存到数据库
       await saveSettings();
 
-      // 保存成功后，强制同步本地状态以确保页面立即显示最新内容
+      // 立即强制同步本地状态，确保页面显示最新内容
       syncLocalStateWithSettings(currentSettings);
 
       toast.success('设置已保存');
@@ -134,16 +101,20 @@ export function useSettingsState() {
   const resetToDefault = (setting: string) => {
     switch (setting) {
       case 'tagsPrompt':
-        setTagsPrompt('你是一个标签维度专家。请根据用户提供的作品类型和主题，从知识库中选择16-22个最适合的标签维度。这些标签将用于指导小说写作。请确保标签覆盖多个方面且相互配合。');
+        const defaultTagsPrompt = '你是一个标签维度专家。请根据用户提供的作品类型和主题，从知识库中选择16-22个最适合的标签维度。这些标签将用于指导小说写作。请确保标签覆盖多个方面且相互配合。';
+        setTagsPrompt(defaultTagsPrompt);
         break;
       case 'writingPrompt':
-        setWritingPrompt('你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。');
+        const defaultWritingPrompt = '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。';
+        setWritingPrompt(defaultWritingPrompt);
         break;
       case 'summaryPrompt':
-        setSummaryPrompt('你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。');
+        const defaultSummaryPrompt = '你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。';
+        setSummaryPrompt(defaultSummaryPrompt);
         break;
       case 'outlinePrompt':
-        setOutlinePrompt('你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。');
+        const defaultOutlinePrompt = '你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。';
+        setOutlinePrompt(defaultOutlinePrompt);
         break;
       case 'tagsContext':
         setTagsContext('');
@@ -173,14 +144,14 @@ export function useSettingsState() {
     writingContext,
     summaryContext,
     outlineContext,
-    setTagsPrompt: handleSetTagsPrompt,
-    setWritingPrompt: handleSetWritingPrompt,
-    setSummaryPrompt: handleSetSummaryPrompt,
-    setOutlinePrompt: handleSetOutlinePrompt,
-    setTagsContext: handleSetTagsContext,
-    setWritingContext: handleSetWritingContext,
-    setSummaryContext: handleSetSummaryContext,
-    setOutlineContext: handleSetOutlineContext,
+    setTagsPrompt,
+    setWritingPrompt,
+    setSummaryPrompt,
+    setOutlinePrompt,
+    setTagsContext,
+    setWritingContext,
+    setSummaryContext,
+    setOutlineContext,
     handleSaveSettings,
     resetToDefault
   };

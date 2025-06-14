@@ -140,13 +140,7 @@ export function useSettingsStorage(user: any | null) {
         // Save to Supabase
         const success = await saveToDatabase(settingsToSave);
         if (!success) throw new Error('保存到数据库失败');
-        
-        // 保存后立即重新加载，确保context与数据库同步
-        const latestSettings = await loadFromDatabase();
-        if (latestSettings) {
-          setSettings(latestSettings);
-          console.log('[settings] 保存到 Supabase 后，重新加载最新设置:', latestSettings);
-        }
+        console.log('[settings] 保存到 Supabase 成功');
       } else {
         // Save to localStorage
         saveToLocalStorage(settingsToSave);
@@ -174,7 +168,6 @@ export function useSettingsStorage(user: any | null) {
 
   return {
     settings,
-    localSettings: settings, // 简化状态管理，只维护一个settings状态
     isLoading: isLoading || isDbLoading,
     isSaving: isSaving || isDbSaving,
     loadSettings,
