@@ -1,3 +1,4 @@
+
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -79,7 +80,7 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Update settings - 直接更新设置状态（同步为最新值）
+   * Update settings - 立即更新设置状态，确保同步
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
     // 直接用 newSettings 覆盖（合成旧+新，且优先新）
@@ -124,8 +125,7 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Save current settings to storage - 修复保存逻辑
-   * 保存后立刻重新读取，确保上下文同步为数据库最新
+   * Save current settings to storage - 优化保存逻辑，确保数据一致性
    */
   const saveSettings = async (): Promise<void> => {
     const settingsToSave = settings;
@@ -140,15 +140,17 @@ export function useSettingsStorage(user: any | null) {
         // Save to Supabase
         const success = await saveToDatabase(settingsToSave);
         if (!success) throw new Error('保存到数据库失败');
-        // 保存后立即加载一次，刷新 context
-        await loadSettingsFromSupabase();
-        console.log('[settings] 保存到 Supabase 后，重新加载最新设置');
+        
+        // 保存后立即重新加载，确保context与数据库同步
+        const latestSettings = await loadFromDatabase();
+        if (latestSettings) {
+          setSettings(latestSettings);
+          console.log('[settings] 保存到 Supabase 后，重新加载最新设置:', latestSettings);
+        }
       } else {
         // Save to localStorage
         saveToLocalStorage(settingsToSave);
-        // 本地直接 setSettings
-        setSettings(settingsToSave);
-        console.log('[settings] 保存本地设置后同步 context');
+        console.log('[settings] 保存本地设置成功');
       }
       console.log('设置保存到存储成功');
     } catch (error) {

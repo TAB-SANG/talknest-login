@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -43,7 +44,7 @@ const Settings = () => {
   
   const [importContextType, setImportContextType] = useState<ImportContextType>('tagsContext');
 
-  // 处理云端文件加载 - 修复加载逻辑
+  // 处理云端文件加载 - 优化加载逻辑，确保内容立即显示
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
@@ -64,7 +65,7 @@ const Settings = () => {
       const content = cloudFile.content;
       let appliedCount = 0;
       
-      // 处理单独的设置项格式，修复加载逻辑
+      // 处理单独的设置项格式，立即更新本地状态
       if (content.tagsPrompt !== undefined) {
         console.log('加载标签维度提示词:', content.tagsPrompt);
         setTagsPrompt(content.tagsPrompt);
@@ -108,14 +109,23 @@ const Settings = () => {
       
       if (appliedCount > 0) {
         console.log(`成功加载 ${appliedCount} 项设置`);
-        // 强制触发界面更新 - 等待一小段时间确保状态更新完成
-        setTimeout(() => {
-          console.log('设置加载完成，当前状态:', {
-            tagsPrompt: content.tagsPrompt || '未变更',
-            writingPrompt: content.writingPrompt || '未变更'
-          });
-        }, 100);
-        toast.success(`云端设置文件 "${cloudFile.name}" 已成功加载`);
+        
+        // 立即将加载的内容更新到context中
+        const loadedSettings = {
+          tagsPrompt: content.tagsPrompt || tagsPrompt,
+          writingPrompt: content.writingPrompt || writingPrompt,
+          summaryPrompt: content.summaryPrompt || summaryPrompt,
+          outlinePrompt: content.outlinePrompt || outlinePrompt,
+          tagsContext: content.tagsContext || tagsContext,
+          writingContext: content.writingContext || writingContext,
+          summaryContext: content.summaryContext || summaryContext,
+          outlineContext: content.outlineContext || outlineContext,
+        };
+        
+        // 更新context以确保数据同步
+        await updateSettings(loadedSettings);
+        
+        toast.success(`云端设置文件 "${cloudFile.name}" 已成功加载，请保存设置以持久化`);
       } else {
         console.warn('未识别的云端设置文件格式:', content);
         toast.error('云端设置文件格式不正确或不支持');
@@ -164,6 +174,7 @@ const Settings = () => {
             settings={currentSettings}
             onUploadSuccess={() => {
               console.log('设置上传成功');
+              toast.success('设置已上传到云端');
             }}
           />
         )}

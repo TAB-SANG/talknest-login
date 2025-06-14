@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { AISettings } from '@/types/settings';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -27,20 +28,26 @@ export function useSettingsState() {
   const [writingContext, setWritingContext] = useState('');
   const [summaryContext, setSummaryContext] = useState('');
   const [outlineContext, setOutlineContext] = useState('');
+
+  // 强制同步函数 - 确保本地状态与context状态完全一致
+  const syncLocalStateWithSettings = (settingsData: AISettings) => {
+    console.log('同步本地状态与设置数据:', settingsData);
+    setTagsPrompt(settingsData.tagsPrompt || '');
+    setWritingPrompt(settingsData.writingPrompt || '');
+    setSummaryPrompt(settingsData.summaryPrompt || '');
+    setOutlinePrompt(settingsData.outlinePrompt || '');
+    setTagsContext(settingsData.tagsContext || '');
+    setWritingContext(settingsData.writingContext || '');
+    setSummaryContext(settingsData.summaryContext || '');
+    setOutlineContext(settingsData.outlineContext || '');
+  };
   
   // Load settings on mount
   useEffect(() => {
     const loadLatestSettings = async () => {
       try {
         const latestSettings = await getSettings();
-        setTagsPrompt(latestSettings.tagsPrompt || '');
-        setWritingPrompt(latestSettings.writingPrompt || '');
-        setSummaryPrompt(latestSettings.summaryPrompt || '');
-        setOutlinePrompt(latestSettings.outlinePrompt || '');
-        setTagsContext(latestSettings.tagsContext || '');
-        setWritingContext(latestSettings.writingContext || '');
-        setSummaryContext(latestSettings.summaryContext || '');
-        setOutlineContext(latestSettings.outlineContext || '');
+        syncLocalStateWithSettings(latestSettings);
       } catch (error) {
         console.error('加载设置失败:', error);
         toast.error('加载设置失败');
@@ -50,17 +57,11 @@ export function useSettingsState() {
     loadLatestSettings();
   }, [getSettings]);
 
-  // Update local state when settings change
+  // Update local state when settings change - 关键修复点
   useEffect(() => {
     if (settings) {
-      setTagsPrompt(settings.tagsPrompt || '');
-      setWritingPrompt(settings.writingPrompt || '');
-      setSummaryPrompt(settings.summaryPrompt || '');
-      setOutlinePrompt(settings.outlinePrompt || '');
-      setTagsContext(settings.tagsContext || '');
-      setWritingContext(settings.writingContext || '');
-      setSummaryContext(settings.summaryContext || '');
-      setOutlineContext(settings.outlineContext || '');
+      console.log('检测到settings变化，同步本地状态:', settings);
+      syncLocalStateWithSettings(settings);
     }
   }, [settings]);
 
@@ -97,7 +98,7 @@ export function useSettingsState() {
     setOutlineContext(value);
   };
 
-  // 保存设置时强制使用当前本地状态对象进行 updateSettings 和 saveSettings，防止丢失
+  // 修复保存设置逻辑 - 确保保存后立即同步页面状态
   const handleSaveSettings = async () => {
     try {
       // 合成当前可见本地所有 state
@@ -116,10 +117,11 @@ export function useSettingsState() {
       // updateSettings 立即同步最新 context 状态
       await updateSettings(currentSettings);
 
-      // 稍微延迟确保 setSettings 已经同步完成
-      await new Promise(resolve => setTimeout(resolve, 100));
       // saveSettings 会 persist 到数据库/本地，并 reload
       await saveSettings();
+
+      // 保存成功后，强制同步本地状态以确保页面立即显示最新内容
+      syncLocalStateWithSettings(currentSettings);
 
       toast.success('设置已保存');
     } catch (error) {
