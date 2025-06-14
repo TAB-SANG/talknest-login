@@ -1,4 +1,3 @@
-
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -32,8 +31,10 @@ export function useSettingsStorage(user: any | null) {
    */
   const loadSettings = async () => {
     if (user) {
+      console.log('[settings] 用户已登录，准备从 Supabase 加载设置');
       await loadSettingsFromSupabase();
     } else {
+      console.log('[settings] 用户未登录，准备从 localStorage 加载设置');
       loadSettingsFromLocalStorage();
     }
   };
@@ -44,16 +45,16 @@ export function useSettingsStorage(user: any | null) {
   const loadSettingsFromSupabase = async () => {
     try {
       setIsLoading(true);
-      
       // Load settings from database
       const loadedSettings = await loadFromDatabase();
-      
       if (loadedSettings) {
         setSettings(loadedSettings);
+        console.log('[settings] 从 Supabase 加载到的设置:', loadedSettings);
       } else {
         // Create default settings if none found
         await createDefaultInDatabase();
         setSettings(defaultSettings);
+        console.log('[settings] Supabase 无设置，创建并使用默认设置');
       }
     } catch (error) {
       console.error('从Supabase加载设置失败:', error);
@@ -134,6 +135,7 @@ export function useSettingsStorage(user: any | null) {
 
   /**
    * Save current settings to storage - 修复保存逻辑
+   * 保存后立刻重新读取，确保上下文同步为数据库最新
    */
   const saveSettings = async (): Promise<void> => {
     const settingsToSave = settings;
@@ -141,22 +143,24 @@ export function useSettingsStorage(user: any | null) {
       console.error('没有可保存的设置');
       return;
     }
-    
     setIsSaving(true);
     try {
       console.log('开始保存设置到存储:', settingsToSave);
-      
       if (user) {
         // Save to Supabase
         const success = await saveToDatabase(settingsToSave);
         if (!success) throw new Error('保存到数据库失败');
+        // 保存后立即加载一次，刷新 context
+        await loadSettingsFromSupabase();
+        console.log('[settings] 保存到 Supabase 后，重新加载最新设置');
       } else {
         // Save to localStorage
         saveToLocalStorage(settingsToSave);
+        // 本地直接 setSettings
+        setSettings(settingsToSave);
+        console.log('[settings] 保存本地设置后同步 context');
       }
-      
       console.log('设置保存到存储成功');
-      
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');

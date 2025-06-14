@@ -33,12 +33,18 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     loadKnowledgeBase
   } = useSettingsOperations(user);
 
-  // 在用户登录状态变化时加载设置
-  useEffect(() => {
-    loadSettings();
-    if (user) {
-      loadKnowledgeBase();
-    }
+  // 在用户登录状态变化时加载设置，防止 context 脏读
+  React.useEffect(() => {
+    (async () => {
+      await loadSettings();
+      console.log('[SettingsProvider] 用户切换，已加载 settings:', settings);
+      if (user) {
+        await loadKnowledgeBase();
+        console.log('[SettingsProvider] 已加载知识库');
+      }
+    })();
+    // 依赖项调整为 user，settings 不在依赖里，避免死循环
+    // eslint-disable-next-line
   }, [user]);
 
   return (
