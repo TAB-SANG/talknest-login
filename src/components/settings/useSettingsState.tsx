@@ -101,22 +101,16 @@ export function useSettingsState() {
   const loadFullSettingsFromCloud = (cloudSettings: Partial<AISettings>) => {
     console.log('从云端加载全量设置:', cloudSettings);
     
-    // 获取当前完整设置作为基础，确保不会丢失任何设置
-    const currentFullSettings = {
-      tagsPrompt,
-      writingPrompt,
-      summaryPrompt,
-      outlinePrompt,
-      tagsContext,
-      writingContext,
-      summaryContext,
-      outlineContext,
-    };
-    
     // 全量覆盖，确保云端的所有设置都被应用
     const mergedSettings = {
-      ...currentFullSettings,
-      ...cloudSettings
+      tagsPrompt: cloudSettings.tagsPrompt || '',
+      writingPrompt: cloudSettings.writingPrompt || '',
+      summaryPrompt: cloudSettings.summaryPrompt || '',
+      outlinePrompt: cloudSettings.outlinePrompt || '',
+      tagsContext: cloudSettings.tagsContext || '',
+      writingContext: cloudSettings.writingContext || '',
+      summaryContext: cloudSettings.summaryContext || '',
+      outlineContext: cloudSettings.outlineContext || '',
     };
     
     // 立即更新本地状态

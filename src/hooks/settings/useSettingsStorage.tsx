@@ -1,4 +1,3 @@
-
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -96,6 +95,9 @@ export function useSettingsStorage(user: any | null) {
     }
     
     console.log('设置状态已更新:', mergedSettings);
+    
+    // 强制触发状态更新
+    setSettings(prevSettings => ({ ...mergedSettings }));
   };
 
   /**
@@ -152,13 +154,16 @@ export function useSettingsStorage(user: any | null) {
         console.log('[settings] 保存到 Supabase 成功');
         
         // 确保状态与数据库同步
-        setSettings(settingsToSave);
+        setSettings({ ...settingsToSave });
       } else {
         // Save to localStorage
         saveToLocalStorage(settingsToSave);
         console.log('[settings] 保存本地设置成功');
       }
       console.log('设置保存到存储成功');
+      
+      // 强制触发一次状态更新确保UI同步
+      setSettings(prevSettings => ({ ...settingsToSave }));
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
