@@ -15,17 +15,23 @@ export function useSettingsOperationsCore(
   // 优化保存设置逻辑 - 确保立即同步状态并强制更新UI
   const handleSaveSettings = async () => {
     try {
-      console.log('保存当前设置值:', localSettings);
+      console.log('开始保存设置，当前本地设置:', localSettings);
 
-      // 立即更新context状态
+      // 1. 立即更新context状态，确保其他组件能立即获取到最新数据
       await updateSettings(localSettings);
+      console.log('Context状态已更新');
 
-      // 保存到数据库
-      await saveSettings();
-
-      // 立即强制同步本地状态，确保页面显示最新内容
+      // 2. 立即强制同步本地状态，确保UI显示最新内容
       syncLocalStateWithSettings(localSettings);
+      console.log('本地状态已强制同步');
 
+      // 3. 保存到数据库/本地存储
+      await saveSettings();
+      console.log('设置已保存到存储');
+
+      // 4. 再次确认状态同步，防止异步操作导致的状态丢失
+      syncLocalStateWithSettings(localSettings);
+      
       toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);

@@ -31,8 +31,9 @@ export function useSettingsStateCore() {
 
   // 强制同步函数 - 确保本地状态与context状态完全一致
   const syncLocalStateWithSettings = (settingsData: AISettings) => {
-    console.log('同步本地状态与设置数据:', settingsData);
-    setLocalSettings({
+    console.log('强制同步本地状态:', settingsData);
+    
+    const newLocalSettings = {
       tagsPrompt: settingsData.tagsPrompt || '',
       writingPrompt: settingsData.writingPrompt || '',
       summaryPrompt: settingsData.summaryPrompt || '',
@@ -41,7 +42,11 @@ export function useSettingsStateCore() {
       writingContext: settingsData.writingContext || '',
       summaryContext: settingsData.summaryContext || '',
       outlineContext: settingsData.outlineContext || '',
-    });
+    };
+    
+    // 使用新的对象引用，确保React能检测到变化并重新渲染
+    setLocalSettings(newLocalSettings);
+    console.log('本地状态同步完成:', newLocalSettings);
   };
   
   // Load settings on mount
@@ -62,17 +67,22 @@ export function useSettingsStateCore() {
   // Update local state when settings change
   useEffect(() => {
     if (settings) {
-      console.log('检测到settings变化，同步本地状态:', settings);
+      console.log('检测到settings变化，立即同步本地状态:', settings);
       syncLocalStateWithSettings(settings);
     }
   }, [settings]);
 
   // 更新单个设置字段
   const updateField = (field: keyof AISettings, value: string) => {
-    setLocalSettings(prev => ({
-      ...prev,
-      [field]: value
-    }));
+    console.log(`更新字段 ${field}:`, value);
+    setLocalSettings(prev => {
+      const newSettings = {
+        ...prev,
+        [field]: value
+      };
+      console.log('字段更新后的本地设置:', newSettings);
+      return newSettings;
+    });
   };
 
   return {

@@ -87,15 +87,15 @@ export function useSettingsStorage(user: any | null) {
     const currentSettings = settings || defaultSettings;
     const mergedSettings = { ...currentSettings, ...newSettings };
     
-    // 立即更新状态
+    console.log('立即更新设置状态:', mergedSettings);
+    
+    // 立即更新状态，确保UI能立即反映变化
     setSettings(mergedSettings);
     
     // 如果没有用户，立即保存到本地存储作为备份
     if (!user) {
       saveToLocalStorage(mergedSettings);
     }
-    
-    console.log('设置状态已更新:', mergedSettings);
   };
 
   /**
@@ -142,9 +142,11 @@ export function useSettingsStorage(user: any | null) {
       console.error('没有可保存的设置');
       return;
     }
+    
     setIsSaving(true);
     try {
       console.log('开始保存设置到存储:', settingsToSave);
+      
       if (user) {
         // Save to Supabase
         const success = await saveToDatabase(settingsToSave);
@@ -156,9 +158,10 @@ export function useSettingsStorage(user: any | null) {
         console.log('[settings] 保存本地设置成功');
       }
       
-      // 确保状态立即更新
+      // 确保状态立即更新，强制触发组件重渲染
       setSettings({ ...settingsToSave });
-      console.log('设置保存到存储成功');
+      console.log('设置保存完成，状态已更新');
+      
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
