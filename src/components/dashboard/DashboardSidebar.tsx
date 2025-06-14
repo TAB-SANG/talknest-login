@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -186,6 +185,17 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
       <div className="px-3 py-2 space-y-1 relative z-10">
         {sidebarVisible ? (
           <>
+            {/* 顺序调整：设置库、大纲库、知识库、小说库、云端文件 */}
+            <SidebarButton 
+              icon={<Settings className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
+              text="设置库" 
+              onClick={() => navigate('/settings')} 
+            />
+            <SidebarButton 
+              icon={<FileUp className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
+              text="大纲库" 
+              onClick={() => navigate('/outline-library')} 
+            />
             <SidebarButton 
               icon={<Database className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
               text="知识库" 
@@ -197,23 +207,32 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
               onClick={() => navigate('/novel-editor')} 
             />
             <SidebarButton 
-              icon={<FileUp className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
-              text="大纲库" 
-              onClick={() => navigate('/outline-library')} 
-            />
-            <SidebarButton 
               icon={<Cloud className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
               text="云端文件" 
               onClick={() => navigate('/cloud-files')} 
             />
-            <SidebarButton 
-              icon={<Settings className="mr-2 h-4 w-4 text-purple-400 group-hover:text-purple-600 transition-colors" />} 
-              text="设置库" 
-              onClick={() => navigate('/settings')} 
-            />
           </>
         ) : (
           <div className="hidden md:flex flex-col items-center space-y-4">
+            {/* 顺序调整：设置库、大纲库、知识库、小说库、云端文件 */}
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate('/settings')}
+              title="设置库"
+              className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
+            >
+              <Settings className="h-4 w-4 text-purple-400" />
+            </Button>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => navigate('/outline-library')}
+              title="大纲库"
+              className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
+            >
+              <FileUp className="h-4 w-4 text-purple-400" />
+            </Button>
             <Button 
               variant="ghost" 
               size="icon" 
@@ -235,29 +254,11 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
             <Button 
               variant="ghost" 
               size="icon" 
-              onClick={() => navigate('/outline-library')}
-              title="大纲库"
-              className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
-            >
-              <FileUp className="h-4 w-4 text-purple-400" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon" 
               onClick={() => navigate('/cloud-files')}
               title="云端文件"
               className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
             >
               <Cloud className="h-4 w-4 text-purple-400" />
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => navigate('/settings')}
-              title="设置库"
-              className="h-9 w-9 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/20 button-3d"
-            >
-              <Settings className="h-4 w-4 text-purple-400" />
             </Button>
           </div>
         )}
