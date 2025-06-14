@@ -97,11 +97,11 @@ export function useSettingsState() {
     }
   };
 
-  // 新增：全量加载云端设置的函数
+  // 新增：全量加载云端设置的函数 - 确保使用当前设置作为基础
   const loadFullSettingsFromCloud = (cloudSettings: Partial<AISettings>) => {
     console.log('从云端加载全量设置:', cloudSettings);
     
-    // 获取当前完整设置作为基础
+    // 获取当前完整设置作为基础，确保不会丢失任何设置
     const currentFullSettings = {
       tagsPrompt,
       writingPrompt,
@@ -113,7 +113,7 @@ export function useSettingsState() {
       outlineContext,
     };
     
-    // 只更新云端提供的字段，保持其他字段不变
+    // 全量覆盖，确保云端的所有设置都被应用
     const mergedSettings = {
       ...currentFullSettings,
       ...cloudSettings
@@ -122,7 +122,7 @@ export function useSettingsState() {
     // 立即更新本地状态
     syncLocalStateWithSettings(mergedSettings);
     
-    // 同时更新context
+    // 同时更新context，确保数据一致性
     updateSettings(mergedSettings);
     
     console.log('云端设置加载完成，合并后的设置:', mergedSettings);
@@ -132,7 +132,24 @@ export function useSettingsState() {
   const resetToDefault = (setting: string) => {
     switch (setting) {
       case 'tagsPrompt':
-        const defaultTagsPrompt = '你是一个标签维度专家。请根据用户提供的作品类型和主题，从知识库中选择16-22个最适合的标签维度。这些标签将用于指导小说写作。请确保标签覆盖多个方面且相互配合。';
+        const defaultTagsPrompt = `你是一个专业的小说标签维度生成专家。请根据用户提供的作品类型和主题，生成16-22个结构化的标签维度。
+
+每个标签维度必须包含以下三个部分，格式严格按照以下模式：
+【序号、维度名称；核心要素；具体定义和规则（如适用，包含能量形式/体系/机制等；相关案例或参考作品）】
+
+示例格式：
+1、世界法则轴；能量体系；定义能量形式及流转规则（如灵气/魔力/科技能源；修真界的灵气吸收与经脉循环体系）
+2、问题诊断轴；节奏拖沓；过多环境细节描写导致叙事节奏缓慢；《XX异闻录》、《山海经异闻》等作品参考）
+3、角色塑造轴；主角成长；从废柴到强者的蜕变过程设计（包含挫折、顿悟、突破等关键节点；参考《斗破苍穹》等经典成长线）
+
+要求：
+- 每个维度都要有明确的序号、维度名称、核心要素
+- 必须包含具体的定义、规则或实现方法
+- 适当添加相关案例或参考作品
+- 涵盖世界观、角色、情节、文笔、节奏等多个方面
+- 内容要实用且具有指导性
+
+请确保生成的标签维度专业、详细且实用。`;
         setTagsPrompt(defaultTagsPrompt);
         break;
       case 'writingPrompt':
