@@ -10,10 +10,9 @@ import { AISettings } from '@/types/settings';
  * @returns Settings operations
  */
 export function useSettingsOperations(user: any | null) {
-  // Use settings storage hook
+  // Use settings storage hook - 移除不存在的 localSettings
   const {
     settings,
-    localSettings,
     isLoading,
     isSaving,
     loadSettings,
@@ -52,7 +51,6 @@ export function useSettingsOperations(user: any | null) {
 
   return {
     settings,
-    localSettings,
     isLoading,
     isSaving,
     isLoadingKnowledgeBase,

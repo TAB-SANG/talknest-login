@@ -65,7 +65,7 @@ export function useSettingsState() {
     }
   }, [settings]);
 
-  // 优化保存设置逻辑 - 确保立即同步状态
+  // 优化保存设置逻辑 - 确保立即同步状态并强制更新UI
   const handleSaveSettings = async () => {
     try {
       // 合成当前可见本地所有 state
@@ -89,6 +89,11 @@ export function useSettingsState() {
 
       // 立即强制同步本地状态，确保页面显示最新内容
       syncLocalStateWithSettings(currentSettings);
+
+      // 强制触发重新渲染
+      setTimeout(() => {
+        syncLocalStateWithSettings(currentSettings);
+      }, 100);
 
       toast.success('设置已保存');
     } catch (error) {
