@@ -83,11 +83,10 @@ export function useSettingsStorage(user: any | null) {
    * Update settings - 立即更新设置状态，确保同步
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
-    // 使用当前设置作为基础，避免覆盖丢失
-    const currentSettings = settings || defaultSettings;
-    const mergedSettings = { ...currentSettings, ...newSettings };
+    // 使用传入的newSettings作为完整设置
+    const mergedSettings = { ...newSettings } as AISettings;
     
-    console.log('立即更新设置状态:', mergedSettings);
+    console.log('立即更新设置状态为:', mergedSettings);
     
     // 立即更新状态，确保UI能立即反映变化
     setSettings(mergedSettings);
@@ -134,7 +133,7 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Save current settings to storage - 确保立即更新状态
+   * Save current settings to storage - 确保保存最新状态
    */
   const saveSettings = async (): Promise<void> => {
     const settingsToSave = settings;
@@ -158,9 +157,7 @@ export function useSettingsStorage(user: any | null) {
         console.log('[settings] 保存本地设置成功');
       }
       
-      // 确保状态立即更新，强制触发组件重渲染
-      setSettings({ ...settingsToSave });
-      console.log('设置保存完成，状态已更新');
+      console.log('设置保存完成');
       
     } catch (error) {
       console.error('保存设置失败:', error);
