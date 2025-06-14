@@ -83,13 +83,14 @@ export function useSettingsStorage(user: any | null) {
    * Update settings - 立即更新设置状态，确保同步
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
-    // 直接用 newSettings 覆盖（合成旧+新，且优先新）
-    const mergedSettings = { ...defaultSettings, ...(settings || {}), ...newSettings };
+    // 使用当前设置作为基础，避免覆盖丢失
+    const currentSettings = settings || defaultSettings;
+    const mergedSettings = { ...currentSettings, ...newSettings };
     
     // 立即更新状态
     setSettings(mergedSettings);
     
-    // 如果有用户，立即保存到本地存储作为备份
+    // 如果没有用户，立即保存到本地存储作为备份
     if (!user) {
       saveToLocalStorage(mergedSettings);
     }
@@ -150,12 +151,8 @@ export function useSettingsStorage(user: any | null) {
         if (!success) throw new Error('保存到数据库失败');
         console.log('[settings] 保存到 Supabase 成功');
         
-        // 重新从数据库加载确保同步
-        const reloadedSettings = await loadFromDatabase();
-        if (reloadedSettings) {
-          setSettings(reloadedSettings);
-          console.log('[settings] 保存后重新加载设置完成');
-        }
+        // 确保状态与数据库同步
+        setSettings(settingsToSave);
       } else {
         // Save to localStorage
         saveToLocalStorage(settingsToSave);

@@ -39,12 +39,13 @@ const Settings = () => {
     setSummaryContext,
     setOutlineContext,
     handleSaveSettings,
-    resetToDefault
+    resetToDefault,
+    loadFullSettingsFromCloud
   } = useSettingsState();
   
   const [importContextType, setImportContextType] = useState<ImportContextType>('tagsContext');
 
-  // 处理云端文件加载 - 优化加载逻辑，确保内容立即显示
+  // 处理云端文件加载 - 改为全量加载模式
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
@@ -63,73 +64,11 @@ const Settings = () => {
       console.log('文件内容:', cloudFile.content);
       
       const content = cloudFile.content;
-      let appliedCount = 0;
       
-      // 处理单独的设置项格式，立即更新本地状态
-      if (content.tagsPrompt !== undefined) {
-        console.log('加载标签维度提示词:', content.tagsPrompt);
-        setTagsPrompt(content.tagsPrompt);
-        appliedCount++;
-      }
-      if (content.writingPrompt !== undefined) {
-        console.log('加载写作提示词:', content.writingPrompt);
-        setWritingPrompt(content.writingPrompt);
-        appliedCount++;
-      }
-      if (content.summaryPrompt !== undefined) {
-        console.log('加载摘要提示词:', content.summaryPrompt);
-        setSummaryPrompt(content.summaryPrompt);
-        appliedCount++;
-      }
-      if (content.outlinePrompt !== undefined) {
-        console.log('加载大纲提示词:', content.outlinePrompt);
-        setOutlinePrompt(content.outlinePrompt);
-        appliedCount++;
-      }
-      if (content.tagsContext !== undefined) {
-        console.log('加载标签维度上下文:', content.tagsContext);
-        setTagsContext(content.tagsContext);
-        appliedCount++;
-      }
-      if (content.writingContext !== undefined) {
-        console.log('加载写作上下文:', content.writingContext);
-        setWritingContext(content.writingContext);
-        appliedCount++;
-      }
-      if (content.summaryContext !== undefined) {
-        console.log('加载摘要上下文:', content.summaryContext);
-        setSummaryContext(content.summaryContext);
-        appliedCount++;
-      }
-      if (content.outlineContext !== undefined) {
-        console.log('加载大纲上下文:', content.outlineContext);
-        setOutlineContext(content.outlineContext);
-        appliedCount++;
-      }
+      // 使用新的全量加载函数
+      loadFullSettingsFromCloud(content);
       
-      if (appliedCount > 0) {
-        console.log(`成功加载 ${appliedCount} 项设置`);
-        
-        // 立即将加载的内容更新到context中
-        const loadedSettings = {
-          tagsPrompt: content.tagsPrompt || tagsPrompt,
-          writingPrompt: content.writingPrompt || writingPrompt,
-          summaryPrompt: content.summaryPrompt || summaryPrompt,
-          outlinePrompt: content.outlinePrompt || outlinePrompt,
-          tagsContext: content.tagsContext || tagsContext,
-          writingContext: content.writingContext || writingContext,
-          summaryContext: content.summaryContext || summaryContext,
-          outlineContext: content.outlineContext || outlineContext,
-        };
-        
-        // 更新context以确保数据同步
-        await updateSettings(loadedSettings);
-        
-        toast.success(`云端设置文件 "${cloudFile.name}" 已成功加载，请保存设置以持久化`);
-      } else {
-        console.warn('未识别的云端设置文件格式:', content);
-        toast.error('云端设置文件格式不正确或不支持');
-      }
+      toast.success(`云端设置文件 "${cloudFile.name}" 已成功加载，请保存设置以持久化`);
     } catch (error) {
       console.error('处理云端设置文件加载失败:', error);
       toast.error('加载云端设置文件失败');
@@ -151,7 +90,7 @@ const Settings = () => {
     }
   };
 
-  // 准备当前设置数据
+  // 准备当前设置数据 - 现在总是返回完整设置
   const currentSettings = {
     tagsPrompt,
     writingPrompt,
@@ -168,7 +107,7 @@ const Settings = () => {
       <SettingsHeader user={user} onLogin={handleLogin} />
 
       <div className="max-w-screen-lg mx-auto p-4 space-y-6">
-        {/* 云端同步卡片 */}
+        {/* 云端同步卡片 - 修改为全量上传模式 */}
         {user && (
           <SettingsCloudSync 
             settings={currentSettings}

@@ -90,16 +90,42 @@ export function useSettingsState() {
       // 立即强制同步本地状态，确保页面显示最新内容
       syncLocalStateWithSettings(currentSettings);
 
-      // 强制触发重新渲染
-      setTimeout(() => {
-        syncLocalStateWithSettings(currentSettings);
-      }, 100);
-
       toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
     }
+  };
+
+  // 新增：全量加载云端设置的函数
+  const loadFullSettingsFromCloud = (cloudSettings: Partial<AISettings>) => {
+    console.log('从云端加载全量设置:', cloudSettings);
+    
+    // 获取当前完整设置作为基础
+    const currentFullSettings = {
+      tagsPrompt,
+      writingPrompt,
+      summaryPrompt,
+      outlinePrompt,
+      tagsContext,
+      writingContext,
+      summaryContext,
+      outlineContext,
+    };
+    
+    // 只更新云端提供的字段，保持其他字段不变
+    const mergedSettings = {
+      ...currentFullSettings,
+      ...cloudSettings
+    };
+    
+    // 立即更新本地状态
+    syncLocalStateWithSettings(mergedSettings);
+    
+    // 同时更新context
+    updateSettings(mergedSettings);
+    
+    console.log('云端设置加载完成，合并后的设置:', mergedSettings);
   };
 
   // Reset setting to default
@@ -158,6 +184,7 @@ export function useSettingsState() {
     setSummaryContext,
     setOutlineContext,
     handleSaveSettings,
-    resetToDefault
+    resetToDefault,
+    loadFullSettingsFromCloud
   };
 }
