@@ -75,10 +75,7 @@ const SettingsCloudSync: React.FC<SettingsCloudSyncProps> = ({ settings, onUploa
                 variant="default"
                 size="default"
                 className="w-full"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                上传完整设置到云端
-              </CloudUploadButton>
+              />
             </div>
 
             <div className="text-xs text-muted-foreground mt-2 p-2 bg-muted/50 rounded">
