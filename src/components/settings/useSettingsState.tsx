@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { AISettings } from '@/types/settings';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -98,10 +97,10 @@ export function useSettingsState() {
     setOutlineContext(value);
   };
 
-  // Handle saving settings - 修复根本问题，直接使用当前本地状态值
+  // 保存设置时强制使用当前本地状态对象进行 updateSettings 和 saveSettings，防止丢失
   const handleSaveSettings = async () => {
     try {
-      // 直接使用当前本地状态构建设置对象，不依赖Context同步
+      // 合成当前可见本地所有 state
       const currentSettings = {
         tagsPrompt,
         writingPrompt,
@@ -112,19 +111,16 @@ export function useSettingsState() {
         summaryContext,
         outlineContext,
       };
-      
       console.log('保存当前设置值:', currentSettings);
-      
-      // 一次性更新和保存，使用当前最新值
+
+      // updateSettings 立即同步最新 context 状态
       await updateSettings(currentSettings);
-      
-      // 稍微延迟确保状态更新完成
-      await new Promise(resolve => setTimeout(resolve, 200));
-      
-      // 执行保存操作
+
+      // 稍微延迟确保 setSettings 已经同步完成
+      await new Promise(resolve => setTimeout(resolve, 100));
+      // saveSettings 会 persist 到数据库/本地，并 reload
       await saveSettings();
-      
-      console.log('设置保存完成');
+
       toast.success('设置已保存');
     } catch (error) {
       console.error('保存设置失败:', error);

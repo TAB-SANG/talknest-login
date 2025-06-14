@@ -79,23 +79,13 @@ export function useSettingsStorage(user: any | null) {
   };
 
   /**
-   * Update settings - 直接更新设置状态
+   * Update settings - 直接更新设置状态（同步为最新值）
    */
   const updateSettings = async (newSettings: Partial<AISettings>): Promise<void> => {
-    if (!settings) return;
-    
-    try {
-      const updatedSettings = { ...settings, ...newSettings };
-      
-      // 立即更新状态
-      setSettings(updatedSettings);
-      
-      console.log('设置状态已更新:', updatedSettings);
-    } catch (error) {
-      console.error('更新设置失败:', error);
-      toast.error('更新设置失败');
-      return Promise.reject(error);
-    }
+    // 直接用 newSettings 覆盖（合成旧+新，且优先新）
+    const mergedSettings = { ...defaultSettings, ...(settings || {}), ...newSettings };
+    setSettings(mergedSettings);
+    console.log('设置状态已更新:', mergedSettings);
   };
 
   /**
