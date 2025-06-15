@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
@@ -14,12 +15,15 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import { uid } from '@/utils/uid';
 import { OutlineFileService } from '@/services/OutlineFileService';
+import { useIsMobile } from '@/hooks/use-mobile';
+import OutlineSidebarSheetButton from '@/components/outline/OutlineSidebarSheetButton';
 
 const OutlineLibrary = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const isMobile = useIsMobile();
 
   const {
     rules,
@@ -313,7 +317,8 @@ const OutlineLibrary = () => {
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <div className="lg:col-span-1">
+            {/* 左侧侧边栏：手机隐藏，桌面显示 */}
+            <div className={`lg:col-span-1 hidden md:block`}>
               <OutlineSidebar
                 files={allOutlines}
                 selectedFileId={selectedFileId}
@@ -328,6 +333,7 @@ const OutlineLibrary = () => {
               />
             </div>
 
+            {/* 右侧主内容区 */}
             <div className="lg:col-span-3">
               <OutlineRuleTable
                 rules={rules}
@@ -345,6 +351,21 @@ const OutlineLibrary = () => {
               />
             </div>
           </div>
+          {/* 移动端悬浮按钮 (Sheet) */}
+          {isMobile && (
+            <OutlineSidebarSheetButton
+              files={allOutlines}
+              selectedFileId={selectedFileId}
+              onFileSelect={loadRulesFromLocalFile}
+              onDeleteLocal={deleteLocalFile}
+              onDeleteCloud={deleteCloudFile}
+              onRename={renameLocalFile}
+              onUpdate={() => {
+                loadLocalOutlines();
+                loadFromCloud();
+              }}
+            />
+          )}
         </div>
 
         {/* 使用增强版的生成对话框 */}
