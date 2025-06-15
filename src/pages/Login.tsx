@@ -28,9 +28,10 @@ const Login = () => {
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
 
-  const mainColor = 'bg-[#7C3AED]'; // 鲜亮主紫色
-  const mainColorHover = 'hover:bg-[#8b5cf6]';
-  const mainTextColor = 'text-[#7C3AED]';
+  // 主色调：更鲜艳
+  const mainColor = 'bg-[#8a4fff]';
+  const mainColorHover = 'hover:bg-[#7c3aed]';
+  const mainTextColor = 'text-[#8a4fff]';
 
   useEffect(() => {
     const handleOnline = () => setNetworkStatus(true);
@@ -219,7 +220,7 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-[#f1edff] via-[#f9fcff] to-[#e7eaff] transition-all">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-[#edeaff] via-[#f7f2ff] to-[#eff3ff] transition-all">
       <div className="max-w-md w-full animate-fade-in">
         {/* 品牌logo与标题 */}
         <div className="flex flex-col justify-center items-center mb-8">
@@ -232,12 +233,12 @@ const Login = () => {
           </div>
           <div className="mt-3 text-center">
             <div className={`text-2xl font-extrabold tracking-wider ${mainTextColor} drop-shadow-sm mb-1`}>神作助手</div>
-            <span className="text-xs font-semibold rounded-full px-2" style={{ background: "rgba(124,58,237,0.10)", color: "#7C3AED" }}>
+            <span className="text-xs font-semibold rounded-full px-2 bg-[#efe5ff] text-[#8a4fff]">
               AI小说创作神器
             </span>
           </div>
         </div>
-        <Card className="rounded-[22px] shadow-3d-card border-0 bg-white/95 transition-all">
+        <Card className="rounded-[24px] shadow-3d-card border-0 bg-white/97 transition-all">
           <CardContent className="pt-10 pb-10 px-7">
             {isForgotPassword ? (
               <>
@@ -247,16 +248,16 @@ const Login = () => {
             ) : (
               <>
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="flex p-1 bg-[#f3f1ff] rounded-xl gap-4 mb-7 shadow-inner justify-center">
+                  <TabsList className="flex p-1 bg-[#f2edff] rounded-2xl gap-4 mb-7 shadow-inner justify-center">
                     <TabsTrigger
                       value="login"
-                      className={`flex-1 font-bold text-base py-2 rounded-md data-[state=active]:bg-white data-[state=active]:${mainTextColor} data-[state=active]:shadow-xl transition`}
+                      className={`flex-1 font-bold text-base py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:${mainTextColor} data-[state=active]:shadow-xl transition`}
                     >
                       登录
                     </TabsTrigger>
                     <TabsTrigger
                       value="register"
-                      className={`flex-1 font-bold text-base py-2 rounded-md data-[state=active]:bg-white data-[state=active]:${mainTextColor} data-[state=active]:shadow-xl transition`}
+                      className={`flex-1 font-bold text-base py-2 rounded-lg data-[state=active]:bg-white data-[state=active]:${mainTextColor} data-[state=active]:shadow-xl transition`}
                     >
                       注册
                     </TabsTrigger>
@@ -272,41 +273,51 @@ const Login = () => {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
-                          className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#7C3AED] bg-gray-50"
+                          className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50"
                         />
                       </div>
-                      <div className="relative">
-                        <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
-                        <Input
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="请输入密码"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                          className="h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#7C3AED] bg-gray-50"
-                        />
+                      <div className="relative flex items-center">
+                        <div className="flex-1">
+                          <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
+                          <Input
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="请输入密码"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50"
+                          />
+                        </div>
                         <button
                           type="button"
                           tabIndex={-1}
                           onClick={() => setShowPassword(!showPassword)}
                           style={{
                             position: "absolute",
-                            right: 16,
-                            top: "50%",
+                            right: 14,
+                            top: "calc(50% + 13px)",
                             transform: "translateY(-50%)",
                             padding: 0,
                             background: "none",
                             lineHeight: "normal",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            height: "36px",
+                            width: "36px",
+                            borderRadius: "50%",
                           }}
-                          className={`text-gray-400 hover:${mainTextColor} transition`}
+                          className={`transition focus:ring-2 focus:ring-[#8a4fff] text-gray-400 hover:${mainTextColor} hover:bg-[#f4f0ff]`}
                           aria-label={showPassword ? '隐藏密码' : '显示密码'}
                         >
-                          {showPassword ? <EyeOff className="h-[21px] w-[21px]" /> : <Eye className="h-[21px] w-[21px]" />}
+                          {showPassword
+                            ? <EyeOff className="w-[22px] h-[22px]" />
+                            : <Eye className="w-[22px] h-[22px]" />}
                         </button>
                       </div>
                       <Button
                         type="submit"
-                        className={`w-full h-12 text-base font-bold rounded-xl shadow-md transition ${mainColor} ${mainColorHover}`}
+                        className={`w-full h-12 text-base font-bold rounded-2xl shadow-md transition ${mainColor} ${mainColorHover}`}
                         disabled={isProcessing}
                       >
                         {isProcessing ? (
@@ -320,7 +331,7 @@ const Login = () => {
                         type="button"
                         onClick={() => setIsForgotPassword(true)}
                         className="text-sm px-0"
-                        style={{ color: '#7C3AED' }}
+                        style={{ color: '#8a4fff' }}
                       >
                         忘记密码?
                       </Button>
@@ -328,7 +339,7 @@ const Login = () => {
                         variant="ghost"
                         type="button"
                         onClick={() => setActiveTab('register')}
-                        className="px-0 text-sm text-gray-400 hover:text-[#7C3AED]"
+                        className="px-0 text-sm text-gray-400 hover:text-[#8a4fff]"
                       >
                         注册新账号
                       </Button>
@@ -345,43 +356,53 @@ const Login = () => {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           required
-                          className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#7C3AED] bg-gray-50"
+                          className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50"
                         />
                         <p className="text-xs text-gray-400 mt-1">支持 QQ、163、126 等主流邮箱</p>
                       </div>
-                      <div className="relative">
-                        <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
-                        <Input
-                          type={showPassword ? 'text' : 'password'}
-                          placeholder="请设置登录密码"
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          required
-                          className="h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#7C3AED] bg-gray-50"
-                        />
+                      <div className="relative flex items-center">
+                        <div className="flex-1">
+                          <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
+                          <Input
+                            type={showPassword ? 'text' : 'password'}
+                            placeholder="请设置登录密码"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            className="h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50"
+                          />
+                        </div>
                         <button
                           type="button"
                           tabIndex={-1}
                           onClick={() => setShowPassword(!showPassword)}
                           style={{
                             position: "absolute",
-                            right: 16,
-                            top: "50%",
+                            right: 14,
+                            top: "calc(50% + 13px)",
                             transform: "translateY(-50%)",
                             padding: 0,
                             background: "none",
                             lineHeight: "normal",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            height: "36px",
+                            width: "36px",
+                            borderRadius: "50%",
                           }}
-                          className={`text-gray-400 hover:${mainTextColor} transition`}
+                          className={`transition focus:ring-2 focus:ring-[#8a4fff] text-gray-400 hover:${mainTextColor} hover:bg-[#f4f0ff]`}
                           aria-label={showPassword ? '隐藏密码' : '显示密码'}
                         >
-                          {showPassword ? <EyeOff className="h-[21px] w-[21px]" /> : <Eye className="h-[21px] w-[21px]" />}
+                          {showPassword
+                            ? <EyeOff className="w-[22px] h-[22px]" />
+                            : <Eye className="w-[22px] h-[22px]" />}
                         </button>
-                        <p className="text-xs text-gray-400 mt-1">密码长度不能少于6位</p>
+                        <p className="text-xs text-gray-400 mt-1 absolute left-0 top-[calc(100%+4px)]">密码长度不能少于6位</p>
                       </div>
                       <Button
                         type="submit"
-                        className={`w-full h-12 text-base font-bold rounded-xl shadow-md transition ${mainColor} ${mainColorHover}`}
+                        className={`w-full h-12 text-base font-bold rounded-2xl shadow-md transition ${mainColor} ${mainColorHover}`}
                         disabled={isProcessing}
                       >
                         {isProcessing ? (
@@ -395,7 +416,7 @@ const Login = () => {
                         variant="ghost"
                         type="button"
                         onClick={() => setActiveTab('login')}
-                        className="px-0 text-sm text-gray-400 hover:text-[#7C3AED]"
+                        className="px-0 text-sm text-gray-400 hover:text-[#8a4fff]"
                       >
                         返回登录
                       </Button>
@@ -408,7 +429,7 @@ const Login = () => {
         </Card>
       </div>
       <div className="h-8" />
-      <div className="text-xs text-gray-300 mt-6 text-center select-none">© {new Date().getFullYear()} 神作助手 - AI 小说创作</div>
+      <div className="text-xs text-[#c7bfff] mt-6 text-center select-none">© {new Date().getFullYear()} 神作助手 - AI 小说创作</div>
     </div>
   );
 };
