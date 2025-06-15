@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import {
   Table,
@@ -8,7 +9,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp, Upload, Download } from 'lucide-react';
+import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp, Upload, Download, ChevronLeft, ChevronRight } from 'lucide-react';
+//                                              ↑ 新增ChevronLeft/ChevronRight导入
 import {
   Pagination,
   PaginationContent,
