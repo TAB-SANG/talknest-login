@@ -286,20 +286,7 @@ const OutlineLibrary = () => {
                 <Button onClick={handleLogin}>
                   登录以使用云端功能
                 </Button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
-                    欢迎, {user.email}
-                  </span>
-                  <Button 
-                    variant="outline" 
-                    onClick={handleLoadFromCloud}
-                    disabled={isLoading}
-                  >
-                    {isLoading ? '加载中...' : '从云端加载'}
-                  </Button>
-                </div>
-              )}
+              ) : null}
             </div>
           </div>
 
