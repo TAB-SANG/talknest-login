@@ -66,62 +66,62 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
     return (
       <div>
         <div className="flex flex-col gap-2">
-          <div className="flex flex-col gap-1 mb-3">
-            <div className="text-xl font-bold">大纲规则库</div>
+          <div className="flex flex-col gap-1 mb-2">
+            <div className="text-base font-bold">大纲规则库</div>
             {fileName && (
-              <div className="text-xs text-muted-foreground mb-1">
+              <div className="text-[11px] text-muted-foreground mb-0.5">
                 当前文件: {fileName}
               </div>
             )}
-            <div className="flex gap-1 flex-wrap text-sm">
-              <Button size="sm" variant="outline" onClick={onImport}>
+            <div className="flex gap-1 flex-wrap text-xs">
+              <Button size="sm" variant="outline" onClick={onImport} className="px-3 py-1">
                 导入
               </Button>
-              <Button size="sm" variant="outline" onClick={onExport} disabled={rules.length === 0}>
+              <Button size="sm" variant="outline" onClick={onExport} disabled={rules.length === 0} className="px-3 py-1">
                 导出
               </Button>
-              <Button size="sm" variant="outline" onClick={onRuleAdd}>
+              <Button size="sm" variant="outline" onClick={onRuleAdd} className="px-3 py-1">
                 添加规则
               </Button>
-              <Button size="sm" variant="default" onClick={onGenerate} disabled={rules.length === 0}>
+              <Button size="sm" variant="default" onClick={onGenerate} disabled={rules.length === 0} className="px-3 py-1">
                 生成大纲
               </Button>
             </div>
           </div>
           {loading ? (
-            <div className="flex flex-col items-center py-12 text-muted-foreground">
-              <Loader2 className="h-8 w-8 animate-spin mb-2" />
-              加载中...
+            <div className="flex flex-col items-center py-10 text-muted-foreground">
+              <Loader2 className="h-7 w-7 animate-spin mb-2" />
+              <span className="text-sm">加载中...</span>
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {rules.length === 0 ? (
-                <div className="text-center py-10">
-                  <FileText className="mx-auto h-10 w-10 text-muted-foreground mb-4" />
-                  <div className="mb-4 text-sm text-muted-foreground">没有大纲规则</div>
-                  <Button size="sm" variant="outline" onClick={onRuleAdd}>
+                <div className="text-center py-8">
+                  <FileText className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+                  <div className="mb-3 text-xs text-muted-foreground">没有大纲规则</div>
+                  <Button size="sm" variant="outline" onClick={onRuleAdd} className="px-4 py-1">
                     添加第一条规则
                   </Button>
                 </div>
               ) : (
                 rules.map(rule => (
-                  <div key={rule.id} className="rounded-lg border p-3 bg-white dark:bg-background shadow-sm relative">
-                    <div className="flex items-center justify-between" onClick={() => toggleRule(rule.id)}>
-                      <div className="font-medium flex-1 truncate">{rule.rule_name}</div>
-                      <Button variant="link" size="icon">
-                        {expandedRules[rule.id] ? <ChevronUp /> : <ChevronDown />}
+                  <div key={rule.id} className="rounded-lg border p-2.5 bg-white dark:bg-background shadow-sm relative transition-shadow">
+                    <div className="flex items-center justify-between mb-1" onClick={() => toggleRule(rule.id)}>
+                      <div className="font-medium text-[15px] flex-1 truncate">{rule.rule_name}</div>
+                      <Button variant="link" size="icon" className="h-6 w-6 px-0">
+                        {expandedRules[rule.id] ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                       </Button>
                     </div>
                     {/* 参数 */}
-                    <div className="flex gap-1 flex-wrap mt-1 text-xs text-purple-700 dark:text-purple-300">
+                    <div className="flex gap-1 flex-wrap mt-0.5 text-[11px] text-purple-700 dark:text-purple-300 pb-1">
                       {rule.parameters.map((p, idx) =>
-                        <span key={idx} className="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 rounded">
+                        <span key={idx} className="px-1.5 py-0.5 bg-purple-100 dark:bg-purple-900/30 rounded">
                           {p}
                         </span>
                       )}
                     </div>
                     {expandedRules[rule.id] && (
-                      <div className="p-2 rounded bg-gray-50 dark:bg-muted/50 mt-2 space-y-1 text-xs">
+                      <div className="p-2 rounded bg-gray-50 dark:bg-muted/50 mt-1 space-y-0.5 text-xs">
                         <div><span className="font-medium">说明：</span>{rule.explanation || '未设置'}</div>
                         <div><span className="font-medium">用处：</span>{rule.purpose || '未设置'}</div>
                         <div><span className="font-medium">内容：</span>{rule.content || '未设置'}</div>
@@ -130,8 +130,12 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                         <div><span className="font-medium">如何吸引读者：</span>{rule.reader_attraction || '未设置'}</div>
                         <div><span className="font-medium">适用小说类别：</span>{rule.novel_types || '未设置'}</div>
                         <div className="flex gap-2 mt-2">
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleUpdate(rule); }}>编辑</Button>
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleDelete(rule.id); }} className="text-destructive">删除</Button>
+                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleUpdate(rule); }} className="h-7 px-2 text-xs">
+                            编辑
+                          </Button>
+                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleDelete(rule.id); }} className="h-7 px-2 text-destructive text-xs">
+                            删除
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -142,13 +146,13 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
           )}
           {/* 移动端分页，简单箭头按钮 */}
           {totalPages > 1 && (
-            <div className="py-4 flex justify-center items-center gap-2">
-              <Button size="icon" variant="outline" disabled={currentPage === 1} onClick={() => onPageChange(Math.max(1, currentPage - 1))}>
-                <ChevronLeft />
+            <div className="py-2 flex justify-center items-center gap-2">
+              <Button size="icon" variant="outline" disabled={currentPage === 1} onClick={() => onPageChange(Math.max(1, currentPage - 1))} className="h-7 w-7">
+                <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="text-sm font-mono select-none">{currentPage} / {totalPages}</span>
-              <Button size="icon" variant="outline" disabled={currentPage === totalPages} onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}>
-                <ChevronRight />
+              <span className="text-xs font-mono select-none">{currentPage} / {totalPages}</span>
+              <Button size="icon" variant="outline" disabled={currentPage === totalPages} onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))} className="h-7 w-7">
+                <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
           )}
