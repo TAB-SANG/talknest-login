@@ -12,13 +12,17 @@ const Chat = () => {
   const { novels, currentNovel } = useNovelState();
   const { createNewConversation } = useConversationOperations();
 
+  const handleCreateNewConversation = () => {
+    createNewConversation('新对话');
+  };
+
   return (
     <ProtectedRoute>
       <ApiProvider>
         <HelpEnhancedDashboard
           novels={novels}
           currentNovel={currentNovel}
-          handleCreateNewConversation={createNewConversation}
+          handleCreateNewConversation={handleCreateNewConversation}
         />
       </ApiProvider>
     </ProtectedRoute>
