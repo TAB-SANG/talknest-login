@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +11,7 @@ import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import OverwriteConfirmDialog from '@/components/cloud/OverwriteConfirmDialog';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import { uid } from '@/utils/uid';
 import { OutlineFileService } from '@/services/OutlineFileService';
@@ -36,6 +38,17 @@ const OutlineLibrary = () => {
   const location = useLocation();
   const { user } = useAuth();
   const isMobile = useIsMobile();
+  const [overwriteDialog, setOverwriteDialog] = useState<{
+    isOpen: boolean;
+    fileName: string;
+    fileType: string;
+    pendingAction: (() => void) | null;
+  }>({
+    isOpen: false,
+    fileName: '',
+    fileType: '',
+    pendingAction: null
+  });
 
   const {
     rules,
@@ -86,6 +99,36 @@ const OutlineLibrary = () => {
     renameRulesFile
   } = useOutlineOperations();
 
+  // 检查是否存在同名大纲文件
+  const checkDuplicateOutline = (fileName: string): boolean => {
+    const allOutlines = getAllOutlines();
+    return allOutlines.some(outline => outline.name === fileName);
+  };
+
+  // 处理覆盖确认
+  const handleOverwriteConfirm = () => {
+    if (overwriteDialog.pendingAction) {
+      overwriteDialog.pendingAction();
+    }
+    setOverwriteDialog({
+      isOpen: false,
+      fileName: '',
+      fileType: '',
+      pendingAction: null
+    });
+  };
+
+  // 处理覆盖取消
+  const handleOverwriteCancel = () => {
+    setOverwriteDialog({
+      isOpen: false,
+      fileName: '',
+      fileType: '',
+      pendingAction: null
+    });
+    toast.info('文件加载已取消');
+  };
+
   // 处理云端文件加载
   useEffect(() => {
     const state = location.state as any;
@@ -99,63 +142,110 @@ const OutlineLibrary = () => {
     try {
       const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
       const content = cloudFile.content;
+      
       if (loadAction === 'loadCloudRules' && cloudRules) {
-        const savedFile = OutlineFileService.saveFile(cloudFileName || cloudFile.name, cloudRules);
-        if (savedFile) {
-          await loadLocalOutlines();
-          const success = loadRulesFromLocalFile(savedFile.id);
-          if (success) {
-            toast.success(`云端规则文件 "${cloudFile.name}" 已成功加载到本地`);
-          }
+        const targetFileName = cloudFileName || cloudFile.name;
+        
+        // 检查是否存在同名文件
+        if (checkDuplicateOutline(targetFileName)) {
+          setOverwriteDialog({
+            isOpen: true,
+            fileName: targetFileName,
+            fileType: 'rules',
+            pendingAction: () => loadCloudRulesFile(cloudRules, targetFileName)
+          });
+          return;
         }
+        
+        await loadCloudRulesFile(cloudRules, targetFileName);
+        
       } else if (loadAction === 'loadCloudOutline' && outlineContent) {
-        const savedFile = OutlineFileService.saveGeneratedOutlineText(cloudFileName || cloudFile.name, outlineContent);
-        if (savedFile) {
-          await loadLocalOutlines();
-          toast.success(`云端大纲文件 "${cloudFile.name}" 已成功加载到本地`);
+        const targetFileName = cloudFileName || cloudFile.name;
+        
+        // 检查是否存在同名文件
+        if (checkDuplicateOutline(targetFileName)) {
+          setOverwriteDialog({
+            isOpen: true,
+            fileName: targetFileName,
+            fileType: 'outline',
+            pendingAction: () => loadCloudOutlineFile(outlineContent, targetFileName)
+          });
+          return;
         }
+        
+        await loadCloudOutlineFile(outlineContent, targetFileName);
+        
       } else {
         if (content.rules && Array.isArray(content.rules)) {
-          const savedFile = OutlineFileService.saveFile(content.fileName || cloudFile.name, content.rules);
-          if (savedFile) {
-            await loadLocalOutlines();
-            loadRulesFromLocalFile(savedFile.id);
-            toast.success(`云端文件 "${cloudFile.name}" 已成功加载`);
+          const targetFileName = content.fileName || cloudFile.name;
+          
+          // 检查是否存在同名文件
+          if (checkDuplicateOutline(targetFileName)) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: targetFileName,
+              fileType: 'rules',
+              pendingAction: () => loadCloudRulesFile(content.rules, targetFileName)
+            });
+            return;
           }
+          
+          await loadCloudRulesFile(content.rules, targetFileName);
+          
         } else if (content.outline) {
-          const savedFile = OutlineFileService.saveGeneratedOutlineText(content.fileName || cloudFile.name, content.outline);
-          if (savedFile) {
-            await loadLocalOutlines();
-            toast.success(`云端大纲 "${cloudFile.name}" 已成功加载`);
+          const targetFileName = content.fileName || cloudFile.name;
+          
+          // 检查是否存在同名文件
+          if (checkDuplicateOutline(targetFileName)) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: targetFileName,
+              fileType: 'outline',
+              pendingAction: () => loadCloudOutlineFile(content.outline, targetFileName)
+            });
+            return;
           }
+          
+          await loadCloudOutlineFile(content.outline, targetFileName);
+          
         } else if (content.outlines && typeof content.outlines === 'object') {
-          let successCount = 0;
+          // 检查批量导入的重名文件
+          const duplicateFiles: string[] = [];
+          const filesToLoad: Array<{ fileName: string, data: any, type: 'rules' | 'outline' }> = [];
+          
           for (const [outlineId, outlineData] of Object.entries(content.outlines)) {
             try {
               const data = outlineData as any;
               if (data.rules && Array.isArray(data.rules) && data.rules.length > 0) {
-                const savedFile = OutlineFileService.saveFile(
-                  data.fileName || `规则-${outlineId.substring(0, 8)}`, 
-                  data.rules
-                );
-                if (savedFile) successCount++;
+                const fileName = data.fileName || `规则-${outlineId.substring(0, 8)}`;
+                if (checkDuplicateOutline(fileName)) {
+                  duplicateFiles.push(fileName);
+                }
+                filesToLoad.push({ fileName, data: data.rules, type: 'rules' });
               } else if (data.generatedOutline) {
-                const savedFile = OutlineFileService.saveGeneratedOutlineText(
-                  data.fileName || `生成大纲-${outlineId.substring(0, 8)}`, 
-                  data.generatedOutline
-                );
-                if (savedFile) successCount++;
+                const fileName = data.fileName || `生成大纲-${outlineId.substring(0, 8)}`;
+                if (checkDuplicateOutline(fileName)) {
+                  duplicateFiles.push(fileName);
+                }
+                filesToLoad.push({ fileName, data: data.generatedOutline, type: 'outline' });
               }
             } catch (error) {
               console.error('处理单个大纲失败:', error);
             }
           }
-          if (successCount > 0) {
-            await loadLocalOutlines();
-            toast.success(`成功加载 ${successCount} 个大纲文件`);
-          } else {
-            toast.error('没有找到有效的大纲内容');
+          
+          if (duplicateFiles.length > 0) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: `${duplicateFiles.length}个文件 (${duplicateFiles.join(', ')})`,
+              fileType: 'outline',
+              pendingAction: () => loadMultipleOutlineFiles(filesToLoad)
+            });
+            return;
           }
+          
+          await loadMultipleOutlineFiles(filesToLoad);
+          
         } else if (content.summary && content.selectedCount) {
           toast.warning('该文件没有包含有效的大纲内容');
         } else {
@@ -164,6 +254,53 @@ const OutlineLibrary = () => {
       }
     } catch (error) {
       toast.error('加载云端文件失败');
+    }
+  };
+
+  // 加载云端规则文件
+  const loadCloudRulesFile = async (rules: any[], fileName: string) => {
+    const savedFile = OutlineFileService.saveFile(fileName, rules);
+    if (savedFile) {
+      await loadLocalOutlines();
+      const success = loadRulesFromLocalFile(savedFile.id);
+      if (success) {
+        toast.success(`云端规则文件 "${fileName}" 已成功加载到本地`);
+      }
+    }
+  };
+
+  // 加载云端大纲文件
+  const loadCloudOutlineFile = async (outlineContent: string, fileName: string) => {
+    const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, outlineContent);
+    if (savedFile) {
+      await loadLocalOutlines();
+      toast.success(`云端大纲文件 "${fileName}" 已成功加载到本地`);
+    }
+  };
+
+  // 加载多个大纲文件
+  const loadMultipleOutlineFiles = async (filesToLoad: Array<{ fileName: string, data: any, type: 'rules' | 'outline' }>) => {
+    let successCount = 0;
+    
+    for (const fileToLoad of filesToLoad) {
+      try {
+        if (fileToLoad.type === 'rules') {
+          const savedFile = OutlineFileService.saveFile(fileToLoad.fileName, fileToLoad.data);
+          if (savedFile) successCount++;
+        } else if (fileToLoad.type === 'outline') {
+          const savedFile = OutlineFileService.saveGeneratedOutlineText(fileToLoad.fileName, fileToLoad.data);
+          if (savedFile) successCount++;
+        }
+      } catch (error) {
+        console.error('处理单个大纲失败:', error);
+      }
+    }
+    
+    if (successCount > 0) {
+      await loadLocalOutlines();
+      toast.success(`成功加载 ${successCount} 个大纲文件`);
+    } else {
+      toast.error('没有找到有效的大纲内容');
     }
   };
 
@@ -328,6 +465,14 @@ const OutlineLibrary = () => {
           open={isImportDialogOpen}
           onOpenChange={setIsImportDialogOpen}
           onImport={importRules}
+        />
+
+        <OverwriteConfirmDialog
+          isOpen={overwriteDialog.isOpen}
+          fileName={overwriteDialog.fileName}
+          fileType={overwriteDialog.fileType}
+          onConfirm={handleOverwriteConfirm}
+          onCancel={handleOverwriteCancel}
         />
       </div>
     </ErrorBoundary>
