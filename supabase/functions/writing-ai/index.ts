@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -26,6 +27,33 @@ function detectChatMode(prompt: string): boolean {
   return chatKeywords.some(keyword => prompt.toLowerCase().includes(keyword.toLowerCase()));
 }
 
+// 检测是否为软件帮助请求
+function detectHelpMode(prompt: string): boolean {
+  const helpKeywords = [
+    '怎么', '如何', '怎样', '不知道', '不会', '不懂',
+    '帮助', '指导', '教程', '步骤', '操作', '使用',
+    '怎么用', '怎么做', '怎么操作', '怎么设置',
+    '软件操作', '功能使用', '页面操作',
+    'help', 'how', 'guide', 'tutorial'
+  ];
+  
+  const softwareFeatures = [
+    '标签库', '知识库', '设置库', '大纲库', '小说创作',
+    '云端', '同步', '润色', '写作AI', '标签维度',
+    '提示词', '上下文', '规则', '大纲生成'
+  ];
+  
+  const hasHelpKeyword = helpKeywords.some(keyword => 
+    prompt.toLowerCase().includes(keyword.toLowerCase())
+  );
+  
+  const hasSoftwareFeature = softwareFeatures.some(feature => 
+    prompt.includes(feature)
+  );
+  
+  return hasHelpKeyword || hasSoftwareFeature;
+}
+
 // 检测用户要求的内容长度
 function detectContentLength(prompt: string): number {
   const lengthMatches = prompt.match(/(\d+)[字|汉字|字符|words]/);
@@ -36,16 +64,30 @@ function detectContentLength(prompt: string): number {
   return 2000; // 默认长度
 }
 
-// 获取可配置的提示词 - 现在完全依赖调试系统
-function getConfigurablePrompt(promptId: string): string {
-  // 这里直接返回空字符串，因为前端会传递正确的提示词
-  // 或者可以设置最基本的备用提示词
-  const basicPrompts = {
-    'chat-system-prompt': '你是一个友好的AI助手。',
-    'writing-system-prompt': '你是一个小说写作助手。'
-  };
-  
-  return basicPrompts[promptId as keyof typeof basicPrompts] || '';
+// 获取帮助模式的系统提示词
+function getHelpModePrompt(): string {
+  return `你是一个专业的小说创作软件使用助手，熟悉软件的所有功能和操作流程。
+
+主要功能模块：
+1. 标签库（知识库）：生成和管理标签维度，支持轴-标签-解释的三层结构
+2. 设置库：配置四种AI提示词（标签、写作、摘要、大纲）和上下文环境
+3. 大纲库：创建规则并生成小说大纲，支持文件管理和云端同步
+4. 小说创作：AI写作功能，支持写作模式和聊天模式切换
+5. 润色AI：文本优化和改进功能
+6. 云端操作：文件上传、下载、同步功能
+
+你的任务：
+- 为用户提供具体、实用的操作指导
+- 解答软件使用中的问题
+- 推荐最佳使用方法和工作流程
+- 帮助用户解决常见问题和错误
+
+回答要求：
+- 用友好、专业的语气
+- 提供具体的操作步骤
+- 指出注意事项和常见陷阱
+- 根据用户需求推荐相关功能
+- 如果问题不明确，主动询问详细需求`;
 }
 
 // 分段生成长内容
@@ -90,20 +132,28 @@ async function generateLongContent(prompt: string, summary: string, lastChapter:
 // 生成单个段落
 async function generateSingleSegment(prompt: string, summary: string, previousContent: string, userId: string, writingPrompt?: string, writingContext?: string, maxTokens: number = 3000): Promise<string> {
   const isChatMode = detectChatMode(prompt);
+  const isHelpMode = detectHelpMode(prompt);
   
   let systemPrompt: string;
   
-  if (isChatMode) {
-    // 聊天模式：优先使用传入的提示词，否则使用基本提示词
-    systemPrompt = writingPrompt || getConfigurablePrompt('chat-system-prompt');
+  if (isHelpMode) {
+    // 软件帮助模式
+    systemPrompt = getHelpModePrompt();
+  } else if (isChatMode) {
+    // 聊天模式：使用调试系统的聊天提示词
+    systemPrompt = writingPrompt || '你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。';
   } else {
-    // 写作模式：优先使用传入的提示词，否则使用基本提示词
-    systemPrompt = writingPrompt || getConfigurablePrompt('writing-system-prompt');
+    // 写作模式：使用调试系统的写作提示词
+    systemPrompt = writingPrompt || '你是一个富有创造力的小说写作助手。请根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。';
   }
 
   let userPrompt = `用户要求：${prompt}\n\n`;
   
-  if (!isChatMode) {
+  if (isHelpMode) {
+    // 帮助模式不需要小说相关上下文
+    userPrompt = prompt;
+  } else if (!isChatMode) {
+    // 写作模式需要小说上下文
     if (summary) {
       userPrompt += `故事摘要：${summary}\n\n`;
     }
@@ -126,7 +176,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   const inputTokens = calculateTokens(systemPrompt + userPrompt);
   const maxResponseTokens = Math.min(maxTokens * 1.5, 16000); // DeepSeek的最大限制
   
-  console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isChatMode ? '聊天' : '写作'}`);
+  console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}`);
 
   const response = await fetch(API_URL, {
     method: 'POST',
@@ -140,7 +190,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
       ],
-      temperature: isChatMode ? 0.7 : 0.8,
+      temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
       max_tokens: maxResponseTokens
     })
   });
@@ -172,7 +222,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY和可配置提示词');
+    console.log('写作AI函数被调用 - 支持写作/聊天/帮助三种模式');
 
     const requestBody = await req.json();
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, mode } = requestBody;
@@ -237,16 +287,17 @@ serve(async (req) => {
     
     console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
     
-    // 检测内容长度需求
+    // 检测内容长度需求和模式
     const requestedLength = detectContentLength(prompt);
     const isChatMode = detectChatMode(prompt) || mode === 'chat';
+    const isHelpMode = detectHelpMode(prompt);
     
-    console.log(`内容生成设置 - 模式: ${isChatMode ? '聊天' : '写作'}, 要求长度: ${requestedLength}字`);
+    console.log(`内容生成设置 - 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 要求长度: ${requestedLength}字`);
     
     let content: string;
     
-    if (requestedLength > 3000 && !isChatMode) {
-      // 长内容生成
+    if (requestedLength > 3000 && !isChatMode && !isHelpMode) {
+      // 长内容生成（仅写作模式）
       content = await generateLongContent(
         prompt, 
         summary || '', 
@@ -265,7 +316,7 @@ serve(async (req) => {
         userId, 
         writingPrompt, 
         writingContext,
-        isChatMode ? 8000 : requestedLength
+        isHelpMode ? 4000 : isChatMode ? 8000 : requestedLength
       );
     }
     
@@ -297,10 +348,11 @@ serve(async (req) => {
       console.error('token使用量统计失败:', usageError);
     }
 
-    console.log(`内容生成成功 - 模式: ${isChatMode ? '聊天' : '写作'}, 长度: ${content.length}字`);
+    const finalMode = isHelpMode ? 'help' : isChatMode ? 'chat' : 'writing';
+    console.log(`内容生成成功 - 模式: ${finalMode}, 长度: ${content.length}字`);
 
     return new Response(
-      JSON.stringify({ content, mode: isChatMode ? 'chat' : 'writing' }),
+      JSON.stringify({ content, mode: finalMode }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
