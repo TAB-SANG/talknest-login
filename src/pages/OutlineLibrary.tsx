@@ -261,36 +261,52 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 加载云端规则文件 - 确保保存为本地文件
+  // 加载云端规则文件 - 确保保存为本地文件，优化去重
   const loadCloudRulesFile = async (rules: any[], fileName: string) => {
+    console.log('加载云端规则文件到本地:', fileName);
+    
     // 删除同名的本地文件（如果存在）
     const existingFile = localOutlines.find(file => file.name === fileName);
     if (existingFile) {
+      console.log('删除同名本地文件:', existingFile.id);
       OutlineFileService.deleteFile(existingFile.id);
     }
     
     const savedFile = OutlineFileService.saveFile(fileName, rules);
     if (savedFile) {
-      await loadLocalOutlines();
-      const success = loadRulesFromLocalFile(savedFile.id);
-      if (success) {
-        toast.success(`云端规则文件 "${fileName}" 已成功加载到本地`);
-      }
+      console.log('云端规则文件保存成功:', savedFile.id, savedFile.name);
+      
+      // 使用 setTimeout 确保删除操作完成后再重新加载
+      setTimeout(() => {
+        loadLocalOutlines();
+        const success = loadRulesFromLocalFile(savedFile.id);
+        if (success) {
+          toast.success(`云端规则文件 "${fileName}" 已成功加载到本地`);
+        }
+      }, 100);
     }
   };
 
-  // 加载云端大纲文件 - 确保保存为本地文件
+  // 加载云端大纲文件 - 确保保存为本地文件，优化去重
   const loadCloudOutlineFile = async (outlineContent: string, fileName: string) => {
+    console.log('加载云端大纲文件到本地:', fileName);
+    
     // 删除同名的本地文件（如果存在）
     const existingFile = localOutlines.find(file => file.name === fileName);
     if (existingFile) {
+      console.log('删除同名本地文件:', existingFile.id);
       OutlineFileService.deleteFile(existingFile.id);
     }
     
     const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, outlineContent);
     if (savedFile) {
-      await loadLocalOutlines();
-      toast.success(`云端大纲文件 "${fileName}" 已成功加载到本地`);
+      console.log('云端大纲文件保存成功:', savedFile.id, savedFile.name);
+      
+      // 使用 setTimeout 确保删除操作完成后再重新加载
+      setTimeout(() => {
+        loadLocalOutlines();
+        toast.success(`云端大纲文件 "${fileName}" 已成功加载到本地`);
+      }, 100);
     }
   };
 
@@ -363,11 +379,12 @@ const OutlineLibrary = () => {
     await generateOutline(prompt);
   };
 
-  // 保存大纲的处理函数
+  // 保存大纲的处理函数 - 优化防重复
   const handleSaveOutline = async (title: string, content: string) => {
+    console.log('保存大纲:', title);
     const success = await saveGeneratedOutline(title, content);
     if (success) {
-      await loadLocalOutlines();
+      // 不需要再次调用 loadLocalOutlines，因为 saveGeneratedOutline 已经更新了状态
       closeGenerateDialog();
       toast.success('大纲已保存');
     }

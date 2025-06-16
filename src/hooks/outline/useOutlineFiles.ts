@@ -47,20 +47,35 @@ export const useOutlineFiles = () => {
     }
   }, [isLoggedIn]);
 
-  // 加载本地大纲文件
+  // 加载本地大纲文件 - 添加防重复机制
   const loadLocalOutlines = () => {
     try {
       const files = OutlineFileService.getSortedFiles();
-      // 确保所有本地文件都标记为非云端文件
-      const localFiles = files.map(file => ({
-        ...file,
-        isCloudFile: false
-      }));
-      setLocalOutlines(localFiles);
-      console.log('加载本地大纲文件:', localFiles.length, '个');
+      console.log('原始加载的文件数量:', files.length);
+      
+      // 去重处理 - 按name去重，保留最新的
+      const uniqueFiles = files.reduce((acc: OutlineFile[], current) => {
+        const existingIndex = acc.findIndex(file => file.name === current.name);
+        if (existingIndex >= 0) {
+          // 如果存在同名文件，保留更新时间更晚的
+          const existing = acc[existingIndex];
+          const currentTime = new Date(current.createdAt).getTime();
+          const existingTime = new Date(existing.createdAt).getTime();
+          if (currentTime > existingTime) {
+            acc[existingIndex] = { ...current, isCloudFile: false };
+          }
+        } else {
+          acc.push({ ...current, isCloudFile: false });
+        }
+        return acc;
+      }, []);
+      
+      console.log('去重后的文件数量:', uniqueFiles.length);
+      setLocalOutlines(uniqueFiles);
     } catch (error) {
       console.error('加载本地文件失败:', error);
       toast.error('加载本地文件失败');
+      setLocalOutlines([]);
     }
   };
 
@@ -80,9 +95,8 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 获取所有文件（本地 + 云端）- 但只在需要展示云端文件时使用
+  // 获取所有文件（只返回本地文件）
   const getAllOutlines = (): OutlineFile[] => {
-    // 默认只返回本地文件，除非特别需要展示云端文件
     return localOutlines;
   };
 
@@ -133,7 +147,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 从云端文件加载大纲规则 - 不再需要，因为云端文件应该先加载到本地
+  // 从云端文件加载大纲规则
   const loadRulesFromCloudFile = (id: string, setRules: (rules: OutlineRule[]) => void) => {
     try {
       const file = cloudOutlines.find(f => f.id === id);
@@ -205,18 +219,28 @@ export const useOutlineFiles = () => {
     return false;
   };
 
-  // 删除本地文件
+  // 删除本地文件 - 添加更强的删除确认
   const deleteLocalFile = (id: string) => {
     try {
+      console.log('准备删除文件ID:', id);
+      
+      // 先从状态中移除
+      const fileToDelete = localOutlines.find(f => f.id === id);
+      if (fileToDelete) {
+        console.log('删除文件:', fileToDelete.name);
+      }
+      
       const success = OutlineFileService.deleteFile(id);
       if (success) {
-        toast.success('文件已删除');
-        loadLocalOutlines(); // 重新加载本地文件列表
+        // 立即更新状态，而不是重新加载
+        setLocalOutlines(prev => prev.filter(f => f.id !== id));
         
         if (id === selectedFileId) {
           setFileName('');
           setSelectedFileId(null);
         }
+        
+        toast.success('文件已删除');
         return true;
       } else {
         toast.error('删除失败');
@@ -246,17 +270,21 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 重命名本地文件
+  // 重命名本地文件 - 优化状态更新
   const renameLocalFile = (id: string, newName: string) => {
     try {
       const success = OutlineFileService.renameFile(id, newName);
       if (success) {
-        toast.success('文件已重命名');
-        loadLocalOutlines(); // 重新加载本地文件列表
+        // 立即更新状态
+        setLocalOutlines(prev => prev.map(f => 
+          f.id === id ? { ...f, name: newName } : f
+        ));
         
         if (id === selectedFileId) {
           setFileName(newName);
         }
+        
+        toast.success('文件已重命名');
         return true;
       } else {
         toast.error('重命名失败');
@@ -295,7 +323,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 保存生成的大纲 - 确保保存为本地文件
+  // 保存生成的大纲 - 优化去重和状态更新
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
@@ -303,11 +331,29 @@ export const useOutlineFiles = () => {
     }
     
     try {
+      console.log('保存生成的大纲:', title);
+      
+      // 检查是否存在同名文件，如果存在则先删除
+      const existingFile = localOutlines.find(f => f.name === title);
+      if (existingFile) {
+        console.log('发现同名文件，先删除:', existingFile.id);
+        OutlineFileService.deleteFile(existingFile.id);
+      }
+      
       const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
       
       if (savedFile) {
+        console.log('文件保存成功:', savedFile.id, savedFile.name);
+        
+        // 立即更新状态而不是重新加载全部
+        setLocalOutlines(prev => {
+          // 移除同名文件（如果存在）
+          const filteredFiles = prev.filter(f => f.name !== title);
+          // 添加新文件
+          return [...filteredFiles, { ...savedFile, isCloudFile: false }];
+        });
+        
         toast.success('大纲已保存到文件库');
-        loadLocalOutlines(); // 重新加载本地文件列表
         
         // 如果用户已登录，尝试自动上传到云端
         if (isLoggedIn) {
@@ -315,7 +361,7 @@ export const useOutlineFiles = () => {
             try {
               const success = await cloudUpload(savedFile);
               if (success) {
-                await loadCloudOutlines(); // 刷新云端文件列表
+                await loadCloudOutlines(); // 只刷新云端文件列表
               }
             } catch (error) {
               console.error('自动上传到云端失败:', error);
