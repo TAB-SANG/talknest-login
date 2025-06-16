@@ -45,9 +45,9 @@ export function useNovelEditing() {
       if (user) {
         try {
           console.log('立即同步新小说到云端...');
-          await syncToSupabase(user.id);
+          await syncToSupabase(newNovel.id);
           // 同步后立即从云端加载确保一致性
-          await loadFromSupabase(user.id);
+          await loadFromSupabase();
           console.log('新小说已同步到云端并重新加载');
         } catch (error) {
           console.error('同步到云端失败:', error);
@@ -104,8 +104,7 @@ export function useNovelEditing() {
           // 3. 立即强制同步到云端并重新加载数据，确保前后端一致
           try {
             console.log('删除后立即同步到云端...');
-            await syncToSupabase(user.id);
-            await loadFromSupabase(user.id);
+            await loadFromSupabase();
             console.log('删除后数据重新同步完成');
           } catch (error) {
             console.error('删除后重新同步数据失败:', error);
@@ -145,7 +144,10 @@ export function useNovelEditing() {
         // 如果用户已登录，同步到云端
         if (user) {
           try {
-            await syncToSupabase(user.id);
+            // 为每个小说单独同步
+            for (const novel of cloudNovels) {
+              await syncToSupabase(novel.id);
+            }
             console.log('导入的小说已同步到云端');
           } catch (error) {
             console.error('同步到云端失败:', error);

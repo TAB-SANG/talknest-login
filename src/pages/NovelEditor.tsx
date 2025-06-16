@@ -61,7 +61,7 @@ const NovelEditor = () => {
       if (user) {
         try {
           console.log('强制从云端同步数据...');
-          await loadFromSupabase(user.id);
+          await loadFromSupabase();
           console.log('云端数据强制同步完成');
         } catch (error) {
           console.error('强制同步云端数据失败:', error);
@@ -113,25 +113,12 @@ const NovelEditor = () => {
       // 2. 如果用户已登录，同步删除到云端
       if (user) {
         try {
-          console.log('同步删除到云端...');
-          await syncToSupabase(user.id);
-          console.log('云端同步完成');
+          console.log('重新加载数据确保一致性...');
+          await loadFromSupabase();
+          console.log('数据重新加载完成');
         } catch (error) {
-          console.error('云端同步失败:', error);
-          toast.warning('本地删除成功，但云端同步失败');
+          console.error('重新加载数据失败:', error);
         }
-      }
-      
-      // 3. 强制重新加载数据确保一致性
-      if (user) {
-        setTimeout(async () => {
-          try {
-            await loadFromSupabase(user.id);
-            console.log('数据重新加载完成');
-          } catch (error) {
-            console.error('重新加载数据失败:', error);
-          }
-        }, 1000);
       }
       
     } catch (error) {
