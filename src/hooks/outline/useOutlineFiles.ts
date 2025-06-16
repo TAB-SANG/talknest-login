@@ -53,18 +53,10 @@ export const useOutlineFiles = () => {
       const files = OutlineFileService.getSortedFiles();
       console.log('原始加载的文件数量:', files.length);
       
-      // 去重处理 - 按name去重，保留最新的
+      // 去重处理 - 按name+id去重，确保唯一性
       const uniqueFiles = files.reduce((acc: OutlineFile[], current) => {
-        const existingIndex = acc.findIndex(file => file.name === current.name);
-        if (existingIndex >= 0) {
-          // 如果存在同名文件，保留更新时间更晚的
-          const existing = acc[existingIndex];
-          const currentTime = new Date(current.createdAt).getTime();
-          const existingTime = new Date(existing.createdAt).getTime();
-          if (currentTime > existingTime) {
-            acc[existingIndex] = { ...current, isCloudFile: false };
-          }
-        } else {
+        const existingIndex = acc.findIndex(file => file.id === current.id);
+        if (existingIndex === -1) {
           acc.push({ ...current, isCloudFile: false });
         }
         return acc;
@@ -270,9 +262,11 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 重命名本地文件 - 优化状态更新
+  // 重命名本地文件 - 优化状态更新，确保文件名正确同步
   const renameLocalFile = (id: string, newName: string) => {
     try {
+      console.log('重命名文件:', id, '新名称:', newName);
+      
       const success = OutlineFileService.renameFile(id, newName);
       if (success) {
         // 立即更新状态
@@ -280,8 +274,10 @@ export const useOutlineFiles = () => {
           f.id === id ? { ...f, name: newName } : f
         ));
         
+        // 如果这是当前选中的文件，也要更新文件名状态
         if (id === selectedFileId) {
           setFileName(newName);
+          console.log('更新当前选中文件名:', newName);
         }
         
         toast.success('文件已重命名');
@@ -381,10 +377,16 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 上传到云端
+  // 上传到云端 - 修复重命名后上传名字不正确的问题
   const uploadToCloud = async (file: OutlineFile): Promise<void> => {
     try {
-      const success = await cloudUpload(file);
+      // 获取最新的文件信息，确保使用最新的文件名
+      const latestFile = OutlineFileService.getFileById(file.id);
+      const fileToUpload = latestFile || file;
+      
+      console.log('准备上传文件到云端:', fileToUpload.name, 'ID:', fileToUpload.id);
+      
+      const success = await cloudUpload(fileToUpload);
       if (success) {
         await loadCloudOutlines(); // 刷新云端文件列表
       }
@@ -411,16 +413,36 @@ export const useOutlineFiles = () => {
     }
 
     try {
-      // 创建临时文件对象用于上传
-      const tempFile: OutlineFile = {
-        id: `temp-${Date.now()}`,
-        name: fileName,
-        rules: rules,
-        createdAt: new Date().toISOString(),
-        isCloudFile: false // 这是从本地上传的
-      };
+      // 如果有选中的文件ID，获取最新的文件信息
+      let fileToUpload: OutlineFile;
+      
+      if (selectedFileId) {
+        const latestFile = OutlineFileService.getFileById(selectedFileId);
+        if (latestFile) {
+          fileToUpload = latestFile;
+          console.log('使用最新文件信息上传:', latestFile.name);
+        } else {
+          // 创建临时文件对象用于上传
+          fileToUpload = {
+            id: `temp-${Date.now()}`,
+            name: fileName,
+            rules: rules,
+            createdAt: new Date().toISOString(),
+            isCloudFile: false
+          };
+        }
+      } else {
+        // 创建临时文件对象用于上传
+        fileToUpload = {
+          id: `temp-${Date.now()}`,
+          name: fileName,
+          rules: rules,
+          createdAt: new Date().toISOString(),
+          isCloudFile: false
+        };
+      }
 
-      const success = await cloudUpload(tempFile);
+      const success = await cloudUpload(fileToUpload);
       if (success) {
         await loadCloudOutlines(); // 刷新云端文件列表
       }
