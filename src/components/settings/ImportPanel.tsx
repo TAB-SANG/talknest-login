@@ -1,12 +1,12 @@
-
 import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Book, Database, FileBadge, FileText } from 'lucide-react';
+import { Upload, X, Book, FileText, Database, FileBadge } from 'lucide-react';
 import { toast } from 'sonner';
 import ImportDialog from './ImportDialog';
 import { ImportContextType } from './import/types';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { formatLocalFileImport } from '@/utils/importFormatter';
 
 interface ImportPanelProps {
   setTagsContext: (value: string) => void;
@@ -22,6 +22,7 @@ const ImportPanel = ({
   setOutlineContext
 }: ImportPanelProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [importTarget, setImportTarget] = useState<ImportContextType>('tagsContext');
   const [isNovelDialogOpen, setIsNovelDialogOpen] = useState(false);
   const [isKnowledgeBaseDialogOpen, setIsKnowledgeBaseDialogOpen] = useState(false);
@@ -47,6 +48,50 @@ const ImportPanel = ({
       };
     }
   }, []);
+  
+  // 处理文件选择
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedFile(e.target.files[0]);
+    }
+  };
+  
+  // 处理文件导入 - 使用格式化函数
+  const handleFileImport = async () => {
+    if (!selectedFile) {
+      toast.error('请先选择文件');
+      return;
+    }
+    
+    try {
+      const fileContent = await selectedFile.text();
+      
+      // 使用格式化函数生成规范的导入内容
+      const formattedContent = formatLocalFileImport(selectedFile.name, fileContent);
+      
+      switch (importTarget) {
+        case 'tagsContext':
+          setTagsContext(formattedContent);
+          break;
+        case 'writingContext':
+          setWritingContext(formattedContent);
+          break;
+        case 'summaryContext':
+          setSummaryContext(formattedContent);
+          break;
+        case 'outlineContext':
+          setOutlineContext(formattedContent);
+          break;
+      }
+      
+      toast.success('导入成功');
+      setIsOpen(false);
+      setSelectedFile(null);
+    } catch (error) {
+      console.error('导入文件失败:', error);
+      toast.error('导入文件失败');
+    }
+  };
 
   // 打开小说库导入对话框
   const handleOpenNovelDialog = () => {
@@ -157,6 +202,30 @@ const ImportPanel = ({
           </DialogDescription>
           
           <div className={`mt-6 grid grid-cols-1 gap-4 ${importOptions.length > 1 ? `md:grid-cols-${Math.min(importOptions.length, 3)}` : ''}`}>
+            {/* 本地文件导入选项 */}
+            <div 
+              className="border rounded-lg p-4 flex flex-col items-center justify-center gap-2 hover:bg-accent transition-colors cursor-pointer"
+              onClick={() => {
+                const fileInput = document.getElementById('file-upload');
+                if (fileInput) fileInput.click();
+              }}
+            >
+              <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <FileText className="h-6 w-6 text-primary" />
+              </div>
+              <h3 className="font-medium">本地文件</h3>
+              <p className="text-xs text-center text-muted-foreground">
+                从您的电脑导入文本文件
+              </p>
+              <input
+                type="file"
+                id="file-upload"
+                className="hidden"
+                accept=".txt,.md,.text"
+                onChange={handleFileChange}
+              />
+            </div>
+            
             {/* 动态导入选项 */}
             {importOptions.map((option) => (
               <div 
@@ -174,6 +243,39 @@ const ImportPanel = ({
               </div>
             ))}
           </div>
+          
+          {/* 已选择文件的显示区域 */}
+          {selectedFile && (
+            <div className="mt-4 p-3 border rounded-md">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium truncate max-w-[200px]">
+                  已选择: {selectedFile.name}
+                </span>
+                <button 
+                  onClick={() => setSelectedFile(null)}
+                  className="p-1 hover:bg-gray-100 rounded"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          
+          {/* 底部操作按钮 */}
+          {selectedFile && (
+            <div className="flex justify-end space-x-2 mt-4">
+              <Button variant="outline" onClick={() => setIsOpen(false)}>
+                取消
+              </Button>
+              <Button 
+                onClick={handleFileImport} 
+                className="flex items-center gap-2"
+              >
+                <Upload className="h-4 w-4" />
+                导入文件
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
