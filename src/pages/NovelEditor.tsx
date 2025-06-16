@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from 'react-router-dom';
@@ -56,22 +55,22 @@ const NovelEditor = () => {
     handleSaveEdit
   } = useNovelTitleEditor();
 
-  // 页面加载时同步数据，确保前后端一致
+  // 页面加载时强制从云端同步数据，确保前后端一致
   useEffect(() => {
-    const syncData = async () => {
+    const forceSync = async () => {
       if (user) {
         try {
-          console.log('开始同步云端数据到本地...');
+          console.log('强制从云端同步数据...');
           await loadFromSupabase();
-          console.log('云端数据同步完成');
+          console.log('云端数据强制同步完成');
         } catch (error) {
-          console.error('同步云端数据失败:', error);
+          console.error('强制同步云端数据失败:', error);
         }
       }
     };
     
-    syncData();
-  }, [user, loadFromSupabase]);
+    forceSync();
+  }, [user]);
 
   // 检查是否存在同名小说
   const checkDuplicateNovel = (title: string): boolean => {
@@ -399,8 +398,26 @@ const NovelEditor = () => {
           isOpen={overwriteDialog.isOpen}
           fileName={overwriteDialog.fileName}
           fileType={overwriteDialog.fileType}
-          onConfirm={handleOverwriteConfirm}
-          onCancel={handleOverwriteCancel}
+          onConfirm={() => {
+            if (overwriteDialog.pendingAction) {
+              overwriteDialog.pendingAction();
+            }
+            setOverwriteDialog({
+              isOpen: false,
+              fileName: '',
+              fileType: '',
+              pendingAction: null
+            });
+          }}
+          onCancel={() => {
+            setOverwriteDialog({
+              isOpen: false,
+              fileName: '',
+              fileType: '',
+              pendingAction: null
+            });
+            toast.info('文件加载已取消');
+          }}
         />
       </div>
     </ErrorBoundary>
