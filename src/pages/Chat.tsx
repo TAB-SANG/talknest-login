@@ -13,7 +13,7 @@ const Chat = () => {
   const { createNewConversation } = useConversationOperations();
 
   const handleCreateNewConversation = () => {
-    createNewConversation('新对话');
+    createNewConversation();
   };
 
   return (
