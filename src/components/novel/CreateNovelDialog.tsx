@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -19,12 +18,10 @@ interface CreateNovelDialogProps {
 
 const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelDialogProps) => {
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
 
   const handleCreateNovel = async () => {
-    await onCreateNovel(title, description);
+    await onCreateNovel(title, ''); // 传空字符串作为描述
     setTitle('');
-    setDescription('');
   };
 
   return (
@@ -40,15 +37,6 @@ const CreateNovelDialog = ({ isOpen, onOpenChange, onCreateNovel }: CreateNovelD
               placeholder="请输入标题"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <label className="text-sm font-medium">小说简介 (选填)</label>
-            <Textarea
-              placeholder="请输入简介"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
             />
           </div>
         </div>
