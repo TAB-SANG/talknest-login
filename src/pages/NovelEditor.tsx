@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from 'react-router-dom';
@@ -62,7 +61,7 @@ const NovelEditor = () => {
       if (user) {
         try {
           console.log('强制从云端同步数据...');
-          await loadFromSupabase();
+          await loadFromSupabase(user.id);
           console.log('云端数据强制同步完成');
         } catch (error) {
           console.error('强制同步云端数据失败:', error);
@@ -71,7 +70,7 @@ const NovelEditor = () => {
     };
     
     forceSync();
-  }, [user]);
+  }, [user, loadFromSupabase]);
 
   // 检查是否存在同名小说
   const checkDuplicateNovel = (title: string): boolean => {
@@ -115,7 +114,7 @@ const NovelEditor = () => {
       if (user) {
         try {
           console.log('同步删除到云端...');
-          await syncToSupabase();
+          await syncToSupabase(user.id);
           console.log('云端同步完成');
         } catch (error) {
           console.error('云端同步失败:', error);
@@ -127,7 +126,7 @@ const NovelEditor = () => {
       if (user) {
         setTimeout(async () => {
           try {
-            await loadFromSupabase();
+            await loadFromSupabase(user.id);
             console.log('数据重新加载完成');
           } catch (error) {
             console.error('重新加载数据失败:', error);
