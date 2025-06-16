@@ -289,12 +289,9 @@ const OutlineLibrary = () => {
                 totalPages={totalPages}
                 loading={loading}
                 onRuleAdd={handleAddRule}
-                onRuleUpdate={updateRule}
-                onRuleDelete={deleteRule}
                 onPageChange={handlePageChange}
                 onImport={handleImportClick}
-                // 删除导出功能
-                onExport={undefined as any}
+                onExport={() => {}} // 空函数，保持接口兼容性
                 onGenerate={openGenerateDialog}
               />
             </div>
