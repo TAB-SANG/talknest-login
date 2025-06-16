@@ -42,7 +42,7 @@ export const softwareGuide: Record<string, GuideSection> = {
       {
         step: 2,
         title: '生成标签维度',
-        description: '点击"生成标签维度"按钮，输入作品类型描述，AI会生成16-22个标签',
+        description: '点击"生成标签维度"按钮，输入作品类型描述，AI会根据你的标签库生成标签，你放到设置库写作上下文，生成小说正文的时候嘎嘎准确',
         action: 'generate_tags'
       },
       {
