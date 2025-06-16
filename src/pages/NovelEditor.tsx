@@ -63,6 +63,13 @@ const NovelEditor = () => {
       
       const content = cloudFile.content;
       
+      // 检查文件类型，只处理小说类型的文件
+      if (cloudFile.type !== 'novel') {
+        console.log('文件类型不是小说，跳过加载:', cloudFile.type);
+        toast.error('该文件不是小说文件，无法加载到小说库');
+        return;
+      }
+      
       if (cloudFile.subtype === 'complete' && content.novels) {
         // 完整小说库
         console.log('加载完整小说库，小说数量:', content.novels.length);
