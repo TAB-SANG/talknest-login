@@ -5,13 +5,12 @@ import { useAuth } from '@/hooks/useAuth';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { HelpEnhancedDashboard } from '@/components/dashboard/HelpEnhancedDashboard';
 import { ApiProvider } from '@/contexts/ApiContext';
-import { useConversationOperations } from '@/hooks/useConversationOperations';
 
 const Chat = () => {
   const { user } = useAuth();
   const { novels, currentNovel } = useNovelState();
   
-  // 创建一个处理函数，不直接传递 createNewConversation
+  // 创建一个处理函数，传递空字符串作为默认标题
   const handleCreateNewConversation = () => {
     // 这里不需要调用 createNewConversation，因为它会在 ApiProvider 内部处理
     console.log('创建新对话请求');

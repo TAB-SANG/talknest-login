@@ -41,13 +41,17 @@ export function useNovelEditing() {
       const newNovel = await createNovel(title, description);
       console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
       
-      // 如果用户已登录，立即同步到云端
+      // 如果用户已登录，立即强制同步到云端
       if (user) {
         try {
+          console.log('立即同步新小说到云端...');
           await syncToSupabase();
-          console.log('新小说已同步到云端');
+          // 同步后立即从云端加载确保一致性
+          await loadFromSupabase();
+          console.log('新小说已同步到云端并重新加载');
         } catch (error) {
           console.error('同步到云端失败:', error);
+          toast.error('小说创建成功，但同步到云端失败');
         }
       }
       
@@ -97,15 +101,15 @@ export function useNovelEditing() {
           
           console.log('数据库删除完成');
           
-          // 3. 重新从数据库加载最新数据，确保前后端一致
-          setTimeout(async () => {
-            try {
-              await loadFromSupabase();
-              console.log('删除后数据重新加载完成');
-            } catch (error) {
-              console.error('重新加载数据失败:', error);
-            }
-          }, 500);
+          // 3. 立即强制同步到云端并重新加载数据，确保前后端一致
+          try {
+            console.log('删除后立即同步到云端...');
+            await syncToSupabase();
+            await loadFromSupabase();
+            console.log('删除后数据重新同步完成');
+          } catch (error) {
+            console.error('删除后重新同步数据失败:', error);
+          }
           
         } catch (error) {
           console.error('数据库删除失败:', error);
