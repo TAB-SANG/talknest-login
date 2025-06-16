@@ -43,6 +43,15 @@ export function useNovelStorage() {
   // 增强的数据保存 - 每次都创建多层备份
   useEffect(() => {
     if (novels.length > 0) {
+      // 立即保存到 localStorage，确保数据持久化
+      try {
+        localStorage.setItem('novels', JSON.stringify(novels));
+        console.log('小说数据已保存到 localStorage:', novels.length, '本');
+      } catch (error) {
+        console.error('保存到 localStorage 失败:', error);
+      }
+      
+      // 创建备份
       createMultiLayerBackup(novels);
     }
   }, [novels, createMultiLayerBackup]);
@@ -104,15 +113,35 @@ export function useNovelStorage() {
     }
   };
 
-  // 安全的合并逻辑
+  // 安全的合并逻辑 - 确保数据一致性
   const mergeNovels = (cloudNovels: Novel[]): Novel[] => {
     try {
       // 确保云端数据也是UUID格式
       const migratedCloudNovels = migrateToUuidFormat(cloudNovels);
-      const mergedNovels = mergeData(novels, migratedCloudNovels);
+      console.log('准备合并小说数据，云端:', migratedCloudNovels.length, '本，本地:', novels.length, '本');
+      
+      // 创建新的合并后的数组，避免重复
+      const mergedNovels = [...migratedCloudNovels];
+      
+      // 添加本地独有的小说（不在云端的）
+      novels.forEach(localNovel => {
+        const existsInCloud = migratedCloudNovels.some(cloudNovel => cloudNovel.id === localNovel.id);
+        if (!existsInCloud) {
+          mergedNovels.push(localNovel);
+        }
+      });
+      
+      console.log('合并完成，总计:', mergedNovels.length, '本小说');
       
       setNovels(mergedNovels);
-      localStorage.setItem('novels', JSON.stringify(mergedNovels));
+      
+      // 立即保存到 localStorage
+      try {
+        localStorage.setItem('novels', JSON.stringify(mergedNovels));
+        console.log('合并后数据已保存到 localStorage');
+      } catch (error) {
+        console.error('保存合并后数据失败:', error);
+      }
       
       return mergedNovels;
     } catch (error) {

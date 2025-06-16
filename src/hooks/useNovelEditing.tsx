@@ -1,9 +1,11 @@
+
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
+import { supabase } from '@/integrations/supabase/client';
 
 export function useNovelEditing() {
   const navigate = useNavigate();
@@ -14,7 +16,9 @@ export function useNovelEditing() {
     selectNovel, 
     deleteNovel,
     updateNovelTitle,
-    mergeNovels
+    mergeNovels,
+    syncToSupabase,
+    loadFromSupabase
   } = useNovel();
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -36,6 +40,17 @@ export function useNovelEditing() {
     try {
       const newNovel = await createNovel(title, description);
       console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
+      
+      // 如果用户已登录，立即同步到云端
+      if (user) {
+        try {
+          await syncToSupabase();
+          console.log('新小说已同步到云端');
+        } catch (error) {
+          console.error('同步到云端失败:', error);
+        }
+      }
+      
       toast.success('小说创建成功');
       setIsCreateDialogOpen(false);
     } catch (error) {
@@ -46,7 +61,59 @@ export function useNovelEditing() {
   
   const handleDeleteNovel = async (novelId: string) => {
     try {
+      console.log('开始删除小说:', novelId);
+      
+      // 1. 先从本地删除
       await deleteNovel(novelId);
+      console.log('本地删除完成');
+      
+      // 2. 如果用户已登录，从数据库中删除
+      if (user) {
+        try {
+          console.log('从数据库删除小说...');
+          
+          // 先删除章节
+          const { error: chaptersError } = await supabase
+            .from('novel_chapters')
+            .delete()
+            .eq('novel_id', novelId);
+          
+          if (chaptersError) {
+            console.error('删除章节失败:', chaptersError);
+            throw chaptersError;
+          }
+          
+          // 再删除小说
+          const { error: novelError } = await supabase
+            .from('novels')
+            .delete()
+            .eq('id', novelId)
+            .eq('user_id', user.id);
+          
+          if (novelError) {
+            console.error('删除小说失败:', novelError);
+            throw novelError;
+          }
+          
+          console.log('数据库删除完成');
+          
+          // 3. 重新从数据库加载最新数据，确保前后端一致
+          setTimeout(async () => {
+            try {
+              await loadFromSupabase();
+              console.log('删除后数据重新加载完成');
+            } catch (error) {
+              console.error('重新加载数据失败:', error);
+            }
+          }, 500);
+          
+        } catch (error) {
+          console.error('数据库删除失败:', error);
+          toast.error('删除失败，请重试');
+          return;
+        }
+      }
+      
       toast.success('小说已删除');
     } catch (error) {
       console.error('删除小说失败:', error);
@@ -70,6 +137,17 @@ export function useNovelEditing() {
       if (mergeNovels && typeof mergeNovels === 'function') {
         const mergedNovels = mergeNovels(cloudNovels);
         console.log('合并后的小说数量:', mergedNovels.length);
+        
+        // 如果用户已登录，同步到云端
+        if (user) {
+          try {
+            await syncToSupabase();
+            console.log('导入的小说已同步到云端');
+          } catch (error) {
+            console.error('同步到云端失败:', error);
+          }
+        }
+        
         toast.success(`成功导入 ${cloudNovels.length} 本小说`);
       } else {
         console.log('合并函数不可用');

@@ -20,7 +20,7 @@ import { Novel } from '@/types/novel';
 const NovelEditor = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const { mergeNovels } = useNovel();
+  const { mergeNovels, syncToSupabase, loadFromSupabase } = useNovel();
   const [overwriteDialog, setOverwriteDialog] = useState<{
     isOpen: boolean;
     fileName: string;
@@ -56,6 +56,23 @@ const NovelEditor = () => {
     handleSaveEdit
   } = useNovelTitleEditor();
 
+  // 页面加载时同步数据，确保前后端一致
+  useEffect(() => {
+    const syncData = async () => {
+      if (user) {
+        try {
+          console.log('开始同步云端数据到本地...');
+          await loadFromSupabase();
+          console.log('云端数据同步完成');
+        } catch (error) {
+          console.error('同步云端数据失败:', error);
+        }
+      }
+    };
+    
+    syncData();
+  }, [user, loadFromSupabase]);
+
   // 检查是否存在同名小说
   const checkDuplicateNovel = (title: string): boolean => {
     return novels.some(novel => novel.title === title);
@@ -83,6 +100,45 @@ const NovelEditor = () => {
       pendingAction: null
     });
     toast.info('文件加载已取消');
+  };
+
+  // 强化的删除处理函数
+  const handleEnhancedDeleteNovel = async (novelId: string) => {
+    try {
+      console.log('开始删除小说:', novelId);
+      
+      // 1. 先从本地删除
+      await handleDeleteNovel(novelId);
+      console.log('本地删除完成');
+      
+      // 2. 如果用户已登录，同步删除到云端
+      if (user) {
+        try {
+          console.log('同步删除到云端...');
+          await syncToSupabase();
+          console.log('云端同步完成');
+        } catch (error) {
+          console.error('云端同步失败:', error);
+          toast.warning('本地删除成功，但云端同步失败');
+        }
+      }
+      
+      // 3. 强制重新加载数据确保一致性
+      if (user) {
+        setTimeout(async () => {
+          try {
+            await loadFromSupabase();
+            console.log('数据重新加载完成');
+          } catch (error) {
+            console.error('重新加载数据失败:', error);
+          }
+        }, 1000);
+      }
+      
+    } catch (error) {
+      console.error('删除小说失败:', error);
+      toast.error('删除小说失败');
+    }
   };
 
   // 处理云端文件加载
@@ -323,7 +379,7 @@ const NovelEditor = () => {
               onCreateClick={() => setIsCreateDialogOpen(true)}
               searchQuery={searchQuery}
               onEditClick={(novel) => handleStartEdit(novel.id, novel.title)}
-              onDeleteClick={(novelId) => handleDeleteNovel(novelId)}
+              onDeleteClick={handleEnhancedDeleteNovel}
               editingNovelId={editingNovelId}
               editTitle={editTitle}
               onEditTitleChange={setEditTitle}
