@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { OutlineFile, OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
@@ -57,45 +56,6 @@ export function useSimpleOutlineOperations() {
     }
   };
 
-  const deleteRule = async (ruleId: string) => {
-    try {
-      const rulesFiles = OutlineRulesFileService.getAllRulesFiles();
-      let ruleDeleted = false;
-      
-      rulesFiles.forEach(file => {
-        const originalLength = file.rules.length;
-        const updatedRules = file.rules.filter(rule => rule.id !== ruleId);
-        
-        if (updatedRules.length !== originalLength) {
-          ruleDeleted = true;
-          // 删除旧文件并创建新文件
-          OutlineRulesFileService.deleteRulesFile(file.id);
-          if (updatedRules.length > 0) {
-            OutlineRulesFileService.saveRulesFile(file.name, updatedRules);
-          }
-        }
-      });
-      
-      if (ruleDeleted) {
-        // 重新加载规则
-        const allRules: OutlineRule[] = [];
-        OutlineRulesFileService.getAllRulesFiles().forEach(file => {
-          if (file.rules) {
-            allRules.push(...file.rules);
-          }
-        });
-        setRules(allRules);
-        toast.success('规则已删除');
-      } else {
-        throw new Error('未找到要删除的规则');
-      }
-    } catch (error) {
-      console.error('删除规则失败:', error);
-      toast.error('删除规则失败');
-      throw error;
-    }
-  };
-
   useEffect(() => {
     loadLocalOutlines();
     
@@ -123,7 +83,6 @@ export function useSimpleOutlineOperations() {
     loadLocalOutlines,
     loadCloudOutlines,
     loadSavedNovelOutlines,
-    deleteOutlineFile,
-    deleteRule
+    deleteOutlineFile
   };
 }

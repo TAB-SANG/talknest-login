@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { OutlineRule } from '@/types/outline';
 
@@ -71,20 +70,6 @@ export const useOutlineRules = () => {
     });
   };
 
-  const updateRule = (updatedRule: OutlineRule) => {
-    console.log('更新规则:', updatedRule.rule_name);
-    updateRules(prevRules => 
-      prevRules.map(rule => 
-        rule.rule_name === updatedRule.rule_name ? updatedRule : rule
-      )
-    );
-  };
-
-  const deleteRule = (ruleName: string) => {
-    console.log('删除规则:', ruleName);
-    updateRules(prevRules => prevRules.filter(rule => rule.rule_name !== ruleName));
-  };
-
   const toggleRuleSelection = (rule: OutlineRule) => {
     setSelectedRules(prev => {
       const isSelected = prev.some(r => r.rule_name === rule.rule_name);
@@ -112,8 +97,6 @@ export const useOutlineRules = () => {
     currentPage,
     totalPages,
     addRule,
-    updateRule,
-    deleteRule,
     toggleRuleSelection,
     clearSelectedRules,
     handlePageChange

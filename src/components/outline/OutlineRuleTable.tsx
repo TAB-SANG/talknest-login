@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { FileText, PlusCircle, Loader2, ChevronDown, ChevronUp, Upload, Download, ChevronLeft, ChevronRight } from 'lucide-react';
-//                                              ↑ 新增ChevronLeft/ChevronRight导入
 import {
   Pagination,
   PaginationContent,
@@ -31,8 +30,6 @@ interface OutlineRuleTableProps {
   totalPages: number;
   onPageChange: (page: number) => void;
   onRuleAdd: () => void;
-  onRuleUpdate: (rule: OutlineRule) => void;
-  onRuleDelete: (ruleId: string) => void;
   onImport: () => void;
   onExport: () => void;
   onGenerate: () => void;
@@ -46,8 +43,6 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
   totalPages,
   onPageChange,
   onRuleAdd,
-  onRuleUpdate,
-  onRuleDelete,
   onImport,
   onExport,
   onGenerate
@@ -129,14 +124,6 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                         <div><span className="font-medium">放置位置：</span>{rule.placement || '未设置'}</div>
                         <div><span className="font-medium">如何吸引读者：</span>{rule.reader_attraction || '未设置'}</div>
                         <div><span className="font-medium">适用小说类别：</span>{rule.novel_types || '未设置'}</div>
-                        <div className="flex gap-2 mt-2">
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleUpdate(rule); }} className="h-7 px-2 text-xs">
-                            编辑
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); onRuleDelete(rule.id); }} className="h-7 px-2 text-destructive text-xs">
-                            删除
-                          </Button>
-                        </div>
                       </div>
                     )}
                   </div>
@@ -224,13 +211,12 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
               <TableHead className="w-[200px]">规则名称</TableHead>
               <TableHead className="w-[150px]">参数</TableHead>
               <TableHead className="w-[300px]">规则说明</TableHead>
-              <TableHead className="w-[120px] text-right">操作</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-10">
+                <TableCell colSpan={3} className="text-center py-10">
                   <div className="flex justify-center">
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
@@ -239,7 +225,7 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
               </TableRow>
             ) : rules.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} className="text-center py-10">
+                <TableCell colSpan={3} className="text-center py-10">
                   <FileText className="mx-auto h-12 w-12 text-muted-foreground opacity-50" />
                   <div className="mt-2 text-lg">没有找到大纲规则</div>
                   <Button 
@@ -277,35 +263,10 @@ const OutlineRuleTable: React.FC<OutlineRuleTableProps> = ({
                     <TableCell className="max-w-[300px] truncate">
                       {rule.explanation}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRuleUpdate(rule);
-                          }}
-                        >
-                          编辑
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onRuleDelete(rule.id);
-                          }}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          删除
-                        </Button>
-                      </div>
-                    </TableCell>
                   </TableRow>
                   {expandedRules[rule.id] && (
                     <TableRow>
-                      <TableCell colSpan={4} className="bg-muted/50 p-0">
+                      <TableCell colSpan={3} className="bg-muted/50 p-0">
                         <div className="p-4 space-y-3">
                           <div className="grid grid-cols-2 gap-4">
                             <div>

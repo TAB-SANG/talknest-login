@@ -1,4 +1,3 @@
-
 import { useOutlineRules } from './outline/useOutlineRules';
 import { useOutlineFiles } from './outline/useOutlineFiles';
 import { useOutlineImport } from './outline/useOutlineImport';
@@ -18,9 +17,6 @@ export const useOutlineOperations = () => {
     currentPage,
     totalPages,
     addRule,
-    updateRule,
-    deleteRule,
-    toggleRuleSelection,
     clearSelectedRules,
     handlePageChange
   } = useOutlineRules();
@@ -238,8 +234,6 @@ export const useOutlineOperations = () => {
     closeGenerateDialog,
     handlePageChange,
     addRule,
-    updateRule,
-    deleteRule,
     importRules,
     uploadToCloud: handleUploadToCloud,
     loadFromCloud: handleLoadFromCloud,
