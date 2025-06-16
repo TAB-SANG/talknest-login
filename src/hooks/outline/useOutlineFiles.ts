@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { OutlineRule, OutlineFile } from '@/types/outline';
@@ -14,7 +13,7 @@ export const useOutlineFiles = () => {
   const [localOutlines, setLocalOutlines] = useState<OutlineFile[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   
-  // 云端文件
+  // 云端文件 - 只用于显示，不混合到本地列表中
   const [cloudOutlines, setCloudOutlines] = useState<OutlineFile[]>([]);
   
   // 数据库存储的大纲关联
@@ -52,8 +51,13 @@ export const useOutlineFiles = () => {
   const loadLocalOutlines = () => {
     try {
       const files = OutlineFileService.getSortedFiles();
-      setLocalOutlines(files);
-      console.log('加载本地大纲文件:', files.length, '个');
+      // 确保所有本地文件都标记为非云端文件
+      const localFiles = files.map(file => ({
+        ...file,
+        isCloudFile: false
+      }));
+      setLocalOutlines(localFiles);
+      console.log('加载本地大纲文件:', localFiles.length, '个');
     } catch (error) {
       console.error('加载本地文件失败:', error);
       toast.error('加载本地文件失败');
@@ -64,16 +68,22 @@ export const useOutlineFiles = () => {
   const loadCloudOutlines = async () => {
     try {
       const cloudFiles = await loadFromCloud();
-      setCloudOutlines(cloudFiles);
+      // 确保所有云端文件都标记为云端文件
+      const markedCloudFiles = cloudFiles.map(file => ({
+        ...file,
+        isCloudFile: true
+      }));
+      setCloudOutlines(markedCloudFiles);
     } catch (error) {
       console.error('加载云端文件失败:', error);
       setCloudOutlines([]);
     }
   };
 
-  // 获取所有文件（本地 + 云端）
+  // 获取所有文件（本地 + 云端）- 但只在需要展示云端文件时使用
   const getAllOutlines = (): OutlineFile[] => {
-    return [...localOutlines, ...cloudOutlines];
+    // 默认只返回本地文件，除非特别需要展示云端文件
+    return localOutlines;
   };
 
   // 加载已保存到小说的大纲规则
@@ -123,7 +133,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 从云端文件加载大纲规则
+  // 从云端文件加载大纲规则 - 不再需要，因为云端文件应该先加载到本地
   const loadRulesFromCloudFile = (id: string, setRules: (rules: OutlineRule[]) => void) => {
     try {
       const file = cloudOutlines.find(f => f.id === id);
@@ -285,7 +295,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 保存生成的大纲
+  // 保存生成的大纲 - 确保保存为本地文件
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
@@ -361,7 +371,7 @@ export const useOutlineFiles = () => {
         name: fileName,
         rules: rules,
         createdAt: new Date().toISOString(),
-        isCloudFile: false
+        isCloudFile: false // 这是从本地上传的
       };
 
       const success = await cloudUpload(tempFile);

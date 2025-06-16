@@ -115,7 +115,7 @@ const NovelEditor = () => {
       if (cloudFile.subtype === 'complete' && content.novels) {
         // 完整小说库 - 检查是否有重名小说
         const duplicateNovels = content.novels.filter((novel: any) => 
-          novels.some(existingNovel => existingNovel.title === novel.title)
+          checkDuplicateNovel(novel.title)
         );
         
         if (duplicateNovels.length > 0) {
@@ -202,8 +202,17 @@ const NovelEditor = () => {
       })) || []
     }));
     
-    const mergedNovels = mergeNovels(novelsToImport);
-    console.log('合并后小说数量:', mergedNovels.length);
+    // 如果有重名的，先删除再添加
+    const finalNovels = novelsToImport.map((newNovel: any) => {
+      const existingIndex = novels.findIndex(novel => novel.title === newNovel.title);
+      if (existingIndex !== -1) {
+        console.log('覆盖同名小说:', newNovel.title);
+      }
+      return newNovel;
+    });
+    
+    mergeNovels(finalNovels);
+    console.log('合并后小说数量:', finalNovels.length);
     toast.success(`云端小说库已成功加载，包含 ${novelsToImport.length} 本小说`);
   };
 
@@ -221,8 +230,7 @@ const NovelEditor = () => {
       })) || []
     };
     
-    const mergedNovels = mergeNovels([novelToImport]);
-    console.log('合并后小说数量:', mergedNovels.length);
+    mergeNovels([novelToImport]);
     toast.success(`云端小说 "${content.novel.title}" 已成功加载`);
   };
 
@@ -262,8 +270,8 @@ const NovelEditor = () => {
     });
     
     if (allNovels.length > 0) {
-      const mergedNovels = mergeNovels(allNovels);
-      console.log('合并后小说数量:', mergedNovels.length);
+      mergeNovels(allNovels);
+      console.log('合并后小说数量:', allNovels.length);
       toast.success(`云端文件已成功加载，包含 ${allNovels.length} 本小说`);
     } else {
       toast.error('云端文件中没有找到有效的小说数据');

@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
@@ -55,8 +54,6 @@ const OutlineLibrary = () => {
     fileName,
     loading,
     localOutlines,
-    cloudOutlines,
-    savedNovelOutlines,
     selectedFileId,
     selectedRules,
     isGenerating,
@@ -99,10 +96,10 @@ const OutlineLibrary = () => {
     renameRulesFile
   } = useOutlineOperations();
 
-  // 检查是否存在同名大纲文件
+  // 检查是否存在同名大纲文件 - 只检查本地文件
   const checkDuplicateOutline = (fileName: string): boolean => {
-    const allOutlines = getAllOutlines();
-    return allOutlines.some(outline => outline.name === fileName);
+    // 只检查本地文件，不包括云端文件
+    return localOutlines.some(outline => outline.name === fileName);
   };
 
   // 处理覆盖确认
@@ -142,6 +139,13 @@ const OutlineLibrary = () => {
     try {
       const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
       const content = cloudFile.content;
+      
+      // 确保只处理大纲类型的文件
+      if (cloudFile.type !== 'outline') {
+        console.log('文件类型不是大纲，跳过加载:', cloudFile.type);
+        toast.error('该文件不是大纲文件，无法加载到大纲库');
+        return;
+      }
       
       if (loadAction === 'loadCloudRules' && cloudRules) {
         const targetFileName = cloudFileName || cloudFile.name;
@@ -257,8 +261,14 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 加载云端规则文件
+  // 加载云端规则文件 - 确保保存为本地文件
   const loadCloudRulesFile = async (rules: any[], fileName: string) => {
+    // 删除同名的本地文件（如果存在）
+    const existingFile = localOutlines.find(file => file.name === fileName);
+    if (existingFile) {
+      OutlineFileService.deleteFile(existingFile.id);
+    }
+    
     const savedFile = OutlineFileService.saveFile(fileName, rules);
     if (savedFile) {
       await loadLocalOutlines();
@@ -269,8 +279,14 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 加载云端大纲文件
+  // 加载云端大纲文件 - 确保保存为本地文件
   const loadCloudOutlineFile = async (outlineContent: string, fileName: string) => {
+    // 删除同名的本地文件（如果存在）
+    const existingFile = localOutlines.find(file => file.name === fileName);
+    if (existingFile) {
+      OutlineFileService.deleteFile(existingFile.id);
+    }
+    
     const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, outlineContent);
     if (savedFile) {
       await loadLocalOutlines();
@@ -278,12 +294,18 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 加载多个大纲文件
+  // 加载多个大纲文件 - 确保保存为本地文件
   const loadMultipleOutlineFiles = async (filesToLoad: Array<{ fileName: string, data: any, type: 'rules' | 'outline' }>) => {
     let successCount = 0;
     
     for (const fileToLoad of filesToLoad) {
       try {
+        // 删除同名的本地文件（如果存在）
+        const existingFile = localOutlines.find(file => file.name === fileToLoad.fileName);
+        if (existingFile) {
+          OutlineFileService.deleteFile(existingFile.id);
+        }
+        
         if (fileToLoad.type === 'rules') {
           const savedFile = OutlineFileService.saveFile(fileToLoad.fileName, fileToLoad.data);
           if (savedFile) successCount++;
@@ -352,7 +374,8 @@ const OutlineLibrary = () => {
     return success;
   };
 
-  const allOutlines = getAllOutlines();
+  // 只返回本地文件，不包括云端文件
+  const allOutlines = localOutlines;
 
   return (
     <ErrorBoundary>
