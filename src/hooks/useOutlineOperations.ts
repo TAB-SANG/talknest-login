@@ -1,3 +1,4 @@
+
 import { useOutlineRules } from './outline/useOutlineRules';
 import { useOutlineFiles } from './outline/useOutlineFiles';
 import { useOutlineImport } from './outline/useOutlineImport';
@@ -228,7 +229,6 @@ export const useOutlineOperations = () => {
     renameLocalFile,
     exportRules: handleExportRules,
     openGenerateDialog,
-    toggleRuleSelection,
     generateOutline,
     saveGeneratedOutline: handleSaveGeneratedOutline,
     closeGenerateDialog,
