@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import { Conversation } from '@/contexts/ApiContext';
 import { Novel } from '@/types/novel';
 import ConversationItem from './ConversationItem';
 import SidebarButton from './SidebarButton';
+import PromptDebugger from '@/components/debug/PromptDebugger';
 import { Tag } from 'lucide-react';
 
 interface DashboardSidebarProps {
@@ -176,6 +178,11 @@ const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
       </ScrollArea>
       
       <Separator className="my-2 bg-purple-200/50 dark:bg-purple-800/30" />
+      
+      {/* 调试提示词入口 */}
+      <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>
+        <PromptDebugger />
+      </div>
       
       {/* 工具区域 */}
       <div className={`px-4 py-2 ${!sidebarVisible && 'md:hidden'} relative z-10`}>

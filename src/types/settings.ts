@@ -13,8 +13,27 @@ export type AISettings = {
   outlineContext: string;
 };
 
-export const defaultSettings: AISettings = {
-  tagsPrompt: `你是一个专业的小说标签维度生成专家。请根据用户提供的作品类型和主题，生成16-22个结构化的标签维度。
+// 获取默认设置的函数，现在使用可配置的提示词
+export const getDefaultSettings = (): AISettings => {
+  // 尝试从localStorage获取调试提示词配置
+  const debugPrompts = localStorage.getItem('debug-prompts');
+  let promptConfigs: any[] = [];
+  
+  if (debugPrompts) {
+    try {
+      promptConfigs = JSON.parse(debugPrompts);
+    } catch (e) {
+      console.warn('解析调试提示词配置失败:', e);
+    }
+  }
+  
+  const getPromptById = (id: string, fallback: string) => {
+    const prompt = promptConfigs.find(p => p.id === id);
+    return prompt?.currentValue || prompt?.defaultValue || fallback;
+  };
+
+  return {
+    tagsPrompt: getPromptById('tags-default-prompt', `你是一个专业的小说标签维度生成专家。请根据用户提供的作品类型和主题，生成16-22个结构化的标签维度。
 
 每个标签维度必须包含以下三个部分，格式严格按照以下模式：
 【序号、维度名称；核心要素；具体定义和规则（如适用，包含能量形式/体系/机制等；相关案例或参考作品）】
@@ -31,12 +50,16 @@ export const defaultSettings: AISettings = {
 - 涵盖世界观、角色、情节、文笔、节奏等多个方面
 - 内容要实用且具有指导性
 
-请确保生成的标签维度专业、详细且实用。`,
-  writingPrompt: '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。',
-  summaryPrompt: '你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。',
-  outlinePrompt: '你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。',
-  tagsContext: '',
-  writingContext: '',
-  summaryContext: '',
-  outlineContext: '',
+请确保生成的标签维度专业、详细且实用。`),
+    writingPrompt: getPromptById('writing-system-prompt', '你是一个小说写作专家。请根据用户的要求，结合最新一章内容和摘要，创作高质量的小说内容。确保风格一致，情节流畅，符合用户期望。'),
+    summaryPrompt: getPromptById('summary-default-prompt', '你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。'),
+    outlinePrompt: getPromptById('outline-default-prompt', '你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。'),
+    tagsContext: '',
+    writingContext: '',
+    summaryContext: '',
+    outlineContext: '',
+  };
 };
+
+// 保持向后兼容性
+export const defaultSettings: AISettings = getDefaultSettings();

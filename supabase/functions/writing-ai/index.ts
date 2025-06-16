@@ -37,6 +37,13 @@ function detectContentLength(prompt: string): number {
   return 2000; // 默认长度
 }
 
+// 获取可配置的提示词
+function getConfigurablePrompt(promptId: string, defaultPrompt: string): string {
+  // 这里可以从数据库或其他存储获取用户自定义的提示词
+  // 目前先返回默认值
+  return defaultPrompt;
+}
+
 // 分段生成长内容
 async function generateLongContent(prompt: string, summary: string, lastChapter: string, userId: string, maxLength: number, writingPrompt?: string, writingContext?: string): Promise<string> {
   const segmentLength = 3000; // 每段3000字
@@ -83,12 +90,15 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   let systemPrompt: string;
   
   if (isChatMode) {
-    // 聊天模式：简单的对话提示词
-    systemPrompt = `你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。`;
+    // 聊天模式：使用可配置的聊天提示词
+    systemPrompt = getConfigurablePrompt(
+      'chat-system-prompt',
+      `你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。`
+    );
   } else {
-    // 写作模式：使用用户自定义或默认的写作提示词
-    systemPrompt = writingPrompt || `你是一个富有创造力的小说写作助手。
-    
+    // 写作模式：使用可配置的写作提示词，优先使用用户自定义的writingPrompt
+    const defaultWritingPrompt = `你是一个富有创造力的小说写作助手。
+
 重要指导原则：
 1. 优先遵循用户的明确要求和指示
 2. 如果用户要求特定长度，请努力达到该长度要求
@@ -99,6 +109,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
 你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
 请注意，你需要继续故事的发展，而不是重写或总结已有的内容。
 请创作出细节丰富、对话生动、情节引人入胜的章节内容。`;
+    
+    systemPrompt = writingPrompt || getConfigurablePrompt('writing-system-prompt', defaultWritingPrompt);
   }
 
   let userPrompt = `用户要求：${prompt}\n\n`;
@@ -172,7 +184,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY');
+    console.log('写作AI函数被调用 - 使用xiezuoDEEPSEEK_API_KEY和可配置提示词');
 
     const requestBody = await req.json();
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, mode } = requestBody;
