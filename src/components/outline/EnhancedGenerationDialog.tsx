@@ -95,9 +95,6 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
             </div>
             
             <DialogFooter>
-              <Button variant="outline" onClick={onClose}>
-                取消
-              </Button>
               <Button 
                 onClick={handleGenerate} 
                 disabled={isGenerating || !customPrompt.trim()}
