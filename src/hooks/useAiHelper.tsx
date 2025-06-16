@@ -6,6 +6,7 @@ import { ChatMode } from './useChatMode';
 
 /**
  * AI助手Hook - 专门处理软件帮助相关的AI对话
+ * 基于实际软件功能的准确指导
  */
 export function useAiHelper() {
   const { 
@@ -25,25 +26,31 @@ export function useAiHelper() {
     setIsProcessingHelp(true);
     
     try {
-      // 生成包含软件操作指南的上下文
+      // 生成包含真实软件功能的上下文
       const helpContext = generateHelpContext(userQuery);
       
       // 构建专门的帮助提示词
-      const helpPrompt = `用户正在使用小说创作软件，当前页面：${currentPath}
+      const helpPrompt = `你是这个小说创作软件的专业使用助手。当前用户在：${currentPath}
 
-软件功能和操作指南：
+软件真实功能说明：
 ${helpContext}
+
+重要提醒：
+1. 只回答关于这个软件实际存在的功能
+2. 不要提及任何不存在的功能或页面
+3. 基于实际代码功能提供准确指导
+4. 如果用户问及不存在的功能，明确告知并推荐相关的实际功能
 
 用户问题：${userQuery}
 
-请基于以上软件操作指南，为用户提供具体、实用的帮助。要求：
+请基于软件的实际功能，为用户提供准确、实用的帮助。要求：
 1. 直接回答用户的问题
 2. 提供具体的操作步骤
-3. 如果涉及多个功能，按优先级排序说明
-4. 提醒用户注意事项和常见问题
-5. 如果用户的问题不清楚，主动询问具体需求
+3. 只介绍真实存在的功能
+4. 如果功能不存在，建议相近的替代方案
+5. 提醒用户注意事项和常见问题
 
-请用友好、专业的语气回答，像一个熟悉软件的技术支持专家。`;
+请用友好、专业的语气回答。`;
 
       // 发送到AI并获取回复
       const response = await sendMessageToAI(helpPrompt, mode);
@@ -81,47 +88,53 @@ ${helpContext}
   };
 
   /**
-   * 获取智能回复建议
+   * 获取智能回复建议（基于真实功能）
    */
   const getSmartSuggestions = (userMessage: string): string[] => {
     const suggestions: string[] = [];
     const lowerMessage = userMessage.toLowerCase();
     
-    // 基于用户消息内容提供建议
-    if (lowerMessage.includes('写作') || lowerMessage.includes('创作')) {
-      suggestions.push('如何开始AI写作？');
-      suggestions.push('如何提高AI写作质量？');
-      suggestions.push('写作模式和聊天模式的区别是什么？');
+    // 基于实际功能提供建议
+    if (lowerMessage.includes('标签') || lowerMessage.includes('维度') || lowerMessage.includes('知识库')) {
+      suggestions.push('如何在知识库生成标签维度？');
+      suggestions.push('如何编辑标签内容？');
+      suggestions.push('标签维度如何影响AI写作？');
     }
     
-    if (lowerMessage.includes('设置') || lowerMessage.includes('配置')) {
-      suggestions.push('如何配置AI提示词？');
+    if (lowerMessage.includes('写作') || lowerMessage.includes('创作') || lowerMessage.includes('小说')) {
+      suggestions.push('如何开始AI写作？');
+      suggestions.push('写作模式需要先选择小说吗？');
+      suggestions.push('如何指定AI写作字数？');
+    }
+    
+    if (lowerMessage.includes('设置') || lowerMessage.includes('配置') || lowerMessage.includes('提示词')) {
+      suggestions.push('如何配置四种AI提示词？');
       suggestions.push('如何设置上下文环境？');
       suggestions.push('如何使用调试提示词功能？');
-    }
-    
-    if (lowerMessage.includes('标签') || lowerMessage.includes('维度')) {
-      suggestions.push('如何生成标签维度？');
-      suggestions.push('标签维度的格式要求是什么？');
-      suggestions.push('如何将标签导入到设置中？');
     }
     
     if (lowerMessage.includes('大纲') || lowerMessage.includes('规则')) {
       suggestions.push('如何创建大纲规则？');
       suggestions.push('如何生成小说大纲？');
-      suggestions.push('大纲生成失败怎么办？');
+      suggestions.push('大纲生成质量差怎么办？');
     }
     
-    if (lowerMessage.includes('云端') || lowerMessage.includes('同步')) {
+    if (lowerMessage.includes('云端') || lowerMessage.includes('同步') || lowerMessage.includes('文件')) {
       suggestions.push('如何上传文件到云端？');
-      suggestions.push('如何从云端下载文件？');
-      suggestions.push('同步失败怎么解决？');
+      suggestions.push('如何管理云端文件？');
+      suggestions.push('支持哪些文件格式？');
     }
     
     if (lowerMessage.includes('润色') || lowerMessage.includes('优化')) {
       suggestions.push('如何使用润色AI？');
-      suggestions.push('有哪些润色类型可选？');
-      suggestions.push('如何自定义润色要求？');
+      suggestions.push('有哪些润色类型？');
+      suggestions.push('如何提供具体润色要求？');
+    }
+    
+    if (lowerMessage.includes('帮助') || lowerMessage.includes('使用') || lowerMessage.includes('怎么')) {
+      suggestions.push('如何切换到帮助模式？');
+      suggestions.push('各个功能模块的作用是什么？');
+      suggestions.push('如何获取页面相关的操作指导？');
     }
     
     return suggestions;
