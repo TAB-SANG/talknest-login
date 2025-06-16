@@ -1,9 +1,11 @@
+
 import { useState } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { ChatMode } from '@/hooks/useChatMode';
 
 export function useApiMessages() {
   const { getSettings } = useSettings();
@@ -18,8 +20,8 @@ export function useApiMessages() {
     window.dispatchEvent(event);
   };
 
-  // 直接调用写作AI服务，避免循环依赖
-  const callWritingAI = async (prompt: string, novelId: string): Promise<string> => {
+  // 调用写作AI服务，支持模式切换
+  const callWritingAI = async (prompt: string, novelId: string, mode: ChatMode = 'writing'): Promise<string> => {
     // 检查token限制
     if (isLimitExceeded || checkLimit(1000)) {
       toast.error('您的Token使用配额已耗尽，请充值获取更多配额', {
@@ -54,22 +56,27 @@ export function useApiMessages() {
         throw new Error('认证令牌获取失败');
       }
 
-      // 获取小说数据
-      const novelsStr = localStorage.getItem('novels');
+      // 获取小说数据（聊天模式下可能为空）
       let novel = null;
-      if (novelsStr) {
-        const novels = JSON.parse(novelsStr);
-        novel = novels.find((n: any) => n.id === novelId);
-      }
-
-      const lastChapter = novel?.chapters?.length > 0 ? 
-        novel.chapters.sort((a: any, b: any) => 
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        )[0] : null;
+      let lastContent = '';
       
-      const lastContent = lastChapter ? lastChapter.content : '';
+      if (mode === 'writing' && novelId) {
+        const novelsStr = localStorage.getItem('novels');
+        if (novelsStr) {
+          const novels = JSON.parse(novelsStr);
+          novel = novels.find((n: any) => n.id === novelId);
+        }
+
+        const lastChapter = novel?.chapters?.length > 0 ? 
+          novel.chapters.sort((a: any, b: any) => 
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          )[0] : null;
+        
+        lastContent = lastChapter ? lastChapter.content : '';
+      }
       
       console.log('调用写作AI函数，URL:', apiUrl);
+      console.log('模式:', mode);
       console.log('请求提示词长度:', prompt.length);
       console.log('最新一章内容长度:', lastContent.length);
       console.log('当前token使用情况:', `${totalTokens}/${tokenLimit}`);
@@ -87,14 +94,15 @@ export function useApiMessages() {
           prompt,
           summary: novel?.summary || '',
           lastChapter: lastContent,
-          userId: user?.id
+          userId: user?.id,
+          mode
         })
       });
 
       console.log('写作AI响应状态:', response.status, response.statusText);
 
       if (!response.ok) {
-        let errorMessage = '生成章节内容失败';
+        let errorMessage = '生成内容失败';
         try {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
@@ -117,19 +125,19 @@ export function useApiMessages() {
       const data = await response.json();
       const content = data.content || '';
       
-      console.log('章节内容生成成功, 长度:', content.length);
+      console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功, 长度:`, content.length);
       
       // 触发token使用量更新
       triggerAIComplete();
       
       return content;
     } catch (error) {
-      console.error('章节生成失败:', error);
+      console.error(`${mode === 'chat' ? '对话' : '章节'}生成失败:`, error);
       throw error;
     }
   };
 
-  const sendMessageToAI = async (content: string): Promise<Message> => {
+  const sendMessageToAI = async (content: string, mode: ChatMode = 'writing'): Promise<Message> => {
     // 检查token限制
     if (isLimitExceeded) {
       toast.error('您的Token使用配额已耗尽，请充值获取更多配额', {
@@ -162,43 +170,47 @@ export function useApiMessages() {
       
       try {
         // 使用实际的写作AI功能生成内容
-        const novelId = localStorage.getItem('currentNovelId') || 'default';
+        const novelId = mode === 'writing' ? (localStorage.getItem('currentNovelId') || 'default') : '';
         
-        console.log('调用写作AI', {
+        console.log(`调用${mode === 'chat' ? 'AI对话' : '写作AI'}`, {
           novelId,
           promptLength: content.length,
-          promptPreview: content.substring(0, 50) + '...'
+          promptPreview: content.substring(0, 50) + '...',
+          mode
         });
         
-        responseText = await callWritingAI(content, novelId);
+        responseText = await callWritingAI(content, novelId, mode);
         
-        console.log('写作AI响应成功', {
+        console.log(`${mode === 'chat' ? 'AI对话' : '写作AI'}响应成功`, {
           responseLength: responseText.length,
           responsePreview: responseText.substring(0, 50) + '...'
         });
       } catch (aiError) {
-        console.error('调用写作AI失败:', aiError);
-        responseText = `写作AI调用失败: ${aiError.message}。请检查网络连接和服务配置。`;
-        toast.error(`写作AI调用失败: ${aiError.message}`);
+        console.error(`调用${mode === 'chat' ? 'AI对话' : '写作AI'}失败:`, aiError);
+        responseText = `${mode === 'chat' ? 'AI对话' : '写作AI'}调用失败: ${aiError.message}。请检查网络连接和服务配置。`;
+        toast.error(`${mode === 'chat' ? 'AI对话' : '写作AI'}调用失败: ${aiError.message}`);
       }
       
-      // 如果写作AI失败且没有返回任何内容，使用备用内容
+      // 如果AI失败且没有返回任何内容，使用备用内容
       if (!responseText) {
         console.log('未获得任何内容，使用模拟AI回复');
-        responseText = "根据您的需求，我已生成以下小说内容：\n\n";
-        responseText += "《神秘之城》第一章\n\n";
-        responseText += "夕阳西下，余晖洒在古老的城墙上，镀上一层金色的光芒。林默站在城门前，仰望着这座传说中的神秘之城，心中满是期待与不安。\n\n";
-        responseText += "\"终于到了，\" 他低声自语，\"我找了这么久的地方。\"\n\n";
-        responseText += "城门两侧的守卫面无表情地注视着来往的行人，他们身着统一的暗红色制服，腰间佩戴着闪着寒光的佩剑。林默深吸一口气，整理了一下衣领，大步走向城门。\n\n";
-        responseText += "...\n\n";
-        responseText += "这是一个模拟的 AI 生成内容。在实际应用中，会根据您在设置库中配置的提示词和上下文环境，通过 AI 模型生成更符合您需求的小说内容。";
+        if (mode === 'chat') {
+          responseText = "抱歉，我现在无法正常回复。这是一个模拟的回复，用于测试功能。在实际应用中，我会根据您的问题提供有帮助的回答。";
+        } else {
+          responseText = "根据您的需求，我已生成以下小说内容：\n\n";
+          responseText += "《神秘之城》第一章\n\n";
+          responseText += "夕阳西下，余晖洒在古老的城墙上，镀上一层金色的光芒。林默站在城门前，仰望着这座传说中的神秘之城，心中满是期待与不安。\n\n";
+          responseText += "\"终于到了，\" 他低声自语，\"我找了这么久的地方。\"\n\n";
+          responseText += "...\n\n";
+          responseText += "这是一个模拟的 AI 生成内容。在实际应用中，会根据您在设置库中配置的提示词和上下文环境，通过 AI 模型生成更符合您需求的小说内容。";
+        }
       }
       
       // 使用设置中的提示词信息
       const writingPrompt = currentSettings.writingPrompt || '';
       const writingContext = currentSettings.writingContext || '';
       
-      if (writingContext) {
+      if (writingContext && mode === 'writing') {
         responseText += "\n\n(已使用您配置的上下文环境作为参考)";
       }
       

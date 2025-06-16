@@ -5,13 +5,14 @@ import { useConversationStorage } from '@/hooks/useConversationStorage';
 import { useConversationOperations } from '@/hooks/useConversationOperations';
 import { Conversation, Message } from '@/types/conversation';
 import { uid } from '@/utils/uid';
+import { ChatMode } from '@/hooks/useChatMode';
 
 interface ApiContextType {
   conversations: Conversation[];
   currentConversation: Conversation | null;
   createNewConversation: (title?: string) => void;
   selectConversation: (id: string) => void;
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (content: string, mode?: ChatMode) => Promise<void>;
   deleteConversation: (id: string) => void;
   updateConversationTitle: (id: string, title: string) => void;
   isProcessing: boolean;
@@ -38,7 +39,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
     setCurrentConversation
   });
 
-  const sendMessage = async (content: string) => {
+  const sendMessage = async (content: string, mode: ChatMode = 'writing') => {
     const newMessage: Message = {
       id: uid(),
       role: 'user',
@@ -51,7 +52,7 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
 
     try {
       // Get AI response
-      const aiMessage = await sendMessageToAI(content);
+      const aiMessage = await sendMessageToAI(content, mode);
       addMessageToConversation(aiMessage);
     } catch (error) {
       // Remove user message if AI response fails

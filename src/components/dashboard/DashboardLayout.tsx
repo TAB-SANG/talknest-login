@@ -5,6 +5,7 @@ import { PanelLeft } from 'lucide-react';
 import DashboardSidebar from '@/components/dashboard/DashboardSidebar';
 import ChatArea from '@/components/dashboard/ChatArea';
 import { useApi } from '@/contexts/ApiContext';
+import { useChatMode } from '@/hooks/useChatMode';
 
 interface DashboardLayoutProps {
   novels: any[];
@@ -28,9 +29,14 @@ export function DashboardLayout({
   } = useApi();
   
   const [sidebarVisible, setSidebarVisible] = useState(true);
+  const { mode, setMode } = useChatMode();
 
   const toggleSidebar = () => {
     setSidebarVisible(!sidebarVisible);
+  };
+
+  const handleSendMessage = (content: string, chatMode = mode) => {
+    sendMessage(content);
   };
 
   return (
@@ -65,10 +71,12 @@ export function DashboardLayout({
       <ChatArea
         conversation={currentConversation}
         isProcessing={isProcessing}
-        sendMessage={sendMessage}
+        sendMessage={handleSendMessage}
         createNewConversation={handleCreateNewConversation}
         currentNovel={currentNovel}
         novels={novels}
+        mode={mode}
+        onModeChange={setMode}
       />
     </div>
   );
