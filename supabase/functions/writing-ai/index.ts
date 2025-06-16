@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -37,11 +36,16 @@ function detectContentLength(prompt: string): number {
   return 2000; // 默认长度
 }
 
-// 获取可配置的提示词
-function getConfigurablePrompt(promptId: string, defaultPrompt: string): string {
-  // 这里可以从数据库或其他存储获取用户自定义的提示词
-  // 目前先返回默认值
-  return defaultPrompt;
+// 获取可配置的提示词 - 现在完全依赖调试系统
+function getConfigurablePrompt(promptId: string): string {
+  // 这里直接返回空字符串，因为前端会传递正确的提示词
+  // 或者可以设置最基本的备用提示词
+  const basicPrompts = {
+    'chat-system-prompt': '你是一个友好的AI助手。',
+    'writing-system-prompt': '你是一个小说写作助手。'
+  };
+  
+  return basicPrompts[promptId as keyof typeof basicPrompts] || '';
 }
 
 // 分段生成长内容
@@ -90,27 +94,11 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   let systemPrompt: string;
   
   if (isChatMode) {
-    // 聊天模式：使用可配置的聊天提示词
-    systemPrompt = getConfigurablePrompt(
-      'chat-system-prompt',
-      `你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。`
-    );
+    // 聊天模式：优先使用传入的提示词，否则使用基本提示词
+    systemPrompt = writingPrompt || getConfigurablePrompt('chat-system-prompt');
   } else {
-    // 写作模式：使用可配置的写作提示词，优先使用用户自定义的writingPrompt
-    const defaultWritingPrompt = `你是一个富有创造力的小说写作助手。
-
-重要指导原则：
-1. 优先遵循用户的明确要求和指示
-2. 如果用户要求特定长度，请努力达到该长度要求
-3. 如果用户要求聊天或对话模式，请忽略小说格式要求
-4. 保持内容的连贯性和质量
-
-你的任务是根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。
-你的写作应该保持一致的风格和语调，并且与之前的内容自然衔接。
-请注意，你需要继续故事的发展，而不是重写或总结已有的内容。
-请创作出细节丰富、对话生动、情节引人入胜的章节内容。`;
-    
-    systemPrompt = writingPrompt || getConfigurablePrompt('writing-system-prompt', defaultWritingPrompt);
+    // 写作模式：优先使用传入的提示词，否则使用基本提示词
+    systemPrompt = writingPrompt || getConfigurablePrompt('writing-system-prompt');
   }
 
   let userPrompt = `用户要求：${prompt}\n\n`;
