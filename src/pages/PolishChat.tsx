@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -175,14 +176,15 @@ const PolishChat = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* 头部 */}
-      <header className="border-b p-4 bg-white relative z-10">
-        <div className="flex items-center justify-between">
+      {/* 固定的返回按钮和标题栏 */}
+      <div className="fixed top-0 left-0 right-0 z-50 bg-white border-b shadow-sm">
+        <div className="flex items-center justify-between p-4">
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => navigate('/dashboard')}
+              className="hover:bg-gray-100"
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
@@ -192,115 +194,121 @@ const PolishChat = () => {
             </div>
           </div>
         </div>
-      </header>
-
-      {/* 悬浮的润色要求输入区 */}
-      <div className="sticky top-0 border-b p-4 bg-purple-50/90 backdrop-blur-sm shadow-sm z-10">
-        <div className="max-w-4xl mx-auto space-y-3">
-          <h2 className="text-sm font-medium text-gray-700">润色要求</h2>
-          <div className="flex gap-2">
-            <Textarea
-              placeholder="请输入您的润色要求，或使用右侧快捷键..."
-              value={polishRequirement}
-              onChange={(e) => {
-                setPolishRequirement(e.target.value);
-                setHiddenPrompt(''); // 清空隐藏提示词
-              }}
-              rows={3}
-              className="resize-none flex-1 bg-white/80 backdrop-blur-sm"
-              disabled={isProcessing}
-            />
-            <Button
-              onClick={handlePolish}
-              disabled={isProcessing || !polishRequirement.trim()}
-              className="bg-purple-600 hover:bg-purple-700 self-end"
-            >
-              {isProcessing ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
-                  润色中
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-1" />
-                  AI润色
-                </>
-              )}
-            </Button>
-          </div>
-          <div className="text-xs text-gray-500">
-            💡 此输入框将始终悬浮在顶部，方便您随时输入新的润色要求
-            {hiddenPrompt && (
-              <span className="text-purple-600 ml-2">
-                🔒 使用快捷键模式（提示词已保密设置）
-              </span>
-            )}
-          </div>
-        </div>
       </div>
 
-      {/* 主内容区域 */}
-      <div className="flex-1 flex">
-        {/* 聊天区域 */}
-        <div className="flex-1 max-w-4xl mx-auto w-full">
-          <ScrollArea className="h-full p-4">
-            <div className="space-y-4">
-              {messages.map((message) => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <Card className={`max-w-[85%] p-4 relative group ${
-                    message.role === 'user' 
-                      ? 'bg-purple-600 text-white' 
-                      : 'bg-white border'
-                  }`}>
-                    <div className="whitespace-pre-wrap">{message.content}</div>
-                    <div className={`text-xs mt-2 flex items-center justify-between ${
-                      message.role === 'user' 
-                        ? 'text-purple-100' 
-                        : 'text-gray-500'
-                    }`}>
-                      <span>{formatTime(message.timestamp)}</span>
-                      {message.role === 'assistant' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
-                          onClick={() => copyToClipboard(message.content, message.id)}
-                        >
-                          {copiedId === message.id ? (
-                            <Check className="h-3 w-3" />
-                          ) : (
-                            <Copy className="h-3 w-3" />
-                          )}
-                        </Button>
-                      )}
-                    </div>
-                  </Card>
-                </div>
-              ))}
-              
-              {isProcessing && (
-                <div className="flex justify-start">
-                  <Card className="max-w-[85%] p-4 bg-white border">
-                    <div className="flex items-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
-                      <span>AI正在精心润色您的内容...</span>
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      这可能需要几秒钟时间，请耐心等待
-                    </div>
-                  </Card>
-                </div>
+      {/* 为固定头部留出空间 */}
+      <div className="pt-20">
+        {/* 悬浮的润色要求输入区 */}
+        <div className="sticky top-20 border-b p-4 bg-purple-50/90 backdrop-blur-sm shadow-sm z-10">
+          <div className="max-w-4xl mx-auto space-y-3">
+            <h2 className="text-sm font-medium text-gray-700">润色要求</h2>
+            <div className="flex gap-2">
+              <Textarea
+                placeholder="请输入您的润色要求，或使用右侧快捷键..."
+                value={polishRequirement}
+                onChange={(e) => {
+                  setPolishRequirement(e.target.value);
+                  setHiddenPrompt(''); // 清空隐藏提示词
+                }}
+                rows={3}
+                className="resize-none flex-1 bg-white/80 backdrop-blur-sm"
+                disabled={isProcessing}
+              />
+              <Button
+                onClick={handlePolish}
+                disabled={isProcessing || !polishRequirement.trim()}
+                className="bg-purple-600 hover:bg-purple-700 self-end"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                    润色中
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4 mr-1" />
+                    AI润色
+                  </>
+                )}
+              </Button>
+            </div>
+            <div className="text-xs text-gray-500">
+              💡 此输入框将始终悬浮在顶部，方便您随时输入新的润色要求
+              {hiddenPrompt && (
+                <span className="text-purple-600 ml-2">
+                  🔒 使用快捷键模式（提示词已保密设置）
+                </span>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
-        {/* 右侧快捷键面板 */}
-        <div className="w-80 p-4 border-l bg-gray-50/50">
-          <QuickActionPanel onSelectAction={handleQuickAction} />
+        {/* 主内容区域 */}
+        <div className="flex-1 flex">
+          {/* 聊天区域 */}
+          <div className="flex-1 max-w-4xl mx-auto w-full">
+            <ScrollArea className="h-full p-4">
+              <div className="space-y-4">
+                {messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <Card className={`max-w-[85%] p-4 relative group ${
+                      message.role === 'user' 
+                        ? 'bg-purple-600 text-white' 
+                        : 'bg-white border'
+                    }`}>
+                      <div className="whitespace-pre-wrap">{message.content}</div>
+                      <div className={`text-xs mt-2 flex items-center justify-between ${
+                        message.role === 'user' 
+                          ? 'text-purple-100' 
+                          : 'text-gray-500'
+                      }`}>
+                        <span>{formatTime(message.timestamp)}</span>
+                        {message.role === 'assistant' && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
+                            onClick={() => copyToClipboard(message.content, message.id)}
+                          >
+                            {copiedId === message.id ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
+                          </Button>
+                        )}
+                      </div>
+                    </Card>
+                  </div>
+                ))}
+                
+                {isProcessing && (
+                  <div className="flex justify-start">
+                    <Card className="max-w-[85%] p-4 bg-white border">
+                      <div className="flex items-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin text-purple-600" />
+                        <span>AI正在精心润色您的内容...</span>
+                      </div>
+                      <div className="text-xs text-gray-500 mt-1">
+                        这可能需要几秒钟时间，请耐心等待
+                      </div>
+                    </Card>
+                  </div>
+                )}
+                
+                {/* 底部留白，避免内容被快捷键面板遮挡 */}
+                <div className="h-96"></div>
+              </div>
+            </ScrollArea>
+          </div>
+
+          {/* 右侧快捷键面板 */}
+          <div className="w-80 p-4 border-l bg-gray-50/50">
+            <QuickActionPanel onSelectAction={handleQuickAction} />
+          </div>
         </div>
       </div>
     </div>
