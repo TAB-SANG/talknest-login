@@ -2,11 +2,12 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
+import { useNovel } from '@/contexts/NovelContext';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Sparkles, Loader2, Copy, Check } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Copy, Check, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import QuickActionPanel from '@/components/polish/QuickActionPanel';
@@ -22,12 +23,14 @@ const PolishChat = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { novels, addChapter } = useNovel();
   const [originalContent, setOriginalContent] = useState('');
   const [polishRequirement, setPolishRequirement] = useState('');
   const [hiddenPrompt, setHiddenPrompt] = useState(''); // 存储隐藏的提示词
   const [messages, setMessages] = useState<Message[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [savingChapterId, setSavingChapterId] = useState<string | null>(null);
 
   useEffect(() => {
     const content = searchParams.get('content');
@@ -168,6 +171,52 @@ const PolishChat = () => {
     }
   };
 
+  // 保存为最新章节的功能
+  const saveAsLatestChapter = async (content: string, messageId: string) => {
+    try {
+      // 检查是否有小说
+      if (!novels || novels.length === 0) {
+        toast.error('请先创建小说');
+        return;
+      }
+
+      // 获取当前选中的小说或最新的小说
+      const currentNovelId = localStorage.getItem('currentNovelId');
+      let targetNovel = novels.find(n => n.id === currentNovelId);
+      
+      if (!targetNovel) {
+        targetNovel = novels[novels.length - 1]; // 使用最新的小说
+      }
+
+      if (!targetNovel) {
+        toast.error('未找到可用的小说');
+        return;
+      }
+
+      // 清理内容，移除前缀标识符
+      const cleanContent = content
+        .replace(/^📝 原始创作内容：\n\n/, '')
+        .replace(/^✨ 润色结果：\n\n/, '')
+        .replace(/^❌ 润色失败：/, '');
+
+      setSavingChapterId(messageId);
+
+      // 生成章节标题
+      const chapterCount = targetNovel.chapters.length + 1;
+      const chapterTitle = `第${chapterCount}章`;
+
+      // 保存为新章节
+      await addChapter(targetNovel.id, chapterTitle, cleanContent);
+      
+      toast.success(`已保存为《${targetNovel.title}》的最新章节`);
+    } catch (error) {
+      console.error('保存章节失败:', error);
+      toast.error('保存章节失败：' + (error.message || '未知错误'));
+    } finally {
+      setSavingChapterId(null);
+    }
+  };
+
   // 处理快捷键选择 - 接收名称和隐藏提示词
   const handleQuickAction = (actionName: string, hiddenPromptText: string) => {
     setPolishRequirement(actionName); // 显示快捷键名称
@@ -267,18 +316,36 @@ const PolishChat = () => {
                       }`}>
                         <span>{formatTime(message.timestamp)}</span>
                         {message.role === 'assistant' && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
-                            onClick={() => copyToClipboard(message.content, message.id)}
-                          >
-                            {copiedId === message.id ? (
-                              <Check className="h-3 w-3" />
-                            ) : (
-                              <Copy className="h-3 w-3" />
+                          <div className="flex gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-gray-600"
+                              onClick={() => copyToClipboard(message.content, message.id)}
+                            >
+                              {copiedId === message.id ? (
+                                <Check className="h-3 w-3" />
+                              ) : (
+                                <Copy className="h-3 w-3" />
+                              )}
+                            </Button>
+                            {/* 只在润色结果消息上显示保存按钮 */}
+                            {message.content.startsWith('✨ 润色结果：') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="opacity-0 group-hover:opacity-100 h-6 w-6 p-0 text-gray-400 hover:text-green-600"
+                                onClick={() => saveAsLatestChapter(message.content, message.id)}
+                                disabled={savingChapterId === message.id}
+                              >
+                                {savingChapterId === message.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Save className="h-3 w-3" />
+                                )}
+                              </Button>
                             )}
-                          </Button>
+                          </div>
                         )}
                       </div>
                     </Card>
