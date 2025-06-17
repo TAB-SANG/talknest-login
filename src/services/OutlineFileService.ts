@@ -1,8 +1,9 @@
 import { OutlineFile, OutlineRule, NovelOutline, OutlineChapter, OutlineScene } from "@/types/outline";
 
-// 本地存储键名
+// 本地存储键名 - 分离存储
 const STORAGE_KEY = 'outlineFiles';
 const GENERATED_OUTLINES_KEY = 'generatedOutlines';
+const OUTLINE_TEXT_FILES_KEY = 'outlineTextFiles'; // 新增：用于存储生成的大纲文本文件
 
 // 最大文件数量
 const MAX_FILES = 50;
@@ -12,16 +13,87 @@ const MAX_FILES = 50;
  */
 export class OutlineFileService {
   /**
-   * 获取所有大纲文件
+   * 一次性数据迁移 - 将错误保存在小说存储中的大纲移动到正确位置
+   */
+  static migrateOutlineData(): void {
+    try {
+      // 检查是否已经迁移过
+      const migrationFlag = localStorage.getItem('outline_migration_completed');
+      if (migrationFlag === 'true') {
+        return;
+      }
+
+      console.log('开始迁移大纲数据...');
+      
+      // 从小说存储中查找并移动大纲数据
+      const novelsJson = localStorage.getItem('novels');
+      if (novelsJson) {
+        const novels = JSON.parse(novelsJson);
+        const validNovels = [];
+        const migratedOutlines = [];
+
+        novels.forEach((item: any) => {
+          // 检查是否是真正的小说（有 chapters 属性）还是错误的大纲数据
+          if (item.chapters && Array.isArray(item.chapters)) {
+            validNovels.push(item);
+          } else if (item.isGeneratedOutline && item.outlineContent) {
+            // 这是错误保存的大纲数据，需要迁移
+            migratedOutlines.push(item);
+            console.log('发现需要迁移的大纲:', item.name);
+          }
+        });
+
+        // 如果发现需要迁移的数据
+        if (migratedOutlines.length > 0) {
+          // 更新小说存储，移除大纲数据
+          localStorage.setItem('novels', JSON.stringify(validNovels));
+          console.log('已清理小说存储中的', migratedOutlines.length, '个错误大纲数据');
+
+          // 将大纲数据移动到正确的存储位置
+          const existingOutlineFiles = this.getAllOutlineTextFiles();
+          const updatedOutlineFiles = [...existingOutlineFiles, ...migratedOutlines];
+          localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(updatedOutlineFiles));
+          console.log('已将大纲数据迁移到正确位置');
+        }
+      }
+
+      // 标记迁移完成
+      localStorage.setItem('outline_migration_completed', 'true');
+      console.log('大纲数据迁移完成');
+    } catch (error) {
+      console.error('大纲数据迁移失败:', error);
+    }
+  }
+
+  /**
+   * 获取所有大纲规则文件
    */
   static getAllFiles(): OutlineFile[] {
     try {
+      // 执行数据迁移
+      this.migrateOutlineData();
+      
       const filesJson = localStorage.getItem(STORAGE_KEY);
       const files = filesJson ? JSON.parse(filesJson) : [];
-      console.log('获取所有大纲文件:', files.length, '个');
+      console.log('获取所有大纲规则文件:', files.length, '个');
       return files;
     } catch (error) {
       console.error('读取大纲文件失败:', error);
+      return [];
+    }
+  }
+
+  /**
+   * 获取所有生成的大纲文本文件 - 使用独立存储
+   */
+  static getAllOutlineTextFiles(): OutlineFile[] {
+    try {
+      const filesJson = localStorage.getItem(OUTLINE_TEXT_FILES_KEY);
+      const files = filesJson ? JSON.parse(filesJson) : [];
+      console.log('获取所有生成的大纲文本文件:', files.length, '个');
+      return files;
+    } catch (error) {
+      console.error('读取生成的大纲文本文件失败:', error);
       return [];
     }
   }
@@ -66,7 +138,6 @@ export class OutlineFileService {
       files.push(newFile);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       console.log('保存大纲规则文件成功:', newFile.name, '文件ID:', newFile.id);
-      console.log('保存的规则:', validatedRules);
       return newFile;
     } catch (error) {
       console.error('保存大纲文件失败:', error);
@@ -75,19 +146,19 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存生成的大纲文本文件
+   * 保存生成的大纲文本文件 - 使用独立存储，不再保存到小说存储
    */
   static saveGeneratedOutlineText(title: string, content: string): OutlineFile | null {
     try {
       console.log('开始保存生成的大纲文本:', title, '内容长度:', content.length);
-      console.log('大纲内容预览:', content.substring(0, 200) + '...');
       
       if (!content || content.trim().length === 0) {
         console.error('大纲内容为空，无法保存');
         return null;
       }
       
-      const files = this.getAllFiles();
+      // 使用独立的存储获取现有文件
+      const files = this.getAllOutlineTextFiles();
       
       // 检查是否达到最大文件数量
       if (files.length >= MAX_FILES) {
@@ -95,7 +166,6 @@ export class OutlineFileService {
         return null;
       }
 
-      // 创建一个特殊的文件结构用于存储生成的大纲文本
       const fileName = title?.trim() || `生成的大纲-${new Date().toLocaleString('zh-CN', { 
         year: 'numeric', 
         month: '2-digit', 
@@ -109,13 +179,13 @@ export class OutlineFileService {
         name: fileName,
         rules: [], // 生成的大纲文本不包含规则
         createdAt: new Date().toISOString(),
-        // 添加额外字段来存储大纲文本内容
         isGeneratedOutline: true,
         outlineContent: content.trim()
       };
 
       files.push(newFile);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      // 保存到独立的存储键，而不是小说存储
+      localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(files));
       console.log('保存生成的大纲文本成功:', newFile.name, '文件ID:', newFile.id);
       return newFile;
     } catch (error) {
@@ -129,19 +199,30 @@ export class OutlineFileService {
    */
   static updateOutlineContent(id: string, content: string): boolean {
     try {
-      const files = this.getAllFiles();
-      const fileIndex = files.findIndex(file => file.id === id);
+      // 先尝试在规则文件中查找
+      const ruleFiles = this.getAllFiles();
+      const ruleFileIndex = ruleFiles.findIndex(file => file.id === id);
       
-      if (fileIndex === -1) {
-        console.error('文件不存在');
-        return false;
+      if (ruleFileIndex !== -1) {
+        ruleFiles[ruleFileIndex].outlineContent = content;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ruleFiles));
+        console.log('更新规则文件大纲内容成功');
+        return true;
       }
 
-      // 更新大纲内容
-      files[fileIndex].outlineContent = content;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
-      console.log('更新大纲内容成功');
-      return true;
+      // 再尝试在生成的大纲文本文件中查找
+      const textFiles = this.getAllOutlineTextFiles();
+      const textFileIndex = textFiles.findIndex(file => file.id === id);
+      
+      if (textFileIndex !== -1) {
+        textFiles[textFileIndex].outlineContent = content;
+        localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(textFiles));
+        console.log('更新生成大纲文本内容成功');
+        return true;
+      }
+
+      console.error('文件不存在');
+      return false;
     } catch (error) {
       console.error('更新大纲内容失败:', error);
       return false;
@@ -153,11 +234,28 @@ export class OutlineFileService {
    */
   static deleteFile(id: string): boolean {
     try {
-      const files = this.getAllFiles();
-      const updatedFiles = files.filter(file => file.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedFiles));
-      console.log('删除大纲文件成功');
-      return true;
+      // 先尝试在规则文件中删除
+      const ruleFiles = this.getAllFiles();
+      const updatedRuleFiles = ruleFiles.filter(file => file.id !== id);
+      
+      if (updatedRuleFiles.length !== ruleFiles.length) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRuleFiles));
+        console.log('删除规则文件成功');
+        return true;
+      }
+
+      // 再尝试在生成的大纲文本文件中删除
+      const textFiles = this.getAllOutlineTextFiles();
+      const updatedTextFiles = textFiles.filter(file => file.id !== id);
+      
+      if (updatedTextFiles.length !== textFiles.length) {
+        localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(updatedTextFiles));
+        console.log('删除生成大纲文本文件成功');
+        return true;
+      }
+
+      console.error('文件不存在');
+      return false;
     } catch (error) {
       console.error('删除大纲文件失败:', error);
       return false;
@@ -338,19 +436,30 @@ export class OutlineFileService {
   }
 
   /**
-   * 获取文件详情
+   * 获取文件详情 - 支持从两个存储位置查找
    */
   static getFileById(id: string): OutlineFile | null {
     try {
-      const files = this.getAllFiles();
-      const file = files.find(file => file.id === id) || null;
+      // 先从规则文件中查找
+      const ruleFiles = this.getAllFiles();
+      let file = ruleFiles.find(file => file.id === id);
+      
       if (file) {
-        console.log('获取文件详情成功:', file.name, '规则数量:', file.rules.length);
-        console.log('文件详情:', file);
-      } else {
-        console.log('文件不存在:', id);
+        console.log('在规则文件中获取文件详情成功:', file.name);
+        return file;
       }
-      return file;
+
+      // 再从生成的大纲文本文件中查找
+      const textFiles = this.getAllOutlineTextFiles();
+      file = textFiles.find(file => file.id === id);
+      
+      if (file) {
+        console.log('在生成大纲文本文件中获取文件详情成功:', file.name);
+        return file;
+      }
+
+      console.log('文件不存在:', id);
+      return null;
     } catch (error) {
       console.error('获取大纲文件详情失败:', error);
       return null;
@@ -358,11 +467,14 @@ export class OutlineFileService {
   }
 
   /**
-   * 按照创建时间排序文件列表
+   * 按照创建时间排序文件列表 - 合并两个存储的文件
    */
   static getSortedFiles(): OutlineFile[] {
-    const files = this.getAllFiles();
-    return files.sort((a, b) => 
+    const ruleFiles = this.getAllFiles();
+    const textFiles = this.getAllOutlineTextFiles();
+    const allFiles = [...ruleFiles, ...textFiles];
+    
+    return allFiles.sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }

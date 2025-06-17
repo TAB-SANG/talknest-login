@@ -13,8 +13,10 @@ export function useSimpleOutlineOperations() {
 
   const loadLocalOutlines = async () => {
     try {
-      const outlines = OutlineFileService.getAllFiles();
-      setLocalOutlines(outlines || []);
+      // 获取合并后的所有大纲文件（规则文件 + 生成的文本文件）
+      const allOutlines = OutlineFileService.getSortedFiles();
+      setLocalOutlines(allOutlines || []);
+      console.log('加载本地大纲文件:', allOutlines.length, '个');
     } catch (error) {
       console.error('加载本地大纲失败:', error);
       setLocalOutlines([]);
@@ -45,7 +47,7 @@ export function useSimpleOutlineOperations() {
     try {
       const success = OutlineFileService.deleteFile(outlineId);
       if (success) {
-        await loadLocalOutlines();
+        await loadLocalOutlines(); // 重新加载合并后的数据
         toast.success('大纲文件已删除');
       } else {
         throw new Error('删除失败');
@@ -97,6 +99,9 @@ export function useSimpleOutlineOperations() {
   };
 
   useEffect(() => {
+    // 执行初始化时的数据迁移
+    OutlineFileService.migrateOutlineData();
+    
     loadLocalOutlines();
     
     // 加载所有规则
