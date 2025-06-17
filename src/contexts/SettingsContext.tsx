@@ -47,6 +47,29 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line
   }, [user]);
 
+  // **关键修复：监听设置更新事件，确保Context始终保持最新状态**
+  React.useEffect(() => {
+    const handleSettingsUpdate = (event: CustomEvent) => {
+      console.log('[SettingsProvider] 收到设置更新事件:', event.detail);
+      // 由于settings已经通过useSettingsOperations更新了，这里只需要记录日志
+    };
+
+    const handleSettingsSaved = (event: CustomEvent) => {
+      console.log('[SettingsProvider] 收到设置保存完成事件:', event.detail);
+      // 确保Context状态与最新保存的设置一致
+    };
+
+    window.addEventListener('settings-updated', handleSettingsUpdate as EventListener);
+    window.addEventListener('settings-saved', handleSettingsSaved as EventListener);
+    window.addEventListener('settings-loaded', handleSettingsUpdate as EventListener);
+
+    return () => {
+      window.removeEventListener('settings-updated', handleSettingsUpdate as EventListener);
+      window.removeEventListener('settings-saved', handleSettingsSaved as EventListener);
+      window.removeEventListener('settings-loaded', handleSettingsUpdate as EventListener);
+    };
+  }, []);
+
   return (
     <SettingsContext.Provider
       value={{

@@ -15,7 +15,16 @@ export function useSettingsOperationsCore(
   // 优化保存设置逻辑 - 确保使用最新的localSettings并避免状态冲突
   const handleSaveSettings = async () => {
     try {
-      console.log('开始保存设置，当前本地设置:', localSettings);
+      console.log('开始保存设置，当前本地设置:', {
+        tagsPromptLength: localSettings.tagsPrompt?.length || 0,
+        writingPromptLength: localSettings.writingPrompt?.length || 0,
+        summaryPromptLength: localSettings.summaryPrompt?.length || 0,
+        outlinePromptLength: localSettings.outlinePrompt?.length || 0,
+        tagsContextLength: localSettings.tagsContext?.length || 0,
+        writingContextLength: localSettings.writingContext?.length || 0,
+        summaryContextLength: localSettings.summaryContext?.length || 0,
+        outlineContextLength: localSettings.outlineContext?.length || 0
+      });
 
       // 1. 首先更新context状态，使用当前的localSettings
       await updateSettings(localSettings);
@@ -25,10 +34,17 @@ export function useSettingsOperationsCore(
       await saveSettings();
       console.log('设置已保存到存储');
 
-      // 3. 不需要再次同步，因为localSettings就是最新的
-      // 移除可能导致覆盖的同步调用
+      // 3. **关键修复：保存成功后立即触发全局更新事件**
+      const updateEvent = new CustomEvent('settings-saved', {
+        detail: { 
+          settings: localSettings,
+          timestamp: Date.now()
+        }
+      });
+      window.dispatchEvent(updateEvent);
       
-      toast.success('设置已保存');
+      console.log('设置保存完成并触发全局更新事件');
+      toast.success('设置已保存并生效');
     } catch (error) {
       console.error('保存设置失败:', error);
       toast.error('保存设置失败');
@@ -37,7 +53,12 @@ export function useSettingsOperationsCore(
 
   // 云端加载设置的函数 - 只在明确需要时调用
   const loadFullSettingsFromCloud = (cloudSettings: Partial<AISettings>) => {
-    console.log('从云端加载全量设置:', cloudSettings);
+    console.log('从云端加载全量设置:', {
+      tagsPromptLength: cloudSettings.tagsPrompt?.length || 0,
+      writingPromptLength: cloudSettings.writingPrompt?.length || 0,
+      summaryPromptLength: cloudSettings.summaryPrompt?.length || 0,
+      outlinePromptLength: cloudSettings.outlinePrompt?.length || 0
+    });
     
     // 全量覆盖，确保云端的所有设置都被应用
     const mergedSettings = {
@@ -57,7 +78,20 @@ export function useSettingsOperationsCore(
     // 同时更新context，确保数据一致性
     updateSettings(mergedSettings);
     
-    console.log('云端设置加载完成，合并后的设置:', mergedSettings);
+    // **关键修复：加载完成后触发更新事件**
+    const loadEvent = new CustomEvent('settings-loaded', {
+      detail: { 
+        settings: mergedSettings,
+        source: 'cloud',
+        timestamp: Date.now()
+      }
+    });
+    window.dispatchEvent(loadEvent);
+    
+    console.log('云端设置加载完成，合并后的设置:', {
+      fields: Object.keys(mergedSettings).length,
+      hasContent: Object.values(mergedSettings).some(v => v.length > 0)
+    });
   };
 
   return {

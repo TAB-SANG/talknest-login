@@ -81,16 +81,24 @@ export function useSettingsStateCore() {
   // 监听保存状态变化
   useEffect(() => {
     isSavingRef.current = isSaving;
-    // 保存完成后，重置用户更新标志
+    // 保存完成后，重置用户更新标志并触发设置更新事件
     if (!isSaving && isSavingRef.current) {
-      console.log('保存完成，重置状态标志');
+      console.log('保存完成，重置状态标志并触发更新事件');
       isUserUpdatingRef.current = false;
+      
+      // **关键修复：保存完成后触发全局设置更新事件**
+      const settingsUpdateEvent = new CustomEvent('settings-updated', {
+        detail: { settings: localSettings }
+      });
+      window.dispatchEvent(settingsUpdateEvent);
+      
+      toast.success('设置已保存并更新');
     }
-  }, [isSaving]);
+  }, [isSaving, localSettings]);
 
   // 更新单个设置字段 - 添加用户更新标志
   const updateField = (field: keyof AISettings, value: string) => {
-    console.log(`用户更新字段 ${field}:`, value);
+    console.log(`用户更新字段 ${field}:`, value.substring(0, 50) + (value.length > 50 ? '...' : ''));
     
     // 标记为用户主动更新
     isUserUpdatingRef.current = true;
@@ -100,7 +108,7 @@ export function useSettingsStateCore() {
         ...prev,
         [field]: value
       };
-      console.log('用户更新后的本地设置:', newSettings);
+      console.log('用户更新后的本地设置字段数量:', Object.keys(newSettings).length);
       return newSettings;
     });
   };

@@ -36,6 +36,15 @@ export function useApiMessages() {
       throw new Error('Token配额已耗尽，请充值');
     }
 
+    // **关键修复：每次AI调用前都获取最新设置**
+    const currentSettings = await getSettings();
+    console.log('AI调用前获取最新设置:', {
+      writingPromptLength: currentSettings.writingPrompt?.length || 0,
+      writingContextLength: currentSettings.writingContext?.length || 0,
+      tagsPromptLength: currentSettings.tagsPrompt?.length || 0,
+      tagsContextLength: currentSettings.tagsContext?.length || 0
+    });
+
     try {
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
@@ -80,23 +89,37 @@ export function useApiMessages() {
       console.log('请求提示词长度:', prompt.length);
       console.log('最新一章内容长度:', lastContent.length);
       console.log('当前token使用情况:', `${totalTokens}/${tokenLimit}`);
+      console.log('使用的写作提示词:', currentSettings.writingPrompt?.substring(0, 100) + '...');
+      console.log('使用的写作上下文:', currentSettings.writingContext?.substring(0, 100) + '...');
       
       // 创建请求头
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
       
+      // **关键修复：确保传递最新的设置数据**
+      const requestBody = {
+        prompt,
+        summary: novel?.summary || '',
+        lastChapter: lastContent,
+        userId: user?.id,
+        mode,
+        // 明确传递最新的提示词和上下文
+        writingPrompt: currentSettings.writingPrompt,
+        writingContext: currentSettings.writingContext
+      };
+      
+      console.log('发送给AI的请求体:', {
+        ...requestBody,
+        writingPrompt: requestBody.writingPrompt?.substring(0, 50) + '...',
+        writingContext: requestBody.writingContext?.substring(0, 50) + '...'
+      });
+      
       // 发送API请求
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          prompt,
-          summary: novel?.summary || '',
-          lastChapter: lastContent,
-          userId: user?.id,
-          mode
-        })
+        body: JSON.stringify(requestBody)
       });
 
       console.log('写作AI响应状态:', response.status, response.statusText);
@@ -155,8 +178,12 @@ export function useApiMessages() {
     setIsProcessing(true);
     
     try {
-      // 获取最新设置
+      // **关键修复：确保每次都获取最新设置**
       const currentSettings = await getSettings();
+      console.log('发送消息前获取最新设置:', {
+        writingPromptUpdated: !!currentSettings.writingPrompt,
+        writingContextUpdated: !!currentSettings.writingContext
+      });
       
       // 计算预估响应token数
       const estimatedResponseLength = content.length * 2;
@@ -176,7 +203,8 @@ export function useApiMessages() {
           novelId,
           promptLength: content.length,
           promptPreview: content.substring(0, 50) + '...',
-          mode
+          mode,
+          usingLatestSettings: true
         });
         
         responseText = await callWritingAI(content, novelId, mode);
@@ -211,7 +239,7 @@ export function useApiMessages() {
       const writingContext = currentSettings.writingContext || '';
       
       if (writingContext && mode === 'writing') {
-        responseText += "\n\n(已使用您配置的上下文环境作为参考)";
+        responseText += "\n\n(已使用您配置的最新上下文环境作为参考)";
       }
       
       // 返回 AI 消息
