@@ -279,6 +279,11 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       return [];
     }
 
+    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
+    if (showTip('tags')) {
+      return [];
+    }
+
     // 检查token限制
     if (!checkTokenLimit('标签维度生成')) {
       return [];

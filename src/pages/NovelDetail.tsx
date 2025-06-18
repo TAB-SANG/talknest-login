@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -5,10 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Chapter } from '@/types/novel';
 import { useNovel } from '@/contexts/NovelContext';
 import { format } from 'date-fns';
-import { Text } from '@radix-ui/themes';
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   AlertDialog,
@@ -25,10 +24,18 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 
+interface Chapter {
+  id: string;
+  title: string;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, updateNovel, deleteNovel } = useNovel();
+  const { novels, addChapter, deleteNovel } = useNovel();
   const { user } = useAuth();
   const [novel, setNovel] = useState(novels.find(n => n.id === novelId) || null);
   const [chapterTitle, setChapterTitle] = useState('');
@@ -62,7 +69,7 @@ const NovelDetail = () => {
     setChapterPrompt(e.target.value);
   };
 
-  const addChapter = async () => {
+  const handleAddChapter = async () => {
     if (!novel) return;
 
     if (!chapterTitle.trim() || !chapterContent.trim()) {
@@ -81,13 +88,7 @@ const NovelDetail = () => {
         updatedAt: new Date()
       };
 
-      const updatedNovel = {
-        ...novel,
-        chapters: [...novel.chapters, newChapter],
-        updatedAt: new Date()
-      };
-
-      updateNovel(updatedNovel);
+      await addChapter(novel.id, newChapter);
       setChapterTitle('');
       setChapterContent('');
       toast.success('章节添加成功');
@@ -135,8 +136,8 @@ const NovelDetail = () => {
       const data = await response.json();
 
       if (data.summary) {
-        const updatedNovel = { ...novel, summary: data.summary, updatedAt: new Date() };
-        updateNovel(updatedNovel);
+        // 直接更新本地状态
+        setNovel(prev => prev ? { ...prev, summary: data.summary, updatedAt: new Date() } : null);
         toast.success('摘要生成成功');
       } else {
         toast.error('摘要生成失败');
@@ -225,7 +226,7 @@ const NovelDetail = () => {
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <Text>小说不存在或加载失败</Text>
+        <div className="text-gray-500">小说不存在或加载失败</div>
       </div>
     );
   }
@@ -243,16 +244,16 @@ const NovelDetail = () => {
           </CardHeader>
           <CardContent className="grid gap-4">
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">
+              <div className="text-sm font-medium">
                 创建时间: {format(new Date(novel.createdAt), 'yyyy-MM-dd HH:mm:ss')}
-              </Text>
-              <Text className="text-sm font-medium">
+              </div>
+              <div className="text-sm font-medium">
                 更新时间: {format(new Date(novel.updatedAt), 'yyyy-MM-dd HH:mm:ss')}
-              </Text>
+              </div>
             </div>
 
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">摘要</Text>
+              <div className="text-sm font-medium">摘要</div>
               <Textarea
                 value={novel.summary || ''}
                 className="min-h-[80px] resize-none"
@@ -264,7 +265,7 @@ const NovelDetail = () => {
             </div>
 
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">写作提示</Text>
+              <div className="text-sm font-medium">写作提示</div>
               <Textarea
                 placeholder="在此输入写作提示，例如：写一段主角在森林中迷路的场景。"
                 className="min-h-[80px] resize-none"
@@ -277,7 +278,7 @@ const NovelDetail = () => {
             </div>
 
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">章节标题</Text>
+              <div className="text-sm font-medium">章节标题</div>
               <Input
                 type="text"
                 placeholder="章节标题"
@@ -287,7 +288,7 @@ const NovelDetail = () => {
             </div>
 
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">章节内容</Text>
+              <div className="text-sm font-medium">章节内容</div>
               <Textarea
                 placeholder="章节内容"
                 className="min-h-[100px] resize-none"
@@ -296,31 +297,31 @@ const NovelDetail = () => {
               />
             </div>
 
-            <Button onClick={addChapter} disabled={isSaving}>
+            <Button onClick={handleAddChapter} disabled={isSaving}>
               {isSaving ? '保存中...' : '添加章节'}
             </Button>
 
             <div className="grid gap-2">
-              <Text className="text-sm font-medium">章节列表</Text>
+              <div className="text-sm font-medium">章节列表</div>
               <ScrollArea className="h-[200px] w-full rounded-md border">
                 {novel.chapters.length > 0 ? (
                   <div className="p-2">
                     {novel.chapters.map((chapter, index) => (
                       <div key={chapter.id} className="mb-2">
-                        <Text className="text-sm font-medium">
+                        <div className="text-sm font-medium">
                           {index + 1}. {chapter.title}
-                        </Text>
-                        <Text className="text-sm text-gray-500">
+                        </div>
+                        <div className="text-sm text-gray-500">
                           {chapter.content.substring(0, 50)}...
-                        </Text>
+                        </div>
                       </div>
                     ))}
                   </div>
                 ) : (
                   <div className="p-2">
-                    <Text className="text-sm text-gray-500">
+                    <div className="text-sm text-gray-500">
                       暂无章节
-                    </Text>
+                    </div>
                   </div>
                 )}
               </ScrollArea>
