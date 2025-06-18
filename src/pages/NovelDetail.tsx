@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -80,15 +79,7 @@ const NovelDetail = () => {
     setIsSaving(true);
 
     try {
-      const newChapter: Chapter = {
-        id: crypto.randomUUID(),
-        title: chapterTitle,
-        content: chapterContent,
-        createdAt: new Date(),
-        updatedAt: new Date()
-      };
-
-      await addChapter(novel.id, newChapter);
+      await addChapter(novel.id, chapterTitle, chapterContent);
       setChapterTitle('');
       setChapterContent('');
       toast.success('章节添加成功');

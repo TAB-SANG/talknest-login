@@ -7,19 +7,31 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Tag } from 'lucide-react';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
+import { TagDimensionsFile } from '@/types/tagDimensionsFile';
 
 interface TagGenerationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onGenerate: (prompt: string) => Promise<string[]>;
-  isGenerating: boolean;
+  onGenerate?: (prompt: string) => Promise<string[]>;
+  isGenerating?: boolean;
+  // Knowledge base specific props
+  tagsContext?: string;
+  tagsPrompt?: string;
+  existingFiles?: TagDimensionsFile[];
+  onFileCreated?: () => void;
+  onFileUpdated?: (fileId: string, content: string, tags: string[]) => void;
 }
 
 const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   open,
   onOpenChange,
   onGenerate,
-  isGenerating
+  isGenerating = false,
+  tagsContext,
+  tagsPrompt,
+  existingFiles,
+  onFileCreated,
+  onFileUpdated
 }) => {
   const [prompt, setPrompt] = useState('');
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
@@ -34,7 +46,10 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
       return;
     }
 
-    await onGenerate(prompt);
+    if (onGenerate) {
+      await onGenerate(prompt);
+    }
+    
     setPrompt('');
     onOpenChange(false);
   };
