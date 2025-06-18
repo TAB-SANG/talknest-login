@@ -32,39 +32,32 @@ const NovelList = ({
   onSaveEdit,
   onCancelEdit
 }: NovelListProps) => {
-  // 优化小说验证 - 只保留基本验证，减少误删
+  // 宽松的小说验证，只排除明显的大纲数据
   const validNovels = novels.filter(novel => {
-    // 基本结构检查
-    if (!novel || !novel.id || !novel.title) {
-      console.log('过滤掉无效小说结构:', novel);
+    // 基本小说结构检查
+    if (!novel || !novel.id || !novel.title || !Array.isArray(novel.chapters)) {
       return false;
     }
     
-    // 确保chapters存在且为数组
-    if (!Array.isArray(novel.chapters)) {
-      console.log('修复章节数组:', novel.title);
-      novel.chapters = [];
+    // 只检查明确的大纲相关属性
+    const outlineProps = [
+      'rules', 'isGeneratedOutline', 'rule_name',
+      'parameters', 'chapter_cycle'
+    ];
+    
+    if (outlineProps.some(prop => (novel as any)[prop] !== undefined)) {
+      console.log('过滤掉包含大纲属性的项目:', novel.title);
+      return false;
     }
     
-    // 只检查非常明确的大纲标识符 - 减少误判
-    const isDefinitelyOutline = (
-      novel.hasOwnProperty('rules') && novel.hasOwnProperty('isGeneratedOutline')
-    ) || (
-      novel.hasOwnProperty('rule_name') && novel.hasOwnProperty('parameters')
-    );
-    
-    if (isDefinitelyOutline) {
-      console.log('过滤掉确认的大纲数据:', novel.title);
+    // 检查标题是否明确包含大纲关键词
+    const title = novel.title.toLowerCase();
+    if (title.includes('大纲生成') || title.includes('outline generated') || title.includes('规则文件')) {
+      console.log('过滤掉包含大纲关键词的项目:', novel.title);
       return false;
     }
     
     return true;
-  });
-
-  console.log('小说过滤结果:', {
-    原始数量: novels.length,
-    过滤后数量: validNovels.length,
-    过滤掉的: novels.length - validNovels.length
   });
 
   // Filter novels based on search query

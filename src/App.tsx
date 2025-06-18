@@ -1,114 +1,140 @@
 
-import { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '@/contexts/AuthContext';
-import { NovelProvider } from '@/contexts/NovelContext';
-import { ApiProvider } from '@/contexts/ApiContext';
-import { SettingsProvider } from '@/contexts/SettingsContext';
-import { AiGenerationProvider } from '@/contexts/AiGenerationContext';
-import { Toaster } from "@/components/ui/sonner";
-import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import { NetworkStatus } from '@/components/common/NetworkStatus';
-import './App.css';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { Toaster } from '@/components/ui/sonner';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
-// Lazy load components
-const Index = lazy(() => import('@/pages/Index'));
-const Login = lazy(() => import('@/pages/Login'));
-const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
-const Chat = lazy(() => import('@/pages/Chat'));
-const PolishChat = lazy(() => import('@/pages/PolishChat'));
-const NovelEditor = lazy(() => import('@/pages/NovelEditor'));
-const NovelDetail = lazy(() => import('@/pages/NovelDetail'));
-const OutlineLibrary = lazy(() => import('@/pages/OutlineLibrary'));
-const KnowledgeBase = lazy(() => import('@/pages/KnowledgeBase'));
-const Settings = lazy(() => import('@/pages/Settings'));
-const Profile = lazy(() => import('@/pages/Profile'));
-const CloudFiles = lazy(() => import('@/pages/CloudFiles'));
-const WechatPay = lazy(() => import('@/pages/WechatPay'));
-const NotFound = lazy(() => import('@/pages/NotFound'));
+// Import pages
+import Login from '@/pages/Login';
+import Index from '@/pages/Index';
+import Chat from '@/pages/Chat';
+import Profile from '@/pages/Profile';
+import Settings from '@/pages/Settings';
+import NovelEditor from '@/pages/NovelEditor';
+import NovelDetail from '@/pages/NovelDetail';
+import KnowledgeBase from '@/pages/KnowledgeBase';
+import OutlineLibrary from '@/pages/OutlineLibrary';
+import PolishChat from '@/pages/PolishChat';
+import CloudFiles from '@/pages/CloudFiles';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import NotFound from '@/pages/NotFound';
+import WechatPay from '@/pages/WechatPay';
 
-const queryClient = new QueryClient();
+// Protected Route Component
+const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
+  const { isAuthenticated, isLoading } = useAuth();
+  
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+  
+  return isAuthenticated ? <>{children}</> : <Navigate to="/login" />;
+};
 
 function App() {
+  const { isLoading } = useAuth();
+
+  useEffect(() => {
+    // Set theme
+    document.documentElement.classList.add('light');
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <SettingsProvider>
-          <AiGenerationProvider>
-            <ApiProvider>
-              <NovelProvider>
-                <Router>
-                  <div className="min-h-screen bg-background">
-                    <NetworkStatus />
-                    <Suspense fallback={<div className="flex justify-center items-center h-screen">加载中...</div>}>
-                      <Routes>
-                        <Route path="/" element={<Index />} />
-                        <Route path="/login" element={<Login />} />
-                        <Route path="/forgot-password" element={<ForgotPassword />} />
-                        <Route path="/reset-password" element={<ResetPassword />} />
-                        <Route path="/wechat-pay" element={<WechatPay />} />
-                        
-                        {/* Protected Routes */}
-                        <Route path="/dashboard" element={
-                          <ProtectedRoute>
-                            <Chat />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/polish" element={
-                          <ProtectedRoute>
-                            <PolishChat />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/novel-editor" element={
-                          <ProtectedRoute>
-                            <NovelEditor />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/novel/:novelId" element={
-                          <ProtectedRoute>
-                            <NovelDetail />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/outline-library" element={
-                          <ProtectedRoute>
-                            <OutlineLibrary />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/knowledge-base" element={
-                          <ProtectedRoute>
-                            <KnowledgeBase />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/settings" element={
-                          <ProtectedRoute>
-                            <Settings />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/profile" element={
-                          <ProtectedRoute>
-                            <Profile />
-                          </ProtectedRoute>
-                        } />
-                        <Route path="/cloud-files" element={
-                          <ProtectedRoute>
-                            <CloudFiles />
-                          </ProtectedRoute>
-                        } />
-                        
-                        <Route path="*" element={<NotFound />} />
-                      </Routes>
-                    </Suspense>
-                    <Toaster />
-                  </div>
-                </Router>
-              </NovelProvider>
-            </ApiProvider>
-          </AiGenerationProvider>
-        </SettingsProvider>
-      </AuthProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <div className="min-h-screen bg-background">
+        <Routes>
+          {/* Public routes */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          
+          {/* Protected routes */}
+          <Route path="/" element={
+            <ProtectedRoute>
+              <Index />
+            </ProtectedRoute>
+          } />
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Index />
+            </ProtectedRoute>
+          } />
+          <Route path="/chat" element={
+            <ProtectedRoute>
+              <Chat />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          } />
+          <Route path="/novel-editor" element={
+            <ProtectedRoute>
+              <NovelEditor />
+            </ProtectedRoute>
+          } />
+          <Route path="/novel/:id" element={
+            <ProtectedRoute>
+              <NovelDetail />
+            </ProtectedRoute>
+          } />
+          <Route path="/knowledge-base" element={
+            <ProtectedRoute>
+              <KnowledgeBase />
+            </ProtectedRoute>
+          } />
+          <Route path="/outline-library" element={
+            <ProtectedRoute>
+              <OutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/polish" element={
+            <ProtectedRoute>
+              <PolishChat />
+            </ProtectedRoute>
+          } />
+          <Route path="/polish-chat" element={
+            <ProtectedRoute>
+              <PolishChat />
+            </ProtectedRoute>
+          } />
+          <Route path="/cloud-files" element={
+            <ProtectedRoute>
+              <CloudFiles />
+            </ProtectedRoute>
+          } />
+          <Route path="/wechat-pay" element={
+            <ProtectedRoute>
+              <WechatPay />
+            </ProtectedRoute>
+          } />
+          
+          {/* 404 page */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+        <Toaster />
+      </div>
+    </ErrorBoundary>
   );
 }
 
