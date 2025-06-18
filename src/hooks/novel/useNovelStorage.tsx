@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { NovelFileService } from '@/services/NovelFileService';
@@ -15,13 +14,24 @@ export function useNovelStorage() {
 
   // 严格的过滤函数 - 确保只加载真正的小说数据，完全排除大纲
   const filterValidNovels = (data: any[]): Novel[] => {
+    if (!Array.isArray(data)) {
+      console.warn('传入的数据不是数组:', typeof data, data);
+      return [];
+    }
+
     return data.filter(item => {
+      // 基础结构检查
+      if (!item || typeof item !== 'object') {
+        console.log('过滤掉非对象数据:', item);
+        return false;
+      }
+
       // 检查是否是有效的小说对象
-      const hasValidNovelStructure = item && 
-                                   typeof item === 'object' && 
-                                   item.id && 
+      const hasValidNovelStructure = item.id && 
                                    item.title && 
-                                   Array.isArray(item.chapters);
+                                   Array.isArray(item.chapters) &&
+                                   item.createdAt &&
+                                   item.updatedAt;
 
       // 严格排除任何可能的大纲数据标识
       const hasOutlineMarkers = item.isGeneratedOutline || 
@@ -34,25 +44,38 @@ export function useNovelStorage() {
                                (item.name && !item.title); // 大纲文件通常有name而不是title
 
       // 检查是否有大纲相关的文件路径或标识
-      const hasOutlineKeywords = item.name && (
-        item.name.includes('大纲') || 
-        item.name.includes('outline') ||
-        item.name.includes('规则') ||
-        item.name.includes('rule')
+      const hasOutlineKeywords = (item.name || item.title) && (
+        (item.name && (
+          item.name.includes('大纲') || 
+          item.name.includes('outline') ||
+          item.name.includes('规则') ||
+          item.name.includes('rule')
+        )) ||
+        (item.title && (
+          item.title.includes('大纲') || 
+          item.title.includes('outline') ||
+          item.title.includes('规则') ||
+          item.title.includes('rule')
+        ))
       );
 
-      const isValidNovel = hasValidNovelStructure && !hasOutlineMarkers && !hasOutlineKeywords;
+      // 检查ID格式是否有效
+      const hasValidId = item.id && (typeof item.id === 'string' && item.id.trim().length > 0);
+
+      const isValidNovel = hasValidNovelStructure && 
+                          !hasOutlineMarkers && 
+                          !hasOutlineKeywords && 
+                          hasValidId;
 
       if (!isValidNovel && item) {
-        console.log('过滤掉非小说数据:', {
+        console.log('过滤掉无效数据:', {
           id: item.id,
           title: item.title || item.name,
           hasChapters: Array.isArray(item.chapters),
-          isGeneratedOutline: !!item.isGeneratedOutline,
-          hasOutlineContent: !!item.outlineContent,
-          hasRules: !!item.rules,
-          hasRuleName: !!item.rule_name,
-          hasName: !!item.name,
+          hasValidStructure: hasValidNovelStructure,
+          hasOutlineMarkers: hasOutlineMarkers,
+          hasOutlineKeywords: hasOutlineKeywords,
+          hasValidId: hasValidId,
           itemType: typeof item
         });
       }
@@ -61,50 +84,145 @@ export function useNovelStorage() {
     });
   };
 
+  // 验证小说数据完整性
+  const validateNovelData = (novel: Novel): boolean => {
+    if (!novel || typeof novel !== 'object') return false;
+    if (!novel.id || !novel.title) return false;
+    if (!Array.isArray(novel.chapters)) return false;
+    if (!novel.createdAt || !novel.updatedAt) return false;
+    
+    // 检查日期格式
+    try {
+      new Date(novel.createdAt);
+      new Date(novel.updatedAt);
+    } catch {
+      console.warn('小说日期格式无效:', novel.id, novel.title);
+      return false;
+    }
+    
+    return true;
+  };
+
+  // 修复小说数据格式
+  const fixNovelData = (novel: any): Novel | null => {
+    if (!novel) return null;
+    
+    try {
+      return {
+        id: novel.id || '',
+        title: novel.title || '未命名小说',
+        description: novel.description || '',
+        summary: novel.summary || '',
+        tags: Array.isArray(novel.tags) ? novel.tags : [],
+        chapters: Array.isArray(novel.chapters) ? novel.chapters.map((chapter: any) => ({
+          id: chapter.id || '',
+          title: chapter.title || '未命名章节',
+          content: chapter.content || '',
+          createdAt: chapter.createdAt ? new Date(chapter.createdAt) : new Date(),
+          updatedAt: chapter.updatedAt ? new Date(chapter.updatedAt) : new Date()
+        })) : [],
+        createdAt: novel.createdAt ? new Date(novel.createdAt) : new Date(),
+        updatedAt: novel.updatedAt ? new Date(novel.updatedAt) : new Date()
+      };
+    } catch (error) {
+      console.error('修复小说数据失败:', error, novel);
+      return null;
+    }
+  };
+
   // 只在组件挂载时加载一次数据
   useEffect(() => {
     let isMounted = true;
     
     const loadNovelsOnce = () => {
       try {
+        console.log('=== 开始加载小说数据 ===');
         const storedNovels = localStorage.getItem('novels');
         const storedCurrentNovelId = localStorage.getItem('currentNovelId');
         
         if (storedNovels && isMounted) {
-          const parsedData: any[] = JSON.parse(storedNovels);
+          let parsedData: any[];
+          
+          try {
+            parsedData = JSON.parse(storedNovels);
+          } catch (parseError) {
+            console.error('解析小说数据失败:', parseError);
+            localStorage.removeItem('novels');
+            setNovels([]);
+            return;
+          }
+          
+          if (!Array.isArray(parsedData)) {
+            console.warn('存储的数据不是数组格式，重置数据');
+            localStorage.setItem('novels', JSON.stringify([]));
+            setNovels([]);
+            return;
+          }
+          
+          console.log('原始数据数量:', parsedData.length);
           
           // 首先过滤出真正的小说数据
           const validNovels = filterValidNovels(parsedData);
+          console.log('过滤后有效小说数量:', validNovels.length);
           
-          // 如果发现并过滤掉了非小说数据，立即清理存储
-          if (validNovels.length !== parsedData.length) {
-            console.log('发现并清理了', parsedData.length - validNovels.length, '个非小说数据');
-            localStorage.setItem('novels', JSON.stringify(validNovels));
-          }
+          // 修复和验证数据
+          const fixedNovels: Novel[] = [];
+          validNovels.forEach(novel => {
+            const fixedNovel = fixNovelData(novel);
+            if (fixedNovel && validateNovelData(fixedNovel)) {
+              fixedNovels.push(fixedNovel);
+            }
+          });
+          
+          console.log('修复后有效小说数量:', fixedNovels.length);
           
           // 进行ID格式迁移
-          const migratedNovels = migrateToUuidFormat(validNovels);
+          const migratedNovels = migrateToUuidFormat(fixedNovels);
+          console.log('迁移后小说数量:', migratedNovels.length);
           
-          // 如果有迁移发生，保存回localStorage
-          if (JSON.stringify(migratedNovels) !== JSON.stringify(validNovels)) {
-            console.info('检测到非UUID格式的ID，正在迁移...');
+          // 如果数据有变化，保存回localStorage
+          if (migratedNovels.length !== parsedData.length || JSON.stringify(migratedNovels) !== JSON.stringify(validNovels)) {
+            console.info('数据已修复或迁移，保存到localStorage');
             localStorage.setItem('novels', JSON.stringify(migratedNovels));
           }
           
           if (isMounted) {
             setNovels(migratedNovels);
-            console.info('已加载小说数据:', migratedNovels.length, '本小说');
+            console.info('成功加载小说数据:', migratedNovels.length, '本小说');
+            
+            // 验证当前选中的小说ID是否有效
+            if (storedCurrentNovelId) {
+              const currentNovelExists = migratedNovels.some(novel => novel.id === storedCurrentNovelId);
+              if (currentNovelExists) {
+                setCurrentNovelId(storedCurrentNovelId);
+                console.log('恢复当前选中小说:', storedCurrentNovelId);
+              } else {
+                console.log('缓存的小说ID无效，清除');
+                localStorage.removeItem('currentNovelId');
+                setCurrentNovelId(null);
+              }
+            }
           }
+        } else if (isMounted) {
+          console.log('没有存储的小说数据');
+          setNovels([]);
         }
         
-        // 加载当前选中的小说ID
-        if (storedCurrentNovelId && isMounted) {
-          setCurrentNovelId(storedCurrentNovelId);
-        }
+        console.log('=== 小说数据加载完成 ===');
       } catch (error) {
         console.error('加载小说数据失败:', error);
         if (isMounted) {
           setNovels([]);
+          // 尝试恢复备份数据
+          try {
+            const recoveredNovels = smartDataRecovery();
+            if (recoveredNovels.length > 0) {
+              console.log('从备份恢复数据:', recoveredNovels.length, '本小说');
+              setNovels(recoveredNovels);
+            }
+          } catch (recoveryError) {
+            console.error('数据恢复也失败:', recoveryError);
+          }
         }
       }
     };
@@ -148,6 +266,14 @@ export function useNovelStorage() {
   };
 
   const selectNovel = (id: string) => {
+    console.log('选择小说:', id);
+    const novelExists = novels.some(novel => novel.id === id);
+    if (!novelExists) {
+      console.error('尝试选择不存在的小说:', id);
+      console.error('可用小说:', novels.map(n => ({ id: n.id, title: n.title })));
+      return;
+    }
+    
     setCurrentNovelId(id);
     try {
       localStorage.setItem('currentNovelId', id);
@@ -223,6 +349,7 @@ export function useNovelStorage() {
   // 更新小说数据的函数 - 手动调用
   const updateNovels = (newNovels: Novel[]) => {
     const validNovels = filterValidNovels(newNovels);
+    console.log('更新小说数据，有效数量:', validNovels.length);
     setNovels(validNovels);
     saveNovelsToStorage(validNovels);
   };

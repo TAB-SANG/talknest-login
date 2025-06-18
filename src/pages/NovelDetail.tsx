@@ -34,7 +34,7 @@ interface Chapter {
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, addChapter, deleteNovel } = useNovel();
+  const { novels, addChapter, deleteNovel, selectNovel } = useNovel();
   const { user } = useAuth();
   const [novel, setNovel] = useState(novels.find(n => n.id === novelId) || null);
   const [chapterTitle, setChapterTitle] = useState('');
@@ -47,9 +47,70 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
+  // 改进的小说数据获取和验证逻辑
   useEffect(() => {
-    const currentNovel = novels.find(n => n.id === novelId) || null;
-    setNovel(currentNovel);
+    console.log('=== NovelDetail 数据检查 ===');
+    console.log('URL中的novelId:', novelId);
+    console.log('可用小说数量:', novels.length);
+    console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    
+    if (!novelId) {
+      console.error('URL中没有提供novelId');
+      toast.error('小说ID无效');
+      navigate('/novel-editor');
+      return;
+    }
+
+    // 查找小说
+    const foundNovel = novels.find(n => n.id === novelId);
+    console.log('查找到的小说:', foundNovel ? foundNovel.title : '未找到');
+    
+    if (!foundNovel) {
+      console.error('找不到指定的小说:', novelId);
+      
+      // 检查是否是因为数据还没有加载完成
+      if (novels.length === 0) {
+        console.log('小说列表为空，可能还在加载中...');
+        // 稍微延迟检查，给数据加载一些时间
+        const timer = setTimeout(() => {
+          const retryNovel = novels.find(n => n.id === novelId);
+          if (!retryNovel) {
+            console.error('重试后仍找不到小说，跳转回小说库');
+            toast.error('找不到指定的小说，请重新选择');
+            navigate('/novel-editor');
+          } else {
+            console.log('重试成功找到小说:', retryNovel.title);
+            setNovel(retryNovel);
+            selectNovel(novelId);
+          }
+        }, 1000);
+        
+        return () => clearTimeout(timer);
+      } else {
+        // 小说列表不为空但找不到指定小说
+        toast.error('找不到指定的小说，请重新选择');
+        navigate('/novel-editor');
+        return;
+      }
+    }
+    
+    // 找到小说，设置状态
+    setNovel(foundNovel);
+    selectNovel(novelId);
+    console.log('成功设置小说:', foundNovel.title);
+    
+    console.log('=== NovelDetail 数据检查完成 ===');
+  }, [novelId, novels.length, navigate, selectNovel]);
+
+  // 监听novels变化，更新当前小说数据
+  useEffect(() => {
+    if (novelId && novels.length > 0) {
+      const updatedNovel = novels.find(n => n.id === novelId);
+      if (updatedNovel) {
+        setNovel(updatedNovel);
+        console.log('更新小说数据:', updatedNovel.title);
+      }
+    }
   }, [novelId, novels]);
 
   const handleBackToNovels = () => {
@@ -214,10 +275,25 @@ const NovelDetail = () => {
     }
   };
 
+  // 改进的加载状态显示
   if (!novel) {
+    if (novels.length === 0) {
+      return (
+        <div className="flex items-center justify-center h-screen">
+          <div className="text-center">
+            <div className="text-gray-500 mb-4">正在加载小说数据...</div>
+            <Button onClick={handleBackToNovels}>返回小说库</Button>
+          </div>
+        </div>
+      );
+    }
+    
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-gray-500">小说不存在或加载失败</div>
+        <div className="text-center">
+          <div className="text-gray-500 mb-4">小说不存在或加载失败</div>
+          <Button onClick={handleBackToNovels}>返回小说库</Button>
+        </div>
       </div>
     );
   }
