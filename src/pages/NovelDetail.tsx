@@ -36,7 +36,10 @@ const NovelDetail = () => {
   const navigate = useNavigate();
   const { novels, addChapter, deleteNovel, selectNovel } = useNovel();
   const { user } = useAuth();
-  const [novel, setNovel] = useState(novels.find(n => n.id === novelId) || null);
+  
+  // 直接从novels数组中查找小说，确保实时同步
+  const novel = novels.find(n => n.id === novelId) || null;
+  
   const [chapterTitle, setChapterTitle] = useState('');
   const [chapterContent, setChapterContent] = useState('');
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
@@ -51,35 +54,13 @@ const NovelDetail = () => {
     console.log('NovelDetail 组件加载，参数 novelId:', novelId);
     console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
-    if (novelId) {
-      const currentNovel = novels.find(n => n.id === novelId);
-      
-      if (currentNovel) {
-        console.log('找到小说:', currentNovel.title);
-        setNovel(currentNovel);
-        // 确保选中状态同步
-        selectNovel(novelId);
-      } else {
-        console.error('未找到ID为', novelId, '的小说');
-        console.log('localStorage中的小说数据:', localStorage.getItem('novels'));
-        
-        // 尝试从localStorage直接加载
-        try {
-          const storedNovels = localStorage.getItem('novels');
-          if (storedNovels) {
-            const parsedNovels = JSON.parse(storedNovels);
-            const foundNovel = parsedNovels.find((n: any) => n.id === novelId);
-            if (foundNovel) {
-              console.log('从localStorage找到小说:', foundNovel.title);
-              setNovel(foundNovel);
-            }
-          }
-        } catch (error) {
-          console.error('从localStorage加载小说失败:', error);
-        }
-      }
+    if (novelId && novel) {
+      console.log('找到小说:', novel.title);
+      selectNovel(novelId);
+    } else if (novelId) {
+      console.error('未找到ID为', novelId, '的小说');
     }
-  }, [novelId, novels, selectNovel]);
+  }, [novelId, novels, novel, selectNovel]);
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -155,7 +136,6 @@ const NovelDetail = () => {
       const data = await response.json();
 
       if (data.summary) {
-        setNovel(prev => prev ? { ...prev, summary: data.summary, updatedAt: new Date() } : null);
         toast.success('摘要生成成功');
       } else {
         toast.error('摘要生成失败');
@@ -240,18 +220,29 @@ const NovelDetail = () => {
     }
   };
 
+  if (!novelId) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center space-y-4">
+          <div className="text-gray-500 mb-4">小说ID无效</div>
+          <Button onClick={() => navigate('/novel-editor')}>返回小说库</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center space-y-4">
           <div className="text-gray-500 mb-4">
-            {novelId ? `未找到ID为 ${novelId} 的小说` : '小说ID无效'}
+            未找到ID为 {novelId} 的小说
           </div>
           <div className="text-sm text-gray-400">
             可能原因：小说不存在、ID错误或数据加载失败
           </div>
           <div className="space-y-2">
-            <Button onClick={handleBackToNovels}>返回小说库</Button>
+            <Button onClick={() => navigate('/novel-editor')}>返回小说库</Button>
             <Button 
               variant="outline" 
               onClick={() => {
