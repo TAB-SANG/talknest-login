@@ -18,24 +18,24 @@ import { useAuth } from '@/hooks/useAuth';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 import useAiOperations from '@/hooks/useAiOperations';
-import { ArrowLeft, FileText, BookOpen, Save, Cloud, Edit2, Trash2, ChevronUp, ChevronDown, Plus, Check, X } from 'lucide-react';
+import { ArrowLeft, FileText, Save, Cloud, Edit2, Trash2, ChevronUp, ChevronDown, Check, X } from 'lucide-react';
 
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, setNovels } = useNovel();
+  const { novels, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown } = useNovel();
   const { user } = useAuth();
   
-  const [chapterTitle, setChapterTitle] = useState('');
-  const [chapterContent, setChapterContent] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
-  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, setNovels);
+  
+  // 使用自定义的 setNovels 函数来更新小说状态
+  const [localNovels, setLocalNovels] = useState(novels);
+  const { generateSummary, isSummaryProcessing } = useAiOperations(localNovels, setLocalNovels);
 
   // 获取当前小说，如果没找到就使用默认数据
   const novel = novels.find(n => n.id === novelId) || {
@@ -62,35 +62,6 @@ const NovelDetail = () => {
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
-  };
-
-  const handleChapterTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setChapterTitle(e.target.value);
-  };
-
-  const handleChapterContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setChapterContent(e.target.value);
-  };
-
-  const handleAddChapter = async () => {
-    if (!chapterTitle.trim() || !chapterContent.trim()) {
-      toast.error('章节标题和内容不能为空');
-      return;
-    }
-
-    setIsSaving(true);
-
-    try {
-      await addChapter(novel.id, chapterTitle, chapterContent);
-      setChapterTitle('');
-      setChapterContent('');
-      toast.success('章节添加成功');
-    } catch (error) {
-      console.error('添加章节失败:', error);
-      toast.error('添加章节失败');
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   const handleSelectChapter = (chapterId: string) => {
@@ -176,9 +147,11 @@ const NovelDetail = () => {
       const summary = await generateSummary(novel.id);
       if (summary) {
         console.log('摘要生成成功:', summary);
+        toast.success('摘要生成完成');
       }
     } catch (error) {
       console.error('生成摘要失败:', error);
+      toast.error('生成摘要失败');
     }
   };
 
@@ -209,20 +182,9 @@ const NovelDetail = () => {
           {/* 左侧：章节列表 */}
           <ResizablePanel defaultSize={40} minSize={30}>
             <div className="h-full flex flex-col">
-              {/* 章节列表标题和新增章节按钮 */}
-              <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
+              {/* 章节列表标题 */}
+              <div className="p-4 border-b bg-gray-50">
                 <h2 className="text-lg font-semibold">章节列表</h2>
-                <Button 
-                  size="sm" 
-                  onClick={() => {
-                    setChapterTitle(`第${novel.chapters.length + 1}章`);
-                    setChapterContent('');
-                  }}
-                  className="bg-purple-600 hover:bg-purple-700 text-white"
-                >
-                  <Plus className="h-4 w-4 mr-1" />
-                  新增章节
-                </Button>
               </div>
 
               {/* 章节列表内容 */}
@@ -286,41 +248,6 @@ const NovelDetail = () => {
                   ))}
                 </div>
               </ScrollArea>
-
-              {/* 添加章节区域 */}
-              <div className="p-4 border-t space-y-3">
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">
-                    章节标题
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="章节标题"
-                    value={chapterTitle}
-                    onChange={handleChapterTitleChange}
-                    className="text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="text-sm font-medium text-gray-700 mb-1 block">
-                    章节内容
-                  </label>
-                  <Textarea
-                    placeholder="章节内容"
-                    className="min-h-[80px] resize-none text-sm"
-                    value={chapterContent}
-                    onChange={handleChapterContentChange}
-                  />
-                </div>
-                <Button 
-                  onClick={handleAddChapter} 
-                  disabled={isSaving}
-                  size="sm"
-                  className="w-full"
-                >
-                  {isSaving ? '保存中...' : '添加章节'}
-                </Button>
-              </div>
             </div>
           </ResizablePanel>
 
