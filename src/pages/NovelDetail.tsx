@@ -2,23 +2,15 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { useNovel } from '@/contexts/NovelContext';
-import { format } from 'date-fns';
-import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  ResizablePanelGroup,
-  ResizablePanel,
-  ResizableHandle,
-} from "@/components/ui/resizable"
 import { useAuth } from '@/hooks/useAuth';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 import useAiOperations from '@/hooks/useAiOperations';
-import { ArrowLeft, FileText, Save, Cloud, Edit2, Trash2, ChevronUp, ChevronDown, Check, X } from 'lucide-react';
+import { ArrowLeft, Save, Cloud } from 'lucide-react';
+import { NovelDetailHeader } from '@/components/novel/NovelDetailHeader';
+import { NovelDetailContent } from '@/components/novel/NovelDetailContent';
 
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
@@ -33,15 +25,17 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
   
-  // 使用真实的小说数据和AI操作
-  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, (updatedNovels) => {
-    // 这里需要更新novels状态，但useNovel context没有提供setNovels方法
-    // 我们需要通过其他方式来更新小说的摘要
+  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, () => {
     console.log('AI操作完成，小说已更新');
   });
 
   // 获取当前小说
   const novel = novels.find(n => n.id === novelId);
+
+  // 声明函数在使用前
+  const handleBackToNovels = () => {
+    navigate('/novel-editor');
+  };
 
   // 如果小说不存在，显示错误信息
   if (!novel) {
@@ -60,10 +54,6 @@ const NovelDetail = () => {
   }
 
   const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
-
-  const handleBackToNovels = () => {
-    navigate('/novel-editor');
-  };
 
   const handleSelectChapter = (chapterId: string) => {
     setSelectedChapterId(chapterId);
@@ -159,211 +149,30 @@ const NovelDetail = () => {
   return (
     <>
       <div className="container mx-auto p-4 h-screen">
-        <div className="flex items-center justify-between mb-4">
-          <Button variant="ghost" onClick={handleBackToNovels} className="flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h1 className="text-2xl font-bold">《{novel.title}》</h1>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm">
-              <Save className="h-4 w-4 mr-2" />
-              保存到本地文件
-            </Button>
-            <Button variant="outline" size="sm">
-              <Cloud className="h-4 w-4 mr-2" />
-              保存到云端
-            </Button>
-          </div>
-        </div>
-
-        <ResizablePanelGroup
-          direction="horizontal"
-          className="h-[calc(100vh-140px)] rounded-lg border"
-        >
-          {/* 左侧：章节列表 */}
-          <ResizablePanel defaultSize={40} minSize={30}>
-            <div className="h-full flex flex-col">
-              {/* 章节列表标题 */}
-              <div className="p-4 border-b bg-gray-50">
-                <h2 className="text-lg font-semibold">章节列表</h2>
-              </div>
-
-              {/* 章节列表内容 */}
-              <ScrollArea className="flex-1">
-                <div className="p-4 space-y-2">
-                  {novel.chapters.map((chapter, index) => (
-                    <div 
-                      key={chapter.id} 
-                      className={`p-3 bg-white rounded border transition-colors ${
-                        selectedChapterId === chapter.id ? 'border-blue-500 bg-blue-50' : 'hover:bg-gray-50'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                        <div className="flex-1 min-w-0">
-                          <div 
-                            className="font-medium text-sm truncate cursor-pointer"
-                            onClick={() => handleSelectChapter(chapter.id)}
-                          >
-                            {chapter.title}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            onClick={() => handleEditChapter(chapter.id, chapter.title, chapter.content)}
-                            className="h-6 w-6 p-0"
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            onClick={() => handleDeleteChapter(chapter.id)}
-                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            onClick={() => handleMoveChapterUp(chapter.id)}
-                            disabled={index === 0}
-                            className="h-6 w-6 p-0"
-                          >
-                            <ChevronUp className="h-3 w-3" />
-                          </Button>
-                          <Button 
-                            size="sm" 
-                            variant="ghost" 
-                            onClick={() => handleMoveChapterDown(chapter.id)}
-                            disabled={index === novel.chapters.length - 1}
-                            className="h-6 w-6 p-0"
-                          >
-                            <ChevronDown className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
-            </div>
-          </ResizablePanel>
-
-          <ResizableHandle withHandle />
-
-          {/* 右侧：章节内容编辑或摘要 */}
-          <ResizablePanel defaultSize={60} minSize={40}>
-            <div className="h-full flex flex-col">
-              {editingChapterId ? (
-                // 编辑章节模式
-                <>
-                  <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">编辑章节</h2>
-                    <div className="flex gap-2">
-                      <Button size="sm" onClick={handleSaveEdit}>
-                        <Check className="h-4 w-4 mr-1" />
-                        保存
-                      </Button>
-                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>
-                        <X className="h-4 w-4 mr-1" />
-                        取消
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex-1 p-4 space-y-4">
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 mb-2 block">
-                        章节标题
-                      </label>
-                      <Input
-                        value={editingTitle}
-                        onChange={(e) => setEditingTitle(e.target.value)}
-                        placeholder="输入章节标题"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-gray-700 mb-2 block">
-                        章节内容
-                      </label>
-                      <Textarea
-                        value={editingContent}
-                        onChange={(e) => setEditingContent(e.target.value)}
-                        placeholder="输入章节内容"
-                        className="min-h-[400px] resize-none"
-                      />
-                    </div>
-                  </div>
-                </>
-              ) : selectedChapter ? (
-                // 查看章节模式
-                <>
-                  <div className="p-4 border-b bg-gray-50">
-                    <h2 className="text-lg font-semibold">{selectedChapter.title}</h2>
-                  </div>
-                  <div className="flex-1 p-4">
-                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                      {selectedChapter.content}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                // 摘要模式
-                <>
-                  <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
-                    <h2 className="text-lg font-semibold">章节总结</h2>
-                    <Button 
-                      onClick={handleGenerateSummary} 
-                      disabled={isSummaryProcessing}
-                      size="sm"
-                      variant="outline"
-                    >
-                      {isSummaryProcessing ? '生成中...' : '生成摘要'}
-                    </Button>
-                  </div>
-
-                  <div className="flex-1 p-4">
-                    <div className="h-full flex flex-col">
-                      <div className="mb-3">
-                        <label className="text-sm font-medium text-gray-700 mb-2 block">
-                          摘要内容
-                        </label>
-                      </div>
-                      
-                      <div className="flex-1 bg-yellow-50 rounded-lg p-4 border">
-                        <div className="space-y-4">
-                          <div>
-                            <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要</h3>
-                            <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                              {novel.summary || '暂无摘要，点击"生成摘要"按钮生成AI摘要。'}
-                            </div>
-                          </div>
-                          
-                          {novel.summary && (
-                            <div className="border-t pt-3">
-                              <h4 className="font-medium text-sm mb-2 text-gray-800">章节统计：</h4>
-                              <div className="text-sm text-gray-700 space-y-1">
-                                <div>总章节数：{novel.chapters.length}</div>
-                                <div>总字数：{novel.chapters.reduce((total, chapter) => total + (chapter.content?.length || 0), 0)}</div>
-                                <div>最后更新：{format(new Date(novel.updatedAt), 'yyyy-MM-dd HH:mm')}</div>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 text-xs text-gray-600 bg-gray-50 rounded p-3">
-                        摘要AI会根据已有的章节内容自动生成小说摘要，帮助您更好地把握故事脉络和人物发展。摘要将作为写作AI的参考，确保后续章节的连贯性。
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+        <NovelDetailHeader 
+          novel={novel}
+          onBackToNovels={handleBackToNovels}
+        />
+        
+        <NovelDetailContent
+          novel={novel}
+          selectedChapterId={selectedChapterId}
+          selectedChapter={selectedChapter}
+          editingChapterId={editingChapterId}
+          editingTitle={editingTitle}
+          editingContent={editingContent}
+          isSummaryProcessing={isSummaryProcessing}
+          onSelectChapter={handleSelectChapter}
+          onEditChapter={handleEditChapter}
+          onSaveEdit={handleSaveEdit}
+          onCancelEdit={handleCancelEdit}
+          onDeleteChapter={handleDeleteChapter}
+          onMoveChapterUp={handleMoveChapterUp}
+          onMoveChapterDown={handleMoveChapterDown}
+          onGenerateSummary={handleGenerateSummary}
+          setEditingTitle={setEditingTitle}
+          setEditingContent={setEditingContent}
+        />
       </div>
       
       <AiFunctionTipDialog
