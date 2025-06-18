@@ -1,73 +1,401 @@
-
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
-import SimpleOutlineHeader from '@/components/outline/SimpleOutlineHeader';
-import OutlineSidebar from '@/components/outline/OutlineSidebar';
-import OutlineContentViewer from '@/components/outline/OutlineContentViewer';
-import OutlineGenerationDialog from '@/components/outline/OutlineGenerationDialog';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
-import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
-import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
+import { toast } from 'sonner';
+import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
+import OutlineCloudSyncDropdown from '@/components/outline/OutlineCloudSyncDropdown';
+import OutlineSidebar from '@/components/outline/OutlineSidebar';
+import ErrorBoundary from '@/components/ErrorBoundary';
+import OverwriteConfirmDialog from '@/components/cloud/OverwriteConfirmDialog';
+import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
+import { uid } from '@/utils/uid';
+import { OutlineFileService } from '@/services/OutlineFileService';
+import { useIsMobile } from '@/hooks/use-mobile';
+import OutlineSidebarSheetButton from '@/components/outline/OutlineSidebarSheetButton';
+import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
+
+// 新增导入按钮组件
+const ImportButton = ({ onClick }: { onClick: () => void }) => (
+  <Button size="sm" variant="outline" onClick={onClick} className="px-3 py-1">
+    导入
+  </Button>
+);
+
+// 新增生成大纲按钮组件
+const GenerateOutlineButton = ({ onClick, disabled }: { onClick: () => void, disabled?: boolean }) => (
+  <Button size="sm" variant="default" onClick={onClick} disabled={disabled} className="px-3 py-1">
+    生成大纲
+  </Button>
+);
 
 const OutlineLibrary = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
-  
+  const location = useLocation();
+  const { user } = useAuth();
+  const isMobile = useIsMobile();
+  const [overwriteDialog, setOverwriteDialog] = useState<{
+    isOpen: boolean;
+    fileName: string;
+    fileType: string;
+    pendingAction: (() => void) | null;
+  }>({
+    isOpen: false,
+    fileName: '',
+    fileType: '',
+    pendingAction: null
+  });
+
   const {
-    outlineFiles,
+    rules,
+    fileName,
+    loading,
+    localOutlines,
     selectedFileId,
-    setSelectedFileId,
+    selectedRules,
     isGenerating,
-    generateOutline,
-    loadFiles,
+    isGenerateDialogOpen,
+    generatedOutline,
+    currentPage,
+    totalPages,
+    isImportDialogOpen,
+    isCloudLoading,
+    isSyncing,
+    isLoggedIn,
+    rulesFiles,
+    getAllOutlines,
+    setIsImportDialogOpen,
+    loadLocalOutlines,
+    loadCloudOutlines,
+    loadRulesFromLocalFile,
+    loadRulesFromNovel,
     deleteLocalFile,
     deleteCloudFile,
-    renameLocalFile
+    renameLocalFile,
+    openGenerateDialog,
+    generateOutline,
+    saveGeneratedOutline,
+    closeGenerateDialog,
+    handlePageChange,
+    addRule,
+    updateRule,
+    deleteRule,
+    importRules,
+    uploadToCloud,
+    loadFromCloud,
+    uploadCurrentRules,
+    autoSync,
+    loadRulesFiles,
+    saveCurrentRulesAsFile,
+    loadRulesFromFile,
+    saveUploadedRulesFile,
+    deleteRulesFile,
+    renameRulesFile
   } = useOutlineOperations();
 
-  const [isGenerationDialogOpen, setIsGenerationDialogOpen] = useState(false);
+  // 检查是否存在同名大纲文件 - 只检查本地文件
+  const checkDuplicateOutline = (fileName: string): boolean => {
+    // 只检查本地文件，不包括云端文件
+    return localOutlines.some(outline => outline.name === fileName);
+  };
 
+  // 处理覆盖确认
+  const handleOverwriteConfirm = () => {
+    if (overwriteDialog.pendingAction) {
+      overwriteDialog.pendingAction();
+    }
+    setOverwriteDialog({
+      isOpen: false,
+      fileName: '',
+      fileType: '',
+      pendingAction: null
+    });
+  };
+
+  // 处理覆盖取消
+  const handleOverwriteCancel = () => {
+    setOverwriteDialog({
+      isOpen: false,
+      fileName: '',
+      fileType: '',
+      pendingAction: null
+    });
+    toast.info('文件加载已取消');
+  };
+
+  // 处理云端文件加载
   useEffect(() => {
-    loadFiles();
-  }, [loadFiles]);
+    const state = location.state as any;
+    if (state?.cloudFile && state?.loadAction) {
+      handleCloudFileLoad(state);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
-  const selectedOutlineFile = outlineFiles.find(f => f.id === selectedFileId);
+  const handleCloudFileLoad = async (state: any) => {
+    try {
+      const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
+      const content = cloudFile.content;
+      
+      // 确保只处理大纲类型的文件
+      if (cloudFile.type !== 'outline') {
+        console.log('文件类型不是大纲，跳过加载:', cloudFile.type);
+        toast.error('该文件不是大纲文件，无法加载到大纲库');
+        return;
+      }
+      
+      if (loadAction === 'loadCloudRules' && cloudRules) {
+        const targetFileName = cloudFileName || cloudFile.name;
+        
+        // 检查是否存在同名文件
+        if (checkDuplicateOutline(targetFileName)) {
+          setOverwriteDialog({
+            isOpen: true,
+            fileName: targetFileName,
+            fileType: 'rules',
+            pendingAction: () => loadCloudRulesFile(cloudRules, targetFileName)
+          });
+          return;
+        }
+        
+        await loadCloudRulesFile(cloudRules, targetFileName);
+        
+      } else if (loadAction === 'loadCloudOutline' && outlineContent) {
+        const targetFileName = cloudFileName || cloudFile.name;
+        
+        // 检查是否存在同名文件
+        if (checkDuplicateOutline(targetFileName)) {
+          setOverwriteDialog({
+            isOpen: true,
+            fileName: targetFileName,
+            fileType: 'outline',
+            pendingAction: () => loadCloudOutlineFile(outlineContent, targetFileName)
+          });
+          return;
+        }
+        
+        await loadCloudOutlineFile(outlineContent, targetFileName);
+        
+      } else {
+        if (content.rules && Array.isArray(content.rules)) {
+          const targetFileName = content.fileName || cloudFile.name;
+          
+          // 检查是否存在同名文件
+          if (checkDuplicateOutline(targetFileName)) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: targetFileName,
+              fileType: 'rules',
+              pendingAction: () => loadCloudRulesFile(content.rules, targetFileName)
+            });
+            return;
+          }
+          
+          await loadCloudRulesFile(content.rules, targetFileName);
+          
+        } else if (content.outline) {
+          const targetFileName = content.fileName || cloudFile.name;
+          
+          // 检查是否存在同名文件
+          if (checkDuplicateOutline(targetFileName)) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: targetFileName,
+              fileType: 'outline',
+              pendingAction: () => loadCloudOutlineFile(content.outline, targetFileName)
+            });
+            return;
+          }
+          
+          await loadCloudOutlineFile(content.outline, targetFileName);
+          
+        } else if (content.outlines && typeof content.outlines === 'object') {
+          // 检查批量导入的重名文件
+          const duplicateFiles: string[] = [];
+          const filesToLoad: Array<{ fileName: string, data: any, type: 'rules' | 'outline' }> = [];
+          
+          for (const [outlineId, outlineData] of Object.entries(content.outlines)) {
+            try {
+              const data = outlineData as any;
+              if (data.rules && Array.isArray(data.rules) && data.rules.length > 0) {
+                const fileName = data.fileName || `规则-${outlineId.substring(0, 8)}`;
+                if (checkDuplicateOutline(fileName)) {
+                  duplicateFiles.push(fileName);
+                }
+                filesToLoad.push({ fileName, data: data.rules, type: 'rules' });
+              } else if (data.generatedOutline) {
+                const fileName = data.fileName || `生成大纲-${outlineId.substring(0, 8)}`;
+                if (checkDuplicateOutline(fileName)) {
+                  duplicateFiles.push(fileName);
+                }
+                filesToLoad.push({ fileName, data: data.generatedOutline, type: 'outline' });
+              }
+            } catch (error) {
+              console.error('处理单个大纲失败:', error);
+            }
+          }
+          
+          if (duplicateFiles.length > 0) {
+            setOverwriteDialog({
+              isOpen: true,
+              fileName: `${duplicateFiles.length}个文件 (${duplicateFiles.join(', ')})`,
+              fileType: 'outline',
+              pendingAction: () => loadMultipleOutlineFiles(filesToLoad)
+            });
+            return;
+          }
+          
+          await loadMultipleOutlineFiles(filesToLoad);
+          
+        } else if (content.summary && content.selectedCount) {
+          toast.warning('该文件没有包含有效的大纲内容');
+        } else {
+          toast.error('云端文件格式不正确或不支持');
+        }
+      }
+    } catch (error) {
+      toast.error('加载云端文件失败');
+    }
+  };
+
+  // 加载云端规则文件 - 确保保存为本地文件，优化去重
+  const loadCloudRulesFile = async (rules: any[], fileName: string) => {
+    console.log('加载云端规则文件到本地:', fileName);
+    
+    // 删除同名的本地文件（如果存在）
+    const existingFile = localOutlines.find(file => file.name === fileName);
+    if (existingFile) {
+      console.log('删除同名本地文件:', existingFile.id);
+      OutlineFileService.deleteFile(existingFile.id);
+    }
+    
+    const savedFile = OutlineFileService.saveFile(fileName, rules);
+    if (savedFile) {
+      console.log('云端规则文件保存成功:', savedFile.id, savedFile.name);
+      
+      // 使用 setTimeout 确保删除操作完成后再重新加载
+      setTimeout(() => {
+        loadLocalOutlines();
+        const success = loadRulesFromLocalFile(savedFile.id);
+        if (success) {
+          toast.success(`云端规则文件 "${fileName}" 已成功加载到本地`);
+        }
+      }, 100);
+    }
+  };
+
+  // 加载云端大纲文件 - 确保保存为本地文件，优化去重
+  const loadCloudOutlineFile = async (outlineContent: string, fileName: string) => {
+    console.log('加载云端大纲文件到本地:', fileName);
+    
+    // 删除同名的本地文件（如果存在）
+    const existingFile = localOutlines.find(file => file.name === fileName);
+    if (existingFile) {
+      console.log('删除同名本地文件:', existingFile.id);
+      OutlineFileService.deleteFile(existingFile.id);
+    }
+    
+    const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, outlineContent);
+    if (savedFile) {
+      console.log('云端大纲文件保存成功:', savedFile.id, savedFile.name);
+      
+      // 使用 setTimeout 确保删除操作完成后再重新加载
+      setTimeout(() => {
+        loadLocalOutlines();
+        toast.success(`云端大纲文件 "${fileName}" 已成功加载到本地`);
+      }, 100);
+    }
+  };
+
+  // 加载多个大纲文件 - 确保保存为本地文件
+  const loadMultipleOutlineFiles = async (filesToLoad: Array<{ fileName: string, data: any, type: 'rules' | 'outline' }>) => {
+    let successCount = 0;
+    
+    for (const fileToLoad of filesToLoad) {
+      try {
+        // 删除同名的本地文件（如果存在）
+        const existingFile = localOutlines.find(file => file.name === fileToLoad.fileName);
+        if (existingFile) {
+          OutlineFileService.deleteFile(existingFile.id);
+        }
+        
+        if (fileToLoad.type === 'rules') {
+          const savedFile = OutlineFileService.saveFile(fileToLoad.fileName, fileToLoad.data);
+          if (savedFile) successCount++;
+        } else if (fileToLoad.type === 'outline') {
+          const savedFile = OutlineFileService.saveGeneratedOutlineText(fileToLoad.fileName, fileToLoad.data);
+          if (savedFile) successCount++;
+        }
+      } catch (error) {
+        console.error('处理单个大纲失败:', error);
+      }
+    }
+    
+    if (successCount > 0) {
+      await loadLocalOutlines();
+      toast.success(`成功加载 ${successCount} 个大纲文件`);
+    } else {
+      toast.error('没有找到有效的大纲内容');
+    }
+  };
 
   const handleBackToDashboard = () => {
-    navigate('/');
+    navigate('/dashboard');
   };
 
-  const handleGenerateOutline = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
+  const handleLogin = () => {
+    navigate('/login');
+  };
 
-    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
-    if (showTip('outline')) {
-      return;
-    }
-
+  const handleAddRule = () => {
     try {
-      await generateOutline();
-      setIsGenerationDialogOpen(false);
+      const newRule = {
+        id: uid(),
+        rule_name: '新规则',
+        parameters: ['默认参数'],
+        explanation: '请编辑规则说明',
+        purpose: '请设置用处',
+        content: '请设置内容',
+        chapter_cycle: '请设置章节周期',
+        placement: '请设置放置位置',
+        reader_attraction: '请设置如何吸引读者',
+        novel_types: '请设置适用小说类别'
+      };
+      addRule(newRule);
     } catch (error) {
-      console.error('生成大纲失败:', error);
-      toast.error('生成大纲失败');
+      toast.error('添加规则失败');
     }
   };
 
-  const handleFileUpdate = () => {
-    loadFiles();
+  const handleImportClick = () => {
+    setIsImportDialogOpen(true);
   };
+
+  // 生成大纲的处理函数
+  const handleGenerateOutline = async (prompt: string) => {
+    await generateOutline(prompt);
+  };
+
+  // 保存大纲的处理函数 - 优化防重复
+  const handleSaveOutline = async (title: string, content: string) => {
+    console.log('保存大纲:', title);
+    const success = await saveGeneratedOutline(title, content);
+    if (success) {
+      // 不需要再次调用 loadLocalOutlines，因为 saveGeneratedOutline 已经更新了状态
+      closeGenerateDialog();
+      toast.success('大纲已保存');
+    }
+    return success;
+  };
+
+  // 只返回本地文件，不包括云端文件
+  const allOutlines = localOutlines;
 
   return (
-    <>
+    <ErrorBoundary>
       <div className="min-h-screen bg-background">
         <div className="max-w-screen-xl mx-auto pt-4 px-4">
           <Button 
@@ -80,54 +408,114 @@ const OutlineLibrary = () => {
           </Button>
         </div>
         
-        <SimpleOutlineHeader 
-          title="大纲库"
-          isUserLoggedIn={!!user}
-        />
-
         <div className="max-w-screen-xl mx-auto p-4">
+          <div className="flex items-center justify-between mb-6">
+            <h1 className="text-3xl font-bold">大纲规则库</h1>
+            <div className="flex items-center gap-2">
+              {!user ? (
+                <Button onClick={handleLogin}>
+                  登录以使用云端功能
+                </Button>
+              ) : null}
+            </div>
+          </div>
+
+          {user && (
+            <div className="mb-6">
+              <OutlineCloudSyncDropdown 
+                outlineFiles={allOutlines}
+                rules={rules}
+                onUploadSuccess={() => {
+                  loadFromCloud();
+                }}
+              />
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            <div className="lg:col-span-1">
+            {/* 左侧侧边栏：手机隐藏，桌面显示 */}
+            <div className={`lg:col-span-1 hidden md:block`}>
               <OutlineSidebar
-                files={outlineFiles}
+                files={allOutlines}
                 selectedFileId={selectedFileId}
-                onFileSelect={setSelectedFileId}
+                onFileSelect={loadRulesFromLocalFile}
                 onDeleteLocal={deleteLocalFile}
                 onDeleteCloud={deleteCloudFile}
                 onRename={renameLocalFile}
-                onUpdate={handleFileUpdate}
+                onUpdate={() => {
+                  loadLocalOutlines();
+                  loadFromCloud();
+                }}
               />
             </div>
 
+            {/* 右侧主内容区 */}
             <div className="lg:col-span-3">
-              <OutlineContentViewer
-                file={selectedOutlineFile}
-                open={false}
-                onOpenChange={() => {}}
-                onUpdate={handleFileUpdate}
+              {/* 顶部操作按钮 */}
+              <div className="flex gap-2 mb-3">
+                <ImportButton onClick={handleImportClick} />
+                <Button size="sm" variant="outline" onClick={handleAddRule} className="px-3 py-1">
+                  添加规则
+                </Button>
+                <GenerateOutlineButton onClick={openGenerateDialog} disabled={rules.length === 0} />
+              </div>
+              <OutlineRuleTable
+                rules={rules}
+                fileName={fileName}
+                currentPage={currentPage}
+                totalPages={totalPages}
+                loading={loading}
+                onRuleAdd={handleAddRule}
+                onPageChange={handlePageChange}
+                onImport={handleImportClick}
+                onExport={() => {}} // 空函数，保持接口兼容性
+                onGenerate={openGenerateDialog}
               />
             </div>
           </div>
+          {/* 移动端悬浮按钮 */}
+          {isMobile && (
+            <OutlineSidebarSheetButton
+              files={allOutlines}
+              selectedFileId={selectedFileId}
+              onFileSelect={loadRulesFromLocalFile}
+              onDeleteLocal={deleteLocalFile}
+              onDeleteCloud={deleteCloudFile}
+              onRename={renameLocalFile}
+              onUpdate={() => {
+                loadLocalOutlines();
+                loadFromCloud();
+              }}
+            />
+          )}
         </div>
 
-        <OutlineGenerationDialog
-          isOpen={isGenerationDialogOpen}
+        {/* 使用增强版的生成对话框 */}
+        <EnhancedGenerationDialog
+          isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          rules={[]}
-          selectedRules={[]}
-          onToggleRule={() => {}}
+          generatedOutline={generatedOutline}
           onGenerate={handleGenerateOutline}
-          onCancel={() => setIsGenerationDialogOpen(false)}
+          onClose={closeGenerateDialog}
+          onSaveOutline={handleSaveOutline}
+        />
+
+        {/* 只保留导入对话框 */}
+        <OutlineImportDialog
+          open={isImportDialogOpen}
+          onOpenChange={setIsImportDialogOpen}
+          onImport={importRules}
+        />
+
+        <OverwriteConfirmDialog
+          isOpen={overwriteDialog.isOpen}
+          fileName={overwriteDialog.fileName}
+          fileType={overwriteDialog.fileType}
+          onConfirm={handleOverwriteConfirm}
+          onCancel={handleOverwriteCancel}
         />
       </div>
-
-      {/* AI功能提示弹框 */}
-      <AiFunctionTipDialog
-        open={currentTip.isOpen}
-        onOpenChange={closeTip}
-        functionName={getFunctionName(currentTip.functionType)}
-      />
-    </>
+    </ErrorBoundary>
   );
 };
 

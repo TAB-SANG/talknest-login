@@ -30,37 +30,6 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
   const { user } = useAuth();
   const [uploading, setUploading] = useState(false);
 
-  // 超级严格的大纲数据检测函数
-  const hasOutlineData = (obj: any): boolean => {
-    if (!obj || typeof obj !== 'object') return false;
-    
-    // 检查直接属性
-    const outlineProps = [
-      'rules', 'isGeneratedOutline', 'outlineContent', 'rule_name',
-      'parameters', 'explanation', 'purpose', 'chapter_cycle',
-      'placement', 'reader_attraction', 'novel_types'
-    ];
-    
-    if (outlineProps.some(prop => obj.hasOwnProperty(prop))) {
-      return true;
-    }
-    
-    // 递归检查嵌套对象
-    if (obj.novel && hasOutlineData(obj.novel)) return true;
-    if (obj.content && hasOutlineData(obj.content)) return true;
-    
-    // 检查数组
-    if (Array.isArray(obj.novels)) {
-      return obj.novels.some((item: any) => hasOutlineData(item));
-    }
-    
-    if (Array.isArray(obj)) {
-      return obj.some(item => hasOutlineData(item));
-    }
-    
-    return false;
-  };
-
   const handleUpload = async () => {
     if (!user) {
       toast.error('请先登录');
@@ -72,22 +41,46 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
       return;
     }
 
-    // 如果是小说类型，绝对禁止包含大纲数据
-    if (fileType === 'novel') {
-      if (hasOutlineData(data)) {
-        console.error('尝试上传包含大纲数据的文件作为小说:', fileName);
-        toast.error('检测到大纲数据，绝对禁止作为小说上传');
+    // 检查数据类型，如果是小说类型，确保数据结构正确
+    if (fileType === 'novel' && data) {
+      // 检查是否包含大纲相关的错误数据
+      const hasOutlineMarkers = data.rules || 
+                               data.isGeneratedOutline || 
+                               data.outlineContent ||
+                               data.rule_name ||
+                               data.parameters;
+      
+      if (hasOutlineMarkers) {
+        toast.error('检测到大纲数据，无法作为小说上传');
         return;
       }
       
-      // 额外检查文件名
-      const lowerFileName = fileName.toLowerCase();
-      if (lowerFileName.includes('大纲') || 
-          lowerFileName.includes('outline') || 
-          lowerFileName.includes('规则') || 
-          lowerFileName.includes('rule')) {
-        toast.error('文件名包含大纲关键词，无法作为小说上传');
-        return;
+      // 如果是单个小说，检查小说对象本身
+      if (data.novel) {
+        const novelHasOutlineMarkers = data.novel.rules || 
+                                     data.novel.isGeneratedOutline || 
+                                     data.novel.outlineContent ||
+                                     data.novel.rule_name ||
+                                     data.novel.parameters;
+        if (novelHasOutlineMarkers) {
+          toast.error('检测到大纲数据，无法作为小说上传');
+          return;
+        }
+      }
+      
+      // 如果是小说数组，检查每个小说
+      if (data.novels && Array.isArray(data.novels)) {
+        const hasOutlineData = data.novels.some(novel => 
+          novel.rules || 
+          novel.isGeneratedOutline || 
+          novel.outlineContent ||
+          novel.rule_name ||
+          novel.parameters
+        );
+        if (hasOutlineData) {
+          toast.error('检测到大纲数据，无法作为小说上传');
+          return;
+        }
       }
     }
 

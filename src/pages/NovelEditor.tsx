@@ -65,44 +65,6 @@ const NovelEditor = () => {
     return novels.some(novel => novel.title === title);
   };
 
-  // 超级严格的大纲数据检查函数
-  const isOutlineData = (data: any): boolean => {
-    if (!data || typeof data !== 'object') return false;
-    
-    // 检查是否包含大纲相关的任何属性
-    const outlineProperties = [
-      'rules', 'isGeneratedOutline', 'outlineContent', 'rule_name',
-      'parameters', 'explanation', 'purpose', 'chapter_cycle',
-      'placement', 'reader_attraction', 'novel_types'
-    ];
-    
-    const hasOutlineProps = outlineProperties.some(prop => 
-      data.hasOwnProperty(prop) && data[prop] !== undefined && data[prop] !== null
-    );
-    
-    if (hasOutlineProps) return true;
-    
-    // 检查嵌套对象
-    if (data.content && typeof data.content === 'object') {
-      return isOutlineData(data.content);
-    }
-    
-    if (data.novel && typeof data.novel === 'object') {
-      return isOutlineData(data.novel);
-    }
-    
-    if (Array.isArray(data.novels)) {
-      return data.novels.some((item: any) => isOutlineData(item));
-    }
-    
-    // 检查名称关键词
-    const name = (data.name || data.title || '').toLowerCase();
-    return name.includes('大纲') || 
-           name.includes('outline') || 
-           name.includes('规则') || 
-           name.includes('rule');
-  };
-
   // 处理覆盖确认
   const handleOverwriteConfirm = () => {
     if (overwriteDialog.pendingAction) {
@@ -147,29 +109,28 @@ const NovelEditor = () => {
     }
   };
 
-  // 处理云端文件加载 - 绝对禁止加载大纲文件
+  // 处理云端文件加载 - 加强过滤，严格防止大纲文件加载
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
       console.log('检测到云端文件加载请求:', state.cloudFile);
       
-      // 严格检查：只处理明确标记为小说的文件
-      if (state.cloudFile.type !== 'novel') {
-        console.log('文件类型不是小说，拒绝加载:', state.cloudFile.type);
-        toast.error('该文件不是小说文件，无法加载到小说库');
-        window.history.replaceState({}, document.title);
-        return;
+      // 严格检查文件类型 - 只处理明确的小说文件
+      if (state.cloudFile.type === 'novel') {
+        // 额外检查：确保内容不包含大纲数据
+        const content = state.cloudFile.content;
+        if (content && (content.rules || content.isGeneratedOutline || content.outlineContent)) {
+          console.log('检测到大纲数据，拒绝加载到小说库');
+          toast.error('检测到大纲数据，无法加载到小说库');
+          window.history.replaceState({}, document.title);
+          return;
+        }
+        
+        handleCloudFileLoad(state);
+      } else {
+        console.log('非小说文件，跳过加载:', state.cloudFile.type);
+        toast.info('该文件不是小说文件，无法加载到小说库');
       }
-      
-      // 超级严格检查：确保内容不包含任何大纲数据
-      if (isOutlineData(state.cloudFile)) {
-        console.log('检测到大纲数据，绝对拒绝加载');
-        toast.error('检测到大纲数据，绝对禁止加载到小说库');
-        window.history.replaceState({}, document.title);
-        return;
-      }
-      
-      handleCloudFileLoad(state);
       
       // 清除location state以避免重复加载
       window.history.replaceState({}, document.title);
@@ -183,25 +144,35 @@ const NovelEditor = () => {
       
       const content = cloudFile.content;
       
-      // 再次确认文件类型
+      // 严格检查文件类型，只处理小说类型的文件
       if (cloudFile.type !== 'novel') {
+        console.log('文件类型不是小说，跳过加载:', cloudFile.type);
         toast.error('该文件不是小说文件，无法加载到小说库');
         return;
       }
       
-      // 最后一道防线：确保内容绝对不包含大纲数据
-      if (isOutlineData(content)) {
-        console.log('内容包含大纲数据，绝对拒绝加载');
-        toast.error('检测到大纲数据，绝对禁止加载到小说库');
+      // 多重检查：确保内容不包含任何大纲数据
+      if (content.rules || content.isGeneratedOutline || content.outlineContent) {
+        console.log('检测到大纲数据，拒绝加载到小说库');
+        toast.error('检测到大纲数据，无法加载到小说库');
         return;
       }
       
       if (cloudFile.subtype === 'complete' && content.novels) {
-        // 过滤掉任何可能的大纲数据
+        // 严格过滤掉任何可能的大纲数据
         const validNovels = content.novels.filter((novel: any) => {
-          return !isOutlineData(novel) && 
-                 novel.chapters && 
-                 Array.isArray(novel.chapters);
+          const isValid = novel && 
+                         novel.chapters && 
+                         Array.isArray(novel.chapters) &&
+                         !novel.rules &&
+                         !novel.isGeneratedOutline &&
+                         !novel.outlineContent;
+          
+          if (!isValid && novel) {
+            console.log('过滤掉包含大纲数据的项目:', novel.title || novel.name);
+          }
+          
+          return isValid;
         });
         
         if (validNovels.length === 0) {
@@ -227,9 +198,9 @@ const NovelEditor = () => {
         await loadCompleteNovelLibrary({ novels: validNovels });
         
       } else if (cloudFile.subtype === 'single' && content.novel) {
-        // 检查单个小说
-        if (isOutlineData(content.novel)) {
-          toast.error('检测到大纲数据，绝对禁止加载到小说库');
+        // 检查单个小说是否为有效小说数据
+        if (content.novel.rules || content.novel.isGeneratedOutline || content.novel.outlineContent) {
+          toast.error('检测到大纲数据，无法加载到小说库');
           return;
         }
         
@@ -246,6 +217,7 @@ const NovelEditor = () => {
         await loadSingleNovel(content);
         
       } else {
+        console.error('不支持的小说文件格式:', content);
         toast.error('云端小说文件格式不正确或不支持');
       }
     } catch (error) {
