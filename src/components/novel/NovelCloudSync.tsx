@@ -16,9 +16,9 @@ const NovelCloudSync: React.FC<NovelCloudSyncProps> = ({ novel, onUploadSuccess 
   const [selectedOption, setSelectedOption] = useState<'complete' | 'summary' | 'chapter' | null>(null);
   const [selectedChapterIndex, setSelectedChapterIndex] = useState<number>(0);
 
-  // 准备完整小说数据
+  // 准备完整小说数据 - 确保不包含大纲相关字段
   const prepareCompleteNovelData = () => {
-    return {
+    const cleanNovel = {
       id: novel.id,
       title: novel.title,
       description: novel.description,
@@ -28,27 +28,36 @@ const NovelCloudSync: React.FC<NovelCloudSyncProps> = ({ novel, onUploadSuccess 
       createdAt: novel.createdAt,
       updatedAt: novel.updatedAt
     };
+    
+    console.log('准备上传完整小说数据:', cleanNovel.title);
+    return cleanNovel;
   };
 
   // 准备摘要数据
   const prepareSummaryData = () => {
-    return {
+    const summaryData = {
       novelId: novel.id,
       novelTitle: novel.title,
       summary: novel.summary,
       chapterCount: novel.chapters.length
     };
+    
+    console.log('准备上传摘要数据:', summaryData.novelTitle);
+    return summaryData;
   };
 
   // 准备章节数据
   const prepareChapterData = (chapterIndex: number) => {
     const chapter = novel.chapters[chapterIndex];
-    return {
+    const chapterData = {
       novelId: novel.id,
       novelTitle: novel.title,
       chapter: chapter,
       chapterIndex: chapterIndex
     };
+    
+    console.log('准备上传章节数据:', `${chapterData.novelTitle} - ${chapter.title}`);
+    return chapterData;
   };
 
   const handleOptionSelect = (option: 'complete' | 'summary' | 'chapter') => {
@@ -56,6 +65,7 @@ const NovelCloudSync: React.FC<NovelCloudSyncProps> = ({ novel, onUploadSuccess 
   };
 
   const handleUploadSuccess = () => {
+    console.log('小说数据上传成功');
     setSelectedOption(null);
     if (onUploadSuccess) {
       onUploadSuccess();

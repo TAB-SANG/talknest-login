@@ -41,11 +41,43 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
       return;
     }
 
+    // 额外检查：如果是小说类型，确保数据不包含大纲内容
+    if (fileType === 'novel' && data) {
+      if (data.rules || data.isGeneratedOutline || data.outlineContent) {
+        toast.error('检测到大纲数据，无法作为小说上传');
+        return;
+      }
+      
+      // 如果是单个小说，检查小说对象本身
+      if (data.novel && (data.novel.rules || data.novel.isGeneratedOutline || data.novel.outlineContent)) {
+        toast.error('检测到大纲数据，无法作为小说上传');
+        return;
+      }
+      
+      // 如果是小说数组，检查每个小说
+      if (data.novels && Array.isArray(data.novels)) {
+        const hasOutlineData = data.novels.some(novel => 
+          novel.rules || novel.isGeneratedOutline || novel.outlineContent
+        );
+        if (hasOutlineData) {
+          toast.error('检测到大纲数据，无法作为小说上传');
+          return;
+        }
+      }
+    }
+
     try {
       setUploading(true);
       
       const cloudService = new UnifiedCloudService(user.id);
       const fileSize = JSON.stringify(data).length;
+      
+      console.log('上传文件到云端:', {
+        fileName,
+        fileType,
+        fileSubtype,
+        fileSize: `${(fileSize / 1024).toFixed(2)}KB`
+      });
       
       const success = await cloudService.uploadFile({
         name: fileName,

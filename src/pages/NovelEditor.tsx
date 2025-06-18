@@ -55,10 +55,8 @@ const NovelEditor = () => {
     handleSaveEdit
   } = useNovelTitleEditor();
 
-  // 移除强制同步逻辑，避免无限加载
-  // 只在用户明确需要时才进行同步
+  // 保持现有的 useEffect - 不自动同步
   useEffect(() => {
-    // 移除自动同步，减少不必要的网络请求
     console.log('NovelEditor 已加载，当前小说数量:', novels.length);
   }, [novels.length]);
 
@@ -91,16 +89,13 @@ const NovelEditor = () => {
     toast.info('文件加载已取消');
   };
 
-  // 强化的删除处理函数
+  // 强化的删除处理函数 - 保持现有逻辑
   const handleEnhancedDeleteNovel = async (novelId: string) => {
     try {
       console.log('开始删除小说:', novelId);
-      
-      // 1. 先从本地删除
       await handleDeleteNovel(novelId);
       console.log('本地删除完成');
       
-      // 2. 如果用户已登录，同步删除到云端（但不自动重新加载）
       if (user) {
         try {
           console.log('删除操作完成，无需自动重新加载');
@@ -108,23 +103,33 @@ const NovelEditor = () => {
           console.error('删除后处理失败:', error);
         }
       }
-      
     } catch (error) {
       console.error('删除小说失败:', error);
       toast.error('删除小说失败');
     }
   };
 
-  // 处理云端文件加载 - 只处理明确的小说文件
+  // 处理云端文件加载 - 加强过滤，严格防止大纲文件加载
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
-      // 确保只处理小说类型的文件
+      console.log('检测到云端文件加载请求:', state.cloudFile);
+      
+      // 严格检查文件类型 - 只处理明确的小说文件
       if (state.cloudFile.type === 'novel') {
-        console.log('检测到云端小说文件加载请求:', state);
+        // 额外检查：确保内容不包含大纲数据
+        const content = state.cloudFile.content;
+        if (content && (content.rules || content.isGeneratedOutline || content.outlineContent)) {
+          console.log('检测到大纲数据，拒绝加载到小说库');
+          toast.error('检测到大纲数据，无法加载到小说库');
+          window.history.replaceState({}, document.title);
+          return;
+        }
+        
         handleCloudFileLoad(state);
       } else {
         console.log('非小说文件，跳过加载:', state.cloudFile.type);
+        toast.info('该文件不是小说文件，无法加载到小说库');
       }
       
       // 清除location state以避免重复加载
@@ -146,7 +151,7 @@ const NovelEditor = () => {
         return;
       }
       
-      // 额外检查：确保内容不包含大纲数据
+      // 多重检查：确保内容不包含任何大纲数据
       if (content.rules || content.isGeneratedOutline || content.outlineContent) {
         console.log('检测到大纲数据，拒绝加载到小说库');
         toast.error('检测到大纲数据，无法加载到小说库');
@@ -154,15 +159,21 @@ const NovelEditor = () => {
       }
       
       if (cloudFile.subtype === 'complete' && content.novels) {
-        // 过滤掉任何可能的大纲数据
-        const validNovels = content.novels.filter((novel: any) => 
-          novel && 
-          novel.chapters && 
-          Array.isArray(novel.chapters) &&
-          !novel.rules &&
-          !novel.isGeneratedOutline &&
-          !novel.outlineContent
-        );
+        // 严格过滤掉任何可能的大纲数据
+        const validNovels = content.novels.filter((novel: any) => {
+          const isValid = novel && 
+                         novel.chapters && 
+                         Array.isArray(novel.chapters) &&
+                         !novel.rules &&
+                         !novel.isGeneratedOutline &&
+                         !novel.outlineContent;
+          
+          if (!isValid && novel) {
+            console.log('过滤掉包含大纲数据的项目:', novel.title || novel.name);
+          }
+          
+          return isValid;
+        });
         
         if (validNovels.length === 0) {
           toast.error('文件中没有找到有效的小说数据');
