@@ -5,13 +5,13 @@ import { Novel } from '@/types/novel';
 
 interface NovelCardProps {
   novel: Novel;
-  onClick: (id: string) => void;
+  onClick: (novel: Novel) => void;
 }
 
 const NovelCard = ({ novel, onClick }: NovelCardProps) => {
   const handleClick = () => {
-    console.log('NovelCard clicked, novelId:', novel.id);
-    onClick(novel.id);
+    console.log('NovelCard clicked, novel:', novel.title, novel.id);
+    onClick(novel);
   };
 
   return (
@@ -22,7 +22,7 @@ const NovelCard = ({ novel, onClick }: NovelCardProps) => {
       <FolderIcon className="h-16 w-16 text-yellow-400 mb-4" />
       <p className="text-center font-medium truncate w-full">{novel.title}</p>
       <p className="text-xs text-muted-foreground mt-1">
-        {novel.chapters.length} 章节
+        {novel.chapters?.length || 0} 章节
       </p>
     </div>
   );

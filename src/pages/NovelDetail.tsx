@@ -26,10 +26,10 @@ import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, addChapter, deleteNovel, selectNovel } = useNovel();
+  const { novels, addChapter, deleteNovel } = useNovel();
   const { user } = useAuth();
   
-  const [novel, setNovel] = useState(novels.find(n => n.id === novelId) || null);
+  const [novel, setNovel] = useState(null);
   const [chapterTitle, setChapterTitle] = useState('');
   const [chapterContent, setChapterContent] = useState('');
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
@@ -40,30 +40,12 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
-  // 简化的小说数据获取逻辑
+  // 简化小说数据获取逻辑
   useEffect(() => {
-    if (!novelId) {
-      toast.error('小说ID无效');
-      navigate('/novel-editor');
-      return;
-    }
-
-    const foundNovel = novels.find(n => n.id === novelId);
-    if (foundNovel) {
-      setNovel(foundNovel);
-      selectNovel(novelId);
-    } else {
-      toast.error('找不到指定的小说');
-      navigate('/novel-editor');
-    }
-  }, [novelId, novels, navigate, selectNovel]);
-
-  // 监听novels变化，更新当前小说数据
-  useEffect(() => {
-    if (novelId) {
-      const updatedNovel = novels.find(n => n.id === novelId);
-      if (updatedNovel) {
-        setNovel(updatedNovel);
+    if (novelId && novels.length > 0) {
+      const foundNovel = novels.find(n => n.id === novelId);
+      if (foundNovel) {
+        setNovel(foundNovel);
       }
     }
   }, [novelId, novels]);
@@ -225,7 +207,7 @@ const NovelDetail = () => {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <div className="text-gray-500 mb-4">小说不存在或加载失败</div>
+          <div className="text-gray-500 mb-4">加载中...</div>
           <Button onClick={handleBackToNovels}>返回小说库</Button>
         </div>
       </div>
@@ -305,7 +287,7 @@ const NovelDetail = () => {
             <div className="grid gap-2">
               <div className="text-sm font-medium">章节列表</div>
               <ScrollArea className="h-[200px] w-full rounded-md border">
-                {novel.chapters.length > 0 ? (
+                {novel.chapters && novel.chapters.length > 0 ? (
                   <div className="p-2">
                     {novel.chapters.map((chapter, index) => (
                       <div key={chapter.id} className="mb-2">

@@ -13,7 +13,6 @@ export function useNovelState() {
     clearLocalStorage,
     mergeNovels,
     handleFileSystemStorage,
-    restoreFromBackup,
     saveNovelsToStorage
   } = useNovelStorage();
 
@@ -41,13 +40,12 @@ export function useNovelState() {
     selectNovel,
     clearLocalStorage,
     mergeNovels,
-    restoreFromBackup,
     isFileSystemEnabled,
     isFileSystemSupported,
     loadFromFileSystem,
     enableFileSystem,
     exportAllNovels,
     importNovels,
-    saveNovelsToStorage // 暴露手动保存函数
+    saveNovelsToStorage
   };
 }
