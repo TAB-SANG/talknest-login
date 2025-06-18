@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from 'react-router-dom';
@@ -13,13 +14,13 @@ import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
 import { useNovelEditing } from '@/hooks/useNovelEditing';
 import { useNovel } from '@/contexts/NovelContext';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Download } from 'lucide-react';
 import { Novel } from '@/types/novel';
 
 const NovelEditor = () => {
   const { user } = useAuth();
   const location = useLocation();
-  const { mergeNovels, syncToSupabase, loadFromSupabase } = useNovel();
+  const { mergeNovels } = useNovel();
   const [overwriteDialog, setOverwriteDialog] = useState<{
     isOpen: boolean;
     fileName: string;
@@ -43,7 +44,8 @@ const NovelEditor = () => {
     handleCreateNovel,
     handleDeleteNovel,
     handleLogin,
-    handleBackToDashboard
+    handleBackToDashboard,
+    handleManualImportFromCloud
   } = useNovelEditing();
   
   const {
@@ -55,10 +57,10 @@ const NovelEditor = () => {
     handleSaveEdit
   } = useNovelTitleEditor();
 
-  // 保持现有的 useEffect - 不自动同步
+  // 只在组件加载时打印信息，不进行任何自动同步
   useEffect(() => {
     console.log('NovelEditor 已加载，当前小说数量:', novels.length);
-  }, [novels.length]);
+  }, []); // 空依赖数组，只在组件挂载时执行
 
   // 检查是否存在同名小说
   const checkDuplicateNovel = (title: string): boolean => {
@@ -89,27 +91,7 @@ const NovelEditor = () => {
     toast.info('文件加载已取消');
   };
 
-  // 强化的删除处理函数 - 保持现有逻辑
-  const handleEnhancedDeleteNovel = async (novelId: string) => {
-    try {
-      console.log('开始删除小说:', novelId);
-      await handleDeleteNovel(novelId);
-      console.log('本地删除完成');
-      
-      if (user) {
-        try {
-          console.log('删除操作完成，无需自动重新加载');
-        } catch (error) {
-          console.error('删除后处理失败:', error);
-        }
-      }
-    } catch (error) {
-      console.error('删除小说失败:', error);
-      toast.error('删除小说失败');
-    }
-  };
-
-  // 处理云端文件加载 - 加强过滤，严格防止大纲文件加载
+  // 处理云端文件加载 - 只在用户明确操作时触发
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction) {
@@ -284,13 +266,25 @@ const NovelEditor = () => {
 
         <div className="max-w-screen-xl mx-auto p-4 space-y-6">
           {user && (
-            <NovelCloudSyncDropdown 
-              novels={novels}
-              onUploadSuccess={() => {
-                console.log('小说上传成功');
-                toast.success('小说已成功上传到云端');
-              }}
-            />
+            <div className="flex gap-4">
+              <NovelCloudSyncDropdown 
+                novels={novels}
+                onUploadSuccess={() => {
+                  console.log('小说上传成功');
+                  toast.success('小说已成功上传到云端');
+                }}
+              />
+              
+              <Button
+                variant="outline"
+                onClick={handleManualImportFromCloud}
+                disabled={isLoading}
+                className="flex items-center gap-2"
+              >
+                <Download className="h-4 w-4" />
+                手动从云端加载
+              </Button>
+            </div>
           )}
 
           <NovelSearch 
@@ -306,7 +300,7 @@ const NovelEditor = () => {
               onCreateClick={() => setIsCreateDialogOpen(true)}
               searchQuery={searchQuery}
               onEditClick={(novel) => handleStartEdit(novel.id, novel.title)}
-              onDeleteClick={handleEnhancedDeleteNovel}
+              onDeleteClick={handleDeleteNovel}
               editingNovelId={editingNovelId}
               editTitle={editTitle}
               onEditTitleChange={setEditTitle}

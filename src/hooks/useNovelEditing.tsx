@@ -38,33 +38,37 @@ export function useNovelEditing() {
     }
 
     try {
+      setIsLoading(true);
       const newNovel = await createNovel(title, description);
       console.info('创建小说成功:', { id: newNovel.id, title: newNovel.title });
       
-      // 如果用户已登录，立即强制同步到云端
+      // 如果用户已登录，手动同步到云端（不自动重新加载）
       if (user) {
         try {
-          console.log('立即同步新小说到云端...');
+          console.log('手动同步新小说到云端...');
           await syncToSupabase(newNovel.id);
-          // 同步后立即从云端加载确保一致性
-          await loadFromSupabase();
-          console.log('新小说已同步到云端并重新加载');
+          console.log('新小说已同步到云端');
+          toast.success('小说创建成功并已同步到云端');
         } catch (error) {
           console.error('同步到云端失败:', error);
-          toast.error('小说创建成功，但同步到云端失败');
+          toast.success('小说创建成功，但同步到云端失败');
         }
+      } else {
+        toast.success('小说创建成功');
       }
       
-      toast.success('小说创建成功');
       setIsCreateDialogOpen(false);
     } catch (error) {
       console.error('创建小说失败:', error);
       toast.error('创建小说失败');
+    } finally {
+      setIsLoading(false);
     }
   };
   
   const handleDeleteNovel = async (novelId: string) => {
     try {
+      setIsLoading(true);
       console.log('开始删除小说:', novelId);
       
       // 1. 先从本地删除
@@ -100,27 +104,22 @@ export function useNovelEditing() {
           }
           
           console.log('数据库删除完成');
-          
-          // 3. 立即强制同步到云端并重新加载数据，确保前后端一致
-          try {
-            console.log('删除后立即同步到云端...');
-            await loadFromSupabase();
-            console.log('删除后数据重新同步完成');
-          } catch (error) {
-            console.error('删除后重新同步数据失败:', error);
-          }
+          toast.success('小说已删除并同步到云端');
           
         } catch (error) {
           console.error('数据库删除失败:', error);
-          toast.error('删除失败，请重试');
+          toast.error('本地删除成功，但云端删除失败');
           return;
         }
+      } else {
+        toast.success('小说已删除');
       }
       
-      toast.success('小说已删除');
     } catch (error) {
       console.error('删除小说失败:', error);
       toast.error('删除小说失败');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -130,6 +129,29 @@ export function useNovelEditing() {
   
   const handleBackToDashboard = () => {
     navigate('/dashboard');
+  };
+
+  // 手动从云端导入小说 - 只在用户明确操作时调用
+  const handleManualImportFromCloud = async () => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      console.log('手动从云端加载小说...');
+      
+      // 手动调用loadFromSupabase
+      await loadFromSupabase();
+      
+      toast.success('从云端加载完成');
+    } catch (error) {
+      console.error('从云端加载失败:', error);
+      toast.error('从云端加载失败');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleImportFromCloud = async (cloudNovels: Novel[]) => {
@@ -180,6 +202,7 @@ export function useNovelEditing() {
     handleLogin,
     handleBackToDashboard,
     updateNovelTitle,
-    handleImportFromCloud
+    handleImportFromCloud,
+    handleManualImportFromCloud // 新增手动导入函数
   };
 }
