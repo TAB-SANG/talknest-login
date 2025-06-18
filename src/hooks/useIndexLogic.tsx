@@ -9,7 +9,7 @@ export function useIndexLogic() {
   const { createNewConversation } = useApi();
   const [isNovelSelectionOpen, setIsNovelSelectionOpen] = useState(false);
 
-  // Data consistency check
+  // 改进的数据一致性检查
   useEffect(() => {
     console.log('=== 数据一致性检查 - 直接从 NovelContext ===');
     console.log('NovelContext 中的小说列表:', novels.map(n => ({ id: n.id, title: n.title })));

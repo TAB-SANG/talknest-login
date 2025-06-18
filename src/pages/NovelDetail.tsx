@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -35,7 +34,7 @@ interface Chapter {
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, addChapter, deleteNovel } = useNovel();
+  const { novels, addChapter, deleteNovel, selectNovel } = useNovel();
   const { user } = useAuth();
   const [novel, setNovel] = useState(novels.find(n => n.id === novelId) || null);
   const [chapterTitle, setChapterTitle] = useState('');
@@ -49,14 +48,38 @@ const NovelDetail = () => {
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
   useEffect(() => {
-    const currentNovel = novels.find(n => n.id === novelId) || null;
-    setNovel(currentNovel);
+    console.log('NovelDetail 组件加载，参数 novelId:', novelId);
+    console.log('可用小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
     
-    // 如果找不到小说，检查是否是加载问题
-    if (!currentNovel && novelId) {
-      console.error('找不到ID为', novelId, '的小说，当前小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    if (novelId) {
+      const currentNovel = novels.find(n => n.id === novelId);
+      
+      if (currentNovel) {
+        console.log('找到小说:', currentNovel.title);
+        setNovel(currentNovel);
+        // 确保选中状态同步
+        selectNovel(novelId);
+      } else {
+        console.error('未找到ID为', novelId, '的小说');
+        console.log('localStorage中的小说数据:', localStorage.getItem('novels'));
+        
+        // 尝试从localStorage直接加载
+        try {
+          const storedNovels = localStorage.getItem('novels');
+          if (storedNovels) {
+            const parsedNovels = JSON.parse(storedNovels);
+            const foundNovel = parsedNovels.find((n: any) => n.id === novelId);
+            if (foundNovel) {
+              console.log('从localStorage找到小说:', foundNovel.title);
+              setNovel(foundNovel);
+            }
+          }
+        } catch (error) {
+          console.error('从localStorage加载小说失败:', error);
+        }
+      }
     }
-  }, [novelId, novels]);
+  }, [novelId, novels, selectNovel]);
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -103,7 +126,6 @@ const NovelDetail = () => {
       return;
     }
 
-    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
     if (showTip('summary')) {
       return;
     }
@@ -133,7 +155,6 @@ const NovelDetail = () => {
       const data = await response.json();
 
       if (data.summary) {
-        // 直接更新本地状态
         setNovel(prev => prev ? { ...prev, summary: data.summary, updatedAt: new Date() } : null);
         toast.success('摘要生成成功');
       } else {
@@ -158,7 +179,6 @@ const NovelDetail = () => {
       return;
     }
 
-    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
     if (showTip('writing')) {
       return;
     }
@@ -223,9 +243,28 @@ const NovelDetail = () => {
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-center">
-          <div className="text-gray-500 mb-4">小说不存在或加载失败</div>
-          <Button onClick={handleBackToNovels}>返回小说库</Button>
+        <div className="text-center space-y-4">
+          <div className="text-gray-500 mb-4">
+            {novelId ? `未找到ID为 ${novelId} 的小说` : '小说ID无效'}
+          </div>
+          <div className="text-sm text-gray-400">
+            可能原因：小说不存在、ID错误或数据加载失败
+          </div>
+          <div className="space-y-2">
+            <Button onClick={handleBackToNovels}>返回小说库</Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                console.log('调试信息:');
+                console.log('novelId:', novelId);
+                console.log('novels数量:', novels.length);
+                console.log('novels:', novels.map(n => ({ id: n.id, title: n.title })));
+                console.log('localStorage novels:', localStorage.getItem('novels'));
+              }}
+            >
+              输出调试信息
+            </Button>
+          </div>
         </div>
       </div>
     );
@@ -304,7 +343,7 @@ const NovelDetail = () => {
             <div className="grid gap-2">
               <div className="text-sm font-medium">章节列表</div>
               <ScrollArea className="h-[200px] w-full rounded-md border">
-                {novel.chapters.length > 0 ? (
+                {novel.chapters && novel.chapters.length > 0 ? (
                   <div className="p-2">
                     {novel.chapters.map((chapter, index) => (
                       <div key={chapter.id} className="mb-2">
@@ -354,7 +393,6 @@ const NovelDetail = () => {
         </Card>
       </div>
       
-      {/* AI功能提示弹框 */}
       <AiFunctionTipDialog
         open={currentTip.isOpen}
         onOpenChange={closeTip}
