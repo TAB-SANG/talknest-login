@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -15,9 +16,7 @@ export function useNovelEditing() {
     selectNovel, 
     deleteNovel,
     updateNovelTitle,
-    mergeNovels,
-    syncToSupabase,
-    loadFromSupabase
+    syncToSupabase
   } = useNovel();
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,24 +107,6 @@ export function useNovelEditing() {
     navigate('/dashboard');
   };
 
-  const handleManualImportFromCloud = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      await loadFromSupabase();
-      toast.success('从云端加载完成');
-    } catch (error) {
-      console.error('从云端加载失败:', error);
-      toast.error('从云端加载失败');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   return {
     novels,
     searchQuery,
@@ -138,7 +119,6 @@ export function useNovelEditing() {
     handleDeleteNovel,
     handleLogin,
     handleBackToDashboard,
-    updateNovelTitle,
-    handleManualImportFromCloud
+    updateNovelTitle
   };
 }

@@ -14,7 +14,7 @@ import { useNovelTitleEditor } from '@/hooks/useNovelTitleEditor';
 import { useNovelEditing } from '@/hooks/useNovelEditing';
 import { useNovel } from '@/contexts/NovelContext';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Download } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { Novel } from '@/types/novel';
 
 const NovelEditor = () => {
@@ -44,8 +44,7 @@ const NovelEditor = () => {
     handleCreateNovel,
     handleDeleteNovel,
     handleLogin,
-    handleBackToDashboard,
-    handleManualImportFromCloud
+    handleBackToDashboard
   } = useNovelEditing();
   
   const {
@@ -56,16 +55,6 @@ const NovelEditor = () => {
     handleCancelEdit,
     handleSaveEdit
   } = useNovelTitleEditor();
-
-  // 只在组件加载时打印信息，不进行任何自动同步
-  useEffect(() => {
-    console.log('NovelEditor 已加载，当前小说数量:', novels.length);
-  }, []); // 空依赖数组，只在组件挂载时执行
-
-  // 检查是否存在同名小说
-  const checkDuplicateNovel = (title: string): boolean => {
-    return novels.some(novel => novel.title === title);
-  };
 
   // 处理覆盖确认
   const handleOverwriteConfirm = () => {
@@ -89,6 +78,11 @@ const NovelEditor = () => {
       pendingAction: null
     });
     toast.info('文件加载已取消');
+  };
+
+  // 检查是否存在同名小说
+  const checkDuplicateNovel = (title: string): boolean => {
+    return novels.some(novel => novel.title === title);
   };
 
   // 处理云端文件加载 - 只在用户明确操作时触发
@@ -274,16 +268,6 @@ const NovelEditor = () => {
                   toast.success('小说已成功上传到云端');
                 }}
               />
-              
-              <Button
-                variant="outline"
-                onClick={handleManualImportFromCloud}
-                disabled={isLoading}
-                className="flex items-center gap-2"
-              >
-                <Download className="h-4 w-4" />
-                手动从云端加载
-              </Button>
             </div>
           )}
 
