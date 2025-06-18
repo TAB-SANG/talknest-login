@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -29,7 +30,6 @@ const NovelDetail = () => {
   const { novels, addChapter, deleteNovel } = useNovel();
   const { user } = useAuth();
   
-  const [novel, setNovel] = useState(null);
   const [chapterTitle, setChapterTitle] = useState('');
   const [chapterContent, setChapterContent] = useState('');
   const [isSummaryLoading, setIsSummaryLoading] = useState(false);
@@ -40,15 +40,8 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
-  // 简化小说数据获取逻辑
-  useEffect(() => {
-    if (novelId && novels.length > 0) {
-      const foundNovel = novels.find(n => n.id === novelId);
-      if (foundNovel) {
-        setNovel(foundNovel);
-      }
-    }
-  }, [novelId, novels]);
+  // 直接从novels中找到当前小说
+  const novel = novels.find(n => n.id === novelId);
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -121,7 +114,6 @@ const NovelDetail = () => {
       const data = await response.json();
 
       if (data.summary) {
-        setNovel(prev => prev ? { ...prev, summary: data.summary, updatedAt: new Date() } : null);
         toast.success('摘要生成成功');
       } else {
         toast.error('摘要生成失败');
@@ -203,11 +195,12 @@ const NovelDetail = () => {
     }
   };
 
+  // 如果找不到小说，显示错误信息
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
-          <div className="text-gray-500 mb-4">加载中...</div>
+          <div className="text-gray-500 mb-4">找不到指定的小说</div>
           <Button onClick={handleBackToNovels}>返回小说库</Button>
         </div>
       </div>
@@ -253,7 +246,7 @@ const NovelDetail = () => {
                 placeholder="在此输入写作提示，例如：写一段主角在森林中迷路的场景。"
                 className="min-h-[80px] resize-none"
                 value={chapterPrompt}
-                onChange={(e) => setChapterPrompt(e.target.value)}
+                onChange={handleChapterPromptChange}
               />
               <Button onClick={generateNextChapter} disabled={isChapterLoading}>
                 {isChapterLoading ? '生成中...' : '生成下一章节'}
@@ -266,7 +259,7 @@ const NovelDetail = () => {
                 type="text"
                 placeholder="章节标题"
                 value={chapterTitle}
-                onChange={(e) => setChapterTitle(e.target.value)}
+                onChange={handleChapterTitleChange}
               />
             </div>
 
@@ -276,7 +269,7 @@ const NovelDetail = () => {
                 placeholder="章节内容"
                 className="min-h-[100px] resize-none"
                 value={chapterContent}
-                onChange={(e) => setChapterContent(e.target.value)}
+                onChange={handleChapterContentChange}
               />
             </div>
 
