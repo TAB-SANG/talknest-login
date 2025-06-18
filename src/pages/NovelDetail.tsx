@@ -40,16 +40,23 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
-  // 简单获取小说，如果没有就用默认值
-  const novel = novels.find(n => n.id === novelId) || {
-    id: novelId || '',
-    title: '当前小说',
-    description: '',
-    summary: '',
-    chapters: [],
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+  // 获取当前小说
+  const novel = novels.find(n => n.id === novelId);
+
+  // 如果找不到小说，显示错误页面
+  if (!novel) {
+    return (
+      <div className="container mx-auto p-4">
+        <Button variant="ghost" onClick={() => navigate('/novel-editor')} className="mb-4">
+          返回小说库
+        </Button>
+        <div className="text-center py-8">
+          <h2 className="text-xl font-semibold mb-4">小说未找到</h2>
+          <p className="text-gray-600 mb-4">请返回小说库重新选择</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
