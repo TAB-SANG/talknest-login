@@ -28,6 +28,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
+import { ArrowLeft, FileText, BookOpen } from 'lucide-react';
 
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
@@ -45,16 +46,22 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
-  // 获取当前小说，如果没有找到就使用默认值
-  const novel = novels.find(n => n.id === novelId) || {
-    id: novelId || '',
-    title: '当前小说',
-    description: '',
-    summary: '',
-    chapters: [],
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+  // 获取当前小说
+  const novel = novels.find(n => n.id === novelId);
+
+  if (!novel) {
+    return (
+      <div className="container mx-auto p-4">
+        <Button variant="ghost" onClick={() => navigate('/novel-editor')} className="mb-4">
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          返回小说库
+        </Button>
+        <div className="text-center">
+          <p className="text-gray-500">小说未找到</p>
+        </div>
+      </div>
+    );
+  }
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -205,154 +212,233 @@ const NovelDetail = () => {
   return (
     <>
       <div className="container mx-auto p-4 h-screen">
-        <Button variant="ghost" onClick={handleBackToNovels} className="mb-4">
-          返回小说库
-        </Button>
+        <div className="flex items-center justify-between mb-4">
+          <Button variant="ghost" onClick={handleBackToNovels} className="flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            返回小说库
+          </Button>
+          <h1 className="text-2xl font-bold">《{novel.title}》</h1>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm">
+              保存到本地文件
+            </Button>
+            <Button variant="outline" size="sm">
+              保存到云端
+            </Button>
+          </div>
+        </div>
 
         <ResizablePanelGroup
           direction="horizontal"
-          className="h-[calc(100vh-120px)] rounded-lg border"
+          className="h-[calc(100vh-140px)] rounded-lg border"
         >
-          {/* 左侧：小说库 - 章节列表 */}
-          <ResizablePanel defaultSize={50} minSize={30}>
-            <Card className="h-full border-0">
-              <CardHeader>
-                <CardTitle>{novel.title} - 章节列表</CardTitle>
-              </CardHeader>
-              <CardContent className="h-[calc(100%-80px)] overflow-y-auto">
-                <div className="space-y-4">
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">
-                      创建时间: {format(new Date(novel.createdAt), 'yyyy-MM-dd HH:mm:ss')}
-                    </div>
-                    <div className="text-sm font-medium">
-                      更新时间: {format(new Date(novel.updatedAt), 'yyyy-MM-dd HH:mm:ss')}
-                    </div>
-                  </div>
+          {/* 左侧：章节列表 */}
+          <ResizablePanel defaultSize={40} minSize={30}>
+            <div className="h-full flex flex-col">
+              {/* 章节列表标题 */}
+              <div className="p-4 border-b bg-gray-50">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    章节列表
+                  </h2>
+                  <Button 
+                    size="sm" 
+                    onClick={() => {
+                      setChapterTitle(`第${novel.chapters.length + 1}章`);
+                      setChapterContent('');
+                    }}
+                    className="bg-purple-600 hover:bg-purple-700"
+                  >
+                    新增章节
+                  </Button>
+                </div>
+              </div>
 
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">写作提示</div>
+              {/* 章节列表内容 */}
+              <ScrollArea className="flex-1 p-4">
+                {novel.chapters && novel.chapters.length > 0 ? (
+                  <div className="space-y-2">
+                    {novel.chapters.map((chapter, index) => (
+                      <div 
+                        key={chapter.id} 
+                        className="p-3 bg-gray-50 rounded-lg border cursor-pointer hover:bg-gray-100 transition-colors"
+                      >
+                        <div className="flex items-center gap-2 mb-1">
+                          <BookOpen className="h-4 w-4 text-gray-500" />
+                          <span className="font-medium text-sm">
+                            第{index + 1}章 {chapter.title}
+                          </span>
+                        </div>
+                        <div className="text-xs text-gray-500 pl-6">
+                          {chapter.content.substring(0, 50)}...
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <BookOpen className="h-12 w-12 text-gray-300 mx-auto mb-2" />
+                    <p className="text-gray-500">暂无章节</p>
+                  </div>
+                )}
+              </ScrollArea>
+
+              {/* 写作提示区域 */}
+              <div className="p-4 border-t bg-gray-50">
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 mb-1 block">
+                      写作提示
+                    </label>
                     <Textarea
                       placeholder="在此输入写作提示，例如：写一段主角在森林中迷路的场景。"
-                      className="min-h-[80px] resize-none"
+                      className="min-h-[60px] resize-none text-sm"
                       value={chapterPrompt}
                       onChange={handleChapterPromptChange}
                     />
-                    <Button onClick={generateNextChapter} disabled={isChapterLoading}>
-                      {isChapterLoading ? '生成中...' : '生成下一章节'}
-                    </Button>
                   </div>
-
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">章节标题</div>
-                    <Input
-                      type="text"
-                      placeholder="章节标题"
-                      value={chapterTitle}
-                      onChange={handleChapterTitleChange}
-                    />
-                  </div>
-
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">章节内容</div>
-                    <Textarea
-                      placeholder="章节内容"
-                      className="min-h-[100px] resize-none"
-                      value={chapterContent}
-                      onChange={handleChapterContentChange}
-                    />
-                  </div>
-
-                  <Button onClick={handleAddChapter} disabled={isSaving}>
-                    {isSaving ? '保存中...' : '添加章节'}
+                  <Button 
+                    onClick={generateNextChapter} 
+                    disabled={isChapterLoading}
+                    size="sm"
+                    className="w-full"
+                  >
+                    {isChapterLoading ? '生成中...' : '生成下一章节'}
                   </Button>
-
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">章节列表</div>
-                    <ScrollArea className="h-[200px] w-full rounded-md border">
-                      {novel.chapters && novel.chapters.length > 0 ? (
-                        <div className="p-2">
-                          {novel.chapters.map((chapter, index) => (
-                            <div key={chapter.id} className="mb-2">
-                              <div className="text-sm font-medium">
-                                {index + 1}. {chapter.title}
-                              </div>
-                              <div className="text-sm text-gray-500">
-                                {chapter.content.substring(0, 50)}...
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className="p-2">
-                          <div className="text-sm text-gray-500">
-                            暂无章节
-                          </div>
-                        </div>
-                      )}
-                    </ScrollArea>
-                  </div>
-
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive" disabled={isDeleting}>
-                        {isDeleting ? '删除中...' : '删除小说'}
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>确定删除小说吗？</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          此操作不可撤销，请谨慎操作。
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>
-                          取消
-                        </AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteNovel}>
-                          确定
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+
+              {/* 添加章节区域 */}
+              <div className="p-4 border-t space-y-3">
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-1 block">
+                    章节标题
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder="章节标题"
+                    value={chapterTitle}
+                    onChange={handleChapterTitleChange}
+                    className="text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700 mb-1 block">
+                    章节内容
+                  </label>
+                  <Textarea
+                    placeholder="章节内容"
+                    className="min-h-[80px] resize-none text-sm"
+                    value={chapterContent}
+                    onChange={handleChapterContentChange}
+                  />
+                </div>
+                <Button 
+                  onClick={handleAddChapter} 
+                  disabled={isSaving}
+                  size="sm"
+                  className="w-full"
+                >
+                  {isSaving ? '保存中...' : '添加章节'}
+                </Button>
+              </div>
+
+              {/* 删除小说按钮 */}
+              <div className="p-4 border-t">
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting}>
+                      {isDeleting ? '删除中...' : '删除小说'}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>确定删除小说吗？</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        此操作不可撤销，请谨慎操作。
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>取消</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleDeleteNovel}>确定</AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
+            </div>
           </ResizablePanel>
 
           <ResizableHandle withHandle />
 
-          {/* 右侧：摘要AI */}
-          <ResizablePanel defaultSize={50} minSize={30}>
-            <Card className="h-full border-0">
-              <CardHeader>
-                <CardTitle>摘要AI</CardTitle>
-              </CardHeader>
-              <CardContent className="h-[calc(100%-80px)] overflow-y-auto">
-                <div className="space-y-4">
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">当前摘要</div>
-                    <Textarea
-                      value={novel.summary || ''}
-                      className="min-h-[200px] resize-none"
-                      readOnly
-                      placeholder="暂无摘要，点击下方按钮生成摘要"
-                    />
-                    <Button onClick={generateSummary} disabled={isSummaryLoading}>
-                      {isSummaryLoading ? '生成中...' : '生成摘要'}
-                    </Button>
+          {/* 右侧：章节总结 */}
+          <ResizablePanel defaultSize={60} minSize={40}>
+            <div className="h-full flex flex-col">
+              {/* 章节总结标题 */}
+              <div className="p-4 border-b bg-gray-50">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold flex items-center gap-2">
+                    <BookOpen className="h-5 w-5" />
+                    章节总结
+                  </h2>
+                  <Button 
+                    onClick={generateSummary} 
+                    disabled={isSummaryLoading}
+                    size="sm"
+                    variant="outline"
+                  >
+                    {isSummaryLoading ? '生成中...' : '生成摘要'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* 摘要内容区域 */}
+              <div className="flex-1 p-4">
+                <div className="h-full flex flex-col">
+                  <div className="mb-3">
+                    <label className="text-sm font-medium text-gray-700 mb-2 block">
+                      摘要内容
+                    </label>
+                  </div>
+                  
+                  <div className="flex-1 bg-yellow-50 rounded-lg p-4 border">
+                    {novel.summary ? (
+                      <div className="space-y-4">
+                        <div>
+                          <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要（续）</h3>
+                          <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                            {novel.summary}
+                          </div>
+                        </div>
+                        
+                        {/* 关键点 */}
+                        <div className="border-t pt-3">
+                          <h4 className="font-medium text-sm mb-2 text-gray-800">关键点：</h4>
+                          <div className="text-sm text-gray-700 space-y-1">
+                            <div>1. 激情引发能量共鸣，两人被卷入异世界</div>
+                            <div>2. 紫辰在异判池经历蜕变，体质得到净化</div>
+                            <div>3. 遇见清风和黑蝶，了解基础法阵置雷</div>
+                            <div>4. 紫辰开始感应阵生环境，感觉下落不明</div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <BookOpen className="h-12 w-12 text-yellow-400 mx-auto mb-2" />
+                        <p className="text-gray-500 text-sm">
+                          暂无摘要，点击右上角按钮生成摘要
+                        </p>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="grid gap-2">
-                    <div className="text-sm font-medium">摘要说明</div>
-                    <div className="text-sm text-gray-600 bg-gray-50 rounded p-3">
-                      摘要AI会根据已有的章节内容自动生成小说摘要，帮助您更好地把握故事脉络和人物发展。摘要将作为写作AI的参考，确保后续章节的连贯性。
-                    </div>
+                  {/* 摘要说明 */}
+                  <div className="mt-4 text-xs text-gray-600 bg-gray-50 rounded p-3">
+                    摘要AI会根据已有的章节内容自动生成小说摘要，帮助您更好地把握故事脉络和人物发展。摘要将作为写作AI的参考，确保后续章节的连贯性。
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
