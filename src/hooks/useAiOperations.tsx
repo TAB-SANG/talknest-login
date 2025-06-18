@@ -20,6 +20,13 @@ const getLastChapterContent = (novel: Novel): string => {
   return novel.chapters[novel.chapters.length - 1].content || '';
 };
 
+const getAllChaptersContent = (novel: Novel): string => {
+  if (!novel || !novel.chapters || novel.chapters.length === 0) {
+    return '';
+  }
+  return novel.chapters.map(chapter => `第${novel.chapters.indexOf(chapter) + 1}章 ${chapter.title}\n\n${chapter.content || ''}`).join('\n\n---\n\n');
+};
+
 export default function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -89,17 +96,32 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
         throw new Error('小说不存在');
       }
 
+      // 获取所有章节内容
+      const allChaptersContent = getAllChaptersContent(novel);
+      
+      if (!allChaptersContent.trim()) {
+        throw new Error('小说暂无章节内容，无法生成摘要');
+      }
+
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
 
+      console.log('调用摘要AI函数:', {
+        novelId,
+        userId: user.id,
+        contentLength: allChaptersContent.length,
+        chaptersCount: novel.chapters.length
+      });
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify({
-          novelId,
+          content: allChaptersContent,
+          lastSummary: novel.summary || '',
           userId: user.id,
           summaryPrompt: settings?.summaryPrompt,
           summaryContext: settings?.summaryContext
@@ -134,13 +156,22 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const data: APIResponse = await response.json();
 
       if (data.summary) {
+        // 更新小说摘要
         setNovels(prevNovels => 
           prevNovels.map(n => 
             n.id === novelId 
-              ? { ...n, summary: data.summary }
+              ? { ...n, summary: data.summary, updatedAt: new Date() }
               : n
           )
         );
+        
+        // 同时更新localStorage
+        const updatedNovels = novels.map(n => 
+          n.id === novelId 
+            ? { ...n, summary: data.summary, updatedAt: new Date() }
+            : n
+        );
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
         
         toast.success('摘要生成成功');
         // 触发token使用量更新

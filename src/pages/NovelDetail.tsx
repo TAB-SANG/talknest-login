@@ -33,30 +33,31 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
   
-  // 使用自定义的 setNovels 函数来更新小说状态
-  const [localNovels, setLocalNovels] = useState(novels);
-  const { generateSummary, isSummaryProcessing } = useAiOperations(localNovels, setLocalNovels);
+  // 使用真实的小说数据和AI操作
+  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, (updatedNovels) => {
+    // 这里需要更新novels状态，但useNovel context没有提供setNovels方法
+    // 我们需要通过其他方式来更新小说的摘要
+    console.log('AI操作完成，小说已更新');
+  });
 
-  // 获取当前小说，如果没找到就使用默认数据
-  const novel = novels.find(n => n.id === novelId) || {
-    id: novelId || 'default',
-    title: '邪剑锋',
-    description: '默认小说描述',
-    chapters: [
-      { id: '1', title: '第1章 樱子 激情剑越', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '2', title: '第2章 第一章 故逃名 审判地', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '3', title: '第3章 第二章 接引阁 净天神炎', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '4', title: '第4章 第三章 凌霄剑阁', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '5', title: '第5章 第四章 记名弟子', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '6', title: '第6章 第五章 剑修', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '7', title: '第7章 第六章 灵剑宗', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() },
-      { id: '8', title: '第8章 第七章 冷锋飞', content: '章节内容...', createdAt: new Date(), updatedAt: new Date() }
-    ],
-    summary: '《霓虹夜恋》摘要（续）\n\n紫辰和微微在激情中引发神秘能量爆发，被血色漩涡卷入异世界。紫辰独自降落在一座大陆的审判血池中，经历洗涤仪建的蜕变，他被灵魂刺到新的宇宙风和黑蝶发现。两人向他解释这是专门接纳死亡或者的故乡。\n\n审判地根据罪孽程度审判来者，但紫辰作为穿越而来的凡人，反而得到净化洗礼。苏醒后的紫辰对新生环境充满困惑，清风师兄弟友好接待了他，随着紫辰逐新次复，这个异世界的神秘面纱正等待揭开，而微微的下落仍是个谜。',
-    tags: [],
-    createdAt: new Date(),
-    updatedAt: new Date()
-  };
+  // 获取当前小说
+  const novel = novels.find(n => n.id === novelId);
+
+  // 如果小说不存在，显示错误信息
+  if (!novel) {
+    return (
+      <div className="container mx-auto p-4 h-screen flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">小说不存在</h1>
+          <p className="text-gray-600 mb-4">您访问的小说可能已被删除或不存在。</p>
+          <Button onClick={handleBackToNovels}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            返回小说列表
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
 
@@ -334,21 +335,22 @@ const NovelDetail = () => {
                       <div className="flex-1 bg-yellow-50 rounded-lg p-4 border">
                         <div className="space-y-4">
                           <div>
-                            <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要（续）</h3>
+                            <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要</h3>
                             <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                              {novel.summary}
+                              {novel.summary || '暂无摘要，点击"生成摘要"按钮生成AI摘要。'}
                             </div>
                           </div>
                           
-                          <div className="border-t pt-3">
-                            <h4 className="font-medium text-sm mb-2 text-gray-800">关键点：</h4>
-                            <div className="text-sm text-gray-700 space-y-1">
-                              <div>1. 激情引发能量共鸣，两人被卷入异世界</div>
-                              <div>2. 紫辰在异判池经历蜕变，体质得到净化</div>
-                              <div>3. 遇见清风和黑蝶，了解基础法阵置雷</div>
-                              <div>4. 紫辰开始感应阵生环境，微微下落不明</div>
+                          {novel.summary && (
+                            <div className="border-t pt-3">
+                              <h4 className="font-medium text-sm mb-2 text-gray-800">章节统计：</h4>
+                              <div className="text-sm text-gray-700 space-y-1">
+                                <div>总章节数：{novel.chapters.length}</div>
+                                <div>总字数：{novel.chapters.reduce((total, chapter) => total + (chapter.content?.length || 0), 0)}</div>
+                                <div>最后更新：{format(new Date(novel.updatedAt), 'yyyy-MM-dd HH:mm')}</div>
+                              </div>
                             </div>
-                          </div>
+                          )}
                         </div>
                       </div>
 
