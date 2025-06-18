@@ -9,7 +9,7 @@ import { SettingsProvider } from '@/contexts/SettingsContext';
 import { AiGenerationProvider } from '@/contexts/AiGenerationContext';
 import { Toaster } from "@/components/ui/sonner";
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
-import NetworkStatus from '@/components/common/NetworkStatus';
+import { NetworkStatus } from '@/components/common/NetworkStatus';
 import './App.css';
 
 // Lazy load components
