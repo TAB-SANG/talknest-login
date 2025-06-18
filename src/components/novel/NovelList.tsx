@@ -32,8 +32,36 @@ const NovelList = ({
   onSaveEdit,
   onCancelEdit
 }: NovelListProps) => {
+  // 严格过滤小说，确保绝对不显示大纲数据
+  const validNovels = novels.filter(novel => {
+    // 基本小说结构检查
+    if (!novel || !novel.id || !novel.title || !Array.isArray(novel.chapters)) {
+      return false;
+    }
+    
+    // 检查是否包含大纲相关属性
+    const outlineProps = [
+      'rules', 'isGeneratedOutline', 'outlineContent', 'rule_name',
+      'parameters', 'explanation', 'purpose', 'chapter_cycle'
+    ];
+    
+    if (outlineProps.some(prop => (novel as any)[prop] !== undefined)) {
+      console.log('过滤掉包含大纲属性的项目:', novel.title);
+      return false;
+    }
+    
+    // 检查标题是否包含大纲关键词
+    const title = novel.title.toLowerCase();
+    if (title.includes('大纲') || title.includes('outline') || title.includes('规则')) {
+      console.log('过滤掉包含大纲关键词的项目:', novel.title);
+      return false;
+    }
+    
+    return true;
+  });
+
   // Filter novels based on search query
-  const filteredNovels = novels.filter(novel =>
+  const filteredNovels = validNovels.filter(novel =>
     novel.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     novel.description?.toLowerCase().includes(searchQuery.toLowerCase())
   );
@@ -49,7 +77,7 @@ const NovelList = ({
     );
   }
 
-  if (novels.length === 0) {
+  if (validNovels.length === 0) {
     return (
       <div className="text-center py-8">
         <CreateNovelCard onClick={onCreateClick} />
