@@ -14,35 +14,28 @@ import {
   ResizablePanel,
   ResizableHandle,
 } from "@/components/ui/resizable"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import { useAuth } from '@/hooks/useAuth';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
-import { ArrowLeft, FileText, BookOpen, Save, Cloud } from 'lucide-react';
+import useAiOperations from '@/hooks/useAiOperations';
+import { ArrowLeft, FileText, BookOpen, Save, Cloud, Edit2, Trash2, ChevronUp, ChevronDown, Plus, Check, X } from 'lucide-react';
 
 const NovelDetail = () => {
   const { novelId } = useParams<{ novelId: string }>();
   const navigate = useNavigate();
-  const { novels, addChapter, deleteNovel } = useNovel();
+  const { novels, addChapter, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, setNovels } = useNovel();
   const { user } = useAuth();
   
   const [chapterTitle, setChapterTitle] = useState('');
   const [chapterContent, setChapterContent] = useState('');
-  const [isSummaryLoading, setIsSummaryLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
+  const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [editingContent, setEditingContent] = useState('');
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
+  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, setNovels);
 
   // 获取当前小说，如果没找到就使用默认数据
   const novel = novels.find(n => n.id === novelId) || {
@@ -64,6 +57,8 @@ const NovelDetail = () => {
     createdAt: new Date(),
     updatedAt: new Date()
   };
+
+  const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -98,7 +93,76 @@ const NovelDetail = () => {
     }
   };
 
-  const generateSummary = async () => {
+  const handleSelectChapter = (chapterId: string) => {
+    setSelectedChapterId(chapterId);
+    setEditingChapterId(null);
+  };
+
+  const handleEditChapter = (chapterId: string, title: string, content: string) => {
+    setEditingChapterId(chapterId);
+    setEditingTitle(title);
+    setEditingContent(content);
+    setSelectedChapterId(null);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingChapterId || !editingTitle.trim()) {
+      toast.error('章节标题不能为空');
+      return;
+    }
+
+    try {
+      await updateChapter(novel.id, editingChapterId, editingTitle, editingContent);
+      setEditingChapterId(null);
+      setEditingTitle('');
+      setEditingContent('');
+      toast.success('章节更新成功');
+    } catch (error) {
+      console.error('更新章节失败:', error);
+      toast.error('更新章节失败');
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingChapterId(null);
+    setEditingTitle('');
+    setEditingContent('');
+  };
+
+  const handleDeleteChapter = async (chapterId: string) => {
+    try {
+      await deleteChapter(novel.id, chapterId);
+      if (selectedChapterId === chapterId) {
+        setSelectedChapterId(null);
+      }
+      toast.success('章节删除成功');
+    } catch (error) {
+      console.error('删除章节失败:', error);
+      toast.error('删除章节失败');
+    }
+  };
+
+  const handleMoveChapterUp = async (chapterId: string) => {
+    try {
+      await moveChapterUp(novel.id, chapterId);
+      toast.success('章节上移成功');
+    } catch (error) {
+      console.error('上移章节失败:', error);
+      toast.error('上移章节失败');
+    }
+  };
+
+  const handleMoveChapterDown = async (chapterId: string) => {
+    try {
+      await moveChapterDown(novel.id, chapterId);
+      toast.success('章节下移成功');
+    } catch (error) {
+      console.error('下移章节失败:', error);
+      toast.error('下移章节失败');
+    }
+  };
+
+  const handleGenerateSummary = async () => {
     if (!user) {
       toast.error('请先登录');
       return;
@@ -108,51 +172,13 @@ const NovelDetail = () => {
       return;
     }
 
-    setIsSummaryLoading(true);
     try {
-      const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          novelId: novel.id,
-          userId: user.id
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      if (data.summary) {
-        toast.success('摘要生成成功');
-      } else {
-        toast.error('摘要生成失败');
+      const summary = await generateSummary(novel.id);
+      if (summary) {
+        console.log('摘要生成成功:', summary);
       }
     } catch (error) {
       console.error('生成摘要失败:', error);
-      toast.error('生成摘要失败');
-    } finally {
-      setIsSummaryLoading(false);
-    }
-  };
-
-  const handleDeleteNovel = async () => {
-    setIsDeleting(true);
-
-    try {
-      await deleteNovel(novel.id);
-      toast.success('小说删除成功');
-      navigate('/novel-editor');
-    } catch (error) {
-      console.error('删除小说失败:', error);
-      toast.error('删除小说失败');
-    } finally {
-      setIsDeleting(false);
     }
   };
 
@@ -194,22 +220,66 @@ const NovelDetail = () => {
                   }}
                   className="bg-purple-600 hover:bg-purple-700 text-white"
                 >
+                  <Plus className="h-4 w-4 mr-1" />
                   新增章节
                 </Button>
               </div>
 
               {/* 章节列表内容 */}
-              <ScrollArea className="flex-1 p-4">
-                <div className="space-y-2">
+              <ScrollArea className="flex-1">
+                <div className="p-4 space-y-2">
                   {novel.chapters.map((chapter, index) => (
                     <div 
                       key={chapter.id} 
-                      className="p-3 bg-white rounded border cursor-pointer hover:bg-gray-50 transition-colors flex items-center gap-3"
+                      className={`p-3 bg-white rounded border transition-colors ${
+                        selectedChapterId === chapter.id ? 'border-blue-500 bg-blue-50' : 'hover:bg-gray-50'
+                      }`}
                     >
-                      <FileText className="h-4 w-4 text-gray-500 flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate">
-                          {chapter.title}
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-gray-500 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div 
+                            className="font-medium text-sm truncate cursor-pointer"
+                            onClick={() => handleSelectChapter(chapter.id)}
+                          >
+                            {chapter.title}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => handleEditChapter(chapter.id, chapter.title, chapter.content)}
+                            className="h-6 w-6 p-0"
+                          >
+                            <Edit2 className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => handleDeleteChapter(chapter.id)}
+                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => handleMoveChapterUp(chapter.id)}
+                            disabled={index === 0}
+                            className="h-6 w-6 p-0"
+                          >
+                            <ChevronUp className="h-3 w-3" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            onClick={() => handleMoveChapterDown(chapter.id)}
+                            disabled={index === novel.chapters.length - 1}
+                            className="h-6 w-6 p-0"
+                          >
+                            <ChevronDown className="h-3 w-3" />
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -251,87 +321,117 @@ const NovelDetail = () => {
                   {isSaving ? '保存中...' : '添加章节'}
                 </Button>
               </div>
-
-              {/* 删除小说按钮 */}
-              <div className="p-4 border-t">
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" size="sm" className="w-full" disabled={isDeleting}>
-                      {isDeleting ? '删除中...' : '删除小说'}
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>确定删除小说吗？</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        此操作不可撤销，请谨慎操作。
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>取消</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDeleteNovel}>确定</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
             </div>
           </ResizablePanel>
 
           <ResizableHandle withHandle />
 
-          {/* 右侧：章节总结 */}
+          {/* 右侧：章节内容编辑或摘要 */}
           <ResizablePanel defaultSize={60} minSize={40}>
             <div className="h-full flex flex-col">
-              {/* 章节总结标题 */}
-              <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
-                <h2 className="text-lg font-semibold">章节总结</h2>
-                <Button 
-                  onClick={generateSummary} 
-                  disabled={isSummaryLoading}
-                  size="sm"
-                  variant="outline"
-                >
-                  {isSummaryLoading ? '生成中...' : '生成摘要'}
-                </Button>
-              </div>
-
-              {/* 摘要内容区域 */}
-              <div className="flex-1 p-4">
-                <div className="h-full flex flex-col">
-                  <div className="mb-3">
-                    <label className="text-sm font-medium text-gray-700 mb-2 block">
-                      摘要内容
-                    </label>
+              {editingChapterId ? (
+                // 编辑章节模式
+                <>
+                  <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">编辑章节</h2>
+                    <div className="flex gap-2">
+                      <Button size="sm" onClick={handleSaveEdit}>
+                        <Check className="h-4 w-4 mr-1" />
+                        保存
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={handleCancelEdit}>
+                        <X className="h-4 w-4 mr-1" />
+                        取消
+                      </Button>
+                    </div>
                   </div>
-                  
-                  <div className="flex-1 bg-yellow-50 rounded-lg p-4 border">
-                    <div className="space-y-4">
-                      <div>
-                        <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要（续）</h3>
-                        <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
-                          {novel.summary}
-                        </div>
+                  <div className="flex-1 p-4 space-y-4">
+                    <div>
+                      <label className="text-sm font-medium text-gray-700 mb-2 block">
+                        章节标题
+                      </label>
+                      <Input
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        placeholder="输入章节标题"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium text-gray-700 mb-2 block">
+                        章节内容
+                      </label>
+                      <Textarea
+                        value={editingContent}
+                        onChange={(e) => setEditingContent(e.target.value)}
+                        placeholder="输入章节内容"
+                        className="min-h-[400px] resize-none"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : selectedChapter ? (
+                // 查看章节模式
+                <>
+                  <div className="p-4 border-b bg-gray-50">
+                    <h2 className="text-lg font-semibold">{selectedChapter.title}</h2>
+                  </div>
+                  <div className="flex-1 p-4">
+                    <div className="whitespace-pre-wrap text-sm leading-relaxed">
+                      {selectedChapter.content}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                // 摘要模式
+                <>
+                  <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">章节总结</h2>
+                    <Button 
+                      onClick={handleGenerateSummary} 
+                      disabled={isSummaryProcessing}
+                      size="sm"
+                      variant="outline"
+                    >
+                      {isSummaryProcessing ? '生成中...' : '生成摘要'}
+                    </Button>
+                  </div>
+
+                  <div className="flex-1 p-4">
+                    <div className="h-full flex flex-col">
+                      <div className="mb-3">
+                        <label className="text-sm font-medium text-gray-700 mb-2 block">
+                          摘要内容
+                        </label>
                       </div>
                       
-                      {/* 关键点 */}
-                      <div className="border-t pt-3">
-                        <h4 className="font-medium text-sm mb-2 text-gray-800">关键点：</h4>
-                        <div className="text-sm text-gray-700 space-y-1">
-                          <div>1. 激情引发能量共鸣，两人被卷入异世界</div>
-                          <div>2. 紫辰在异判池经历蜕变，体质得到净化</div>
-                          <div>3. 遇见清风和黑蝶，了解基础法阵置雷</div>
-                          <div>4. 紫辰开始感应阵生环境，微微下落不明</div>
+                      <div className="flex-1 bg-yellow-50 rounded-lg p-4 border">
+                        <div className="space-y-4">
+                          <div>
+                            <h3 className="font-medium text-sm mb-2">《{novel.title}》摘要（续）</h3>
+                            <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                              {novel.summary}
+                            </div>
+                          </div>
+                          
+                          <div className="border-t pt-3">
+                            <h4 className="font-medium text-sm mb-2 text-gray-800">关键点：</h4>
+                            <div className="text-sm text-gray-700 space-y-1">
+                              <div>1. 激情引发能量共鸣，两人被卷入异世界</div>
+                              <div>2. 紫辰在异判池经历蜕变，体质得到净化</div>
+                              <div>3. 遇见清风和黑蝶，了解基础法阵置雷</div>
+                              <div>4. 紫辰开始感应阵生环境，微微下落不明</div>
+                            </div>
+                          </div>
                         </div>
+                      </div>
+
+                      <div className="mt-4 text-xs text-gray-600 bg-gray-50 rounded p-3">
+                        摘要AI会根据已有的章节内容自动生成小说摘要，帮助您更好地把握故事脉络和人物发展。摘要将作为写作AI的参考，确保后续章节的连贯性。
                       </div>
                     </div>
                   </div>
-
-                  {/* 摘要说明 */}
-                  <div className="mt-4 text-xs text-gray-600 bg-gray-50 rounded p-3">
-                    摘要AI会根据已有的章节内容自动生成小说摘要，帮助您更好地把握故事脉络和人物发展。摘要将作为写作AI的参考，确保后续章节的连贯性。
-                  </div>
-                </div>
-              </div>
+                </>
+              )}
             </div>
           </ResizablePanel>
         </ResizablePanelGroup>
