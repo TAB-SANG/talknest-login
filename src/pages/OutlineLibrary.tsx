@@ -22,12 +22,12 @@ const OutlineLibrary = () => {
     outlineFiles,
     selectedFileId,
     setSelectedFileId,
-    rulesFiles,
-    selectedRulesFileId,
-    setSelectedRulesFileId,
     isGenerating,
     generateOutline,
-    loadFiles
+    loadFiles,
+    deleteLocalFile,
+    deleteCloudFile,
+    renameLocalFile
   } = useOutlineOperations();
 
   const [isGenerationDialogOpen, setIsGenerationDialogOpen] = useState(false);
@@ -37,7 +37,6 @@ const OutlineLibrary = () => {
   }, [loadFiles]);
 
   const selectedOutlineFile = outlineFiles.find(f => f.id === selectedFileId);
-  const selectedRulesFile = rulesFiles.find(f => f.id === selectedRulesFileId);
 
   const handleBackToDashboard = () => {
     navigate('/');
@@ -49,23 +48,22 @@ const OutlineLibrary = () => {
       return;
     }
 
-    if (!selectedRulesFileId) {
-      toast.error('请先选择规则文件');
-      return;
-    }
-
     // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
     if (showTip('outline')) {
       return;
     }
 
     try {
-      await generateOutline(selectedRulesFileId);
+      await generateOutline();
       setIsGenerationDialogOpen(false);
     } catch (error) {
       console.error('生成大纲失败:', error);
       toast.error('生成大纲失败');
     }
+  };
+
+  const handleFileUpdate = () => {
+    loadFiles();
   };
 
   return (
@@ -94,29 +92,32 @@ const OutlineLibrary = () => {
                 files={outlineFiles}
                 selectedFileId={selectedFileId}
                 onFileSelect={setSelectedFileId}
-                rulesFiles={rulesFiles}
-                selectedRulesFileId={selectedRulesFileId}
-                onRulesFileSelect={setSelectedRulesFileId}
-                onGenerateDialogOpen={() => setIsGenerationDialogOpen(true)}
-                onFilesReload={loadFiles}
+                onDeleteLocal={deleteLocalFile}
+                onDeleteCloud={deleteCloudFile}
+                onRename={renameLocalFile}
+                onUpdate={handleFileUpdate}
               />
             </div>
 
             <div className="lg:col-span-3">
               <OutlineContentViewer
                 file={selectedOutlineFile}
-                rulesFile={selectedRulesFile}
+                open={false}
+                onOpenChange={() => {}}
+                onUpdate={handleFileUpdate}
               />
             </div>
           </div>
         </div>
 
         <OutlineGenerationDialog
-          open={isGenerationDialogOpen}
-          onOpenChange={setIsGenerationDialogOpen}
-          rulesFiles={rulesFiles}
-          onGenerate={handleGenerateOutline}
+          isOpen={isGenerationDialogOpen}
           isGenerating={isGenerating}
+          rules={[]}
+          selectedRules={[]}
+          onToggleRule={() => {}}
+          onGenerate={handleGenerateOutline}
+          onCancel={() => setIsGenerationDialogOpen(false)}
         />
       </div>
 

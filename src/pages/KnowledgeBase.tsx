@@ -26,6 +26,7 @@ const KnowledgeBase = () => {
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [promptText, setPromptText] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const loadFiles = () => {
     const loadedFiles = TagDimensionsFileService.getAllFiles();
@@ -43,6 +44,22 @@ const KnowledgeBase = () => {
 
   const handleBackToDashboard = () => {
     navigate('/');
+  };
+
+  const handleLoadFromCloud = async () => {
+    setIsLoading(true);
+    try {
+      // 这里可以添加从云端加载的逻辑
+      toast.info('云端加载功能正在开发中');
+    } catch (error) {
+      toast.error('从云端加载失败');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLogin = () => {
+    navigate('/login');
   };
 
   const handleGenerate = async () => {
@@ -89,12 +106,45 @@ const KnowledgeBase = () => {
     }
   };
 
-  const handleFileCreated = () => {
-    loadFiles();
-  };
-
   const handleFileSelect = (file: TagDimensionsFile) => {
     setSelectedFileId(file.id);
+  };
+
+  const handleFileDelete = (id: string) => {
+    const success = TagDimensionsFileService.deleteFile(id);
+    if (success) {
+      setFiles(prev => prev.filter(f => f.id !== id));
+      if (selectedFileId === id) {
+        setSelectedFileId(null);
+      }
+      toast.success('文件已删除');
+    } else {
+      toast.error('删除文件失败');
+    }
+  };
+
+  const handleFileRename = (id: string, newName: string) => {
+    const success = TagDimensionsFileService.renameFile(id, newName);
+    if (success) {
+      setFiles(prev => prev.map(f => 
+        f.id === id ? { ...f, name: newName } : f
+      ));
+      toast.success('文件已重命名');
+    } else {
+      toast.error('重命名文件失败');
+    }
+  };
+
+  const handleFileContentEdit = (id: string, newContent: string, tags: string[]) => {
+    const success = TagDimensionsFileService.updateFileContent(id, newContent, tags);
+    if (success) {
+      setFiles(prev => prev.map(f => 
+        f.id === id ? { ...f, content: newContent, tags } : f
+      ));
+      toast.success('文件内容已更新');
+    } else {
+      toast.error('更新文件内容失败');
+    }
   };
 
   const handleFileUpdated = (fileId: string, content: string, tags: string[]) => {
@@ -122,7 +172,10 @@ const KnowledgeBase = () => {
         
         <SimpleKnowledgeHeader 
           title="标签维度知识库"
+          isLoading={isLoading}
           isUserLoggedIn={!!user}
+          onLoadFromCloud={handleLoadFromCloud}
+          onLogin={handleLogin}
         />
 
         <div className="max-w-screen-xl mx-auto p-4">
@@ -132,8 +185,10 @@ const KnowledgeBase = () => {
                 files={files}
                 selectedFileId={selectedFileId}
                 onFileSelect={handleFileSelect}
-                onFileCreated={handleFileCreated}
-                onDialogOpen={() => setIsDialogOpen(true)}
+                onFileDelete={handleFileDelete}
+                onFileRename={handleFileRename}
+                onFileContentEdit={handleFileContentEdit}
+                onRefreshFiles={loadFiles}
               />
               
               <div className="mt-6 p-4 border rounded-lg">
@@ -163,13 +218,13 @@ const KnowledgeBase = () => {
           onGenerate={async (prompt: string) => {
             const tags = await generateTagDimensions(prompt);
             if (tags && tags.length > 0) {
-              handleFileCreated();
+              loadFiles();
             }
             return tags;
           }}
           isGenerating={isTagsProcessing}
           existingFiles={files}
-          onFileCreated={handleFileCreated}
+          onFileCreated={loadFiles}
           onFileUpdated={handleFileUpdated}
         />
       </div>
