@@ -40,8 +40,19 @@ const NovelDetail = () => {
   
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
+  console.log('NovelDetail渲染 - novelId:', novelId);
+  console.log('NovelDetail渲染 - novels数量:', novels.length);
+  console.log('NovelDetail渲染 - novels列表:', novels.map(n => ({ id: n.id, title: n.title })));
+
   // 直接从novels中找到当前小说
   const novel = novels.find(n => n.id === novelId);
+  
+  console.log('找到的小说:', novel);
+
+  useEffect(() => {
+    console.log('NovelDetail useEffect - novelId变化:', novelId);
+    console.log('NovelDetail useEffect - 当前novels:', novels);
+  }, [novelId, novels]);
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');
@@ -195,12 +206,29 @@ const NovelDetail = () => {
     }
   };
 
+  // 如果还在加载或没有小说数据，显示加载状态
+  if (novels.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <div className="text-gray-500 mb-4">正在加载小说数据...</div>
+          <Button onClick={handleBackToNovels}>返回小说库</Button>
+        </div>
+      </div>
+    );
+  }
+
   // 如果找不到小说，显示错误信息
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
         <div className="text-center">
           <div className="text-gray-500 mb-4">找不到指定的小说</div>
+          <div className="text-sm text-gray-400 mb-4">
+            小说ID: {novelId}<br/>
+            可用小说数量: {novels.length}
+          </div>
           <Button onClick={handleBackToNovels}>返回小说库</Button>
         </div>
       </div>
