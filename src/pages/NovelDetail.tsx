@@ -372,7 +372,7 @@ const NovelDetail = () => {
                     新增章节
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent className="sm:max-w-2xl">
                   <DialogHeader>
                     <DialogTitle>添加新章节</DialogTitle>
                   </DialogHeader>
@@ -391,7 +391,7 @@ const NovelDetail = () => {
                         placeholder="请输入章节内容"
                         value={newChapterContent}
                         onChange={(e) => setNewChapterContent(e.target.value)}
-                        rows={10}
+                        rows={12}
                       />
                     </div>
                   </div>
@@ -530,7 +530,7 @@ const NovelDetail = () => {
       </div>
 
       <Dialog open={isEditChapterDialogOpen} onOpenChange={setIsEditChapterDialogOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-4xl max-h-[90vh]">
           <DialogHeader>
             <DialogTitle>编辑章节</DialogTitle>
           </DialogHeader>
@@ -549,7 +549,8 @@ const NovelDetail = () => {
                 placeholder="请输入章节内容"
                 value={editChapterContent}
                 onChange={(e) => setEditChapterContent(e.target.value)}
-                rows={10}
+                rows={20}
+                className="resize-none"
               />
             </div>
           </div>
