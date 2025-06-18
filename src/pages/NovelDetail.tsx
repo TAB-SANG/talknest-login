@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -50,6 +51,11 @@ const NovelDetail = () => {
   useEffect(() => {
     const currentNovel = novels.find(n => n.id === novelId) || null;
     setNovel(currentNovel);
+    
+    // 如果找不到小说，检查是否是加载问题
+    if (!currentNovel && novelId) {
+      console.error('找不到ID为', novelId, '的小说，当前小说列表:', novels.map(n => ({ id: n.id, title: n.title })));
+    }
   }, [novelId, novels]);
 
   const handleBackToNovels = () => {
@@ -217,7 +223,10 @@ const NovelDetail = () => {
   if (!novel) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="text-gray-500">小说不存在或加载失败</div>
+        <div className="text-center">
+          <div className="text-gray-500 mb-4">小说不存在或加载失败</div>
+          <Button onClick={handleBackToNovels}>返回小说库</Button>
+        </div>
       </div>
     );
   }

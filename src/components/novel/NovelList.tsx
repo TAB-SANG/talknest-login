@@ -32,17 +32,17 @@ const NovelList = ({
   onSaveEdit,
   onCancelEdit
 }: NovelListProps) => {
-  // 严格过滤小说，确保绝对不显示大纲数据
+  // 宽松的小说验证，只排除明显的大纲数据
   const validNovels = novels.filter(novel => {
     // 基本小说结构检查
     if (!novel || !novel.id || !novel.title || !Array.isArray(novel.chapters)) {
       return false;
     }
     
-    // 检查是否包含大纲相关属性
+    // 只检查明确的大纲相关属性
     const outlineProps = [
-      'rules', 'isGeneratedOutline', 'outlineContent', 'rule_name',
-      'parameters', 'explanation', 'purpose', 'chapter_cycle'
+      'rules', 'isGeneratedOutline', 'rule_name',
+      'parameters', 'chapter_cycle'
     ];
     
     if (outlineProps.some(prop => (novel as any)[prop] !== undefined)) {
@@ -50,9 +50,9 @@ const NovelList = ({
       return false;
     }
     
-    // 检查标题是否包含大纲关键词
+    // 检查标题是否明确包含大纲关键词
     const title = novel.title.toLowerCase();
-    if (title.includes('大纲') || title.includes('outline') || title.includes('规则')) {
+    if (title.includes('大纲生成') || title.includes('outline generated') || title.includes('规则文件')) {
       console.log('过滤掉包含大纲关键词的项目:', novel.title);
       return false;
     }
