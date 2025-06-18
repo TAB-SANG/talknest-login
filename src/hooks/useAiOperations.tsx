@@ -1,8 +1,8 @@
-
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
+import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 
@@ -24,6 +24,7 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
   const { user } = useAuth();
   const { settings } = useSettings();
   const { isLimitExceeded, checkLimit, totalTokens, tokenLimit } = useTokenCount();
+  const { showTip } = useAiFunctionTips();
   
   const [isSummaryProcessing, setIsSummaryProcessing] = useState(false);
   const [isWritingProcessing, setIsWritingProcessing] = useState(false);
@@ -168,6 +169,11 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
 
     if (!prompt.trim()) {
       toast.warning('请输入写作提示');
+      return '';
+    }
+
+    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
+    if (showTip('writing')) {
       return '';
     }
 

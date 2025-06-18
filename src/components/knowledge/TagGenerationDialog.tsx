@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
@@ -9,6 +8,8 @@ import { useAuth } from '@/hooks/useAuth';
 import TagGenerationForm from './TagGenerationForm';
 import TagDisplayArea from './TagDisplayArea';
 import SaveToFileDialog from './SaveToFileDialog';
+import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
+import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 
 interface TagGenerationDialogProps {
   open: boolean;
@@ -30,6 +31,8 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   onFileUpdated
 }) => {
   const { user } = useAuth();
+  const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
+  
   const [promptText, setPromptText] = useState('');
   const [generatedTags, setGeneratedTags] = useState<string[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -54,6 +57,11 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
 
     if (!promptText.trim()) {
       toast.error('请输入提示词');
+      return;
+    }
+
+    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
+    if (showTip('tags')) {
       return;
     }
 
@@ -209,6 +217,13 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
         setSelectedFileId={setSelectedFileId}
         existingFiles={existingFiles}
         onConfirmSave={confirmSaveToFile}
+      />
+
+      {/* AI功能提示弹框 */}
+      <AiFunctionTipDialog
+        open={currentTip.isOpen}
+        onOpenChange={closeTip}
+        functionName={getFunctionName(currentTip.functionType)}
       />
     </>
   );

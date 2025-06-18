@@ -44,6 +44,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useAi } from '@/contexts/AiContext';
 import { NovelFileService } from '@/services/NovelFileService';
+import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
+import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -64,6 +66,7 @@ const NovelDetail = () => {
   } = useNovel();
   
   const { generateSummary, isSummaryProcessing } = useAi();
+  const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
   
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [newChapterContent, setNewChapterContent] = useState('');
@@ -216,6 +219,11 @@ const NovelDetail = () => {
   const handleGenerateSummary = async () => {
     if (!currentNovel) {
       toast.error('小说不存在');
+      return;
+    }
+
+    // 显示AI功能提示，如果返回true说明显示了提示，暂停执行
+    if (showTip('summary')) {
       return;
     }
 
@@ -579,6 +587,13 @@ const NovelDetail = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* AI功能提示弹框 */}
+      <AiFunctionTipDialog
+        open={currentTip.isOpen}
+        onOpenChange={closeTip}
+        functionName={getFunctionName(currentTip.functionType)}
+      />
     </div>
   );
 };
