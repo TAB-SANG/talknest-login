@@ -57,10 +57,7 @@ export function useNovelAiIntegration(
                        typeof novel === 'object' && 
                        novel.id && 
                        novel.title && 
-                       Array.isArray(novel.chapters) &&
-                       !novel.isGeneratedOutline &&
-                       !novel.outlineContent &&
-                       !novel.rules;
+                       Array.isArray(novel.chapters);
         
         if (!isValid && novel) {
           console.log('过滤掉非小说数据:', novel.title || novel.id);

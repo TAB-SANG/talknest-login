@@ -16,40 +16,44 @@ export function useNovelStorage() {
   // 严格的过滤函数 - 确保只加载真正的小说数据，完全排除大纲
   const filterValidNovels = (data: any[]): Novel[] => {
     return data.filter(item => {
-      // 更严格的验证：必须是小说对象
-      const isValidNovel = item && 
-                          typeof item === 'object' && 
-                          item.id && 
-                          item.title && 
-                          Array.isArray(item.chapters) &&
-                          // 严格排除所有大纲相关数据
-                          !item.isGeneratedOutline &&
-                          !item.outlineContent &&
-                          !item.rules &&
-                          !item.isCloudFile &&
-                          // 确保有小说特有的属性
-                          (item.description !== undefined || item.chapters.length >= 0);
+      // 检查是否是有效的小说对象
+      const hasValidNovelStructure = item && 
+                                   typeof item === 'object' && 
+                                   item.id && 
+                                   item.title && 
+                                   Array.isArray(item.chapters);
 
-      // 额外检查：如果有 rules 数组，说明是大纲文件
-      if (item.rules && Array.isArray(item.rules)) {
-        console.log('过滤掉大纲规则文件:', item.name || item.title);
-        return false;
-      }
+      // 严格排除任何可能的大纲数据标识
+      const hasOutlineMarkers = item.isGeneratedOutline || 
+                               item.outlineContent || 
+                               item.rules || 
+                               item.isCloudFile ||
+                               item.rule_name ||
+                               item.parameters ||
+                               item.explanation ||
+                               (item.name && !item.title); // 大纲文件通常有name而不是title
 
-      // 额外检查：如果有 outlineContent，说明是生成的大纲
-      if (item.outlineContent) {
-        console.log('过滤掉生成的大纲内容:', item.name || item.title);
-        return false;
-      }
+      // 检查是否有大纲相关的文件路径或标识
+      const hasOutlineKeywords = item.name && (
+        item.name.includes('大纲') || 
+        item.name.includes('outline') ||
+        item.name.includes('规则') ||
+        item.name.includes('rule')
+      );
+
+      const isValidNovel = hasValidNovelStructure && !hasOutlineMarkers && !hasOutlineKeywords;
 
       if (!isValidNovel && item) {
         console.log('过滤掉非小说数据:', {
           id: item.id,
           title: item.title || item.name,
           hasChapters: Array.isArray(item.chapters),
-          isGeneratedOutline: item.isGeneratedOutline,
+          isGeneratedOutline: !!item.isGeneratedOutline,
           hasOutlineContent: !!item.outlineContent,
-          hasRules: !!item.rules
+          hasRules: !!item.rules,
+          hasRuleName: !!item.rule_name,
+          hasName: !!item.name,
+          itemType: typeof item
         });
       }
 
@@ -57,7 +61,7 @@ export function useNovelStorage() {
     });
   };
 
-  // 加载小说数据 - 移除自动加载逻辑，避免无限加载
+  // 加载小说数据
   useEffect(() => {
     let isMounted = true;
     
@@ -74,6 +78,13 @@ export function useNovelStorage() {
           if (validNovels.length !== parsedData.length) {
             console.log('发现并清理了', parsedData.length - validNovels.length, '个非小说数据');
             localStorage.setItem('novels', JSON.stringify(validNovels));
+            
+            // 同时清理其他可能的混入数据
+            parsedData.forEach(item => {
+              if (item.isGeneratedOutline || item.outlineContent || item.rules) {
+                console.log('检测到混入的大纲数据，已清除:', item.name || item.title);
+              }
+            });
           }
           
           // 进行ID格式迁移
@@ -108,7 +119,7 @@ export function useNovelStorage() {
 
   const currentNovel = novels.find(novel => novel.id === currentNovelId) || null;
 
-  // 数据保存 - 移除自动备份逻辑，避免频繁触发
+  // 数据保存 - 在保存前确保数据纯净
   useEffect(() => {
     if (novels.length > 0) {
       // 在保存前再次确保数据的有效性
