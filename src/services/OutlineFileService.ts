@@ -1,9 +1,9 @@
 import { OutlineFile, OutlineRule, NovelOutline, OutlineChapter, OutlineScene } from "@/types/outline";
 
-// 本地存储键名 - 分离存储
+// 本地存储键名 - 完全分离存储，确保大纲数据不会进入小说存储
 const STORAGE_KEY = 'outlineFiles';
 const GENERATED_OUTLINES_KEY = 'generatedOutlines';
-const OUTLINE_TEXT_FILES_KEY = 'outlineTextFiles'; // 新增：用于存储生成的大纲文本文件
+const OUTLINE_TEXT_FILES_KEY = 'outlineTextFiles'; // 专门用于存储生成的大纲文本文件
 
 // 最大文件数量
 const MAX_FILES = 50;
@@ -18,7 +18,7 @@ export class OutlineFileService {
   static migrateOutlineData(): void {
     try {
       // 检查是否已经迁移过
-      const migrationFlag = localStorage.getItem('outline_migration_completed');
+      const migrationFlag = localStorage.getItem('outline_migration_completed_v2');
       if (migrationFlag === 'true') {
         return;
       }
@@ -34,12 +34,13 @@ export class OutlineFileService {
 
         novels.forEach((item: any) => {
           // 检查是否是真正的小说（有 chapters 属性）还是错误的大纲数据
-          if (item.chapters && Array.isArray(item.chapters)) {
+          if (item.chapters && Array.isArray(item.chapters) && !item.rules && !item.isGeneratedOutline && !item.outlineContent) {
+            // 这是真正的小说
             validNovels.push(item);
-          } else if (item.isGeneratedOutline && item.outlineContent) {
+          } else if (item.isGeneratedOutline || item.outlineContent || item.rules) {
             // 这是错误保存的大纲数据，需要迁移
             migratedOutlines.push(item);
-            console.log('发现需要迁移的大纲:', item.name);
+            console.log('发现需要迁移的大纲:', item.name || item.title);
           }
         });
 
@@ -58,7 +59,7 @@ export class OutlineFileService {
       }
 
       // 标记迁移完成
-      localStorage.setItem('outline_migration_completed', 'true');
+      localStorage.setItem('outline_migration_completed_v2', 'true');
       console.log('大纲数据迁移完成');
     } catch (error) {
       console.error('大纲数据迁移失败:', error);
@@ -99,7 +100,7 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存大纲文件（规则类型）
+   * 保存大纲文件（规则类型）- 确保不会保存到小说存储
    */
   static saveFile(name: string, rules: OutlineRule[]): OutlineFile | null {
     try {
@@ -136,6 +137,7 @@ export class OutlineFileService {
       };
 
       files.push(newFile);
+      // 确保保存到正确的存储键，不是小说存储
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
       console.log('保存大纲规则文件成功:', newFile.name, '文件ID:', newFile.id);
       return newFile;
@@ -146,7 +148,7 @@ export class OutlineFileService {
   }
 
   /**
-   * 保存生成的大纲文本文件 - 使用独立存储，不再保存到小说存储
+   * 保存生成的大纲文本文件 - 确保使用独立存储，绝不保存到小说存储
    */
   static saveGeneratedOutlineText(title: string, content: string): OutlineFile | null {
     try {
@@ -184,9 +186,26 @@ export class OutlineFileService {
       };
 
       files.push(newFile);
-      // 保存到独立的存储键，而不是小说存储
+      // 绝对确保保存到独立的存储键，绝不是小说存储 'novels'
       localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(files));
       console.log('保存生成的大纲文本成功:', newFile.name, '文件ID:', newFile.id);
+      
+      // 额外验证：确保没有误保存到小说存储
+      const novelsStorage = localStorage.getItem('novels');
+      if (novelsStorage) {
+        const novels = JSON.parse(novelsStorage);
+        const hasOutlineData = novels.some((item: any) => 
+          item.isGeneratedOutline || item.outlineContent || item.rules
+        );
+        if (hasOutlineData) {
+          console.error('检测到大纲数据仍在小说存储中，立即清理');
+          const cleanedNovels = novels.filter((item: any) => 
+            !item.isGeneratedOutline && !item.outlineContent && !item.rules
+          );
+          localStorage.setItem('novels', JSON.stringify(cleanedNovels));
+        }
+      }
+      
       return newFile;
     } catch (error) {
       console.error('保存生成的大纲文本失败:', error);

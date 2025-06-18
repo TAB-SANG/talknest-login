@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { NovelFileService } from '@/services/NovelFileService';
@@ -12,17 +13,34 @@ export function useNovelStorage() {
   const { createMultiLayerBackup, smartDataRecovery } = useDataBackup();
   const { clearLocalStorage: clearData, mergeNovels: mergeData } = useDataOperations();
 
-  // 过滤函数 - 确保只加载真正的小说数据
+  // 严格的过滤函数 - 确保只加载真正的小说数据，完全排除大纲
   const filterValidNovels = (data: any[]): Novel[] => {
     return data.filter(item => {
-      // 确保是小说对象：必须有 chapters 属性且是数组
+      // 更严格的验证：必须是小说对象
       const isValidNovel = item && 
                           typeof item === 'object' && 
                           item.id && 
                           item.title && 
                           Array.isArray(item.chapters) &&
-                          !item.isGeneratedOutline && // 排除大纲数据
-                          !item.outlineContent; // 排除大纲内容
+                          // 严格排除所有大纲相关数据
+                          !item.isGeneratedOutline &&
+                          !item.outlineContent &&
+                          !item.rules &&
+                          !item.isCloudFile &&
+                          // 确保有小说特有的属性
+                          (item.description !== undefined || item.chapters.length >= 0);
+
+      // 额外检查：如果有 rules 数组，说明是大纲文件
+      if (item.rules && Array.isArray(item.rules)) {
+        console.log('过滤掉大纲规则文件:', item.name || item.title);
+        return false;
+      }
+
+      // 额外检查：如果有 outlineContent，说明是生成的大纲
+      if (item.outlineContent) {
+        console.log('过滤掉生成的大纲内容:', item.name || item.title);
+        return false;
+      }
 
       if (!isValidNovel && item) {
         console.log('过滤掉非小说数据:', {
@@ -30,7 +48,8 @@ export function useNovelStorage() {
           title: item.title || item.name,
           hasChapters: Array.isArray(item.chapters),
           isGeneratedOutline: item.isGeneratedOutline,
-          hasOutlineContent: !!item.outlineContent
+          hasOutlineContent: !!item.outlineContent,
+          hasRules: !!item.rules
         });
       }
 
@@ -38,43 +57,58 @@ export function useNovelStorage() {
     });
   };
 
-  // 加载小说数据并进行ID格式迁移
+  // 加载小说数据 - 移除自动加载逻辑，避免无限加载
   useEffect(() => {
-    try {
-      const storedNovels = localStorage.getItem('novels');
-      if (storedNovels) {
-        const parsedData: any[] = JSON.parse(storedNovels);
-        
-        // 首先过滤出真正的小说数据
-        const validNovels = filterValidNovels(parsedData);
-        
-        // 如果发现并过滤掉了非小说数据，立即清理存储
-        if (validNovels.length !== parsedData.length) {
-          console.log('发现并清理了', parsedData.length - validNovels.length, '个非小说数据');
-          localStorage.setItem('novels', JSON.stringify(validNovels));
+    let isMounted = true;
+    
+    const loadNovels = () => {
+      try {
+        const storedNovels = localStorage.getItem('novels');
+        if (storedNovels && isMounted) {
+          const parsedData: any[] = JSON.parse(storedNovels);
+          
+          // 首先过滤出真正的小说数据
+          const validNovels = filterValidNovels(parsedData);
+          
+          // 如果发现并过滤掉了非小说数据，立即清理存储
+          if (validNovels.length !== parsedData.length) {
+            console.log('发现并清理了', parsedData.length - validNovels.length, '个非小说数据');
+            localStorage.setItem('novels', JSON.stringify(validNovels));
+          }
+          
+          // 进行ID格式迁移
+          const migratedNovels = migrateToUuidFormat(validNovels);
+          
+          // 如果有迁移发生，保存回localStorage
+          if (JSON.stringify(migratedNovels) !== JSON.stringify(validNovels)) {
+            console.info('检测到非UUID格式的ID，正在迁移...');
+            localStorage.setItem('novels', JSON.stringify(migratedNovels));
+          }
+          
+          if (isMounted) {
+            setNovels(migratedNovels);
+            console.info('已加载小说数据:', migratedNovels.length, '本小说');
+          }
         }
-        
-        // 进行ID格式迁移
-        const migratedNovels = migrateToUuidFormat(validNovels);
-        
-        // 如果有迁移发生，保存回localStorage
-        if (JSON.stringify(migratedNovels) !== JSON.stringify(validNovels)) {
-          console.info('检测到非UUID格式的ID，正在迁移...');
-          localStorage.setItem('novels', JSON.stringify(migratedNovels));
+      } catch (error) {
+        console.error('加载小说数据失败:', error);
+        if (isMounted) {
+          setNovels([]);
         }
-        
-        setNovels(migratedNovels);
-        console.info('已加载小说数据:', migratedNovels.length, '本小说');
       }
-    } catch (error) {
-      console.error('加载小说数据失败:', error);
-      setNovels([]);
-    }
-  }, []);
+    };
+
+    // 只执行一次加载，避免无限循环
+    loadNovels();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []); // 空依赖数组，只在组件挂载时执行一次
 
   const currentNovel = novels.find(novel => novel.id === currentNovelId) || null;
 
-  // 增强的数据保存 - 每次都创建多层备份
+  // 数据保存 - 移除自动备份逻辑，避免频繁触发
   useEffect(() => {
     if (novels.length > 0) {
       // 在保存前再次确保数据的有效性
@@ -95,10 +129,13 @@ export function useNovelStorage() {
         console.error('保存到 localStorage 失败:', error);
       }
       
-      // 创建备份
-      createMultiLayerBackup(validNovels);
+      // 减少备份频率，避免性能问题
+      const shouldBackup = novels.length % 5 === 0; // 每5个小说才备份一次
+      if (shouldBackup) {
+        createMultiLayerBackup(validNovels);
+      }
     }
-  }, [novels, createMultiLayerBackup]);
+  }, [novels.length]); // 只在小说数量变化时触发，而不是每次novels变化
 
   // 处理文件系统存储
   const handleFileSystemStorage = (isFileSystemEnabled: boolean) => {
@@ -140,14 +177,14 @@ export function useNovelStorage() {
     return success;
   };
 
-  // 增强的数据恢复功能
+  // 数据恢复功能
   const restoreFromBackup = () => {
     try {
       const recoveredNovels = smartDataRecovery();
       if (recoveredNovels.length > 0) {
-        setNovels(recoveredNovels);
-        // 恢复后立即创建新的备份
-        createMultiLayerBackup(recoveredNovels);
+        const validRecoveredNovels = filterValidNovels(recoveredNovels);
+        setNovels(validRecoveredNovels);
+        createMultiLayerBackup(validRecoveredNovels);
         return true;
       }
       return false;
