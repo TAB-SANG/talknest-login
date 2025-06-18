@@ -1,5 +1,4 @@
-
-import { TagDimensionsFile } from "@/types/tagDimensionsFile";
+import { TagDimensionsFile, TagDimensionsEntry } from "@/types/tagDimensionsFile";
 
 // 本地存储键名
 const STORAGE_KEY = 'tagDimensionsFiles';
@@ -25,9 +24,27 @@ export class TagDimensionsFileService {
   }
 
   /**
+   * 创建标签维度文件
+   */
+  static createFile(name: string, entries: TagDimensionsEntry[]): TagDimensionsFile {
+    const newFile: TagDimensionsFile = {
+      id: crypto.randomUUID(),
+      name: name || `标签维度-${Date.now()}`,
+      content: entries.map(entry => entry.content).join('，'),
+      createdAt: new Date().toISOString(),
+      tags: entries.flatMap(entry => entry.tags)
+    };
+
+    const files = this.getAllFiles();
+    files.push(newFile);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+    return newFile;
+  }
+
+  /**
    * 保存标签维度文件
    */
-  static saveFile(name: string, content: string, tags: string[]): TagDimensionsFile | null {
+  static saveFile(file: TagDimensionsFile): TagDimensionsFile | null {
     try {
       const files = this.getAllFiles();
       
@@ -36,20 +53,9 @@ export class TagDimensionsFileService {
         return null;
       }
 
-      // 如果没有传入标签，尝试从内容中提取
-      const tagsToUse = tags.length > 0 ? tags : this.extractTagsFromContent(content);
-
-      const newFile: TagDimensionsFile = {
-        id: crypto.randomUUID(),
-        name: name || `标签维度-${files.length + 1}`,
-        content,
-        createdAt: new Date().toISOString(),
-        tags: tagsToUse
-      };
-
-      files.push(newFile);
+      files.push(file);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
-      return newFile;
+      return file;
     } catch (error) {
       console.error('保存标签维度文件失败:', error);
       return null;

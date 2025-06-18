@@ -1,22 +1,15 @@
-
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { RefreshCw, LogIn } from 'lucide-react';
 
 interface SimpleOutlineHeaderProps {
   title: string;
-  isLoading: boolean;
   isUserLoggedIn: boolean;
-  onLoadFromCloud: () => void;
-  onLogin: () => void;
 }
 
 const SimpleOutlineHeader = ({
   title,
-  isLoading,
-  isUserLoggedIn,
-  onLoadFromCloud,
-  onLogin
+  isUserLoggedIn
 }: SimpleOutlineHeaderProps) => {
   return (
     <div className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
@@ -27,32 +20,7 @@ const SimpleOutlineHeader = ({
           </h1>
           
           <div className="flex items-center space-x-2">
-            {isUserLoggedIn ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onLoadFromCloud}
-                disabled={isLoading}
-                className="flex items-center gap-2"
-              >
-                {isLoading ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" />
-                )}
-                从云端加载
-              </Button>
-            ) : (
-              <Button
-                variant="default"
-                size="sm"
-                onClick={onLogin}
-                className="flex items-center gap-2"
-              >
-                <LogIn className="h-4 w-4" />
-                登录
-              </Button>
-            )}
+            {/* 简化版本，暂时移除云端功能 */}
           </div>
         </div>
       </div>

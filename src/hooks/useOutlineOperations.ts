@@ -114,6 +114,24 @@ export const useOutlineOperations = () => {
     }
   };
 
+  // 设置选中文件ID的函数
+  const setSelectedFileId = (id: string) => {
+    // 这里可以添加设置逻辑，目前简化处理
+    console.log('设置选中文件ID:', id);
+  };
+
+  // 设置选中规则文件ID的函数
+  const setSelectedRulesFileId = (id: string) => {
+    // 这里可以添加设置逻辑，目前简化处理
+    console.log('设置选中规则文件ID:', id);
+  };
+
+  // 加载文件的函数
+  const loadFiles = () => {
+    loadLocalOutlines();
+    loadRulesFiles();
+  };
+
   // 包装加载小说规则的函数
   const handleLoadRulesFromNovel = async (novelId: string) => {
     try {
@@ -217,6 +235,11 @@ export const useOutlineOperations = () => {
     rulesFiles,
     selectedRulesFileId,
     currentFileName,
+    // 新增的返回属性
+    outlineFiles: localOutlines,
+    setSelectedFileId,
+    setSelectedRulesFileId,
+    loadFiles,
     getAllOutlines,
     setExportDialogOpen,
     setExportFileName,

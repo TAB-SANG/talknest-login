@@ -66,14 +66,16 @@ const KnowledgeBase = () => {
       const tags = await generateTagDimensions(promptText);
       
       if (tags && tags.length > 0) {
+        const entries: TagDimensionsEntry[] = tags.map((tag, index) => ({
+          id: `tag-${index}`,
+          content: tag,
+          explanation: `AI生成的标签维度: ${tag}`,
+          tags: [tag]
+        }));
+
         const newFile = TagDimensionsFileService.createFile(
           `AI生成标签-${new Date().toLocaleDateString()}`,
-          tags.map((tag, index) => ({
-            id: `tag-${index}`,
-            content: tag,
-            explanation: `AI生成的标签维度: ${tag}`,
-            tags: [tag]
-          }))
+          entries
         );
         
         setFiles(prev => [newFile, ...prev]);
@@ -91,14 +93,17 @@ const KnowledgeBase = () => {
     loadFiles();
   };
 
+  const handleFileSelect = (file: TagDimensionsFile) => {
+    setSelectedFileId(file.id);
+  };
+
   const handleFileUpdated = (fileId: string, content: string, tags: string[]) => {
     const updatedFiles = files.map(file => 
       file.id === fileId 
-        ? { ...file, entries: [{ id: 'updated', content, explanation: '', tags }] }
+        ? { ...file, content, tags }
         : file
     );
     setFiles(updatedFiles);
-    TagDimensionsFileService.saveFile(updatedFiles.find(f => f.id === fileId)!);
   };
 
   return (
@@ -126,7 +131,7 @@ const KnowledgeBase = () => {
               <TagDimensionsSidebar
                 files={files}
                 selectedFileId={selectedFileId}
-                onFileSelect={setSelectedFileId}
+                onFileSelect={handleFileSelect}
                 onFileCreated={handleFileCreated}
                 onDialogOpen={() => setIsDialogOpen(true)}
               />

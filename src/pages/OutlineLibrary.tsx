@@ -43,9 +43,14 @@ const OutlineLibrary = () => {
     navigate('/');
   };
 
-  const handleGenerateOutline = async (rulesFileId: string) => {
+  const handleGenerateOutline = async () => {
     if (!user) {
       toast.error('请先登录');
+      return;
+    }
+
+    if (!selectedRulesFileId) {
+      toast.error('请先选择规则文件');
       return;
     }
 
@@ -55,7 +60,7 @@ const OutlineLibrary = () => {
     }
 
     try {
-      await generateOutline(rulesFileId);
+      await generateOutline(selectedRulesFileId);
       setIsGenerationDialogOpen(false);
     } catch (error) {
       console.error('生成大纲失败:', error);
@@ -86,7 +91,7 @@ const OutlineLibrary = () => {
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             <div className="lg:col-span-1">
               <OutlineSidebar
-                outlineFiles={outlineFiles}
+                files={outlineFiles}
                 selectedFileId={selectedFileId}
                 onFileSelect={setSelectedFileId}
                 rulesFiles={rulesFiles}
@@ -99,8 +104,8 @@ const OutlineLibrary = () => {
 
             <div className="lg:col-span-3">
               <OutlineContentViewer
-                selectedOutlineFile={selectedOutlineFile}
-                selectedRulesFile={selectedRulesFile}
+                file={selectedOutlineFile}
+                rulesFile={selectedRulesFile}
               />
             </div>
           </div>

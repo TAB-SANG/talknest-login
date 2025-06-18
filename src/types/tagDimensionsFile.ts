@@ -6,3 +6,10 @@ export interface TagDimensionsFile {
   createdAt: string;
   tags: string[];
 }
+
+export interface TagDimensionsEntry {
+  id: string;
+  content: string;
+  explanation: string;
+  tags: string[];
+}
