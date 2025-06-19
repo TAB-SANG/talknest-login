@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -75,6 +76,22 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     return true;
   };
 
+  // 获取认证token的通用函数
+  const getAuthToken = (): string | null => {
+    try {
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
+      if (tokenStr) {
+        const tokenData = JSON.parse(tokenStr);
+        return tokenData.access_token;
+      }
+      throw new Error('认证令牌未找到');
+    } catch (error) {
+      console.error("获取认证令牌失败:", error);
+      return null;
+    }
+  };
+
   const generateSummary = async (novelId: string): Promise<string> => {
     if (!user) {
       toast.error('请先登录');
@@ -103,17 +120,26 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         throw new Error('小说暂无章节内容，无法生成摘要');
       }
 
+      // 获取认证token
+      const authToken = getAuthToken();
+      if (!authToken) {
+        throw new Error('认证令牌获取失败，请重新登录');
+      }
+
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
 
+      // 创建请求头，参考其他成功的AI调用方式
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
+      headers.append('Authorization', `Bearer ${authToken}`);
 
       console.log('调用摘要AI函数:', {
         novelId,
         userId: user.id,
         contentLength: allChaptersContent.length,
-        chaptersCount: novel.chapters.length
+        chaptersCount: novel.chapters.length,
+        apiUrl
       });
 
       const response = await fetch(apiUrl, {
@@ -128,26 +154,24 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         })
       });
 
+      console.log('摘要AI响应状态:', response.status, response.statusText);
+
       if (!response.ok) {
-        let errorText;
+        let errorMessage = '生成摘要失败';
         try {
-          errorText = await response.text();
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+          console.error('摘要AI错误响应数据:', errorData);
         } catch (e) {
-          errorText = '无法获取错误详情';
-          console.error("获取错误响应文本失败:", e);
+          const text = await response.text();
+          errorMessage = text || errorMessage;
+          console.error('无法解析摘要AI错误响应:', e, '原始响应:', text);
         }
         
-        console.error("错误响应:", errorText);
-        
-        let errorMessage = '生成摘要失败';
-        
-        try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.error || errorMessage;
-          console.error("解析的错误数据:", errorData);
-        } catch (e) {
-          console.error("解析错误响应失败:", e);
-          errorMessage = errorText || errorMessage;
+        if (response.status === 404) {
+          errorMessage = '摘要AI边缘函数未找到，请确认服务已部署';
+        } else if (response.status === 401 || response.status === 403) {
+          errorMessage = '认证失败，请重新登录';
         }
         
         throw new Error(errorMessage);
@@ -168,6 +192,8 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       if (data.error) {
         throw new Error(data.error);
       }
+
+      throw new Error('未收到有效的摘要内容');
     } catch (error) {
       console.error('生成摘要失败:', error);
       toast.error(`生成摘要失败: ${error.message}`);
@@ -209,11 +235,18 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         throw new Error('小说不存在');
       }
 
+      // 获取认证token
+      const authToken = getAuthToken();
+      if (!authToken) {
+        throw new Error('认证令牌获取失败，请重新登录');
+      }
+
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
+      headers.append('Authorization', `Bearer ${authToken}`);
 
       console.log('调用写作AI函数:', {
         prompt: prompt.substring(0, 50) + '...',
@@ -238,23 +271,13 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       console.log('写作AI响应状态:', response.status);
 
       if (!response.ok) {
-        let errorText;
-        try {
-          errorText = await response.text();
-        } catch (e) {
-          errorText = '无法获取错误详情';
-          console.error("获取错误响应文本失败:", e);
-        }
-        
-        console.error("错误响应:", errorText);
-        
         let errorMessage = '生成章节内容失败';
-        
         try {
-          const errorData = JSON.parse(errorText);
+          const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
           console.error("解析的错误数据:", errorData);
         } catch (e) {
+          const errorText = await response.text();
           console.error("解析错误响应失败:", e);
           errorMessage = errorText || errorMessage;
         }
@@ -311,11 +334,18 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     setIsTagsProcessing(true);
     
     try {
+      // 获取认证token
+      const authToken = getAuthToken();
+      if (!authToken) {
+        throw new Error('认证令牌获取失败，请重新登录');
+      }
+
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/tags-ai`;
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
+      headers.append('Authorization', `Bearer ${authToken}`);
 
       console.log('调用标签AI函数:', {
         prompt: prompt.substring(0, 50) + '...',
@@ -336,23 +366,13 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       console.log('标签AI响应状态:', response.status);
 
       if (!response.ok) {
-        let errorText;
-        try {
-          errorText = await response.text();
-        } catch (e) {
-          errorText = '无法获取错误详情';
-          console.error("获取错误响应文本失败:", e);
-        }
-        
-        console.error("错误响应:", errorText);
-        
         let errorMessage = '生成标签维度失败';
-        
         try {
-          const errorData = JSON.parse(errorText);
+          const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
           console.error("解析的错误数据:", errorData);
         } catch (e) {
+          const errorText = await response.text();
           console.error("解析错误响应失败:", e);
           errorMessage = errorText || errorMessage;
         }
