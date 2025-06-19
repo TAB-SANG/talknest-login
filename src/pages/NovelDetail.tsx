@@ -19,9 +19,11 @@ const NovelDetail = () => {
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
   
+  // 获取当前小说
+  const novel = novels.find(n => n.id === id);
+
   // 更新小说摘要的函数
   const updateNovelSummary = (novelId: string, summary: string) => {
-    // 这里可以通过NovelContext更新摘要，暂时使用localStorage
     const storedNovels = JSON.parse(localStorage.getItem('novels') || '[]');
     const updatedNovels = storedNovels.map((n: any) => 
       n.id === novelId 
@@ -35,9 +37,6 @@ const NovelDetail = () => {
   };
 
   const { generateSummary, isSummaryProcessing } = useAiOperations(novels, updateNovelSummary);
-
-  // 获取当前小说
-  const novel = novels.find(n => n.id === id);
 
   const handleBackToNovels = () => {
     navigate('/novel-editor');

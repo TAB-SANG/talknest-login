@@ -58,6 +58,16 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   const novelOperations = useNovelOperations(novelState.novels, novelState.setNovels);
   const aiIntegration = useNovelAiIntegration(novelState.novels, novelState.mergeNovels);
   
+  // 定义正确的updateNovelSummary函数
+  const updateNovelSummary = (novelId: string, summary: string) => {
+    const updatedNovels = novelState.novels.map(novel => 
+      novel.id === novelId 
+        ? { ...novel, summary, updatedAt: new Date() }
+        : novel
+    );
+    novelState.setNovels(updatedNovels);
+  };
+  
   const { 
     generateSummary, 
     generateNextChapter,
@@ -65,7 +75,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     isSummaryProcessing,
     isWritingProcessing,
     isTagsProcessing
-  } = useAiOperations(novelState.novels, novelState.setNovels);
+  } = useAiOperations(novelState.novels, updateNovelSummary);
 
   // 实现updateNovelTitle方法
   const updateNovelTitle = async (novelId: string, title: string) => {
@@ -140,7 +150,7 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
 
   return (
     <AiContext.Provider value={contextValue}>
-      <AiGenerationProvider novels={novelState.novels} setNovels={novelState.setNovels}>
+      <AiGenerationProvider novels={novelState.novels} updateNovelSummary={updateNovelSummary}>
         {children}
       </AiGenerationProvider>
     </AiContext.Provider>

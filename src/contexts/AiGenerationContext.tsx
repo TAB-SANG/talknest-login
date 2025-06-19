@@ -21,11 +21,11 @@ const AiGenerationContext = createContext<AiGenerationContextType | undefined>(u
 export function AiGenerationProvider({ 
   children, 
   novels, 
-  setNovels 
+  updateNovelSummary 
 }: { 
   children: React.ReactNode;
   novels: Novel[];
-  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>;
+  updateNovelSummary: (novelId: string, summary: string) => void;
 }) {
   const { 
     generateSummary, 
@@ -34,7 +34,7 @@ export function AiGenerationProvider({
     isSummaryProcessing,
     isWritingProcessing,
     isTagsProcessing
-  } = useAiOperations(novels, setNovels);
+  } = useAiOperations(novels, updateNovelSummary);
 
   return (
     <AiGenerationContext.Provider
