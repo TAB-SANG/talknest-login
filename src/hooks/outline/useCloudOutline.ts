@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { OutlineFile } from '@/types/outline';
@@ -10,7 +9,7 @@ export const useCloudOutline = () => {
   const [isCloudLoading, setIsCloudLoading] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // 上传单个文件到云端
+  // 上传单个文件到云端 - 只上传，不加载
   const uploadToCloud = async (file: OutlineFile): Promise<boolean> => {
     if (!user) {
       toast.error('请先登录');
@@ -98,7 +97,7 @@ export const useCloudOutline = () => {
     }
   };
 
-  // 智能同步：上传所有本地文件，下载所有云端文件
+  // 智能同步：上传所有本地文件，不自动加载云端文件
   const smartSync = async (localFiles: OutlineFile[]): Promise<boolean> => {
     if (!user) {
       toast.error('请先登录');

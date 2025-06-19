@@ -1,4 +1,3 @@
-
 import { useOutlineRules } from './outline/useOutlineRules';
 import { useOutlineFiles } from './outline/useOutlineFiles';
 import { useOutlineImport } from './outline/useOutlineImport';
@@ -147,7 +146,7 @@ export const useOutlineOperations = () => {
     }
   };
 
-  // 云端操作包装函数
+  // 云端操作包装函数 - 移除自动加载逻辑
   const handleUploadToCloud = async (fileId?: string): Promise<void> => {
     try {
       const allFiles = getAllOutlines();
@@ -157,13 +156,14 @@ export const useOutlineOperations = () => {
       
       if (targetFile && !targetFile.isCloudFile) {
         await uploadToCloud(targetFile);
-        await loadCloudOutlines(); // 刷新云端文件列表
+        // 移除自动加载逻辑
       }
     } catch (error) {
       console.error('上传到云端失败:', error);
     }
   };
 
+  // 从云端加载的包装函数 - 这是独立的加载操作
   const handleLoadFromCloud = async (): Promise<void> => {
     try {
       await loadCloudOutlines();
@@ -172,10 +172,11 @@ export const useOutlineOperations = () => {
     }
   };
 
-  // 自动同步的包装函数
+  // 自动同步的包装函数 - 移除自动加载逻辑
   const handleAutoSync = async (): Promise<void> => {
     try {
       await autoSyncToCloud();
+      // 移除自动加载逻辑
     } catch (error) {
       console.error('自动同步失败:', error);
     }

@@ -319,7 +319,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 保存生成的大纲 - 优化去重和状态更新
+  // 保存生成的大纲 - 移除自动上传逻辑
   const saveGeneratedOutline = async (title: string, content: string) => {
     if (!content) {
       toast.error('没有可保存的大纲内容');
@@ -350,21 +350,6 @@ export const useOutlineFiles = () => {
         });
         
         toast.success('大纲已保存到文件库');
-        
-        // 如果用户已登录，尝试自动上传到云端
-        if (isLoggedIn) {
-          setTimeout(async () => {
-            try {
-              const success = await cloudUpload(savedFile);
-              if (success) {
-                await loadCloudOutlines(); // 只刷新云端文件列表
-              }
-            } catch (error) {
-              console.error('自动上传到云端失败:', error);
-            }
-          }, 1000);
-        }
-        
         return true;
       } else {
         toast.error('保存大纲失败');
@@ -377,7 +362,7 @@ export const useOutlineFiles = () => {
     }
   };
 
-  // 上传到云端 - 修复重命名后上传名字不正确的问题
+  // 上传到云端 - 移除上传后自动加载的逻辑
   const uploadToCloud = async (file: OutlineFile): Promise<void> => {
     try {
       // 获取最新的文件信息，确保使用最新的文件名
@@ -387,15 +372,13 @@ export const useOutlineFiles = () => {
       console.log('准备上传文件到云端:', fileToUpload.name, 'ID:', fileToUpload.id);
       
       const success = await cloudUpload(fileToUpload);
-      if (success) {
-        await loadCloudOutlines(); // 刷新云端文件列表
-      }
+      // 移除自动加载逻辑 - 上传成功就是上传成功，不需要自动加载
     } catch (error) {
       console.error('上传到云端失败:', error);
     }
   };
 
-  // 上传当前规则到云端（根据当前规则和文件名创建新文件）
+  // 上传当前规则到云端（根据当前规则和文件名创建新文件）- 移除自动加载逻辑
   const uploadCurrentRules = async (rules: OutlineRule[]): Promise<void> => {
     if (!isLoggedIn) {
       toast.error('请先登录');
@@ -443,22 +426,18 @@ export const useOutlineFiles = () => {
       }
 
       const success = await cloudUpload(fileToUpload);
-      if (success) {
-        await loadCloudOutlines(); // 刷新云端文件列表
-      }
+      // 移除自动加载逻辑 - 上传成功就是上传成功
     } catch (error) {
       console.error('上传当前规则失败:', error);
       toast.error('上传失败');
     }
   };
 
-  // 智能同步
+  // 智能同步 - 移除自动加载逻辑
   const autoSyncToCloud = async (): Promise<void> => {
     try {
       const success = await cloudSmartSync(localOutlines);
-      if (success) {
-        await loadCloudOutlines(); // 刷新云端文件列表
-      }
+      // 移除自动加载逻辑 - 同步成功就是同步成功
     } catch (error) {
       console.error('智能同步失败:', error);
     }
