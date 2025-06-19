@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -39,7 +38,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('大纲AI函数被调用 - 使用dagangDEEPSEEK_API_KEY');
+    console.log('大纲AI函数被调用 - 使用DeepSeek-R1-0528模型');
 
     const { customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
 
@@ -117,7 +116,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('准备调用DeepSeek API生成大纲');
+    console.log('准备调用DeepSeek API生成大纲 - 使用deepseek-reasoner模型');
     
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -126,13 +125,13 @@ serve(async (req) => {
         'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "deepseek-chat",
+        model: "deepseek-reasoner",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
         ],
         temperature: 0.7,
-        max_tokens: 2000
+        max_tokens: 4000
       })
     });
 

@@ -1,4 +1,3 @@
-
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
@@ -98,7 +97,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('润色AI函数被调用');
+    console.log('润色AI函数被调用 - 使用DeepSeek-R1-0528模型');
     console.log('用户ID:', userId);
     console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
 
@@ -152,7 +151,7 @@ ${originalContent}
       );
     }
 
-    console.log('准备调用DeepSeek API进行润色');
+    console.log('准备调用DeepSeek API进行润色 - 使用deepseek-reasoner模型');
 
     const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
       method: 'POST',
@@ -161,7 +160,7 @@ ${originalContent}
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'deepseek-chat',
+        model: 'deepseek-reasoner',
         messages: [
           {
             role: 'system',

@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -39,7 +38,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('标签AI函数被调用 - 使用biaoqianDEEPSEEK_API_KEY');
+    console.log('标签AI函数被调用 - 使用DeepSeek-R1-0528模型');
     
     const { prompt, tagsContext, tagsPrompt, userId } = await req.json();
 
@@ -146,7 +145,7 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
       );
     }
 
-    console.log('准备调用DeepSeek API生成标签');
+    console.log('准备调用DeepSeek API生成标签 - 使用deepseek-reasoner模型');
 
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -155,10 +154,10 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
         'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
       },
       body: JSON.stringify({
-        model: "deepseek-chat",
+        model: "deepseek-reasoner",
         messages: messages,
         temperature: 0.7,
-        max_tokens: 2000
+        max_tokens: 4000
       })
     });
 

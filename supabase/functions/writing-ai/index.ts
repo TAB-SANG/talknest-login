@@ -1,4 +1,3 @@
-
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -185,7 +184,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
       'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
     },
     body: JSON.stringify({
-      model: "deepseek-chat",
+      model: "deepseek-reasoner",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt }
@@ -222,7 +221,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('写作AI函数被调用 - 支持写作/聊天/帮助三种模式');
+    console.log('写作AI函数被调用 - 使用DeepSeek-R1-0528模型支持写作/聊天/帮助三种模式');
 
     const requestBody = await req.json();
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, mode } = requestBody;
