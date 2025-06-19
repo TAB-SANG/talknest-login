@@ -22,54 +22,37 @@ const NovelCloudSyncDropdown: React.FC<NovelCloudSyncDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [selectedNovels, setSelectedNovels] = useState<string[]>([]);
 
+  // 简化上传选项，只有完整小说库和单个小说两种模式
   const uploadOptions = [
     {
-      id: 'all_novels',
+      id: 'complete_library',
       label: '完整小说库',
       description: `包含所有${novels.length}部小说`,
-      data: () => ({ novels, fileName: '完整小说库', totalNovels: novels.length }),
-      subtype: 'complete'
+      type: 'complete',
+      data: novels
     },
     ...novels.map(novel => ({
       id: novel.id,
       label: novel.title,
       description: `${novel.chapters?.length || 0}章节，${novel.chapters?.reduce((total, chapter) => total + (chapter.content?.length || 0), 0).toLocaleString() || 0}字`,
-      data: () => ({ 
-        novel: {
-          ...novel,
-          chapters: novel.chapters || [],
-          summary: novel.summary || ''
-        }, 
-        fileName: novel.title 
-      }),
-      subtype: 'single'
+      type: 'single',
+      data: novel
     }))
   ];
 
-  const handleSelect = (novelId: string, checked: boolean) => {
+  const handleSelect = (optionId: string, checked: boolean) => {
     if (checked) {
-      setSelectedNovels([...selectedNovels, novelId]);
+      setSelectedNovels([...selectedNovels, optionId]);
     } else {
-      setSelectedNovels(selectedNovels.filter(id => id !== novelId));
+      setSelectedNovels(selectedNovels.filter(id => id !== optionId));
     }
   };
 
-  const prepareUploadData = () => {
-    const selectedOptions = uploadOptions.filter(option => 
-      selectedNovels.includes(option.id)
-    );
-    
-    return {
-      selectedCount: selectedOptions.length,
-      novels: selectedOptions.reduce((acc, option) => ({
-        ...acc,
-        [option.id]: option.data()
-      }), {}),
-      summary: {
-        optionsCount: selectedOptions.length,
-        optionNames: selectedOptions.map(option => option.label)
-      }
-    };
+  const handleUploadSuccess = () => {
+    setSelectedNovels([]);
+    if (onUploadSuccess) {
+      onUploadSuccess();
+    }
   };
 
   const hasSelectedItems = selectedNovels.length > 0;
@@ -134,15 +117,25 @@ const NovelCloudSyncDropdown: React.FC<NovelCloudSyncDropdownProps> = ({
             </ScrollArea>
 
             {hasSelectedItems && (
-              <CloudUploadButton
-                data={prepareUploadData()}
-                fileName={`选中的小说-${new Date().toLocaleDateString()}`}
-                fileType="novel"
-                fileSubtype="selected"
-                onSuccess={onUploadSuccess}
-                variant="default"
-                className="w-full"
-              />
+              <div className="space-y-2">
+                {selectedNovels.map(selectedId => {
+                  const option = uploadOptions.find(opt => opt.id === selectedId);
+                  if (!option) return null;
+                  
+                  return (
+                    <CloudUploadButton
+                      key={selectedId}
+                      data={option.type === 'complete' ? { novels: option.data } : { novel: option.data }}
+                      fileName={option.label}
+                      fileType="novel"
+                      fileSubtype={option.type}
+                      onSuccess={handleUploadSuccess}
+                      variant="outline"
+                      className="w-full"
+                    />
+                  );
+                })}
+              </div>
             )}
 
             {!hasSelectedItems && (
