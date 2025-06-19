@@ -46,6 +46,11 @@ export function useNovelStorage() {
   const saveNovelsToStorage = (novelsToSave: Novel[]) => {
     try {
       localStorage.setItem('novels', JSON.stringify(novelsToSave));
+      // 触发自定义事件通知其他组件数据已更新
+      window.dispatchEvent(new CustomEvent('novelsUpdated', { 
+        detail: { novels: novelsToSave } 
+      }));
+      console.log('小说数据已保存到 localStorage 并触发更新事件，数量:', novelsToSave.length);
       return true;
     } catch (error) {
       console.error('保存到 localStorage 失败:', error);
@@ -82,6 +87,10 @@ export function useNovelStorage() {
       localStorage.removeItem('currentNovelId');
       setNovels([]);
       setCurrentNovelId(null);
+      // 触发更新事件
+      window.dispatchEvent(new CustomEvent('novelsUpdated', { 
+        detail: { novels: [] } 
+      }));
       return true;
     } catch (error) {
       console.error('清除本地存储失败:', error);
@@ -166,6 +175,7 @@ export function useNovelStorage() {
   };
 
   const updateNovels = (newNovels: Novel[]) => {
+    console.log('更新小说数据，数量:', newNovels.length);
     setNovels(newNovels);
     saveNovelsToStorage(newNovels);
   };

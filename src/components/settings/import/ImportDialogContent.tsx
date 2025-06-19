@@ -1,3 +1,4 @@
+
 import React, { useState, useCallback, useEffect } from 'react';
 import {
   DialogHeader,
@@ -62,6 +63,13 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         if (Array.isArray(parsedNovels)) {
           setNovels(parsedNovels);
           console.log('ImportDialogContent: 已加载最新小说数据，数量:', parsedNovels.length);
+          console.log('ImportDialogContent: 小说详情:', parsedNovels.map(n => ({
+            id: n.id,
+            title: n.title,
+            summaryLength: n.summary?.length || 0,
+            chaptersCount: n.chapters?.length || 0,
+            chapters: n.chapters?.map(c => ({ id: c.id, title: c.title, contentLength: c.content?.length || 0 })) || []
+          })));
         } else {
           console.warn('ImportDialogContent: 小说数据格式错误');
           setNovels([]);
@@ -159,7 +167,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         console.log('开始处理小说库导入，选中项目:', selectedItems);
         console.log('当前小说数据:', novels);
         
-        // 处理摘要
+        // 处理摘要 - 使用小说ID
         const summaryItems = selectedItems.filter(item => item.type === "summary");
         const summaries: Array<{ title: string; content: string }> = [];
         
@@ -176,7 +184,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           }
         });
 
-        // 处理章节
+        // 处理章节 - 使用章节ID
         const chapterItems = selectedItems.filter(item => item.type === "chapter");
         const chapters: Array<{ novelTitle: string; title: string; content: string }> = [];
         

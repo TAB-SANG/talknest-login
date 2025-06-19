@@ -119,13 +119,31 @@ export function formatOutlineRulesImport(rules: OutlineRule[]): string {
   let content = '# 从大纲规则库导入的内容\n\n';
   
   rules.forEach((rule, index) => {
-    content += `## ${rule.title}\n\n`;
-    content += `**类别**: ${rule.category}\n\n`;
-    content += `**描述**: ${rule.description}\n\n`;
+    // 根据 OutlineRule 类型的实际属性进行格式化
+    content += `## 规则 ${index + 1}\n\n`;
     
-    if (rule.example) {
-      content += `**示例**: ${rule.example}\n\n`;
+    // 检查规则对象的实际属性
+    if (rule.name) {
+      content += `**名称**: ${rule.name}\n\n`;
     }
+    
+    if (rule.type) {
+      content += `**类型**: ${rule.type}\n\n`;
+    }
+    
+    if (rule.content) {
+      content += `**内容**: ${rule.content}\n\n`;
+    }
+    
+    // 如果有其他属性，添加它们
+    Object.keys(rule).forEach(key => {
+      if (!['name', 'type', 'content'].includes(key)) {
+        const value = (rule as any)[key];
+        if (value && typeof value === 'string') {
+          content += `**${key}**: ${value}\n\n`;
+        }
+      }
+    });
     
     content += '---\n\n';
   });
