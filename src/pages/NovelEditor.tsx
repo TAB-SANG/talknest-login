@@ -15,7 +15,7 @@ import { useNovelEditing } from '@/hooks/useNovelEditing';
 import { useNovel } from '@/contexts/NovelContext';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
-import { Novel } from '@/types/novel';
+import { Novel, NovelChapter } from '@/types/novel';
 
 const NovelEditor = () => {
   const { user } = useAuth();
@@ -55,6 +55,34 @@ const NovelEditor = () => {
     handleCancelEdit,
     handleSaveEdit
   } = useNovelTitleEditor();
+
+  // 数据清洗和格式化函数
+  const sanitizeNovelData = (rawNovel: any): Novel => {
+    // 确保所有必需字段都存在且格式正确
+    const sanitizedNovel: Novel = {
+      id: rawNovel.id || `novel-${Date.now()}`,
+      title: rawNovel.title || '未命名小说',
+      description: rawNovel.description || '',
+      summary: rawNovel.summary || '',
+      tags: Array.isArray(rawNovel.tags) ? rawNovel.tags : [],
+      chapters: [],
+      createdAt: rawNovel.createdAt ? new Date(rawNovel.createdAt) : new Date(),
+      updatedAt: rawNovel.updatedAt ? new Date(rawNovel.updatedAt) : new Date()
+    };
+
+    // 处理章节数据
+    if (rawNovel.chapters && Array.isArray(rawNovel.chapters)) {
+      sanitizedNovel.chapters = rawNovel.chapters.map((chapter: any, index: number): NovelChapter => ({
+        id: chapter.id || `chapter-${index}-${Date.now()}`,
+        title: chapter.title || `第${index + 1}章`,
+        content: chapter.content || '',
+        createdAt: chapter.createdAt ? new Date(chapter.createdAt) : new Date(),
+        updatedAt: chapter.updatedAt ? new Date(chapter.updatedAt) : new Date()
+      }));
+    }
+
+    return sanitizedNovel;
+  };
 
   // 处理覆盖确认
   const handleOverwriteConfirm = () => {
@@ -135,43 +163,44 @@ const NovelEditor = () => {
       }
       
       if (cloudFile.subtype === 'complete' && content.novels) {
-        // 严格过滤掉任何可能的大纲数据
-        const validNovels = content.novels.filter((novel: any) => {
-          const isValid = novel && 
-                         novel.chapters && 
-                         Array.isArray(novel.chapters) &&
-                         !novel.rules &&
-                         !novel.isGeneratedOutline &&
-                         !novel.outlineContent;
-          
-          if (!isValid && novel) {
-            console.log('过滤掉包含大纲数据的项目:', novel.title || novel.name);
-          }
-          
-          return isValid;
-        });
+        // 使用数据清洗函数处理完整小说库
+        const validNovels = content.novels
+          .filter((novel: any) => {
+            const isValid = novel && 
+                           novel.title && 
+                           !novel.rules &&
+                           !novel.isGeneratedOutline &&
+                           !novel.outlineContent;
+            
+            if (!isValid && novel) {
+              console.log('过滤掉无效的项目:', novel.title || '未知');
+            }
+            
+            return isValid;
+          })
+          .map((novel: any) => sanitizeNovelData(novel));
         
         if (validNovels.length === 0) {
           toast.error('文件中没有找到有效的小说数据');
           return;
         }
         
-        const duplicateNovels = validNovels.filter((novel: any) => 
+        const duplicateNovels = validNovels.filter((novel: Novel) => 
           checkDuplicateNovel(novel.title)
         );
         
         if (duplicateNovels.length > 0) {
-          const duplicateNames = duplicateNovels.map((novel: any) => novel.title).join(', ');
+          const duplicateNames = duplicateNovels.map((novel: Novel) => novel.title).join(', ');
           setOverwriteDialog({
             isOpen: true,
             fileName: `${duplicateNovels.length}个小说 (${duplicateNames})`,
             fileType: 'novel',
-            pendingAction: () => loadCompleteNovelLibrary({ novels: validNovels })
+            pendingAction: () => loadCompleteNovelLibrary(validNovels)
           });
           return;
         }
         
-        await loadCompleteNovelLibrary({ novels: validNovels });
+        await loadCompleteNovelLibrary(validNovels);
         
       } else if (cloudFile.subtype === 'single' && content.novel) {
         // 检查单个小说是否为有效小说数据
@@ -180,17 +209,20 @@ const NovelEditor = () => {
           return;
         }
         
-        if (checkDuplicateNovel(content.novel.title)) {
+        // 使用数据清洗函数处理单个小说
+        const sanitizedNovel = sanitizeNovelData(content.novel);
+        
+        if (checkDuplicateNovel(sanitizedNovel.title)) {
           setOverwriteDialog({
             isOpen: true,
-            fileName: content.novel.title,
+            fileName: sanitizedNovel.title,
             fileType: 'novel',
-            pendingAction: () => loadSingleNovel(content)
+            pendingAction: () => loadSingleNovel(sanitizedNovel)
           });
           return;
         }
         
-        await loadSingleNovel(content);
+        await loadSingleNovel(sanitizedNovel);
         
       } else {
         console.error('不支持的小说文件格式:', content);
@@ -202,39 +234,27 @@ const NovelEditor = () => {
     }
   };
 
-  const loadCompleteNovelLibrary = async (content: any) => {
-    console.log('加载完整小说库，小说数量:', content.novels.length);
-    const novelsToImport = content.novels.map((novel: any) => ({
-      ...novel,
-      createdAt: new Date(novel.createdAt),
-      updatedAt: new Date(novel.updatedAt),
-      chapters: novel.chapters?.map((chapter: any) => ({
-        ...chapter,
-        createdAt: new Date(chapter.createdAt),
-        updatedAt: new Date(chapter.updatedAt)
-      })) || []
-    }));
-    
-    mergeNovels(novelsToImport);
-    console.log('合并后小说数量:', novelsToImport.length);
-    toast.success(`云端小说库已成功加载，包含 ${novelsToImport.length} 本小说`);
+  const loadCompleteNovelLibrary = async (novels: Novel[]) => {
+    try {
+      console.log('加载完整小说库，小说数量:', novels.length);
+      mergeNovels(novels);
+      console.log('合并后小说数量:', novels.length);
+      toast.success(`云端小说库已成功加载，包含 ${novels.length} 本小说`);
+    } catch (error) {
+      console.error('加载完整小说库失败:', error);
+      toast.error('加载小说库失败');
+    }
   };
 
-  const loadSingleNovel = async (content: any) => {
-    console.log('加载单个小说:', content.novel.title);
-    const novelToImport = {
-      ...content.novel,
-      createdAt: new Date(content.novel.createdAt),
-      updatedAt: new Date(content.novel.updatedAt),
-      chapters: content.novel.chapters?.map((chapter: any) => ({
-        ...chapter,
-        createdAt: new Date(chapter.createdAt),
-        updatedAt: new Date(chapter.updatedAt)
-      })) || []
-    };
-    
-    mergeNovels([novelToImport]);
-    toast.success(`云端小说 "${content.novel.title}" 已成功加载`);
+  const loadSingleNovel = async (novel: Novel) => {
+    try {
+      console.log('加载单个小说:', novel.title);
+      mergeNovels([novel]);
+      toast.success(`云端小说 "${novel.title}" 已成功加载`);
+    } catch (error) {
+      console.error('加载单个小说失败:', error);
+      toast.error('加载小说失败');
+    }
   };
 
   return (
