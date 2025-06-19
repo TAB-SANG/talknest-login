@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -64,8 +63,22 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
         throw error;
       }
 
-      console.log('成功加载云端文件:', cloudFiles?.length || 0, '个文件');
-      setFiles(cloudFiles || []);
+      // 类型转换和验证
+      const validFiles: CloudFile[] = (cloudFiles || [])
+        .filter(file => ['novel', 'outline', 'settings', 'tags'].includes(file.type))
+        .map(file => ({
+          id: file.id,
+          name: file.name,
+          type: file.type as 'outline' | 'novel' | 'settings' | 'tags',
+          subtype: file.subtype || undefined,
+          size: file.size,
+          created_at: file.created_at,
+          updated_at: file.updated_at,
+          content: file.content
+        }));
+
+      console.log('成功加载云端文件:', validFiles.length, '个文件');
+      setFiles(validFiles);
     } catch (error) {
       console.error('加载云端文件失败:', error);
       toast.error('加载云端文件失败');
