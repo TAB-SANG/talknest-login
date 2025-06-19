@@ -12,7 +12,7 @@ import {
   RefreshCw,
   Loader2,
   Download,
-  Upload
+  BookOpen
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -22,10 +22,11 @@ import { useNavigate } from 'react-router-dom';
 interface CloudFile {
   id: string;
   name: string;
-  type: 'outline' | 'rules' | 'novel';
+  type: 'outline' | 'novel' | 'settings' | 'tags';
+  subtype?: string;
   size: number;
-  createdAt: string;
-  updatedAt: string;
+  created_at: string;
+  updated_at: string;
   content?: any;
 }
 
@@ -43,55 +44,28 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
 
   // 加载云端文件
   const loadCloudFiles = async () => {
-    if (!user) return;
+    if (!user) {
+      console.log('用户未登录，无法加载云端文件');
+      return;
+    }
 
     try {
       setLoading(true);
+      console.log('开始加载云端文件...');
       
-      // 获取小说数据（包含大纲规则和生成的大纲）
-      const { data: novels, error } = await supabase
-        .from('novels')
-        .select('id, title, outline, description, created_at, updated_at')
+      const { data: cloudFiles, error } = await supabase
+        .from('cloud_files')
+        .select('*')
         .eq('user_id', user.id)
         .order('updated_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('加载云端文件失败:', error);
+        throw error;
+      }
 
-      const cloudFiles: CloudFile[] = [];
-
-      // 处理小说文件
-      novels?.forEach(novel => {
-        // 有大纲规则的文件
-        if (novel.outline && Array.isArray(novel.outline) && novel.outline.length > 0) {
-          const isGeneratedOutline = novel.description?.includes('生成的大纲') || false;
-          
-          cloudFiles.push({
-            id: `novel-${novel.id}`,
-            name: novel.title,
-            type: isGeneratedOutline ? 'outline' : 'rules',
-            size: JSON.stringify(novel.outline).length,
-            createdAt: novel.created_at,
-            updatedAt: novel.updated_at,
-            content: novel.outline
-          });
-        }
-        
-        // 普通小说文件
-        if (!novel.outline || novel.outline === null) {
-          cloudFiles.push({
-            id: `novel-${novel.id}`,
-            name: novel.title,
-            type: 'novel',
-            size: (novel.description?.length || 0),
-            createdAt: novel.created_at,
-            updatedAt: novel.updated_at,
-            content: novel.description
-          });
-        }
-      });
-
-      setFiles(cloudFiles);
-      console.log('加载云端文件:', cloudFiles.length, '个');
+      console.log('成功加载云端文件:', cloudFiles?.length || 0, '个文件');
+      setFiles(cloudFiles || []);
     } catch (error) {
       console.error('加载云端文件失败:', error);
       toast.error('加载云端文件失败');
@@ -107,13 +81,10 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
     try {
       setDeleting(file.id);
       
-      // 提取真实的数据库ID
-      const dbId = file.id.replace(/^(novel|outline|rules)-/, '');
-      
       const { error } = await supabase
-        .from('novels')
+        .from('cloud_files')
         .delete()
-        .eq('id', dbId)
+        .eq('id', file.id)
         .eq('user_id', user.id);
       
       if (error) throw error;
@@ -144,26 +115,55 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
 
     try {
       setLoadingFile(file.id);
+      console.log('加载文件到本地:', file.name, file.type);
 
       // 根据文件类型导航到对应的库并加载数据
       switch (file.type) {
-        case 'rules':
+        case 'novel':
+          console.log('准备加载小说文件:', file.content);
+          // 导航到小说库并传递云端文件数据
+          navigate('/novel-editor', { 
+            state: { 
+              cloudFile: file,
+              loadAction: 'load_novel'
+            } 
+          });
+          toast.success(`小说文件 "${file.name}" 已准备加载`);
+          break;
+        
         case 'outline':
           // 保存到本地存储供大纲库使用
-          const rulesData = Array.isArray(file.content) ? file.content : [];
+          const rulesData = Array.isArray(file.content?.rules) ? file.content.rules : [];
           localStorage.setItem(`cloudFile_${file.id}`, JSON.stringify({
             name: file.name,
             rules: rulesData,
-            type: file.type
+            type: file.type,
+            subtype: file.subtype
           }));
-          toast.success(`文件 "${file.name}" 已准备就绪`);
           navigate('/outline-library', { state: { loadCloudFile: file.id } });
+          toast.success(`大纲文件 "${file.name}" 已准备加载`);
           break;
         
-        case 'novel':
-          // 导航到小说库
-          const dbId = file.id.replace(/^novel-/, '');
-          navigate(`/novel-editor/detail/${dbId}`);
+        case 'settings':
+          // 保存到本地存储供设置页面使用
+          localStorage.setItem(`cloudFile_${file.id}`, JSON.stringify({
+            name: file.name,
+            content: file.content,
+            type: file.type
+          }));
+          navigate('/settings', { state: { loadCloudFile: file.id } });
+          toast.success(`设置文件 "${file.name}" 已准备加载`);
+          break;
+        
+        case 'tags':
+          // 保存到本地存储供标签库使用
+          localStorage.setItem(`cloudFile_${file.id}`, JSON.stringify({
+            name: file.name,
+            content: file.content,
+            type: file.type
+          }));
+          navigate('/tag-dimensions', { state: { loadCloudFile: file.id } });
+          toast.success(`标签文件 "${file.name}" 已准备加载`);
           break;
         
         default:
@@ -177,7 +177,7 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
     }
   };
 
-  // 初始加载 - 手动触发
+  // 手动加载云端文件
   const handleManualLoad = () => {
     if (user) {
       loadCloudFiles();
@@ -186,32 +186,64 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
     }
   };
 
+  // 初始加载
+  useEffect(() => {
+    if (user) {
+      loadCloudFiles();
+    }
+  }, [user]);
+
   // 获取文件类型图标
   const getFileIcon = (type: string) => {
     switch (type) {
+      case 'novel':
+        return <BookOpen className="h-4 w-4 text-green-500" />;
       case 'outline':
         return <FileText className="h-4 w-4 text-blue-500" />;
-      case 'rules':
+      case 'settings':
         return <Settings className="h-4 w-4 text-purple-500" />;
-      case 'novel':
-        return <FileText className="h-4 w-4 text-green-500" />;
+      case 'tags':
+        return <FileText className="h-4 w-4 text-orange-500" />;
       default:
         return <FileText className="h-4 w-4 text-gray-500" />;
     }
   };
 
   // 获取文件类型标签
-  const getFileTypeLabel = (type: string) => {
-    switch (type) {
-      case 'outline':
-        return <Badge variant="secondary" className="text-xs">生成大纲</Badge>;
-      case 'rules':
-        return <Badge variant="default" className="text-xs">规则文件</Badge>;
-      case 'novel':
-        return <Badge variant="outline" className="text-xs">小说文件</Badge>;
-      default:
-        return <Badge variant="outline" className="text-xs">未知类型</Badge>;
-    }
+  const getFileTypeLabel = (type: string, subtype?: string) => {
+    const getVariant = (type: string) => {
+      switch (type) {
+        case 'novel': return 'default';
+        case 'outline': return 'secondary';
+        case 'settings': return 'outline';
+        case 'tags': return 'destructive';
+        default: return 'outline';
+      }
+    };
+
+    const getLabel = (type: string, subtype?: string) => {
+      switch (type) {
+        case 'novel':
+          return subtype === 'complete' ? '完整小说库' : 
+                 subtype === 'single' ? '单个小说' : 
+                 subtype === 'selected' ? '选中小说' : '小说文件';
+        case 'outline':
+          return subtype === 'generated' ? '生成大纲' : 
+                 subtype === 'rules' ? '规则文件' : '大纲文件';
+        case 'settings':
+          return '设置文件';
+        case 'tags':
+          return '标签文件';
+        default:
+          return '未知类型';
+      }
+    };
+
+    return (
+      <Badge variant={getVariant(type)} className="text-xs">
+        {getLabel(type, subtype)}
+      </Badge>
+    );
   };
 
   // 格式化文件大小
@@ -261,16 +293,16 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
             ) : (
               <RefreshCw className="h-4 w-4" />
             )}
-            加载云端文件
+            刷新
           </Button>
         </div>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[400px]">
-          {files.length === 0 ? (
+          {files.length === 0 && !loading ? (
             <div className="text-center py-8 text-muted-foreground">
               <Cloud className="h-8 w-8 mx-auto mb-2 opacity-50" />
-              <p>暂无云端文件，点击"加载云端文件"按钮获取</p>
+              <p>暂无云端文件</p>
             </div>
           ) : (
             <div className="space-y-3">
@@ -286,12 +318,12 @@ const CloudFileManager: React.FC<CloudFileManagerProps> = ({ onUpdate }) => {
                         <span className="font-medium truncate" title={file.name}>
                           {file.name}
                         </span>
-                        {getFileTypeLabel(file.type)}
+                        {getFileTypeLabel(file.type, file.subtype)}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         <span>大小: {formatFileSize(file.size)}</span>
                         <span className="mx-2">•</span>
-                        <span>更新: {formatDate(file.updatedAt)}</span>
+                        <span>更新: {formatDate(file.updated_at)}</span>
                       </div>
                     </div>
                   </div>

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Cloud, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { UnifiedCloudService } from '@/services/UnifiedCloudService';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
 interface CloudUploadButtonProps {
@@ -41,81 +41,44 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
       return;
     }
 
-    // 检查数据类型，如果是小说类型，确保数据结构正确
-    if (fileType === 'novel' && data) {
-      // 检查是否包含大纲相关的错误数据
-      const hasOutlineMarkers = data.rules || 
-                               data.isGeneratedOutline || 
-                               data.outlineContent ||
-                               data.rule_name ||
-                               data.parameters;
-      
-      if (hasOutlineMarkers) {
-        toast.error('检测到大纲数据，无法作为小说上传');
-        return;
-      }
-      
-      // 如果是单个小说，检查小说对象本身
-      if (data.novel) {
-        const novelHasOutlineMarkers = data.novel.rules || 
-                                     data.novel.isGeneratedOutline || 
-                                     data.novel.outlineContent ||
-                                     data.novel.rule_name ||
-                                     data.novel.parameters;
-        if (novelHasOutlineMarkers) {
-          toast.error('检测到大纲数据，无法作为小说上传');
-          return;
-        }
-      }
-      
-      // 如果是小说数组，检查每个小说
-      if (data.novels && Array.isArray(data.novels)) {
-        const hasOutlineData = data.novels.some(novel => 
-          novel.rules || 
-          novel.isGeneratedOutline || 
-          novel.outlineContent ||
-          novel.rule_name ||
-          novel.parameters
-        );
-        if (hasOutlineData) {
-          toast.error('检测到大纲数据，无法作为小说上传');
-          return;
-        }
-      }
-    }
-
     try {
       setUploading(true);
       
-      const cloudService = new UnifiedCloudService(user.id);
-      const fileSize = JSON.stringify(data).length;
-      
-      console.log('上传文件到云端:', {
+      console.log('开始上传文件到云端:', {
         fileName,
         fileType,
         fileSubtype,
-        fileSize: `${(fileSize / 1024).toFixed(2)}KB`
-      });
-      
-      const success = await cloudService.uploadFile({
-        name: fileName,
-        type: fileType,
-        subtype: fileSubtype,
-        content: data,
-        size: fileSize
+        dataKeys: Object.keys(data)
       });
 
-      if (success) {
-        toast.success(`"${fileName}" 已上传到云端`);
-        if (onSuccess) {
-          onSuccess();
-        }
-      } else {
-        toast.error('上传失败');
+      // 直接使用 Supabase 客户端上传到 cloud_files 表
+      const { data: uploadData, error } = await supabase
+        .from('cloud_files')
+        .insert({
+          user_id: user.id,
+          name: fileName,
+          type: fileType,
+          subtype: fileSubtype || 'default',
+          content: data,
+          size: JSON.stringify(data).length
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('上传失败:', error);
+        throw error;
+      }
+
+      console.log('上传成功:', uploadData);
+      toast.success(`"${fileName}" 已上传到云端`);
+      
+      if (onSuccess) {
+        onSuccess();
       }
     } catch (error) {
       console.error('上传失败:', error);
-      toast.error('上传失败');
+      toast.error(`上传失败: ${error.message}`);
     } finally {
       setUploading(false);
     }
