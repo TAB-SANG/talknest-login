@@ -85,10 +85,53 @@ const NovelEditor = () => {
     return novels.some(novel => novel.title === title);
   };
 
-  // 简化的云端文件加载处理
+  // 验证小说数据格式
+  const validateNovelData = (novel: any): boolean => {
+    if (!novel || typeof novel !== 'object') {
+      console.log('小说数据不是对象:', novel);
+      return false;
+    }
+    
+    if (!novel.title || typeof novel.title !== 'string') {
+      console.log('小说标题无效:', novel.title);
+      return false;
+    }
+    
+    if (!novel.id || typeof novel.id !== 'string') {
+      console.log('小说ID无效:', novel.id);
+      return false;
+    }
+    
+    return true;
+  };
+
+  // 格式化小说数据
+  const formatNovelData = (novel: any): Novel => {
+    return {
+      ...novel,
+      id: novel.id || `novel-${Date.now()}-${Math.random()}`,
+      title: novel.title || '未命名小说',
+      description: novel.description || '',
+      summary: novel.summary || '',
+      tags: Array.isArray(novel.tags) ? novel.tags : [],
+      chapters: Array.isArray(novel.chapters) ? novel.chapters.map(chapter => ({
+        ...chapter,
+        id: chapter.id || `chapter-${Date.now()}-${Math.random()}`,
+        title: chapter.title || '未命名章节',
+        content: chapter.content || '',
+        createdAt: chapter.createdAt ? new Date(chapter.createdAt) : new Date(),
+        updatedAt: chapter.updatedAt ? new Date(chapter.updatedAt) : new Date()
+      })) : [],
+      createdAt: novel.createdAt ? new Date(novel.createdAt) : new Date(),
+      updatedAt: novel.updatedAt ? new Date(novel.updatedAt) : new Date()
+    };
+  };
+
+  // 处理云端文件加载
   useEffect(() => {
     const state = location.state as any;
     if (state?.cloudFile && state?.loadAction === 'load_novel') {
+      console.log('检测到云端文件加载请求:', state.cloudFile);
       handleCloudFileLoad(state.cloudFile);
       // 清除location state以避免重复加载
       window.history.replaceState({}, document.title);
@@ -97,7 +140,12 @@ const NovelEditor = () => {
 
   const handleCloudFileLoad = async (cloudFile: any) => {
     try {
-      console.log('加载云端小说文件:', cloudFile.name);
+      console.log('开始加载云端小说文件:', {
+        name: cloudFile.name,
+        type: cloudFile.type,
+        subtype: cloudFile.subtype,
+        contentKeys: Object.keys(cloudFile.content || {})
+      });
       
       if (cloudFile.type !== 'novel') {
         toast.error('该文件不是小说文件');
@@ -105,90 +153,93 @@ const NovelEditor = () => {
       }
       
       const content = cloudFile.content;
+      let novelsToLoad: any[] = [];
       
-      if (cloudFile.subtype === 'complete' && content.novels) {
-        // 完整小说库
-        const validNovels = content.novels.filter((novel: any) => 
-          novel && novel.title && !novel.rules
-        );
-        
-        if (validNovels.length === 0) {
-          toast.error('文件中没有找到有效的小说数据');
+      // 处理不同的subtype
+      if (cloudFile.subtype === 'complete' || cloudFile.subtype === 'selected') {
+        // 完整小说库或选中的小说
+        if (!content.novels || !Array.isArray(content.novels)) {
+          console.error('完整/选中小说库格式错误:', content);
+          toast.error('小说库数据格式错误');
           return;
         }
+        novelsToLoad = content.novels;
+        console.log('从小说库加载小说数量:', novelsToLoad.length);
         
-        const duplicateNovels = validNovels.filter((novel: Novel) => 
-          checkDuplicateNovel(novel.title)
-        );
-        
-        if (duplicateNovels.length > 0) {
-          const duplicateNames = duplicateNovels.map((novel: Novel) => novel.title).join(', ');
-          setOverwriteDialog({
-            isOpen: true,
-            fileName: `${duplicateNovels.length}个小说 (${duplicateNames})`,
-            fileType: 'novel',
-            pendingAction: () => loadNovels(validNovels)
-          });
-          return;
-        }
-        
-        await loadNovels(validNovels);
-        
-      } else if (cloudFile.subtype === 'single' && content.novel) {
+      } else if (cloudFile.subtype === 'single') {
         // 单个小说
-        const novel = content.novel;
-        
-        if (!novel.title) {
-          toast.error('小说数据格式错误');
+        if (!content.novel) {
+          console.error('单个小说格式错误:', content);
+          toast.error('单个小说数据格式错误');
           return;
         }
-        
-        if (checkDuplicateNovel(novel.title)) {
-          setOverwriteDialog({
-            isOpen: true,
-            fileName: novel.title,
-            fileType: 'novel',
-            pendingAction: () => loadNovels([novel])
-          });
-          return;
-        }
-        
-        await loadNovels([novel]);
+        novelsToLoad = [content.novel];
+        console.log('加载单个小说:', content.novel.title);
         
       } else {
+        console.error('不支持的小说文件subtype:', cloudFile.subtype);
         toast.error('不支持的小说文件格式');
+        return;
       }
+      
+      // 验证小说数据
+      const validNovels = novelsToLoad.filter(novel => {
+        const isValid = validateNovelData(novel);
+        if (!isValid) {
+          console.warn('过滤掉无效小说数据:', novel);
+        }
+        return isValid;
+      });
+      
+      if (validNovels.length === 0) {
+        toast.error('文件中没有找到有效的小说数据');
+        return;
+      }
+      
+      console.log('有效小说数量:', validNovels.length);
+      
+      // 检查重复小说
+      const duplicateNovels = validNovels.filter((novel: Novel) => 
+        checkDuplicateNovel(novel.title)
+      );
+      
+      if (duplicateNovels.length > 0) {
+        const duplicateNames = duplicateNovels.map((novel: Novel) => novel.title).join(', ');
+        console.log('发现重复小说:', duplicateNames);
+        setOverwriteDialog({
+          isOpen: true,
+          fileName: `${duplicateNovels.length}个小说 (${duplicateNames})`,
+          fileType: 'novel',
+          pendingAction: () => loadNovels(validNovels)
+        });
+        return;
+      }
+      
+      await loadNovels(validNovels);
+      
     } catch (error) {
       console.error('加载云端小说文件失败:', error);
       toast.error('加载云端小说文件失败');
     }
   };
 
-  const loadNovels = async (novelsToLoad: Novel[]) => {
+  const loadNovels = async (novelsToLoad: any[]) => {
     try {
-      console.log('加载小说到本地库，数量:', novelsToLoad.length);
+      console.log('开始加载小说到本地库，数量:', novelsToLoad.length);
       
-      // 确保数据格式正确
-      const formattedNovels = novelsToLoad.map(novel => ({
-        ...novel,
-        id: novel.id || `novel-${Date.now()}-${Math.random()}`,
-        title: novel.title || '未命名小说',
-        description: novel.description || '',
-        summary: novel.summary || '',
-        tags: Array.isArray(novel.tags) ? novel.tags : [],
-        chapters: Array.isArray(novel.chapters) ? novel.chapters.map(chapter => ({
-          ...chapter,
-          id: chapter.id || `chapter-${Date.now()}-${Math.random()}`,
-          title: chapter.title || '未命名章节',
-          content: chapter.content || '',
-          createdAt: chapter.createdAt ? new Date(chapter.createdAt) : new Date(),
-          updatedAt: chapter.updatedAt ? new Date(chapter.updatedAt) : new Date()
-        })) : [],
-        createdAt: novel.createdAt ? new Date(novel.createdAt) : new Date(),
-        updatedAt: novel.updatedAt ? new Date(novel.updatedAt) : new Date()
-      }));
+      // 格式化小说数据
+      const formattedNovels = novelsToLoad.map(formatNovelData);
       
-      mergeNovels(formattedNovels);
+      console.log('格式化后的小说数据:', formattedNovels.map(n => ({
+        id: n.id,
+        title: n.title,
+        chaptersCount: n.chapters.length
+      })));
+      
+      // 使用mergeNovels合并到现有小说库
+      const mergedNovels = mergeNovels(formattedNovels);
+      
+      console.log('合并后的小说库总数:', mergedNovels.length);
       
       if (formattedNovels.length === 1) {
         toast.success(`小说 "${formattedNovels[0].title}" 已成功加载`);

@@ -89,20 +89,75 @@ export function useNovelStorage() {
     }
   };
 
+  const generateUniqueId = (baseId: string, existingIds: Set<string>): string => {
+    if (!existingIds.has(baseId)) {
+      return baseId;
+    }
+    
+    let counter = 1;
+    let newId = `${baseId}-${counter}`;
+    while (existingIds.has(newId)) {
+      counter++;
+      newId = `${baseId}-${counter}`;
+    }
+    return newId;
+  };
+
   const mergeNovels = (cloudNovels: Novel[]): Novel[] => {
     try {
-      const mergedNovels = [...cloudNovels];
-      
-      // 添加本地独有的小说
-      novels.forEach(localNovel => {
-        const existsInCloud = cloudNovels.some(cloudNovel => cloudNovel.id === localNovel.id);
-        if (!existsInCloud) {
-          mergedNovels.push(localNovel);
-        }
+      console.log('开始合并小说:', {
+        cloudNovels: cloudNovels.length,
+        localNovels: novels.length
       });
       
+      const mergedNovels = [...novels];
+      const existingIds = new Set(novels.map(novel => novel.id));
+      const existingTitles = new Set(novels.map(novel => novel.title));
+      
+      // 处理云端小说
+      cloudNovels.forEach(cloudNovel => {
+        console.log('处理云端小说:', cloudNovel.title, cloudNovel.id);
+        
+        // 检查ID冲突
+        const finalId = generateUniqueId(cloudNovel.id, existingIds);
+        if (finalId !== cloudNovel.id) {
+          console.log(`ID冲突，从 ${cloudNovel.id} 更改为 ${finalId}`);
+        }
+        
+        // 检查标题冲突
+        let finalTitle = cloudNovel.title;
+        let titleCounter = 1;
+        while (existingTitles.has(finalTitle)) {
+          finalTitle = `${cloudNovel.title} (${titleCounter})`;
+          titleCounter++;
+        }
+        
+        if (finalTitle !== cloudNovel.title) {
+          console.log(`标题冲突，从 "${cloudNovel.title}" 更改为 "${finalTitle}"`);
+        }
+        
+        // 创建最终的小说对象
+        const finalNovel: Novel = {
+          ...cloudNovel,
+          id: finalId,
+          title: finalTitle,
+          updatedAt: new Date() // 标记为最新更新
+        };
+        
+        // 添加到合并列表
+        mergedNovels.push(finalNovel);
+        existingIds.add(finalId);
+        existingTitles.add(finalTitle);
+        
+        console.log('成功添加小说:', finalTitle);
+      });
+      
+      console.log('合并完成，总小说数:', mergedNovels.length);
+      
+      // 更新状态和存储
       setNovels(mergedNovels);
       saveNovelsToStorage(mergedNovels);
+      
       return mergedNovels;
     } catch (error) {
       console.error('合并小说数据失败:', error);
