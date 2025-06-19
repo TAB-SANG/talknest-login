@@ -34,12 +34,20 @@ export function ChapterViewer({
   setEditingTitle,
   setEditingContent
 }: ChapterViewerProps) {
+  // 获取章节序号
+  const getChapterNumber = (chapterId: string): number => {
+    const index = novel.chapters.findIndex(c => c.id === chapterId);
+    return index + 1;
+  };
+
   if (editingChapterId) {
     // 编辑章节模式
+    const chapterNumber = getChapterNumber(editingChapterId);
+    
     return (
       <div className="h-full flex flex-col">
         <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">编辑章节</h2>
+          <h2 className="text-lg font-semibold">编辑第{chapterNumber}章</h2>
           <div className="flex gap-2">
             <Button size="sm" onClick={onSaveEdit}>
               <Check className="h-4 w-4 mr-1" />
@@ -80,10 +88,12 @@ export function ChapterViewer({
 
   if (selectedChapter) {
     // 查看章节模式
+    const chapterNumber = getChapterNumber(selectedChapter.id);
+    
     return (
       <div className="h-full flex flex-col">
         <div className="p-4 border-b bg-gray-50">
-          <h2 className="text-lg font-semibold">{selectedChapter.title}</h2>
+          <h2 className="text-lg font-semibold">第{chapterNumber}章 {selectedChapter.title}</h2>
         </div>
         <div className="flex-1 p-4 overflow-y-auto">
           <div className="whitespace-pre-wrap text-sm leading-relaxed">

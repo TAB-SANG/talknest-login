@@ -2,7 +2,7 @@
 import React from 'react';
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from '@/components/ui/button';
-import { FileText, Edit2, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import { FileText, Edit2, Trash2, ChevronUp, ChevronDown, Plus } from 'lucide-react';
 import { Novel } from '@/types/novel';
 
 interface ChaptersListProps {
@@ -13,6 +13,7 @@ interface ChaptersListProps {
   onDeleteChapter: (chapterId: string) => void;
   onMoveChapterUp: (chapterId: string) => void;
   onMoveChapterDown: (chapterId: string) => void;
+  onAddChapter: () => void;
 }
 
 export function ChaptersList({
@@ -22,13 +23,22 @@ export function ChaptersList({
   onEditChapter,
   onDeleteChapter,
   onMoveChapterUp,
-  onMoveChapterDown
+  onMoveChapterDown,
+  onAddChapter
 }: ChaptersListProps) {
   return (
     <div className="h-full flex flex-col">
-      {/* 章节列表标题 */}
-      <div className="p-4 border-b bg-gray-50">
+      {/* 章节列表标题和新建按钮 */}
+      <div className="p-4 border-b bg-gray-50 flex items-center justify-between">
         <h2 className="text-lg font-semibold">章节列表</h2>
+        <Button 
+          size="sm" 
+          onClick={onAddChapter}
+          className="flex items-center gap-1"
+        >
+          <Plus className="h-4 w-4" />
+          新建章节
+        </Button>
       </div>
 
       {/* 章节列表内容 */}
@@ -48,7 +58,7 @@ export function ChaptersList({
                     className="font-medium text-sm truncate cursor-pointer"
                     onClick={() => onSelectChapter(chapter.id)}
                   >
-                    {chapter.title}
+                    第{index + 1}章 {chapter.title}
                   </div>
                 </div>
                 <div className="flex items-center gap-1">
@@ -90,6 +100,14 @@ export function ChaptersList({
               </div>
             </div>
           ))}
+          
+          {novel.chapters.length === 0 && (
+            <div className="text-center py-8 text-gray-500">
+              <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <p>暂无章节</p>
+              <p className="text-sm mt-1">点击"新建章节"开始创作</p>
+            </div>
+          )}
         </div>
       </ScrollArea>
     </div>

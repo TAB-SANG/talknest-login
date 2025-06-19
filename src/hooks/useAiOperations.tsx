@@ -24,10 +24,10 @@ const getAllChaptersContent = (novel: Novel): string => {
   if (!novel || !novel.chapters || novel.chapters.length === 0) {
     return '';
   }
-  return novel.chapters.map(chapter => `第${novel.chapters.indexOf(chapter) + 1}章 ${chapter.title}\n\n${chapter.content || ''}`).join('\n\n---\n\n');
+  return novel.chapters.map((chapter, index) => `第${index + 1}章 ${chapter.title}\n\n${chapter.content || ''}`).join('\n\n---\n\n');
 };
 
-export default function useAiOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
+export default function useAiOperations(novels: Novel[], updateNovelSummary: (novelId: string, summary: string) => void) {
   const { user } = useAuth();
   const { settings } = useSettings();
   const { isLimitExceeded, checkLimit, totalTokens, tokenLimit } = useTokenCount();
@@ -156,22 +156,8 @@ export default function useAiOperations(novels: Novel[], setNovels: React.Dispat
       const data: APIResponse = await response.json();
 
       if (data.summary) {
-        // 更新小说摘要
-        setNovels(prevNovels => 
-          prevNovels.map(n => 
-            n.id === novelId 
-              ? { ...n, summary: data.summary, updatedAt: new Date() }
-              : n
-          )
-        );
-        
-        // 同时更新localStorage
-        const updatedNovels = novels.map(n => 
-          n.id === novelId 
-            ? { ...n, summary: data.summary, updatedAt: new Date() }
-            : n
-        );
-        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+        // 使用传入的更新函数来更新摘要
+        updateNovelSummary(novelId, data.summary);
         
         toast.success('摘要生成成功');
         // 触发token使用量更新

@@ -24,6 +24,7 @@ interface NovelDetailContentProps {
   onDeleteChapter: (chapterId: string) => void;
   onMoveChapterUp: (chapterId: string) => void;
   onMoveChapterDown: (chapterId: string) => void;
+  onAddChapter: () => void;
   onGenerateSummary: () => void;
   setEditingTitle: (title: string) => void;
   setEditingContent: (content: string) => void;
@@ -44,6 +45,7 @@ export function NovelDetailContent({
   onDeleteChapter,
   onMoveChapterUp,
   onMoveChapterDown,
+  onAddChapter,
   onGenerateSummary,
   setEditingTitle,
   setEditingContent
@@ -63,6 +65,7 @@ export function NovelDetailContent({
           onDeleteChapter={onDeleteChapter}
           onMoveChapterUp={onMoveChapterUp}
           onMoveChapterDown={onMoveChapterDown}
+          onAddChapter={onAddChapter}
         />
       </ResizablePanel>
 

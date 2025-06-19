@@ -11,7 +11,7 @@ import { NovelDetailContent } from '@/components/novel/NovelDetailContent';
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -19,9 +19,22 @@ const NovelDetail = () => {
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
   
-  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, () => {
-    console.log('AI操作完成');
-  });
+  // 更新小说摘要的函数
+  const updateNovelSummary = (novelId: string, summary: string) => {
+    // 这里可以通过NovelContext更新摘要，暂时使用localStorage
+    const storedNovels = JSON.parse(localStorage.getItem('novels') || '[]');
+    const updatedNovels = storedNovels.map((n: any) => 
+      n.id === novelId 
+        ? { ...n, summary, updatedAt: new Date() }
+        : n
+    );
+    localStorage.setItem('novels', JSON.stringify(updatedNovels));
+    
+    // 触发页面刷新以显示更新后的摘要
+    window.location.reload();
+  };
+
+  const { generateSummary, isSummaryProcessing } = useAiOperations(novels, updateNovelSummary);
 
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -119,6 +132,25 @@ const NovelDetail = () => {
     }
   };
 
+  const handleAddChapter = async () => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
+
+    try {
+      const chapterNumber = novel.chapters.length + 1;
+      const defaultTitle = `新章节${chapterNumber}`;
+      const newChapter = await addChapter(novel.id, defaultTitle, '');
+      toast.success('章节创建成功');
+      // 自动选择新创建的章节进行编辑
+      handleEditChapter(newChapter.id, newChapter.title, newChapter.content);
+    } catch (error) {
+      console.error('创建章节失败:', error);
+      toast.error('创建章节失败');
+    }
+  };
+
   const handleGenerateSummary = async () => {
     if (!user) {
       toast.error('请先登录');
@@ -158,6 +190,7 @@ const NovelDetail = () => {
         onDeleteChapter={handleDeleteChapter}
         onMoveChapterUp={handleMoveChapterUp}
         onMoveChapterDown={handleMoveChapterDown}
+        onAddChapter={handleAddChapter}
         onGenerateSummary={handleGenerateSummary}
         setEditingTitle={setEditingTitle}
         setEditingContent={setEditingContent}
