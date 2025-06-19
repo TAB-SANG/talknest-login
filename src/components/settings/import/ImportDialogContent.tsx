@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
-import { useNovel } from '@/contexts/NovelContext';
 import { ImportedItem, ImportContextType } from './types';
+import { Novel } from '@/types/novel';
 import { OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
@@ -42,10 +42,9 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   targetContext
 }) => {
   const { user } = useAuth();
-  const { novels } = useNovel();
   const [sourceType, setSourceType] = useState<string>('novel');
   const [selectedItems, setSelectedItems] = useState<ImportedItem[]>([]);
-  const [selectedNovelId, setSelectedNovelId] = useState<string | null>(null);
+  const [novels, setNovels] = useState<Novel[]>([]);
 
   // Knowledge Base state and operations
   const { isLoadingKnowledgeBase, knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
@@ -54,18 +53,42 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
   const [outlineRules, setOutlineRules] = useState<OutlineRule[]>([]);
   const [isLoadingOutlineRules, setIsLoadingOutlineRules] = useState(false);
 
+  // 加载最新的小说数据
+  const loadLatestNovels = useCallback(() => {
+    try {
+      const storedNovels = localStorage.getItem('novels');
+      if (storedNovels) {
+        const parsedNovels = JSON.parse(storedNovels);
+        if (Array.isArray(parsedNovels)) {
+          setNovels(parsedNovels);
+          console.log('ImportDialogContent: 已加载最新小说数据，数量:', parsedNovels.length);
+        } else {
+          console.warn('ImportDialogContent: 小说数据格式错误');
+          setNovels([]);
+        }
+      } else {
+        console.log('ImportDialogContent: 未找到小说数据');
+        setNovels([]);
+      }
+    } catch (error) {
+      console.error('ImportDialogContent: 加载小说数据失败:', error);
+      setNovels([]);
+    }
+  }, []);
+
   // 重置状态
   useEffect(() => {
     if (open) {
       setSelectedItems([]);
-      setSelectedNovelId(null);
+      loadLatestNovels(); // 每次打开对话框时都重新加载最新数据
+      
       // 根据目标上下文设置默认源类型
       switch (targetContext) {
         case 'tagsContext':
-          setSourceType('knowledge-entries'); // 标签维度AI默认选择知识库条目
+          setSourceType('knowledge-entries');
           break;
         case 'writingContext':
-          setSourceType('tagFiles'); // 写作AI默认选择标签维度文件
+          setSourceType('tagFiles');
           break;
         case 'summaryContext':
           setSourceType('novel');
@@ -77,7 +100,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           setSourceType('novel');
       }
     }
-  }, [open, targetContext]);
+  }, [open, targetContext, loadLatestNovels]);
 
   // 加载大纲规则
   const loadOutlineRules = useCallback(async () => {
@@ -122,10 +145,6 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     }
   };
 
-  const handleNovelSelect = (id: string) => {
-    setSelectedNovelId(id);
-  };
-
   const handleImport = () => {
     if (selectedItems.length === 0) {
       toast.error('请选择要导入的内容');
@@ -136,37 +155,53 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
       let content = '';
       
       if (sourceType === 'novel') {
-        // 处理小说库导入 - 使用格式化函数
-        if (!selectedNovelId) {
-          toast.error('请选择小说');
-          return;
-        }
+        // 处理小说库导入 - 使用最新的小说数据
+        console.log('开始处理小说库导入，选中项目:', selectedItems);
+        console.log('当前小说数据:', novels);
         
-        const selectedNovel = novels.find(n => n.id === selectedNovelId);
-        if (!selectedNovel) {
-          toast.error('选择的小说不存在');
-          return;
-        }
-
         // 处理摘要
-        let summary = '';
-        if (selectedItems.some(item => item.id === "summary" && item.type === "summary")) {
-          summary = selectedNovel.summary || '';
-        }
+        const summaryItems = selectedItems.filter(item => item.type === "summary");
+        const summaries: Array<{ title: string; content: string }> = [];
+        
+        summaryItems.forEach(item => {
+          const novel = novels.find(n => n.id === item.id);
+          if (novel && novel.summary && novel.summary.trim()) {
+            summaries.push({
+              title: novel.title,
+              content: novel.summary
+            });
+            console.log(`找到摘要: ${novel.title} (${novel.summary.length}字)`);
+          } else {
+            console.warn(`未找到摘要或摘要为空: ${item.id}`);
+          }
+        });
 
         // 处理章节
-        const selectedChapters = selectedItems
-          .filter(item => item.type === "chapter")
-          .map(item => {
-            const chapter = selectedNovel.chapters.find(chapter => chapter.id === item.id);
-            return chapter ? {
-              title: chapter.title,
-              content: chapter.content || ''
-            } : null;
-          })
-          .filter(Boolean) as Array<{ title: string; content: string }>;
+        const chapterItems = selectedItems.filter(item => item.type === "chapter");
+        const chapters: Array<{ novelTitle: string; title: string; content: string }> = [];
+        
+        chapterItems.forEach(item => {
+          let foundChapter = false;
+          novels.forEach(novel => {
+            const chapter = novel.chapters.find(c => c.id === item.id);
+            if (chapter) {
+              chapters.push({
+                novelTitle: novel.title,
+                title: chapter.title,
+                content: chapter.content || ''
+              });
+              console.log(`找到章节: ${novel.title} - ${chapter.title} (${(chapter.content || '').length}字)`);
+              foundChapter = true;
+            }
+          });
+          
+          if (!foundChapter) {
+            console.warn(`未找到章节: ${item.id}`);
+          }
+        });
 
-        content = formatNovelImport(selectedNovel.title, summary, selectedChapters);
+        // 使用改进的格式化函数
+        content = formatNovelImport('', '', chapters, summaries);
         
       } else if (sourceType === 'knowledge-entries') {
         // 处理知识库条目导入 - 使用格式化函数
@@ -260,7 +295,9 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         return;
       }
 
-      console.log('格式化后的导入内容:', content);
+      console.log('格式化后的导入内容长度:', content.length);
+      console.log('导入内容预览:', content.substring(0, 200) + '...');
+      
       onImport(content, targetContext);
       onOpenChange(false);
       toast.success(`已成功导入 ${selectedItems.length} 个条目`);
@@ -283,7 +320,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         onSourceChange={setSourceType}
       />
 
-      {/* 内容选择器 - 删除多余的属性传递 */}
+      {/* 内容选择器 */}
       {sourceType === 'novel' && (
         <NovelSelector
           selectedItems={selectedItems}
