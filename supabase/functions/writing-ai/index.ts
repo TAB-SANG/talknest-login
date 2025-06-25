@@ -1,3 +1,4 @@
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 
@@ -58,7 +59,7 @@ function detectContentLength(prompt: string): number {
   const lengthMatches = prompt.match(/(\d+)[字|汉字|字符|words]/);
   if (lengthMatches) {
     const requestedLength = parseInt(lengthMatches[1]);
-    return Math.min(requestedLength, 10000); // 最大10000字
+    return Math.min(requestedLength, 8000); // 降低最大长度
   }
   return 2000; // 默认长度
 }
@@ -89,11 +90,31 @@ function getHelpModePrompt(): string {
 - 如果问题不明确，主动询问详细需求`;
 }
 
-// 分段生成长内容
+// 选择最佳模型
+function selectOptimalModel(isChatMode: boolean, isHelpMode: boolean, contentLength: number): string {
+  // 聊天模式使用更快的模型
+  if (isChatMode || isHelpMode) {
+    return 'deepseek-chat';
+  }
+  
+  // 长文本生成使用推理模型
+  if (contentLength > 3000) {
+    return 'deepseek-reasoner';
+  }
+  
+  // 默认使用聊天模型，更快更稳定
+  return 'deepseek-chat';
+}
+
+// 分段生成长内容（改进策略）
 async function generateLongContent(prompt: string, summary: string, lastChapter: string, userId: string, maxLength: number, writingPrompt?: string, writingContext?: string): Promise<string> {
-  const segmentLength = 3000; // 每段3000字
+  const segmentLength = 2000; // 减少单段长度，提高稳定性
   const segments = Math.ceil(maxLength / segmentLength);
   let fullContent = '';
+  let failedAttempts = 0;
+  const maxFailedAttempts = 2;
+  
+  console.log(`开始分段生成：总共 ${segments} 段，每段 ${segmentLength} 字`);
   
   for (let i = 0; i < segments; i++) {
     const isFirstSegment = i === 0;
@@ -107,31 +128,85 @@ async function generateLongContent(prompt: string, summary: string, lastChapter:
       segmentPrompt += `\n注意：这是最后一段，请适当收尾。`;
     }
     
-    const segmentContent = await generateSingleSegment(
-      segmentPrompt,
-      summary,
-      lastChapter + fullContent,
-      userId,
-      writingPrompt,
-      writingContext,
-      segmentLength
-    );
-    
-    fullContent += segmentContent;
-    
-    // 如果生成的内容已经满足用户需求，提前结束
-    if (fullContent.length >= maxLength) {
-      break;
+    try {
+      console.log(`正在生成第 ${i + 1}/${segments} 段...`);
+      const startTime = Date.now();
+      
+      const segmentContent = await generateSingleSegment(
+        segmentPrompt,
+        summary,
+        lastChapter + fullContent,
+        userId,
+        writingPrompt,
+        writingContext,
+        segmentLength,
+        false // 长文本生成时使用推理模型
+      );
+      
+      const duration = Date.now() - startTime;
+      console.log(`第 ${i + 1} 段生成完成，耗时 ${duration}ms，长度 ${segmentContent.length}`);
+      
+      fullContent += segmentContent;
+      failedAttempts = 0; // 重置失败计数
+      
+      // 如果生成的内容已经满足用户需求，提前结束
+      if (fullContent.length >= maxLength) {
+        console.log(`内容长度已达到要求 (${fullContent.length}/${maxLength})，提前结束`);
+        break;
+      }
+      
+      // 添加段间延迟，避免API限流
+      if (i < segments - 1) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    } catch (error) {
+      console.error(`第 ${i + 1} 段生成失败:`, error);
+      failedAttempts++;
+      
+      if (failedAttempts >= maxFailedAttempts) {
+        console.error(`连续失败次数达到限制，使用降级策略`);
+        // 使用降级策略：切换到更快的模型
+        try {
+          const fallbackContent = await generateSingleSegment(
+            segmentPrompt,
+            summary,
+            lastChapter + fullContent,
+            userId,
+            writingPrompt,
+            writingContext,
+            segmentLength,
+            true // 使用快速模型
+          );
+          fullContent += fallbackContent;
+          console.log(`降级策略成功，第 ${i + 1} 段生成完成`);
+        } catch (fallbackError) {
+          console.error(`降级策略也失败:`, fallbackError);
+          // 如果降级也失败，添加占位内容并继续
+          fullContent += `\n\n[第${i + 1}段内容生成失败，请稍后重试]\n\n`;
+        }
+      } else {
+        // 重试当前段
+        i--;
+        console.log(`重试第 ${i + 2} 段...`);
+      }
     }
   }
   
   return fullContent;
 }
 
-// 生成单个段落
-async function generateSingleSegment(prompt: string, summary: string, previousContent: string, userId: string, writingPrompt?: string, writingContext?: string, maxTokens: number = 3000): Promise<string> {
+// 生成单个段落（增强错误处理和模型选择）
+async function generateSingleSegment(prompt: string, summary: string, previousContent: string, userId: string, writingPrompt?: string, writingContext?: string, maxTokens: number = 2000, useFastModel: boolean = false): Promise<string> {
   const isChatMode = detectChatMode(prompt);
   const isHelpMode = detectHelpMode(prompt);
+  
+  // 选择最佳模型
+  let selectedModel: string;
+  if (useFastModel) {
+    selectedModel = 'deepseek-chat'; // 降级时使用快速模型
+  } else {
+    selectedModel = selectOptimalModel(isChatMode, isHelpMode, maxTokens);
+  }
   
   let systemPrompt: string;
   
@@ -158,8 +233,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     }
     
     if (previousContent) {
-      // 只取最后2000字符作为上下文，避免超出限制
-      const contextLength = Math.min(2000, previousContent.length);
+      // 只取最后1500字符作为上下文，减少token消耗
+      const contextLength = Math.min(1500, previousContent.length);
       const context = previousContent.slice(-contextLength);
       userPrompt += `前面的内容：${context}\n\n`;
     }
@@ -173,34 +248,89 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   
   // 计算最适合的max_tokens
   const inputTokens = calculateTokens(systemPrompt + userPrompt);
-  const maxResponseTokens = Math.min(maxTokens * 1.5, 16000); // DeepSeek的最大限制
+  const maxResponseTokens = Math.min(maxTokens * 1.5, 12000); // 降低最大响应长度
   
-  console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}`);
+  console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 模型: ${selectedModel}`);
+  
+  const startTime = Date.now();
+  
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: selectedModel,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
+        max_tokens: maxResponseTokens
+      })
+    });
 
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
-    },
-    body: JSON.stringify({
-      model: "deepseek-reasoner",
-      messages: [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt }
-      ],
-      temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
-      max_tokens: maxResponseTokens
-    })
-  });
+    const duration = Date.now() - startTime;
+    console.log(`API调用完成，耗时: ${duration}ms, 状态: ${response.status}`);
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`DeepSeek API错误: ${errorText}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error(`DeepSeek API错误 (${response.status}):`, errorText);
+      
+      // 详细错误处理
+      if (response.status === 429) {
+        throw new Error('API请求频率超限，请稍后重试');
+      } else if (response.status === 503 || response.status === 502) {
+        throw new Error('服务暂时不可用，正在尝试降级策略');
+      } else if (response.status === 504) {
+        throw new Error('请求超时，正在尝试降级策略');
+      } else {
+        throw new Error(`DeepSeek API错误 (${response.status}): ${errorText}`);
+      }
+    }
+
+    const data = await response.json();
+    const content = data.choices[0].message.content || '';
+    
+    console.log(`内容生成成功 - 模型: ${selectedModel}, 长度: ${content.length}字, 耗时: ${duration}ms`);
+    
+    return content;
+  } catch (error) {
+    const duration = Date.now() - startTime;
+    console.error(`段落生成失败 (${duration}ms):`, error);
+    
+    // 如果不是使用快速模型且错误类型适合降级，则抛出特定错误
+    if (!useFastModel && (error.message.includes('超时') || error.message.includes('不可用'))) {
+      throw new Error(`${selectedModel}模型响应超时，需要降级处理`);
+    }
+    
+    throw error;
   }
+}
 
-  const data = await response.json();
-  return data.choices[0].message.content || '';
+// 模型健康检查
+async function checkModelHealth(model: string): Promise<boolean> {
+  try {
+    const testResponse = await fetch(API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: "user", content: "测试" }],
+        max_tokens: 10
+      })
+    });
+    
+    return testResponse.ok;
+  } catch (error) {
+    console.error(`模型 ${model} 健康检查失败:`, error);
+    return false;
+  }
 }
 
 serve(async (req) => {
@@ -208,6 +338,8 @@ serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
+
+  const requestStartTime = Date.now();
 
   try {
     if (!DEEPSEEK_API_KEY) {
@@ -221,7 +353,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('写作AI函数被调用 - 使用DeepSeek-R1-0528模型支持写作/聊天/帮助三种模式');
+    console.log('写作AI函数被调用 - 支持智能模型选择和降级策略');
 
     const requestBody = await req.json();
     const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, mode } = requestBody;
@@ -291,32 +423,64 @@ serve(async (req) => {
     const isChatMode = detectChatMode(prompt) || mode === 'chat';
     const isHelpMode = detectHelpMode(prompt);
     
-    console.log(`内容生成设置 - 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 要求长度: ${requestedLength}字`);
+    // 选择最佳模型
+    const selectedModel = selectOptimalModel(isChatMode, isHelpMode, requestedLength);
+    
+    console.log(`内容生成设置 - 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 要求长度: ${requestedLength}字, 选择模型: ${selectedModel}`);
     
     let content: string;
     
-    if (requestedLength > 3000 && !isChatMode && !isHelpMode) {
-      // 长内容生成（仅写作模式）
-      content = await generateLongContent(
-        prompt, 
-        summary || '', 
-        lastChapter || '', 
-        userId, 
-        requestedLength, 
-        writingPrompt, 
-        writingContext
-      );
-    } else {
-      // 单段生成
-      content = await generateSingleSegment(
-        prompt, 
-        summary || '', 
-        lastChapter || '', 
-        userId, 
-        writingPrompt, 
-        writingContext,
-        isHelpMode ? 4000 : isChatMode ? 8000 : requestedLength
-      );
+    try {
+      if (requestedLength > 3000 && !isChatMode && !isHelpMode) {
+        // 长内容生成（仅写作模式）
+        console.log('开始长内容分段生成');
+        content = await generateLongContent(
+          prompt, 
+          summary || '', 
+          lastChapter || '', 
+          userId, 
+          requestedLength, 
+          writingPrompt, 
+          writingContext
+        );
+      } else {
+        // 单段生成
+        console.log('开始单段内容生成');
+        content = await generateSingleSegment(
+          prompt, 
+          summary || '', 
+          lastChapter || '', 
+          userId, 
+          writingPrompt, 
+          writingContext,
+          isHelpMode ? 3000 : isChatMode ? 4000 : requestedLength
+        );
+      }
+    } catch (error) {
+      console.error('内容生成失败，尝试降级策略:', error);
+      
+      // 降级策略：使用快速模型重试
+      if (error.message.includes('超时') || error.message.includes('不可用')) {
+        console.log('使用降级策略：切换到快速模型');
+        try {
+          content = await generateSingleSegment(
+            prompt, 
+            summary || '', 
+            lastChapter || '', 
+            userId, 
+            writingPrompt, 
+            writingContext,
+            Math.min(requestedLength, 2000), // 降级时减少长度
+            true // 使用快速模型
+          );
+          console.log('降级策略成功');
+        } catch (fallbackError) {
+          console.error('降级策略也失败:', fallbackError);
+          throw new Error('服务暂时不可用，请稍后重试');
+        }
+      } else {
+        throw error;
+      }
     }
     
     // 计算token使用量
@@ -324,7 +488,8 @@ serve(async (req) => {
     const outputTokens = calculateTokens(content);
     const totalTokensUsed = inputTokens + outputTokens;
     
-    console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
+    const requestDuration = Date.now() - requestStartTime;
+    console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}, 总耗时=${requestDuration}ms`);
     
     // 更新用户token使用量
     try {
@@ -348,18 +513,49 @@ serve(async (req) => {
     }
 
     const finalMode = isHelpMode ? 'help' : isChatMode ? 'chat' : 'writing';
-    console.log(`内容生成成功 - 模式: ${finalMode}, 长度: ${content.length}字`);
+    console.log(`内容生成成功 - 模式: ${finalMode}, 长度: ${content.length}字, 使用模型: ${selectedModel}, 总耗时: ${requestDuration}ms`);
+
+    // 性能监控预警
+    if (requestDuration > 30000) {
+      console.warn(`请求耗时过长: ${requestDuration}ms，建议优化`);
+    }
 
     return new Response(
-      JSON.stringify({ content, mode: finalMode }),
+      JSON.stringify({ 
+        content, 
+        mode: finalMode,
+        model_used: selectedModel,
+        generation_time: requestDuration
+      }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('写作AI函数出错:', error);
+    const requestDuration = Date.now() - requestStartTime;
+    console.error(`写作AI函数出错 (${requestDuration}ms):`, error);
+    
+    // 详细错误分类和处理
+    let errorMessage = error.message;
+    let statusCode = 500;
+    
+    if (error.message.includes('配额') || error.message.includes('token')) {
+      statusCode = 403;
+    } else if (error.message.includes('认证') || error.message.includes('未登录')) {
+      statusCode = 401;
+    } else if (error.message.includes('参数') || error.message.includes('提示词')) {
+      statusCode = 400;
+    } else if (error.message.includes('超时') || error.message.includes('不可用')) {
+      statusCode = 504;
+      errorMessage = '服务暂时繁忙，请稍后重试';
+    }
+    
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ 
+        error: errorMessage,
+        error_code: statusCode,
+        request_duration: requestDuration
+      }),
       { 
-        status: 500, 
+        status: statusCode, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       }
     );
