@@ -1,9 +1,9 @@
-
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import PasswordInput from './PasswordInput';
+import ColorfulTitle from './ColorfulTitle';
 
 interface LoginTabsProps {
   activeTab: string;
@@ -57,14 +57,7 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
         </TabsTrigger>
       </TabsList>
       <TabsContent value="login">
-        <div className="text-center mb-8">
-          <h1 className="text-[26px] font-bold text-gray-800 leading-relaxed tracking-wide">
-            每一页故事
-          </h1>
-          <p className="text-[18px] font-medium text-gray-600 mt-1 italic">
-            都是通往自由的脚步！
-          </p>
-        </div>
+        <ColorfulTitle />
         <form onSubmit={handleSignIn} className="space-y-7">
           <div>
             <label className="block text-[15px] font-medium text-gray-700 mb-1">邮箱地址</label>
@@ -119,14 +112,7 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
         </div>
       </TabsContent>
       <TabsContent value="register">
-        <div className="text-center mb-8">
-          <h1 className="text-[26px] font-bold text-gray-800 leading-relaxed tracking-wide">
-            每一页故事
-          </h1>
-          <p className="text-[18px] font-medium text-gray-600 mt-1 italic">
-            都是通往自由的脚步！
-          </p>
-        </div>
+        <ColorfulTitle />
         <form onSubmit={handleSignUp} className="space-y-7">
           <div>
             <label className="block text-[15px] font-medium text-gray-700 mb-1">邮箱地址</label>
