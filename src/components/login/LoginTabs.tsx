@@ -57,7 +57,14 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
         </TabsTrigger>
       </TabsList>
       <TabsContent value="login">
-        <h1 className="text-[27px] font-bold text-center mb-8 text-gray-900 tracking-wide">欢迎回来</h1>
+        <div className="text-center mb-8">
+          <h1 className="text-[26px] font-bold text-gray-800 leading-relaxed tracking-wide">
+            每一页故事
+          </h1>
+          <p className="text-[18px] font-medium text-gray-600 mt-1 italic">
+            都是通往自由的脚步！
+          </p>
+        </div>
         <form onSubmit={handleSignIn} className="space-y-7">
           <div>
             <label className="block text-[15px] font-medium text-gray-700 mb-1">邮箱地址</label>
@@ -67,21 +74,19 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full"
+              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4"
             />
           </div>
-          <div className="relative flex items-center">
-            <div className="flex-1">
-              <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
-              <PasswordInput
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                show={showPassword}
-                setShow={setShowPassword}
-                placeholder="请输入密码"
-                required
-              />
-            </div>
+          <div>
+            <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
+            <PasswordInput
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              show={showPassword}
+              setShow={setShowPassword}
+              placeholder="请输入密码"
+              required
+            />
           </div>
           <Button
             type="submit"
@@ -114,7 +119,14 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
         </div>
       </TabsContent>
       <TabsContent value="register">
-        <h1 className="text-[27px] font-bold text-center mb-8 text-gray-900 tracking-wide">注册新账号</h1>
+        <div className="text-center mb-8">
+          <h1 className="text-[26px] font-bold text-gray-800 leading-relaxed tracking-wide">
+            每一页故事
+          </h1>
+          <p className="text-[18px] font-medium text-gray-600 mt-1 italic">
+            都是通往自由的脚步！
+          </p>
+        </div>
         <form onSubmit={handleSignUp} className="space-y-7">
           <div>
             <label className="block text-[15px] font-medium text-gray-700 mb-1">邮箱地址</label>
@@ -124,23 +136,21 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full"
+              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4"
             />
             <p className="text-xs text-gray-400 mt-1">支持 QQ、163、126 等主流邮箱</p>
           </div>
-          <div className="relative flex items-center">
-            <div className="flex-1">
-              <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
-              <PasswordInput
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                show={showPassword}
-                setShow={setShowPassword}
-                placeholder="请设置登录密码"
-                required
-              />
-            </div>
-            <p className="text-xs text-gray-400 mt-1 absolute left-0 top-[calc(100%+4px)]">密码长度不能少于6位</p>
+          <div>
+            <label className="block text-[15px] font-medium text-gray-700 mb-1">密码</label>
+            <PasswordInput
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              show={showPassword}
+              setShow={setShowPassword}
+              placeholder="请设置登录密码"
+              required
+            />
+            <p className="text-xs text-gray-400 mt-1">密码长度不能少于6位</p>
           </div>
           <Button
             type="submit"
