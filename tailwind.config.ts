@@ -1,4 +1,3 @@
-
 import type { Config } from "tailwindcss";
 
 export default {
@@ -124,20 +123,44 @@ export default {
 						height: '0'
 					}
 				},
-				'pulse-slow': {
+				'pulse-gentle': {
 					'0%, 100%': {
 						opacity: '1'
 					},
 					'50%': {
-						opacity: '0.5'
+						opacity: '0.7'
 					}
 				},
-				'float': {
+				'float-gentle': {
 					'0%, 100%': {
 						transform: 'translateY(0)'
 					},
 					'50%': {
-						transform: 'translateY(-5px)'
+						transform: 'translateY(-3px)'
+					}
+				},
+				'coin-explosion': {
+					'0%': {
+						transform: 'scale(0) rotate(0deg)',
+						opacity: '1'
+					},
+					'100%': {
+						transform: 'scale(2) rotate(360deg)',
+						opacity: '0'
+					}
+				},
+				'star-burst': {
+					'0%': {
+						transform: 'scale(0)',
+						opacity: '1'
+					},
+					'50%': {
+						transform: 'scale(1.5)',
+						opacity: '0.8'
+					},
+					'100%': {
+						transform: 'scale(3)',
+						opacity: '0'
 					}
 				},
 				'slide-in': {
@@ -162,8 +185,10 @@ export default {
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
-				'pulse-slow': 'pulse-slow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-				'float': 'float 3s ease-in-out infinite',
+				'pulse-gentle': 'pulse-gentle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+				'float-gentle': 'float-gentle 4s ease-in-out infinite',
+				'coin-explosion': 'coin-explosion 0.8s ease-out',
+				'star-burst': 'star-burst 1s ease-out',
 				'slide-in': 'slide-in 0.3s ease-out',
 				'fade-in': 'fade-in 0.3s ease-out'
 			}
