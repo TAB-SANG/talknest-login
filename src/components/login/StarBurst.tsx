@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 
 interface StarBurstProps {
@@ -7,7 +6,7 @@ interface StarBurstProps {
 }
 
 interface Particle {
-  id: number;
+  id: string;
   x: number;
   y: number;
   delay: number;
