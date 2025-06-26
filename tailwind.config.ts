@@ -93,7 +93,6 @@ export default {
 				'button-hover': '0px 4px 12px rgba(0, 0, 0, 0.1)',
 				'purple-glow': '0px 0px 20px rgba(155, 135, 245, 0.25)',
 				'sidebar': '0 0 20px rgba(0, 0, 0, 0.08)',
-				// 新增立体边框阴影
 				'3d-card': '0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 5px rgba(0, 0, 0, 0.1), 0 0 0 1px rgba(155, 135, 245, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.8)',
 				'3d-card-hover': '0 3px 10px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(155, 135, 245, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.8)',
 				'3d-window': '0 0 0 1px rgba(155, 135, 245, 0.2), 0 0 0 4px rgba(255, 255, 255, 0.8), 0 0 0 5px rgba(155, 135, 245, 0.05), 0 10px 30px rgba(0, 0, 0, 0.08), 0 20px 60px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6)',
@@ -102,7 +101,6 @@ export default {
 				'3d-button': '0 1px 2px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
 				'3d-button-hover': '0 2px 5px rgba(0, 0, 0, 0.15), 0 3px 8px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.3)',
 				'3d-button-active': '0 1px 1px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.1), inset 0 1px 1px rgba(0, 0, 0, 0.03)',
-				// 暗模式
 				'3d-dark-window': '0 0 0 1px rgba(155, 135, 245, 0.3), 0 0 0 4px rgba(30, 30, 40, 0.8), 0 0 0 5px rgba(155, 135, 245, 0.1), 0 10px 30px rgba(0, 0, 0, 0.15), 0 20px 60px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(70, 70, 90, 0.6)',
 				'3d-dark-card': '0 1px 2px rgba(0, 0, 0, 0.2), 0 1px 5px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(155, 135, 245, 0.3), inset 0 1px 0 rgba(70, 70, 90, 0.6)',
 			},
@@ -180,15 +178,160 @@ export default {
 					'100%': { 
 						opacity: '1' 
 					}
-				}
+				},
+				// 高端游戏级金币爆炸特效
+				'coin-explosion-main': {
+					'0%': {
+						transform: 'scale(0) rotate(0deg)',
+						opacity: '1'
+					},
+					'20%': {
+						transform: 'scale(1.2) rotate(180deg)',
+						opacity: '1'
+					},
+					'80%': {
+						transform: 'scale(1) rotate(540deg)',
+						opacity: '0.8'
+					},
+					'100%': {
+						transform: 'scale(0.3) rotate(720deg)',
+						opacity: '0'
+					}
+				},
+				'coin-fragment': {
+					'0%': {
+						transform: 'scale(0) rotate(0deg) translateY(0)',
+						opacity: '1',
+						filter: 'brightness(2)'
+					},
+					'30%': {
+						transform: 'scale(1) rotate(360deg) translateY(-20px)',
+						opacity: '1',
+						filter: 'brightness(1.5)'
+					},
+					'100%': {
+						transform: 'scale(0.5) rotate(720deg) translateY(100px)',
+						opacity: '0',
+						filter: 'brightness(0.5)'
+					}
+				},
+				'golden-ray': {
+					'0%': {
+						transform: 'scale(0) rotate(0deg)',
+						opacity: '0'
+					},
+					'10%': {
+						transform: 'scale(1) rotate(0deg)',
+						opacity: '1'
+					},
+					'100%': {
+						transform: 'scale(3) rotate(45deg)',
+						opacity: '0'
+					}
+				},
+				'screen-shake': {
+					'0%, 100%': { transform: 'translateX(0)' },
+					'10%': { transform: 'translateX(-2px)' },
+					'20%': { transform: 'translateX(2px)' },
+					'30%': { transform: 'translateX(-1px)' },
+					'40%': { transform: 'translateX(1px)' },
+					'50%': { transform: 'translateX(-0.5px)' },
+					'60%': { transform: 'translateX(0.5px)' }
+				},
+				// 高端游戏级星光爆发特效
+				'star-core-explosion': {
+					'0%': {
+						transform: 'scale(0)',
+						opacity: '0',
+						filter: 'brightness(3) blur(0px)'
+					},
+					'10%': {
+						transform: 'scale(0.5)',
+						opacity: '1',
+						filter: 'brightness(5) blur(1px)'
+					},
+					'30%': {
+						transform: 'scale(1)',
+						opacity: '1',
+						filter: 'brightness(3) blur(2px)'
+					},
+					'100%': {
+						transform: 'scale(4)',
+						opacity: '0',
+						filter: 'brightness(1) blur(10px)'
+					}
+				},
+				'star-ray': {
+					'0%': {
+						transform: 'scale(0, 1) rotate(0deg)',
+						opacity: '0'
+					},
+					'20%': {
+						transform: 'scale(1, 1) rotate(0deg)',
+						opacity: '1'
+					},
+					'100%': {
+						transform: 'scale(3, 0.3) rotate(15deg)',
+						opacity: '0'
+					}
+				},
+				'star-particle': {
+					'0%': {
+						transform: 'scale(0) rotate(0deg) translate(0, 0)',
+						opacity: '1',
+						filter: 'hue-rotate(0deg)'
+					},
+					'50%': {
+						transform: 'scale(1) rotate(180deg) translate(var(--tx), var(--ty))',
+						opacity: '1',
+						filter: 'hue-rotate(180deg)'
+					},
+					'100%': {
+						transform: 'scale(0.2) rotate(360deg) translate(calc(var(--tx) * 2), calc(var(--ty) * 2))',
+						opacity: '0',
+						filter: 'hue-rotate(360deg)'
+					}
+				},
+				'pulse-wave': {
+					'0%': {
+						transform: 'scale(0)',
+						opacity: '0.8'
+					},
+					'50%': {
+						transform: 'scale(2)',
+						opacity: '0.4'
+					},
+					'100%': {
+						transform: 'scale(4)',
+						opacity: '0'
+					}
+				},
+				'screen-flash': {
+					'0%': {
+						opacity: '0'
+					},
+					'10%': {
+						opacity: '0.9'
+					},
+					'100%': {
+						opacity: '0'
+					}
+				},
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
-				'pulse-gentle': 'pulse-gentle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-				'float-gentle': 'float-gentle 4s ease-in-out infinite',
-				'coin-explosion': 'coin-explosion 0.8s ease-out',
-				'star-burst': 'star-burst 1s ease-out',
+				// 高端游戏级金币特效
+				'coin-explosion-main': 'coin-explosion-main 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+				'coin-fragment': 'coin-fragment 1.5s cubic-bezier(0.55, 0.06, 0.68, 0.19)',
+				'golden-ray': 'golden-ray 0.8s cubic-bezier(0.4, 0, 0.2, 1)',
+				'screen-shake': 'screen-shake 0.5s ease-in-out',
+				// 高端游戏级星光特效
+				'star-core-explosion': 'star-core-explosion 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+				'star-ray': 'star-ray 1s cubic-bezier(0.4, 0, 0.2, 1)',
+				'star-particle': 'star-particle 2s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+				'pulse-wave': 'pulse-wave 1.5s cubic-bezier(0.4, 0, 0.2, 1)',
+				'screen-flash': 'screen-flash 0.3s ease-out',
 				'slide-in': 'slide-in 0.3s ease-out',
 				'fade-in': 'fade-in 0.3s ease-out'
 			}
