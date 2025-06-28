@@ -317,6 +317,77 @@ export default {
 						opacity: '0'
 					}
 				},
+				// 新增：自由星空特效动画
+				'freedom-background-glow': {
+					'0%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.3), rgba(26, 26, 77, 0.4), rgba(94, 42, 141, 0.3))',
+						opacity: '0'
+					},
+					'20%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.5), rgba(42, 26, 109, 0.6), rgba(94, 42, 141, 0.5))',
+						opacity: '0.7'
+					},
+					'100%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.2), rgba(26, 26, 77, 0.3), rgba(42, 26, 109, 0.2))',
+						opacity: '0'
+					}
+				},
+				'freedom-star-twinkle': {
+					'0%': {
+						opacity: '1',
+						transform: 'scale(1) translate(0, 0)'
+					},
+					'50%': {
+						opacity: '0.7',
+						transform: 'scale(1.8) translate(var(--tx), var(--ty))'
+					},
+					'100%': {
+						opacity: '0',
+						transform: 'scale(0.5) translate(var(--tx), var(--ty))'
+					}
+				},
+				'freedom-star-drift': {
+					'0%': {
+						opacity: '0.8',
+						transform: 'scale(1) translate(0, 0)'
+					},
+					'50%': {
+						opacity: '0.5',
+						transform: 'scale(2) translate(var(--tx), var(--ty))'
+					},
+					'100%': {
+						opacity: '0',
+						transform: 'scale(1.5) translate(var(--tx), var(--ty))'
+					}
+				},
+				'freedom-star-sparkle': {
+					'0%': {
+						opacity: '1',
+						transform: 'scale(0) rotate(0deg) translate(0, 0)'
+					},
+					'30%': {
+						opacity: '0.9',
+						transform: 'scale(1.5) rotate(180deg) translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5))'
+					},
+					'100%': {
+						opacity: '0',
+						transform: 'scale(0.3) rotate(360deg) translate(var(--tx), var(--ty))'
+					}
+				},
+				'freedom-center-glow': {
+					'0%': {
+						opacity: '0',
+						transform: 'scale(0)'
+					},
+					'30%': {
+						opacity: '0.6',
+						transform: 'scale(1.2)'
+					},
+					'100%': {
+						opacity: '0',
+						transform: 'scale(3)'
+					}
+				},
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
@@ -333,7 +404,13 @@ export default {
 				'pulse-wave': 'pulse-wave 1.5s cubic-bezier(0.4, 0, 0.2, 1)',
 				'screen-flash': 'screen-flash 0.3s ease-out',
 				'slide-in': 'slide-in 0.3s ease-out',
-				'fade-in': 'fade-in 0.3s ease-out'
+				'fade-in': 'fade-in 0.3s ease-out',
+				// 新增：自由星空特效动画
+				'freedom-background-glow': 'freedom-background-glow 8s ease-in-out',
+				'freedom-star-twinkle': 'freedom-star-twinkle 3s ease-out forwards',
+				'freedom-star-drift': 'freedom-star-drift 6s ease-out forwards',
+				'freedom-star-sparkle': 'freedom-star-sparkle 4s ease-out forwards',
+				'freedom-center-glow': 'freedom-center-glow 6s ease-out forwards',
 			}
 		}
 	},

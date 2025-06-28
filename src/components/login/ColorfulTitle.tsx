@@ -2,17 +2,23 @@
 import React, { useState } from 'react';
 import CoinExplosion from './CoinExplosion';
 import StarBurst from './StarBurst';
+import FreedomStarField from './FreedomStarField';
 
 const ColorfulTitle = () => {
   const [showCoinExplosion, setShowCoinExplosion] = useState(false);
   const [showStarBurst, setShowStarBurst] = useState(false);
+  const [showFreedomStarField, setShowFreedomStarField] = useState(false);
 
   const handleStoryClick = () => {
     setShowCoinExplosion(true);
   };
 
-  const handleFreedomClick = () => {
+  const handleStarBurstClick = () => {
     setShowStarBurst(true);
+  };
+
+  const handleFreedomClick = () => {
+    setShowFreedomStarField(true);
   };
 
   const handleCoinExplosionComplete = () => {
@@ -21,6 +27,10 @@ const ColorfulTitle = () => {
 
   const handleStarBurstComplete = () => {
     setShowStarBurst(false);
+  };
+
+  const handleFreedomStarFieldComplete = () => {
+    setShowFreedomStarField(false);
   };
 
   return (
@@ -103,6 +113,10 @@ const ColorfulTitle = () => {
       <StarBurst 
         isActive={showStarBurst} 
         onComplete={handleStarBurstComplete} 
+      />
+      <FreedomStarField 
+        isActive={showFreedomStarField} 
+        onComplete={handleFreedomStarFieldComplete} 
       />
     </>
   );
