@@ -1,32 +1,12 @@
 
 import React, { useState } from 'react';
-import CoinExplosion from './CoinExplosion';
-import StarBurst from './StarBurst';
 import FreedomStarField from './FreedomStarField';
 
 const ColorfulTitle = () => {
-  const [showCoinExplosion, setShowCoinExplosion] = useState(false);
-  const [showStarBurst, setShowStarBurst] = useState(false);
   const [showFreedomStarField, setShowFreedomStarField] = useState(false);
-
-  const handleStoryClick = () => {
-    setShowCoinExplosion(true);
-  };
-
-  const handleStarBurstClick = () => {
-    setShowStarBurst(true);
-  };
 
   const handleFreedomClick = () => {
     setShowFreedomStarField(true);
-  };
-
-  const handleCoinExplosionComplete = () => {
-    setShowCoinExplosion(false);
-  };
-
-  const handleStarBurstComplete = () => {
-    setShowStarBurst(false);
   };
 
   const handleFreedomStarFieldComplete = () => {
@@ -47,16 +27,10 @@ const ColorfulTitle = () => {
           <span className="inline-block bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 bg-clip-text text-transparent hover:from-indigo-700 hover:via-purple-700 hover:to-indigo-800 transition-all duration-300">
             页
           </span>
-          <span 
-            className="inline-block bg-gradient-to-r from-purple-600 via-pink-600 to-purple-700 bg-clip-text text-transparent hover:from-purple-700 hover:via-pink-700 hover:to-purple-800 transition-all duration-300 cursor-pointer hover:scale-110 transform" 
-            onClick={handleStoryClick}
-          >
+          <span className="inline-block bg-gradient-to-r from-purple-600 via-pink-600 to-purple-700 bg-clip-text text-transparent hover:from-purple-700 hover:via-pink-700 hover:to-purple-800 transition-all duration-300">
             故
           </span>
-          <span 
-            className="inline-block bg-gradient-to-r from-pink-600 via-rose-600 to-pink-700 bg-clip-text text-transparent hover:from-pink-700 hover:via-rose-700 hover:to-pink-800 transition-all duration-300 cursor-pointer hover:scale-110 transform" 
-            onClick={handleStoryClick}
-          >
+          <span className="inline-block bg-gradient-to-r from-pink-600 via-rose-600 to-pink-700 bg-clip-text text-transparent hover:from-pink-700 hover:via-rose-700 hover:to-pink-800 transition-all duration-300">
             事
           </span>
         </h1>
@@ -105,15 +79,7 @@ const ColorfulTitle = () => {
         <div className="absolute inset-0 bg-gradient-to-r from-purple-400/10 via-transparent to-yellow-400/10 rounded-lg blur-xl -z-10"></div>
       </div>
 
-      {/* 高端游戏级特效组件 */}
-      <CoinExplosion 
-        isActive={showCoinExplosion} 
-        onComplete={handleCoinExplosionComplete} 
-      />
-      <StarBurst 
-        isActive={showStarBurst} 
-        onComplete={handleStarBurstComplete} 
-      />
+      {/* 只保留自由星空特效 */}
       <FreedomStarField 
         isActive={showFreedomStarField} 
         onComplete={handleFreedomStarFieldComplete} 
