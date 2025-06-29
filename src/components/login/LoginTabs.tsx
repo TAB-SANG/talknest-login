@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
@@ -68,7 +67,7 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4"
+              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4 placeholder:text-[15px] placeholder:font-medium placeholder:text-gray-500"
             />
           </div>
           <div>
@@ -123,7 +122,7 @@ const LoginTabs: React.FC<LoginTabsProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4"
+              className="h-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 w-full px-4 placeholder:text-[15px] placeholder:font-medium placeholder:text-gray-500"
             />
             <p className="text-xs text-gray-400 mt-1">支持 QQ、163、126 等主流邮箱</p>
           </div>

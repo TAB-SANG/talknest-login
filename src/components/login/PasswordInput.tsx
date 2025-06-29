@@ -21,7 +21,7 @@ const PasswordInput: React.FC<PasswordInputProps> = ({ value, onChange, show, se
       value={value}
       onChange={onChange}
       required={required}
-      className={`h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 ${className || ""}`}
+      className={`h-12 pr-12 rounded-xl border-gray-200 shadow-sm focus:border-[#8a4fff] bg-gray-50 placeholder:text-[15px] placeholder:font-medium placeholder:text-gray-500 ${className || ""}`}
     />
     <button
       type="button"
