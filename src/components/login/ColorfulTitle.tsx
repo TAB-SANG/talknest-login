@@ -35,8 +35,8 @@ const ColorfulTitle = () => {
           </span>
         </h1>
         
-        {/* 副标题 - 都是通往自由的脚步！(静态，无动画，统一样式) */}
-        <p className="text-[20px] font-bold relative">
+        {/* 副标题 - 都是通往自由的脚步！(调整为与主标题一样的大小) */}
+        <p className="text-[28px] font-bold leading-relaxed tracking-wide relative">
           <span className="inline-block bg-gradient-to-r from-emerald-600 via-green-600 to-emerald-700 bg-clip-text text-transparent hover:from-emerald-700 hover:via-green-700 hover:to-emerald-800 transition-all duration-300">
             都
           </span>
@@ -50,14 +50,28 @@ const ColorfulTitle = () => {
             往
           </span>
           <span 
-            className="inline-block bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 bg-clip-text text-transparent hover:from-amber-600 hover:via-yellow-600 hover:to-amber-700 transition-all duration-300 font-bold cursor-pointer hover:scale-110 transform" 
+            className="inline-block bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 bg-clip-text text-transparent hover:from-amber-500 hover:via-yellow-500 hover:to-orange-500 transition-all duration-500 font-extrabold cursor-pointer hover:scale-125 transform text-[36px] tracking-wider" 
             onClick={handleFreedomClick}
+            style={{
+              fontFamily: "'Noto Serif SC', 'STKaiti', 'KaiTi', 'SimKai', serif",
+              textShadow: '0 0 10px rgba(255, 215, 0, 0.3), 0 0 20px rgba(255, 165, 0, 0.2)',
+              filter: 'drop-shadow(0 2px 4px rgba(255, 215, 0, 0.2))',
+              fontStyle: 'italic',
+              letterSpacing: '0.2em'
+            }}
           >
             自
           </span>
           <span 
-            className="inline-block bg-gradient-to-r from-yellow-500 via-orange-500 to-yellow-600 bg-clip-text text-transparent hover:from-yellow-600 hover:via-orange-600 hover:to-yellow-700 transition-all duration-300 font-bold cursor-pointer hover:scale-110 transform" 
+            className="inline-block bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent hover:from-yellow-500 hover:via-orange-500 hover:to-red-500 transition-all duration-500 font-extrabold cursor-pointer hover:scale-125 transform text-[36px] tracking-wider" 
             onClick={handleFreedomClick}
+            style={{
+              fontFamily: "'Noto Serif SC', 'STKaiti', 'KaiTi', 'SimKai', serif",
+              textShadow: '0 0 10px rgba(255, 215, 0, 0.3), 0 0 20px rgba(255, 165, 0, 0.2)',
+              filter: 'drop-shadow(0 2px 4px rgba(255, 215, 0, 0.2))',
+              fontStyle: 'italic',
+              letterSpacing: '0.2em'
+            }}
           >
             由
           </span>
@@ -70,7 +84,7 @@ const ColorfulTitle = () => {
           <span className="inline-block bg-gradient-to-r from-pink-600 via-purple-600 to-pink-700 bg-clip-text text-transparent hover:from-pink-700 hover:via-purple-700 hover:to-pink-800 transition-all duration-300">
             步
           </span>
-          <span className="inline-block bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 bg-clip-text text-transparent hover:from-yellow-500 hover:via-amber-500 hover:to-orange-500 transition-all duration-300 font-bold text-[22px]">
+          <span className="inline-block bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 bg-clip-text text-transparent hover:from-yellow-500 hover:via-amber-500 hover:to-orange-500 transition-all duration-300 font-bold text-[32px]">
             ！
           </span>
         </p>
