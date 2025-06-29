@@ -53,11 +53,11 @@ const ColorfulTitle = () => {
             className="inline-block bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-400 bg-clip-text text-transparent hover:from-amber-500 hover:via-yellow-500 hover:to-orange-500 transition-all duration-500 font-extrabold cursor-pointer hover:scale-125 transform text-[36px] tracking-wider" 
             onClick={handleFreedomClick}
             style={{
-              fontFamily: "'Noto Serif SC', 'STKaiti', 'KaiTi', 'SimKai', serif",
-              textShadow: '0 0 10px rgba(255, 215, 0, 0.3), 0 0 20px rgba(255, 165, 0, 0.2)',
-              filter: 'drop-shadow(0 2px 4px rgba(255, 215, 0, 0.2))',
-              fontStyle: 'italic',
-              letterSpacing: '0.2em'
+              fontFamily: "'STXingkai', 'AR PL UKai CN', 'AR PL UKai HK', 'AR PL UKai TW', 'AR PL UKai TW MBE', 'AR PL KaitiM GB', 'KaiTi', 'KaiTi_GB2312', 'DFKai-SB', serif",
+              textShadow: '0 0 15px rgba(255, 215, 0, 0.4), 0 0 25px rgba(255, 165, 0, 0.3), 0 0 35px rgba(255, 140, 0, 0.2)',
+              filter: 'drop-shadow(0 3px 6px rgba(255, 215, 0, 0.3))',
+              letterSpacing: '0.15em',
+              fontWeight: '900'
             }}
           >
             自
@@ -66,11 +66,11 @@ const ColorfulTitle = () => {
             className="inline-block bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent hover:from-yellow-500 hover:via-orange-500 hover:to-red-500 transition-all duration-500 font-extrabold cursor-pointer hover:scale-125 transform text-[36px] tracking-wider" 
             onClick={handleFreedomClick}
             style={{
-              fontFamily: "'Noto Serif SC', 'STKaiti', 'KaiTi', 'SimKai', serif",
-              textShadow: '0 0 10px rgba(255, 215, 0, 0.3), 0 0 20px rgba(255, 165, 0, 0.2)',
-              filter: 'drop-shadow(0 2px 4px rgba(255, 215, 0, 0.2))',
-              fontStyle: 'italic',
-              letterSpacing: '0.2em'
+              fontFamily: "'STXingkai', 'AR PL UKai CN', 'AR PL UKai HK', 'AR PL UKai TW', 'AR PL UKai TW MBE', 'AR PL KaitiM GB', 'KaiTi', 'KaiTi_GB2312', 'DFKai-SB', serif",
+              textShadow: '0 0 15px rgba(255, 215, 0, 0.4), 0 0 25px rgba(255, 165, 0, 0.3), 0 0 35px rgba(255, 140, 0, 0.2)',
+              filter: 'drop-shadow(0 3px 6px rgba(255, 215, 0, 0.3))',
+              letterSpacing: '0.15em',
+              fontWeight: '900'
             }}
           >
             由
