@@ -317,61 +317,93 @@ export default {
 						opacity: '0'
 					}
 				},
-				// 新增：自由星空特效动画
+				// 增强版自由星空特效动画 - 延长时间并增加艺术感
 				'freedom-background-glow': {
 					'0%': {
 						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.3), rgba(26, 26, 77, 0.4), rgba(94, 42, 141, 0.3))',
 						opacity: '0'
 					},
-					'20%': {
-						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.5), rgba(42, 26, 109, 0.6), rgba(94, 42, 141, 0.5))',
-						opacity: '0.7'
+					'15%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.4), rgba(42, 26, 109, 0.5), rgba(94, 42, 141, 0.4))',
+						opacity: '0.5'
+					},
+					'40%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.6), rgba(42, 26, 109, 0.7), rgba(94, 42, 141, 0.6))',
+						opacity: '0.8'
+					},
+					'70%': {
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.4), rgba(26, 26, 77, 0.5), rgba(42, 26, 109, 0.4))',
+						opacity: '0.6'
 					},
 					'100%': {
-						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.2), rgba(26, 26, 77, 0.3), rgba(42, 26, 109, 0.2))',
+						background: 'linear-gradient(180deg, rgba(10, 10, 35, 0.1), rgba(26, 26, 77, 0.2), rgba(42, 26, 109, 0.1))',
 						opacity: '0'
 					}
 				},
 				'freedom-star-twinkle': {
 					'0%': {
+						opacity: '0',
+						transform: 'scale(0) translate(0, 0)'
+					},
+					'15%': {
 						opacity: '1',
-						transform: 'scale(1) translate(0, 0)'
+						transform: 'scale(1.2) translate(calc(var(--tx) * 0.2), calc(var(--ty) * 0.2))'
 					},
 					'50%': {
-						opacity: '0.7',
+						opacity: '0.9',
+						transform: 'scale(2.2) translate(calc(var(--tx) * 0.7), calc(var(--ty) * 0.7))'
+					},
+					'85%': {
+						opacity: '0.4',
 						transform: 'scale(1.8) translate(var(--tx), var(--ty))'
 					},
 					'100%': {
 						opacity: '0',
-						transform: 'scale(0.5) translate(var(--tx), var(--ty))'
+						transform: 'scale(0.3) translate(calc(var(--tx) * 1.2), calc(var(--ty) * 1.2))'
 					}
 				},
 				'freedom-star-drift': {
 					'0%': {
-						opacity: '0.8',
-						transform: 'scale(1) translate(0, 0)'
+						opacity: '0',
+						transform: 'scale(0) translate(0, 0)'
 					},
-					'50%': {
-						opacity: '0.5',
-						transform: 'scale(2) translate(var(--tx), var(--ty))'
+					'10%': {
+						opacity: '0.9',
+						transform: 'scale(1.5) translate(calc(var(--tx) * 0.1), calc(var(--ty) * 0.1))'
+					},
+					'40%': {
+						opacity: '0.8',
+						transform: 'scale(2.5) translate(calc(var(--tx) * 0.6), calc(var(--ty) * 0.6))'
+					},
+					'80%': {
+						opacity: '0.3',
+						transform: 'scale(2) translate(calc(var(--tx) * 0.9), calc(var(--ty) * 0.9))'
 					},
 					'100%': {
 						opacity: '0',
-						transform: 'scale(1.5) translate(var(--tx), var(--ty))'
+						transform: 'scale(1.2) translate(var(--tx), var(--ty))'
 					}
 				},
 				'freedom-star-sparkle': {
 					'0%': {
-						opacity: '1',
+						opacity: '0',
 						transform: 'scale(0) rotate(0deg) translate(0, 0)'
 					},
-					'30%': {
-						opacity: '0.9',
-						transform: 'scale(1.5) rotate(180deg) translate(calc(var(--tx) * 0.5), calc(var(--ty) * 0.5))'
+					'20%': {
+						opacity: '1',
+						transform: 'scale(1.2) rotate(90deg) translate(calc(var(--tx) * 0.3), calc(var(--ty) * 0.3))'
+					},
+					'50%': {
+						opacity: '0.95',
+						transform: 'scale(2) rotate(270deg) translate(calc(var(--tx) * 0.7), calc(var(--ty) * 0.7))'
+					},
+					'80%': {
+						opacity: '0.5',
+						transform: 'scale(1.5) rotate(450deg) translate(calc(var(--tx) * 0.95), calc(var(--ty) * 0.95))'
 					},
 					'100%': {
 						opacity: '0',
-						transform: 'scale(0.3) rotate(360deg) translate(var(--tx), var(--ty))'
+						transform: 'scale(0.2) rotate(720deg) translate(var(--tx), var(--ty))'
 					}
 				},
 				'freedom-center-glow': {
@@ -379,13 +411,21 @@ export default {
 						opacity: '0',
 						transform: 'scale(0)'
 					},
-					'30%': {
-						opacity: '0.6',
-						transform: 'scale(1.2)'
+					'20%': {
+						opacity: '0.4',
+						transform: 'scale(0.8)'
+					},
+					'50%': {
+						opacity: '0.7',
+						transform: 'scale(1.5)'
+					},
+					'80%': {
+						opacity: '0.3',
+						transform: 'scale(2.5)'
 					},
 					'100%': {
 						opacity: '0',
-						transform: 'scale(3)'
+						transform: 'scale(4)'
 					}
 				},
 			},
@@ -405,12 +445,12 @@ export default {
 				'screen-flash': 'screen-flash 0.3s ease-out',
 				'slide-in': 'slide-in 0.3s ease-out',
 				'fade-in': 'fade-in 0.3s ease-out',
-				// 新增：自由星空特效动画
-				'freedom-background-glow': 'freedom-background-glow 8s ease-in-out',
-				'freedom-star-twinkle': 'freedom-star-twinkle 3s ease-out forwards',
-				'freedom-star-drift': 'freedom-star-drift 6s ease-out forwards',
-				'freedom-star-sparkle': 'freedom-star-sparkle 4s ease-out forwards',
-				'freedom-center-glow': 'freedom-center-glow 6s ease-out forwards',
+				// 增强版自由星空特效动画 - 延长到3倍时间并优化缓动
+				'freedom-background-glow': 'freedom-background-glow 24s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+				'freedom-star-twinkle': 'freedom-star-twinkle 9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
+				'freedom-star-drift': 'freedom-star-drift 18s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
+				'freedom-star-sparkle': 'freedom-star-sparkle 12s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
+				'freedom-center-glow': 'freedom-center-glow 18s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
 			}
 		}
 	},
