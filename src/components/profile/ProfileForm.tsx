@@ -8,9 +8,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/useAuth';
-import { User } from 'lucide-react';
+import { LoginLogo } from '@/components/login/LoginLogo';
 
 const formSchema = z.object({
   displayName: z.string().min(2, {
@@ -70,15 +69,9 @@ export const ProfileForm = () => {
   return (
     <div className="space-y-8">
       <div className="flex justify-center">
-        <div className="relative group">
-          <Avatar className="h-28 w-28 border-4 border-background shadow-xl">
-            <AvatarImage src={user?.avatarUrl} alt={user?.displayName} />
-            <AvatarFallback className="bg-gradient-to-br from-primary/80 to-primary/40 text-xl font-bold text-white">
-              {user?.displayName?.slice(0, 2).toUpperCase() || <User className="h-10 w-10" />}
-            </AvatarFallback>
-          </Avatar>
-          <div className="absolute inset-0 rounded-full bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity cursor-pointer">
-            <span className="text-white text-xs font-medium">更换头像</span>
+        <div className="relative">
+          <div className="transform scale-75">
+            <LoginLogo />
           </div>
         </div>
       </div>

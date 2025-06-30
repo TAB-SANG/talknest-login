@@ -1,7 +1,7 @@
 
 import React from 'react';
 
-const LoginLogo = () => (
+export const LoginLogo = () => (
   <div className="flex flex-col justify-center items-center mb-8">
     {/* 立体金币设计 */}
     <div className="relative w-20 h-20 mb-4">
