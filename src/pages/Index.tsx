@@ -2,6 +2,7 @@
 import React from 'react';
 import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import NovelSelectionDialog from '@/components/dashboard/NovelSelectionDialog';
+import { UserGuideButton } from '@/components/help/UserGuideButton';
 import { useIndexLogic } from '@/hooks/useIndexLogic';
 
 const Index = () => {
@@ -16,6 +17,9 @@ const Index = () => {
 
   return (
     <>
+      {/* 使用说明按钮 - 固定在左上角 */}
+      <UserGuideButton />
+      
       <DashboardLayout
         novels={novels}
         currentNovel={currentNovel}
