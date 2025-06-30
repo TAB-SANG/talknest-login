@@ -185,11 +185,12 @@ Deno.serve(async (req) => {
         console.log('交易记录成功');
       }
 
-      // 处理会员套餐（直接使用token配额）
+      // 处理会员套餐（包含试用会员）
       console.log('处理会员套餐:', order.membership_tier);
       
       // 定义会员套餐配置（token配额）
       const membershipTiers = {
+        'trial': { tokenLimit: 10000, price: 1 },      // 1万token，试用会员
         'basic': { tokenLimit: 500000, price: 50 },    // 50万token
         'premium': { tokenLimit: 1000000, price: 90 },  // 100万token  
         'ultimate': { tokenLimit: 2000000, price: 180 } // 200万token

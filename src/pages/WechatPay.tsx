@@ -203,6 +203,7 @@ const WechatPay = () => {
   // 获取会员方案名称
   const getMembershipName = (tier: string): string => {
     const names = {
+      'trial': '试用会员',
       'test': '测试套餐',
       'basic': '基础会员',
       'premium': '高级会员',
@@ -269,15 +270,15 @@ const WechatPay = () => {
               <div className="space-y-1 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">商品</span>
-                  <span>{getMembershipName(paymentData.membershipTier)}</span>
+                  <span>{getMembershipName(paymentData?.membershipTier || '')}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">金额</span>
-                  <span className="font-medium text-primary">¥{paymentData.amount}</span>
+                  <span className="font-medium text-primary">¥{paymentData?.amount}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">订单号</span>
-                  <span className="font-mono text-xs">{paymentData.outTradeNo}</span>
+                  <span className="font-mono text-xs">{paymentData?.outTradeNo}</span>
                 </div>
               </div>
             </div>
@@ -365,7 +366,7 @@ const WechatPay = () => {
               <ul className="text-blue-600 space-y-1">
                 <li>• 请在30分钟内完成支付</li>
                 <li>• 支付完成后系统每2秒自动检测</li>
-                <li>• 测试套餐支持0.01元多次购买</li>
+                <li>• 试用会员每月只能购买一次</li>
                 <li>• 如长时间未检测到，可点击手动检查</li>
                 <li>• 如遇问题请联系客服</li>
               </ul>

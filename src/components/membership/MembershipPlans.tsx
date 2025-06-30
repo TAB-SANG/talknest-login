@@ -13,6 +13,12 @@ import { useNavigate } from 'react-router-dom';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
 {
+  id: 'trial',
+  name: '试用会员',
+  price: 1,
+  wordLimit: 10000, // 1万token
+  features: ['每月1万token', '基础AI模型', '每月限购一次', '试用专享']
+}, {
   id: 'basic',
   name: '基础会员',
   price: 50,
@@ -56,6 +62,29 @@ export const MembershipPlans = ({
     agents
   } = useMembership(open);
 
+  // 检查用户是否已购买过试用会员
+  const checkTrialPurchaseLimit = async (tierId: string) => {
+    if (tierId !== 'trial') return true;
+    
+    const currentDate = new Date();
+    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+    
+    const { data: purchases, error } = await supabase
+      .from('transactions')
+      .select('*')
+      .eq('user_id', user?.id)
+      .eq('membership_tier', 'trial')
+      .gte('created_at', firstDayOfMonth.toISOString())
+      .limit(1);
+      
+    if (error) {
+      console.error('查询试用会员购买记录失败:', error);
+      return false;
+    }
+    
+    return purchases.length === 0;
+  };
+
   const handleSelectPlan = async (tierId: string) => {
     if (!user) {
       toast.error('请先登录');
@@ -74,6 +103,13 @@ export const MembershipPlans = ({
       const selectedTier = MEMBERSHIP_TIERS.find(tier => tier.id === tierId);
       if (!selectedTier) {
         toast.error('未找到选择的会员方案');
+        return;
+      }
+
+      // 检查试用会员购买限制
+      const canPurchase = await checkTrialPurchaseLimit(tierId);
+      if (!canPurchase) {
+        toast.error('试用会员每月只能购买一次，请下月再试');
         return;
       }
 
@@ -128,7 +164,7 @@ export const MembershipPlans = ({
           />
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 p-4 pb-20">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 p-4 pb-20">
           {MEMBERSHIP_TIERS.map(tier => (
             <MembershipCard 
               key={tier.id} 
