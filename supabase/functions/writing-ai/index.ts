@@ -6,6 +6,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
 const DEEPSEEK_API_KEY = Deno.env.get('xiezuoDEEPSEEK_API_KEY');
 const API_URL = "https://api.deepseek.com/v1/chat/completions";
 
+// 验证API密钥
+if (!DEEPSEEK_API_KEY) {
+  console.error('CRITICAL: xiezuoDEEPSEEK_API_KEY is not configured');
+}
+
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -252,12 +257,12 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     throw new Error('服务配置错误：API密钥未设置');
   }
   
-  // 添加超时控制
+  // 添加超时控制 - 减少到30秒
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     console.log('API请求超时，中止请求');
     controller.abort();
-  }, 60000); // 60秒超时
+  }, 30000); // 30秒超时
 
   try {
     console.log(`向DeepSeek API发送请求: ${API_URL}`);

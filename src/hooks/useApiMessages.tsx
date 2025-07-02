@@ -126,8 +126,8 @@ export function useApiMessages() {
 
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
-    // 设置超时时间（更保守的设置）
-    const timeoutMs = 90000 + (attempt - 1) * 30000; // 90s, 120s, 150s
+    // 设置超时时间（减少超时时间）
+    const timeoutMs = 45000 + (attempt - 1) * 15000; // 45s, 60s, 75s
     const controller = new AbortController();
     setCurrentAbortController(controller);
     
