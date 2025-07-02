@@ -227,8 +227,23 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     // 聊天模式：使用调试系统的聊天提示词
     systemPrompt = writingPrompt || '你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。';
   } else {
-    // 写作模式：使用调试系统的写作提示词
-    systemPrompt = writingPrompt || '你是一个富有创造力的小说写作助手。请根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。';
+    // 写作模式：使用调试系统的写作提示词，并强制要求长度
+    let basePrompt = writingPrompt || '你是一个富有创造力的小说写作助手。请根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。';
+    
+    // 强制添加长度要求
+    if (maxTokens >= 3000) {
+      basePrompt += `\n\n【重要要求】你必须生成至少${maxTokens}字的内容。这是强制性要求，不可以生成少于${maxTokens}字的内容。请确保：
+1. 内容丰富详细，包含充分的情节发展
+2. 对话生动自然，推动故事进展  
+3. 环境描写细腻，营造氛围
+4. 人物心理活动描述深入
+5. 情节转折合理，引人入胜
+6. 绝对不能在未达到${maxTokens}字之前就结束
+
+如果内容不足${maxTokens}字，你必须继续扩展情节、增加对话、丰富描写，直到达到要求的字数。`;
+    }
+    
+    systemPrompt = basePrompt;
   }
 
   let userPrompt = `用户要求：${prompt}\n\n`;
@@ -253,7 +268,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
       userPrompt += `写作上下文环境：${writingContext}\n\n`;
     }
     
-    userPrompt += "请创作小说的下一章节：";
+    userPrompt += `请创作小说的下一章节，要求生成至少${maxTokens}字的内容：`;
   }
   
   // 计算最适合的max_tokens - 更积极的长度设置
