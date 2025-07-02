@@ -254,6 +254,12 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   
   const startTime = Date.now();
   
+  // 添加超时控制
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    controller.abort();
+  }, 90000); // 90秒超时
+
   try {
     const response = await fetch(API_URL, {
       method: 'POST',
@@ -269,7 +275,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
         ],
         temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
         max_tokens: maxResponseTokens
-      })
+      }),
+      signal: controller.signal
     });
 
     const duration = Date.now() - startTime;
@@ -307,6 +314,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     }
     
     throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
 }
 

@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
@@ -11,7 +11,20 @@ export function useApiMessages() {
   const { getSettings } = useSettings();
   const { user } = useAuth();
   const [isProcessing, setIsProcessing] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [currentAbortController, setCurrentAbortController] = useState<AbortController | null>(null);
   const { updateTokenCount, checkLimit, isLimitExceeded, totalTokens, tokenLimit } = useTokenCount();
+
+  // 取消当前请求
+  const cancelCurrentRequest = useCallback(() => {
+    if (currentAbortController) {
+      currentAbortController.abort();
+      setCurrentAbortController(null);
+      setIsProcessing(false);
+      setRetryCount(0);
+      toast.info('已取消AI请求');
+    }
+  }, [currentAbortController]);
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -20,7 +33,7 @@ export function useApiMessages() {
     window.dispatchEvent(event);
   };
 
-  // 调用写作AI服务，支持模式切换
+  // 调用写作AI服务，支持模式切换（带重试机制）
   const callWritingAI = async (prompt: string, novelId: string, mode: ChatMode = 'writing'): Promise<string> => {
     // 检查token限制
     if (isLimitExceeded || checkLimit(1000)) {
@@ -36,16 +49,59 @@ export function useApiMessages() {
       throw new Error('Token配额已耗尽，请充值');
     }
 
-    // **关键修复：每次AI调用前都获取最新设置**
-    const currentSettings = await getSettings();
-    console.log('AI调用前获取最新设置:', {
-      writingPromptLength: currentSettings.writingPrompt?.length || 0,
-      writingContextLength: currentSettings.writingContext?.length || 0,
-      tagsPromptLength: currentSettings.tagsPrompt?.length || 0,
-      tagsContextLength: currentSettings.tagsContext?.length || 0
-    });
+    // 重试配置
+    const maxRetries = 3;
+    const baseDelay = 1000; // 1秒基础延迟
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        return await callWritingAIWithTimeout(prompt, novelId, mode, attempt);
+      } catch (error) {
+        console.log(`第${attempt}次尝试失败:`, error.message);
+        
+        // 如果是最后一次尝试，抛出错误
+        if (attempt === maxRetries) {
+          throw error;
+        }
+        
+        // 检查是否为网络相关错误，如果不是则直接抛出
+        const isNetworkError = error.message.includes('fetch') || 
+                              error.message.includes('timeout') || 
+                              error.message.includes('network') ||
+                              error.message.includes('服务暂时不可用');
+        
+        if (!isNetworkError) {
+          throw error;
+        }
+        
+        // 指数退避延迟
+        const delay = baseDelay * Math.pow(2, attempt - 1);
+        console.log(`${delay}ms后进行第${attempt + 1}次重试...`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+    }
+  };
+
+  // 带超时控制的AI调用
+  const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
+    // 设置超时时间（根据尝试次数递增）
+    const timeoutMs = 60000 + (attempt - 1) * 20000; // 60s, 80s, 100s
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, timeoutMs);
+
+    console.log(`第${attempt}次尝试，超时设置为${timeoutMs}ms`);
 
     try {
+      // **关键修复：每次AI调用前都获取最新设置**
+      const currentSettings = await getSettings();
+      console.log('AI调用前获取最新设置:', {
+        writingPromptLength: currentSettings.writingPrompt?.length || 0,
+        writingContextLength: currentSettings.writingContext?.length || 0,
+        tagsPromptLength: currentSettings.tagsPrompt?.length || 0,
+        tagsContextLength: currentSettings.tagsContext?.length || 0
+      });
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
@@ -115,11 +171,12 @@ export function useApiMessages() {
         writingContext: requestBody.writingContext?.substring(0, 50) + '...'
       });
       
-      // 发送API请求
+      // 发送API请求（带超时控制）
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify(requestBody)
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
       });
 
       console.log('写作AI响应状态:', response.status, response.statusText);
@@ -155,8 +212,16 @@ export function useApiMessages() {
       
       return content;
     } catch (error) {
+      // 处理中止和超时错误
+      if (error.name === 'AbortError') {
+        console.error(`第${attempt}次请求超时 (${timeoutMs}ms)`);
+        throw new Error(`请求超时，请检查网络连接或稍后重试`);
+      }
+      
       console.error(`${mode === 'chat' ? '对话' : '章节'}生成失败:`, error);
       throw error;
+    } finally {
+      clearTimeout(timeoutId);
     }
   };
 
@@ -260,6 +325,8 @@ export function useApiMessages() {
 
   return {
     isProcessing,
-    sendMessageToAI
+    retryCount,
+    sendMessageToAI,
+    cancelCurrentRequest
   };
 }

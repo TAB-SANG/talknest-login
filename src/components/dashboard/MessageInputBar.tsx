@@ -2,9 +2,10 @@
 import React from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
+import { LoadingIndicator } from '@/components/common/LoadingIndicator';
 
 interface Props {
   value: string;
