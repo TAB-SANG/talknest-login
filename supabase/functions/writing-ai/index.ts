@@ -92,8 +92,13 @@ function getHelpModePrompt(): string {
 
 // 选择最佳模型
 function selectOptimalModel(isChatMode: boolean, isHelpMode: boolean, contentLength: number): string {
-  // 统一使用DeepSeek-V3-0324模型
-  return 'DeepSeek-V3-0324';
+  // 聊天模式和帮助模式使用标准chat模型
+  if (isChatMode || isHelpMode) {
+    return 'deepseek-chat';
+  }
+  
+  // 写作模式统一使用chat模型，稳定可靠
+  return 'deepseek-chat';
 }
 
 // 分段生成长内容（改进策略）
