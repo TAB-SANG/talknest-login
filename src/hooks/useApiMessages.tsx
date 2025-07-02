@@ -126,12 +126,13 @@ export function useApiMessages() {
 
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
-    // 设置超时时间（根据尝试次数递增）
-    const timeoutMs = 60000 + (attempt - 1) * 20000; // 60s, 80s, 100s
+    // 设置超时时间（更保守的设置）
+    const timeoutMs = 90000 + (attempt - 1) * 30000; // 90s, 120s, 150s
     const controller = new AbortController();
     setCurrentAbortController(controller);
     
     const timeoutId = setTimeout(() => {
+      console.error(`请求超时 (${timeoutMs}ms)，中止请求`);
       controller.abort();
     }, timeoutMs);
 
@@ -146,17 +147,21 @@ export function useApiMessages() {
         tagsPromptLength: currentSettings.tagsPrompt?.length || 0,
         tagsContextLength: currentSettings.tagsContext?.length || 0
       });
-      // 使用固定的项目ID构建完整API URL
-      const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
+      
+      // **修复：使用正确的Supabase项目引用**
+      const projectRef = 'fsbrmyqvzfbndwtkiugd'; // 项目引用ID
+      const apiUrl = `https://${projectRef}.supabase.co/functions/v1/writing-ai`;
+      
+      console.log('调用API URL:', apiUrl);
       
       // 从localStorage获取令牌
       let authToken = null;
       try {
-        const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
+        const tokenStr = localStorage.getItem(`sb-${projectRef}-auth-token`);
         if (tokenStr) {
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
+          console.log('认证令牌获取成功，长度:', authToken?.length);
         } else {
           throw new Error('认证令牌未找到');
         }
@@ -192,11 +197,6 @@ export function useApiMessages() {
       console.log('使用的写作提示词:', currentSettings.writingPrompt?.substring(0, 100) + '...');
       console.log('使用的写作上下文:', currentSettings.writingContext?.substring(0, 100) + '...');
       
-      // 创建请求头
-      const headers = new Headers();
-      headers.append('Content-Type', 'application/json');
-      headers.append('Authorization', `Bearer ${authToken}`);
-      
       // **关键修复：确保传递最新的设置数据**
       const requestBody = {
         prompt,
@@ -215,6 +215,20 @@ export function useApiMessages() {
         writingContext: requestBody.writingContext?.substring(0, 50) + '...'
       });
       
+      // 网络状态检测
+      if (!navigator.onLine) {
+        throw new Error('网络连接断开，请检查网络后重试');
+      }
+      
+      // 创建请求头
+      const headers = new Headers();
+      headers.append('Content-Type', 'application/json');
+      headers.append('Authorization', `Bearer ${authToken}`);
+      headers.append('x-client-info', 'web-client');
+      
+      console.log(`开始发送请求到: ${apiUrl}`);
+      const requestStartTime = Date.now();
+      
       // 发送API请求（带超时控制）
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -223,7 +237,8 @@ export function useApiMessages() {
         signal: controller.signal
       });
 
-      console.log('写作AI响应状态:', response.status, response.statusText);
+      const requestDuration = Date.now() - requestStartTime;
+      console.log(`写作AI响应状态: ${response.status} ${response.statusText}, 耗时: ${requestDuration}ms`);
 
       if (!response.ok) {
         let errorMessage = '生成内容失败';
@@ -231,16 +246,30 @@ export function useApiMessages() {
           const errorData = await response.json();
           errorMessage = errorData.error || errorMessage;
           console.error('错误响应数据:', errorData);
+          console.error('请求详情:', {
+            url: apiUrl,
+            status: response.status,
+            headers: Object.fromEntries(response.headers.entries())
+          });
         } catch (e) {
           const text = await response.text();
           errorMessage = text || errorMessage;
           console.error('无法解析错误响应:', e, '原始响应:', text);
         }
         
+        // 更详细的错误处理
         if (response.status === 404) {
-          errorMessage = '边缘函数未找到，请确认服务已部署';
-        } else if (response.status === 401 || response.status === 403) {
-          errorMessage = '认证失败，请重新登录';
+          errorMessage = 'Edge Function未找到，请确认服务已正确部署';
+        } else if (response.status === 401) {
+          errorMessage = '认证令牌无效，请重新登录';
+        } else if (response.status === 403) {
+          errorMessage = '访问被拒绝，请检查权限设置';
+        } else if (response.status === 429) {
+          errorMessage = 'API调用频率过高，请稍后重试';
+        } else if (response.status === 500) {
+          errorMessage = '服务器内部错误，请稍后重试';
+        } else if (response.status === 504) {
+          errorMessage = '服务器响应超时，请稍后重试';
         }
         
         throw new Error(errorMessage);
@@ -249,7 +278,12 @@ export function useApiMessages() {
       const data = await response.json();
       const content = data.content || '';
       
-      console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功, 长度:`, content.length);
+      console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功:`, {
+        length: content.length,
+        mode: data.mode,
+        model: data.model_used,
+        duration: requestDuration
+      });
       
       // 触发token使用量更新
       triggerAIComplete();
@@ -258,8 +292,13 @@ export function useApiMessages() {
     } catch (error) {
       // 处理中止和超时错误
       if (error.name === 'AbortError') {
-        console.error(`第${attempt}次请求超时 (${timeoutMs}ms)`);
+        console.error(`第${attempt}次请求被中止/超时 (${timeoutMs}ms)`);
         throw new Error(`请求超时，请检查网络连接或稍后重试`);
+      }
+      
+      // 网络错误处理
+      if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+        throw new Error('网络连接失败，请检查网络设置后重试');
       }
       
       console.error(`${mode === 'chat' ? '对话' : '章节'}生成失败:`, error);

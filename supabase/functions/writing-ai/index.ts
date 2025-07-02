@@ -195,13 +195,10 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   const isChatMode = detectChatMode(prompt);
   const isHelpMode = detectHelpMode(prompt);
   
-  // 选择最佳模型
-  let selectedModel: string;
-  if (useFastModel) {
-    selectedModel = 'deepseek-chat'; // 降级时使用快速模型
-  } else {
-    selectedModel = selectOptimalModel(isChatMode, isHelpMode, maxTokens);
-  }
+  // 选择最佳模型 - 统一使用deepseek-chat
+  const selectedModel = 'deepseek-chat';
+  
+  console.log(`生成段落开始 - 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 模型: ${selectedModel}, 快速模式: ${useFastModel}`);
   
   let systemPrompt: string;
   
@@ -243,24 +240,34 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
   
   // 计算最适合的max_tokens
   const inputTokens = calculateTokens(systemPrompt + userPrompt);
-  const maxResponseTokens = Math.min(maxTokens * 1.5, 12000); // 降低最大响应长度
+  const maxResponseTokens = Math.min(maxTokens * 1.5, 8000); // 保守的响应长度限制
   
   console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 模型: ${selectedModel}`);
   
   const startTime = Date.now();
   
+  // 检查API密钥
+  if (!DEEPSEEK_API_KEY) {
+    console.error('DeepSeek API密钥未配置');
+    throw new Error('服务配置错误：API密钥未设置');
+  }
+  
   // 添加超时控制
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
+    console.log('API请求超时，中止请求');
     controller.abort();
-  }, 90000); // 90秒超时
+  }, 60000); // 60秒超时
 
   try {
+    console.log(`向DeepSeek API发送请求: ${API_URL}`);
+    
     const response = await fetch(API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
+        'User-Agent': 'Supabase-Functions/1.0'
       },
       body: JSON.stringify({
         model: selectedModel,
@@ -269,7 +276,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
           { role: "user", content: userPrompt }
         ],
         temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
-        max_tokens: maxResponseTokens
+        max_tokens: maxResponseTokens,
+        stream: false
       }),
       signal: controller.signal
     });
