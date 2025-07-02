@@ -61,12 +61,25 @@ function detectHelpMode(prompt: string): boolean {
 
 // 检测用户要求的内容长度
 function detectContentLength(prompt: string): number {
-  const lengthMatches = prompt.match(/(\d+)[字|汉字|字符|words]/);
+  // 更完善的长度检测正则表达式
+  const lengthMatches = prompt.match(/(\d+)\s*[字汉字个字符words以上]+/i) || 
+                       prompt.match(/[至到达超过以上不少于]\s*(\d+)\s*[字汉字个字符words]/i) ||
+                       prompt.match(/(\d+)\s*[字汉字个字符words]/);
+  
   if (lengthMatches) {
     const requestedLength = parseInt(lengthMatches[1]);
-    return Math.min(requestedLength, 8000); // 降低最大长度
+    console.log(`检测到用户要求长度: ${requestedLength}字`);
+    return Math.min(requestedLength, 10000); // 提高最大长度到10000字
   }
-  return 2000; // 默认长度
+  
+  // 检查是否有"长篇"、"详细"等关键词
+  if (prompt.includes('长篇') || prompt.includes('详细') || prompt.includes('详细描写')) {
+    console.log('检测到长篇写作要求，设置为5000字');
+    return 5000;
+  }
+  
+  console.log('使用默认长度: 3000字');
+  return 3000; // 提高默认长度到3000字
 }
 
 // 获取帮助模式的系统提示词
@@ -243,9 +256,17 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     userPrompt += "请创作小说的下一章节：";
   }
   
-  // 计算最适合的max_tokens
+  // 计算最适合的max_tokens - 更积极的长度设置
   const inputTokens = calculateTokens(systemPrompt + userPrompt);
-  const maxResponseTokens = Math.min(maxTokens * 1.5, 8000); // 保守的响应长度限制
+  // 对于写作模式，给予更多token配额以生成更长内容
+  let maxResponseTokens;
+  if (!isChatMode && !isHelpMode) {
+    // 写作模式：根据要求的长度设置更高的token限制
+    maxResponseTokens = Math.min(maxTokens * 2, 16000); // 大幅提高token限制
+  } else {
+    // 聊天和帮助模式：使用保守设置
+    maxResponseTokens = Math.min(maxTokens * 1.2, 8000);
+  }
   
   console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 模型: ${selectedModel}`);
   
@@ -455,9 +476,9 @@ serve(async (req) => {
     let content: string;
     
     try {
-      if (requestedLength > 3000 && !isChatMode && !isHelpMode) {
-        // 长内容生成（仅写作模式）
-        console.log('开始长内容分段生成');
+      if (requestedLength > 4000 && !isChatMode && !isHelpMode) {
+        // 长内容生成（仅写作模式，4000字以上时启用分段）
+        console.log(`开始长内容分段生成 - 要求长度: ${requestedLength}字`);
         content = await generateLongContent(
           prompt, 
           summary || '', 
@@ -468,8 +489,8 @@ serve(async (req) => {
           writingContext
         );
       } else {
-        // 单段生成
-        console.log('开始单段内容生成');
+        // 单段生成（包括3000-4000字的内容）
+        console.log(`开始单段内容生成 - 要求长度: ${requestedLength}字`);
         content = await generateSingleSegment(
           prompt, 
           summary || '', 
@@ -477,7 +498,7 @@ serve(async (req) => {
           userId, 
           writingPrompt, 
           writingContext,
-          isHelpMode ? 3000 : isChatMode ? 4000 : requestedLength
+          requestedLength // 直接传递请求的长度
         );
       }
     } catch (error) {
