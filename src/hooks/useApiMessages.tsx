@@ -1,5 +1,5 @@
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { Message } from '@/contexts/ApiContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
@@ -13,18 +13,27 @@ export function useApiMessages() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [currentAbortController, setCurrentAbortController] = useState<AbortController | null>(null);
+  const [lastRequestId, setLastRequestId] = useState<string | null>(null);
   const { updateTokenCount, checkLimit, isLimitExceeded, totalTokens, tokenLimit } = useTokenCount();
 
-  // 取消当前请求
-  const cancelCurrentRequest = useCallback(() => {
+  // 完全重置请求状态
+  const resetRequestState = useCallback(() => {
+    console.log('重置请求状态');
+    setIsProcessing(false);
+    setRetryCount(0);
+    setLastRequestId(null);
     if (currentAbortController) {
       currentAbortController.abort();
       setCurrentAbortController(null);
-      setIsProcessing(false);
-      setRetryCount(0);
-      toast.info('已取消AI请求');
     }
   }, [currentAbortController]);
+
+  // 取消当前请求
+  const cancelCurrentRequest = useCallback(() => {
+    console.log('取消当前请求');
+    resetRequestState();
+    toast.info('已取消AI请求');
+  }, [resetRequestState]);
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -82,11 +91,46 @@ export function useApiMessages() {
     }
   };
 
+  // 检查token有效性并刷新
+  const ensureValidToken = async (): Promise<boolean> => {
+    try {
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const tokenStr = localStorage.getItem(`sb-${projectId}-auth-token`);
+      if (!tokenStr) {
+        console.log('未找到认证token，需要重新登录');
+        return false;
+      }
+
+      const tokenData = JSON.parse(tokenStr);
+      const expiresAt = tokenData.expires_at;
+      const now = Math.floor(Date.now() / 1000);
+      
+      // 如果token在5分钟内过期，尝试刷新
+      if (expiresAt - now < 300) {
+        console.log('Token即将过期，尝试刷新');
+        const { supabase } = await import('@/integrations/supabase/client');
+        const { error } = await supabase.auth.refreshSession();
+        if (error) {
+          console.error('Token刷新失败:', error);
+          return false;
+        }
+        console.log('Token刷新成功');
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('检查token有效性失败:', error);
+      return false;
+    }
+  };
+
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
     // 设置超时时间（根据尝试次数递增）
     const timeoutMs = 60000 + (attempt - 1) * 20000; // 60s, 80s, 100s
     const controller = new AbortController();
+    setCurrentAbortController(controller);
+    
     const timeoutId = setTimeout(() => {
       controller.abort();
     }, timeoutMs);
@@ -222,10 +266,23 @@ export function useApiMessages() {
       throw error;
     } finally {
       clearTimeout(timeoutId);
+      // 清理AbortController
+      if (controller === currentAbortController) {
+        setCurrentAbortController(null);
+      }
     }
   };
 
   const sendMessageToAI = async (content: string, mode: ChatMode = 'writing'): Promise<Message> => {
+    const requestId = `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    console.log(`开始新请求: ${requestId}, 模式: ${mode}`);
+    
+    // 防止重复请求
+    if (isProcessing) {
+      console.log('已有请求正在处理中，忽略新请求');
+      throw new Error('请等待当前请求完成');
+    }
+
     // 检查token限制
     if (isLimitExceeded) {
       toast.error('您的Token使用配额已耗尽，请充值获取更多配额', {
@@ -240,7 +297,16 @@ export function useApiMessages() {
       throw new Error('Token配额已耗尽，请充值');
     }
 
+    // 检查并刷新token
+    const tokenValid = await ensureValidToken();
+    if (!tokenValid) {
+      toast.error('认证已过期，请重新登录');
+      throw new Error('认证已过期');
+    }
+
     setIsProcessing(true);
+    setLastRequestId(requestId);
+    console.log(`请求 ${requestId} 开始处理`);
     
     try {
       // **关键修复：确保每次都获取最新设置**
@@ -308,25 +374,41 @@ export function useApiMessages() {
       }
       
       // 返回 AI 消息
-      return {
+      const aiMessage: Message = {
         id: 'msg-' + (Date.now() + 1),
-        role: 'assistant',
+        role: 'assistant' as const,
         content: responseText,
         timestamp: new Date().toISOString(),
       };
+      
+      console.log(`请求 ${requestId} 成功完成，响应长度: ${responseText.length}`);
+      return aiMessage;
     } catch (error) {
-      console.error('生成回复失败:', error);
+      console.error(`请求 ${requestId} 失败:`, error);
       toast.error(error.message || '生成回复失败，请重试');
       throw error;
     } finally {
-      setIsProcessing(false);
+      // 确保完全重置状态
+      setTimeout(() => {
+        resetRequestState();
+        console.log(`请求 ${requestId} 状态已重置`);
+      }, 100);
     }
   };
+
+  // 组件卸载时清理
+  useEffect(() => {
+    return () => {
+      console.log('useApiMessages 清理中...');
+      resetRequestState();
+    };
+  }, [resetRequestState]);
 
   return {
     isProcessing,
     retryCount,
     sendMessageToAI,
-    cancelCurrentRequest
+    cancelCurrentRequest,
+    resetRequestState
   };
 }
