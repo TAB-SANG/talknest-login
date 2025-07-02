@@ -257,12 +257,12 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     throw new Error('服务配置错误：API密钥未设置');
   }
   
-  // 添加超时控制 - 减少到30秒
+  // 添加超时控制 - 增加到120秒，给API充足时间
   const controller = new AbortController();
   const timeoutId = setTimeout(() => {
     console.log('API请求超时，中止请求');
     controller.abort();
-  }, 30000); // 30秒超时
+  }, 120000); // 120秒超时
 
   try {
     console.log(`向DeepSeek API发送请求: ${API_URL}`);
@@ -309,10 +309,16 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     const data = await response.json();
     const content = data.choices[0].message.content || '';
     
+    // 立即清除超时，避免冲突
+    clearTimeout(timeoutId);
+    
     console.log(`内容生成成功 - 模型: ${selectedModel}, 长度: ${content.length}字, 耗时: ${duration}ms`);
     
     return content;
   } catch (error) {
+    // 立即清除超时
+    clearTimeout(timeoutId);
+    
     const duration = Date.now() - startTime;
     console.error(`段落生成失败 (${duration}ms):`, error);
     
@@ -323,6 +329,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     
     throw error;
   } finally {
+    // 在finally中清除超时，确保总是执行
     clearTimeout(timeoutId);
   }
 }
