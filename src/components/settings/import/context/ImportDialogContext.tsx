@@ -3,7 +3,7 @@ import { ImportContextType } from '../types';
 
 interface ImportDialogContextType {
   targetContext: ImportContextType;
-  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles';
+  dialogType: 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles' | 'chapterOutlineFiles';
 }
 
 const ImportDialogContext = createContext<ImportDialogContextType | undefined>(undefined);
@@ -63,6 +63,8 @@ export const getDialogTitle = (dialogType: string, targetContext: string): strin
       return '从大纲文件导入';
     case 'outlineRules':
       return '从大纲规则导入';
+    case 'chapterOutlineFiles':
+      return '从章纲文件导入';
     default:
       return '导入内容';
   }
@@ -83,6 +85,8 @@ export const getDialogDescription = (dialogType: string): string => {
       return '选择要导入的大纲文件';
     case 'outlineRules':
       return '选择要导入的大纲规则';
+    case 'chapterOutlineFiles':
+      return '选择要导入的章纲文件';
     default:
       return '选择要导入的内容';
   }

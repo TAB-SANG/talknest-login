@@ -140,3 +140,30 @@ export function formatOutlineRulesImport(rules: OutlineRule[]): string {
   
   return content;
 }
+
+/**
+ * 格式化章纲文件导入内容
+ */
+export function formatChapterOutlineFileImport(files: Array<{ name: string; textContent?: string; totalChapters: number; sourceOutlineName?: string }>): string {
+  let content = '# 从章纲文件库导入的内容\n\n';
+  
+  files.forEach((file, index) => {
+    content += `## ${file.name}\n\n`;
+    
+    if (file.sourceOutlineName) {
+      content += `**来源大纲**: ${file.sourceOutlineName}\n\n`;
+    }
+    
+    content += `**章节数量**: ${file.totalChapters}\n\n`;
+    
+    if (file.textContent) {
+      content += `### 章纲内容\n\n${file.textContent}\n\n`;
+    }
+    
+    content += '---\n\n';
+  });
+  
+  content += `导入时间: ${new Date().toLocaleString()}\n`;
+  
+  return content;
+}

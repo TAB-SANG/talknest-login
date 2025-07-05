@@ -25,7 +25,8 @@ const ImportSourceSelector: React.FC<ImportSourceSelectorProps> = ({
         return [
           { value: 'novel', label: '小说库' },
           { value: 'tagFiles', label: '标签维度文件' },
-          { value: 'outlineFiles', label: '大纲文件' }
+          { value: 'outlineFiles', label: '大纲文件' },
+          { value: 'chapterOutlineFiles', label: '章纲文件' }
         ];
       case 'summaryContext':
         return [

@@ -28,6 +28,7 @@ const ImportPanel = ({
   const [isKnowledgeBaseDialogOpen, setIsKnowledgeBaseDialogOpen] = useState(false);
   const [isTagFilesDialogOpen, setIsTagFilesDialogOpen] = useState(false);
   const [isOutlineFilesDialogOpen, setIsOutlineFilesDialogOpen] = useState(false);
+  const [isChapterOutlineFilesDialogOpen, setIsChapterOutlineFilesDialogOpen] = useState(false);
   
   // 触发导入面板打开
   useEffect(() => {
@@ -128,6 +129,12 @@ const ImportPanel = ({
     setIsOpen(false);
   };
 
+  // 打开章纲文件导入对话框
+  const handleOpenChapterOutlineFilesDialog = () => {
+    setIsChapterOutlineFilesDialogOpen(true);
+    setIsOpen(false);
+  };
+
   // 处理从各种来源导入的内容
   const handleImportFromSource = (content: string, type: ImportContextType) => {
     console.log('导入内容到:', type, '内容长度:', content.length);
@@ -175,7 +182,8 @@ const ImportPanel = ({
         return [
           { type: 'novel', icon: Book, title: '小说库', description: '从您的小说库导入章节或摘要', handler: handleOpenNovelDialog },
           { type: 'tagFiles', icon: FileBadge, title: '标签维度文件', description: '从您生成的标签维度文件导入内容', handler: handleOpenTagFilesDialog },
-          { type: 'outlineFiles', icon: FileText, title: '大纲文件', description: '从大纲库的生成文件导入内容', handler: handleOpenOutlineFilesDialog }
+          { type: 'outlineFiles', icon: FileText, title: '大纲文件', description: '从大纲库的生成文件导入内容', handler: handleOpenOutlineFilesDialog },
+          { type: 'chapterOutlineFiles', icon: FileText, title: '章纲文件', description: '从章纲文件库导入内容', handler: handleOpenChapterOutlineFilesDialog }
         ];
       case 'summaryContext':
         return [
@@ -313,6 +321,15 @@ const ImportPanel = ({
         onImportForContext={handleImportFromSource}
         targetContext={importTarget}
         dialogType="outlineFiles"
+      />
+
+      {/* 章纲文件导入对话框 */}
+      <ImportDialog 
+        open={isChapterOutlineFilesDialogOpen}
+        onOpenChange={setIsChapterOutlineFilesDialogOpen}
+        onImportForContext={handleImportFromSource}
+        targetContext={importTarget}
+        dialogType="chapterOutlineFiles"
       />
     </>
   );

@@ -17,7 +17,7 @@ import {
 } from './import/context/ImportDialogContext';
 
 // 修正 ImportDialogType 类型定义
-type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles';
+type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles' | 'chapterOutlineFiles';
 
 interface ImportDialogProps {
   open: boolean;

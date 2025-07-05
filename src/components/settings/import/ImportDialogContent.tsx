@@ -14,13 +14,15 @@ import { Novel } from '@/types/novel';
 import { OutlineRule } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
+import { ChapterOutlineService } from '@/services/ChapterOutlineService';
 import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
 import {
   formatNovelImport,
   formatKnowledgeBaseImport,
   formatTagFileImport,
   formatOutlineFileImport,
-  formatOutlineRulesImport
+  formatOutlineRulesImport,
+  formatChapterOutlineFileImport
 } from '@/utils/importFormatter';
 import ImportSourceSelector from './ImportSourceSelector';
 import NovelSelector from './NovelSelector';
@@ -28,6 +30,7 @@ import KnowledgeBaseEntrySelector from './KnowledgeBaseEntrySelector';
 import TagFilesSelector from './TagFilesSelector';
 import OutlineRulesList from './OutlineRulesList';
 import OutlineFilesSelector from './OutlineFilesSelector';
+import ChapterOutlineFilesSelector from './ChapterOutlineFilesSelector';
 
 interface ImportDialogContentProps {
   open: boolean;
@@ -96,7 +99,7 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           setSourceType('knowledge-entries');
           break;
         case 'writingContext':
-          setSourceType('tagFiles');
+          setSourceType('chapterOutlineFiles');
           break;
         case 'summaryContext':
           setSourceType('novel');
@@ -296,6 +299,23 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
         });
 
         content = formatOutlineRulesImport(allRules);
+        
+      } else if (sourceType === 'chapterOutlineFiles') {
+        // 处理章纲文件导入 - 使用格式化函数
+        const selectedChapterFiles = selectedItems.filter(item => item.type === 'chapter-outline-file');
+        
+        const chapterFiles = selectedChapterFiles.map(item => {
+          const fileId = item.id.replace('chapter-outline-', '');
+          const file = ChapterOutlineService.getFileById(fileId);
+          return file ? {
+            name: file.name,
+            textContent: file.textContent,
+            totalChapters: file.totalChapters,
+            sourceOutlineName: file.sourceOutlineName
+          } : null;
+        }).filter(Boolean) as Array<{ name: string; textContent?: string; totalChapters: number; sourceOutlineName?: string }>;
+
+        content = formatChapterOutlineFileImport(chapterFiles);
       }
 
       if (!content.trim()) {
@@ -372,6 +392,13 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
           selectedItems={selectedItems}
           onItemSelection={handleItemSelection}
           isForRules={true}
+        />
+      )}
+      
+      {sourceType === 'chapterOutlineFiles' && (
+        <ChapterOutlineFilesSelector
+          selectedItems={selectedItems}
+          onItemSelection={handleItemSelection}
         />
       )}
 

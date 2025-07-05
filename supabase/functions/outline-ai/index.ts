@@ -250,24 +250,28 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
       console.log(`章纲Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
       
       // 更新用户token使用量 - 使用UPSERT避免唯一约束冲突
-      try {
-        const { error: updateError } = await supabase
-          .from('token_usage')
-          .upsert({
-            user_id: userId,
-            total_tokens: currentTokens + totalTokensUsed,
-            updated_at: new Date().toISOString()
-          }, {
-            onConflict: 'user_id'
-          });
-          
-        if (updateError) {
-          console.error('更新token使用量失败:', updateError);
-        } else {
-          console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
-        }
-      } catch (usageError) {
-        console.error('token使用量统计失败:', usageError);
+      const { error: updateError } = await supabase
+        .from('token_usage')
+        .upsert({
+          user_id: userId,
+          total_tokens: currentTokens + totalTokensUsed,
+          updated_at: new Date().toISOString()
+        }, {
+          onConflict: 'user_id'
+        });
+        
+      if (updateError) {
+        console.error('更新token使用量失败:', updateError);
+        // 计费失败，不应该返回结果
+        return new Response(
+          JSON.stringify({ error: '服务暂时不可用，请稍后重试' }),
+          { 
+            status: 500, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          }
+        );
+      } else {
+        console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
       }
 
       console.log('章纲生成成功, 内容长度:', content.length);
@@ -287,24 +291,28 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
     console.log(`Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
     
     // 更新用户token使用量 - 使用UPSERT避免唯一约束冲突
-    try {
-      const { error: updateError } = await supabase
-        .from('token_usage')
-        .upsert({
-          user_id: userId,
-          total_tokens: currentTokens + totalTokensUsed,
-          updated_at: new Date().toISOString()
-        }, {
-          onConflict: 'user_id'
-        });
-        
-      if (updateError) {
-        console.error('更新token使用量失败:', updateError);
-      } else {
-        console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
-      }
-    } catch (usageError) {
-      console.error('token使用量统计失败:', usageError);
+    const { error: updateError } = await supabase
+      .from('token_usage')
+      .upsert({
+        user_id: userId,
+        total_tokens: currentTokens + totalTokensUsed,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'user_id'
+      });
+      
+    if (updateError) {
+      console.error('更新token使用量失败:', updateError);
+      // 计费失败，不应该返回结果
+      return new Response(
+        JSON.stringify({ error: '服务暂时不可用，请稍后重试' }),
+        { 
+          status: 500, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    } else {
+      console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
     }
 
       console.log('大纲生成成功, 长度:', outline.length);
