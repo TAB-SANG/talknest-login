@@ -276,6 +276,9 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
         conversationExists={!!conversation}
         novelsLength={novels.length}
         mode={effectiveMode}
+        onImportOutline={(outlineContent) => {
+          setMessage(prev => prev ? `${prev}\n\n${outlineContent}` : outlineContent);
+        }}
       />
     </div>
   );

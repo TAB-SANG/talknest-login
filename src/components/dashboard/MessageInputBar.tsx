@@ -1,11 +1,12 @@
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Send, X } from 'lucide-react';
+import { Send, X, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import ChapterOutlineSelector from './ChapterOutlineSelector';
 
 interface Props {
   value: string;
@@ -17,6 +18,7 @@ interface Props {
   conversationExists: boolean;
   novelsLength: number;
   mode: ChatMode;
+  onImportOutline?: (outlineContent: string) => void;
 }
 
 const MessageInputBar: React.FC<Props> = ({
@@ -28,8 +30,10 @@ const MessageInputBar: React.FC<Props> = ({
   currentNovel,
   conversationExists,
   novelsLength,
-  mode
+  mode,
+  onImportOutline
 }) => {
+  const [isOutlineSelectorOpen, setIsOutlineSelectorOpen] = useState(false);
   const getPlaceholder = () => {
     if (mode === 'chat') {
       return '与AI自由对话，问任何问题...';
@@ -76,29 +80,67 @@ const MessageInputBar: React.FC<Props> = ({
     return isProcessing || !value.trim() || !conversationExists || !currentNovel;
   };
 
+  const handleImportOutline = (outlineContent: string) => {
+    if (onImportOutline) {
+      onImportOutline(outlineContent);
+    }
+  };
+
+  const canImportOutline = mode === 'writing' && currentNovel && conversationExists;
+
   return (
-    <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
-      <form onSubmit={onSend} className="flex gap-2">
-        <Input
-          placeholder={getPlaceholder()}
-          value={value}
-          onChange={onChange}
-          className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
-          disabled={isInputDisabled()}
-        />
-        <Button 
-          type="submit" 
-          size="icon" 
-          disabled={isSendDisabled()}
-          className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
-        >
-          <Send className="h-4 w-4" />
-        </Button>
-      </form>
-      <div className="text-xs text-muted-foreground text-center mt-2">
-        {getHelpText()}
+    <>
+      <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
+        <form onSubmit={onSend} className="flex gap-2">
+          <Input
+            placeholder={getPlaceholder()}
+            value={value}
+            onChange={onChange}
+            className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
+            disabled={isInputDisabled()}
+          />
+          
+          {canImportOutline && (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setIsOutlineSelectorOpen(true)}
+              disabled={isProcessing}
+              title="导入章纲"
+              className="shadow-sm hover:shadow-md transition-all"
+            >
+              <FileText className="h-4 w-4" />
+            </Button>
+          )}
+          
+          <Button 
+            type="submit" 
+            size="icon" 
+            disabled={isSendDisabled()}
+            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </form>
+        <div className="text-xs text-muted-foreground text-center mt-2">
+          {getHelpText()}
+          {canImportOutline && (
+            <div className="mt-1">
+              <span>提示：点击 </span>
+              <FileText className="inline h-3 w-3" />
+              <span> 按钮可导入章纲文件</span>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+
+      <ChapterOutlineSelector
+        isOpen={isOutlineSelectorOpen}
+        onClose={() => setIsOutlineSelectorOpen(false)}
+        onSelect={handleImportOutline}
+      />
+    </>
   );
 };
 

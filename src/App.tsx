@@ -17,6 +17,7 @@ import KnowledgeBase from '@/pages/KnowledgeBase';
 import OutlineLibrary from '@/pages/OutlineLibrary';
 import PolishChat from '@/pages/PolishChat';
 import CloudFiles from '@/pages/CloudFiles';
+import ChapterOutlineLibrary from '@/pages/ChapterOutlineLibrary';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import NotFound from '@/pages/NotFound';
@@ -106,6 +107,11 @@ function App() {
           <Route path="/outline-library" element={
             <ProtectedRoute>
               <OutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/chapter-outline-library" element={
+            <ProtectedRoute>
+              <ChapterOutlineLibrary />
             </ProtectedRoute>
           } />
           <Route path="/polish" element={
