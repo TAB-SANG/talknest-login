@@ -270,7 +270,8 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
         console.error('token使用量统计失败:', usageError);
       }
 
-      console.log('章纲生成成功, 长度:', content.length);
+      console.log('章纲生成成功, 内容长度:', content.length);
+      console.log('章纲生成内容预览:', content.substring(0, 200) + '...');
       
       return new Response(
         JSON.stringify({ chapters: content }),

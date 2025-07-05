@@ -93,8 +93,8 @@ export const useChapterOutlineGeneration = () => {
     try {
       const nextBatch = continueBatch ? currentFile.currentBatch + 1 : 1;
       
-      // 使用固定的项目ID构建完整API URL
-      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      // 使用正确的项目ID构建完整API URL
+      const projectId = 'a253d3d3-0db9-4014-9121-cc6b6209352e';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/outline-ai`;
       
       console.log("调用章纲生成AI函数，URL:", apiUrl);
@@ -109,7 +109,7 @@ export const useChapterOutlineGeneration = () => {
       let authToken = null;
       
       try {
-        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        const tokenStr = localStorage.getItem('sb-a253d3d3-0db9-4014-9121-cc6b6209352e-auth-token');
         if (tokenStr) {
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
@@ -159,54 +159,53 @@ export const useChapterOutlineGeneration = () => {
       }
 
       const data = await response.json();
-      console.log("章纲生成成功");
+      console.log("章纲生成API响应:", data);
       
       let chapters: ChapterOutline[] = [];
       
       try {
-        // 尝试解析JSON格式的章纲
-        const parsedChapters = typeof data.chapters === 'string' 
-          ? JSON.parse(data.chapters) 
-          : data.chapters;
-          
-        console.log('解析章纲数据:', parsedChapters);
-          
-        if (parsedChapters && parsedChapters.chapters && Array.isArray(parsedChapters.chapters)) {
-          chapters = parsedChapters.chapters.map((ch: any, index: number) => ({
-            id: crypto.randomUUID(),
-            title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
-            content: ch.content || '章节内容生成失败',
-            chapterNumber: (nextBatch - 1) * 10 + index + 1,
-            createdAt: new Date().toISOString()
-          }));
-        } else if (Array.isArray(parsedChapters)) {
-          // 直接是数组格式
-          chapters = parsedChapters.map((ch: any, index: number) => ({
-            id: crypto.randomUUID(),
-            title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
-            content: ch.content || '章节内容生成失败',
-            chapterNumber: (nextBatch - 1) * 10 + index + 1,
-            createdAt: new Date().toISOString()
-          }));
+        // 简化解析逻辑：AI返回的是字符串格式的JSON
+        let parsedData;
+        if (typeof data.chapters === 'string') {
+          // 清理可能的markdown代码块标记
+          const cleanContent = data.chapters.replace(/^```json\s*|\s*```$/g, '').trim();
+          console.log('清理后的章纲内容:', cleanContent);
+          parsedData = JSON.parse(cleanContent);
         } else {
-          // 尝试直接解析字符串
-          const cleanedString = parsedChapters.replace(/^```json\s*|\s*```$/g, '').trim();
-          const finalParsed = JSON.parse(cleanedString);
-          if (finalParsed && finalParsed.chapters && Array.isArray(finalParsed.chapters)) {
-            chapters = finalParsed.chapters.map((ch: any, index: number) => ({
-              id: crypto.randomUUID(),
-              title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
-              content: ch.content || '章节内容生成失败',
-              chapterNumber: (nextBatch - 1) * 10 + index + 1,
-              createdAt: new Date().toISOString()
-            }));
-          } else {
-            throw new Error('章纲格式不正确');
-          }
+          parsedData = data.chapters;
         }
+        
+        console.log('解析后的章纲数据:', parsedData);
+        
+        // 检查数据格式并提取章节数组
+        let chapterArray = [];
+        if (parsedData && parsedData.chapters && Array.isArray(parsedData.chapters)) {
+          chapterArray = parsedData.chapters;
+        } else if (Array.isArray(parsedData)) {
+          chapterArray = parsedData;
+        } else {
+          throw new Error('章纲数据格式不正确，无法找到chapters数组');
+        }
+        
+        if (chapterArray.length === 0) {
+          throw new Error('章纲数据为空');
+        }
+        
+        // 转换为标准格式
+        chapters = chapterArray.map((ch: any, index: number) => ({
+          id: crypto.randomUUID(),
+          title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
+          content: ch.content || '章节内容生成失败',
+          chapterNumber: (nextBatch - 1) * 10 + index + 1,
+          createdAt: new Date().toISOString()
+        }));
+        
+        console.log(`成功解析 ${chapters.length} 个章纲`);
+        
       } catch (parseError) {
-        console.error('解析章纲失败:', parseError);
-        toast.error('章纲解析失败，请重试');
+        console.error('解析章纲失败，原始数据:', data);
+        console.error('解析错误详情:', parseError);
+        toast.error(`章纲解析失败: ${parseError instanceof Error ? parseError.message : '未知错误'}`);
         return;
       }
       
