@@ -151,31 +151,63 @@ ${originalContent}
       );
     }
 
-    console.log('准备调用DeepSeek API进行润色 - 使用deepseek-reasoner模型');
+    console.log('准备调用DeepSeek API进行润色 - 使用deepseek-chat模型（优化稳定性）');
 
-    const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'deepseek-reasoner',
-        messages: [
-          {
-            role: 'system',
-            content: '你是一位专业的小说润色专家，精通各种文学技巧和表达方式，能够提升文本的文学价值和可读性。'
+    // 添加重试机制和超时控制
+    let response;
+    const maxRetries = 3;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒API超时
+        
+        console.log(`润色生成第${attempt}次尝试...`);
+        
+        response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            'User-Agent': 'Supabase-Functions/1.0'
           },
-          {
-            role: 'user',
-            content: fullPrompt
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 4000,
-        stream: false
-      }),
-    });
+          body: JSON.stringify({
+            model: 'deepseek-chat', // 改用稳定的chat模型
+            messages: [
+              {
+                role: 'system',
+                content: '你是一位专业的小说润色专家，精通各种文学技巧和表达方式，能够提升文本的文学价值和可读性。'
+              },
+              {
+                role: 'user',
+                content: fullPrompt
+              }
+            ],
+            temperature: 0.7,
+            max_tokens: 4000,
+            stream: false
+          }),
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        
+        if (response.ok) {
+          console.log(`润色生成第${attempt}次尝试成功`);
+          break;
+        } else {
+          const errorText = await response.text();
+          const error = new Error(`API响应错误: ${response.status} ${errorText}`);
+          if (attempt === maxRetries) throw error;
+          console.warn(`第${attempt}次尝试失败，准备重试:`, error.message);
+          await new Promise(resolve => setTimeout(resolve, 1000 * attempt)); // 指数退避
+        }
+      } catch (error) {
+        if (attempt === maxRetries) throw error;
+        console.warn(`第${attempt}次尝试异常，准备重试:`, error.message);
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+      }
+    }
 
     console.log('DeepSeek API响应状态:', response.status);
 
