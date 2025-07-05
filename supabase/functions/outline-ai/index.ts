@@ -243,6 +243,35 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
     
     // 根据模式返回不同的响应格式
     if (mode === 'chapter') {
+      // 计算输出token - 章纲模式
+      const outputTokens = calculateTokens(content);
+      const totalTokensUsed = inputTokens + outputTokens;
+      
+      console.log(`章纲Token使用统计: 输入=${inputTokens}, 输出=${outputTokens}, 总计=${totalTokensUsed}`);
+      
+      // 更新用户token使用量 - 使用UPSERT避免唯一约束冲突
+      try {
+        const { error: updateError } = await supabase
+          .from('token_usage')
+          .upsert({
+            user_id: userId,
+            total_tokens: currentTokens + totalTokensUsed,
+            updated_at: new Date().toISOString()
+          }, {
+            onConflict: 'user_id'
+          });
+          
+        if (updateError) {
+          console.error('更新token使用量失败:', updateError);
+        } else {
+          console.log(`成功更新用户${userId}的token使用量: +${totalTokensUsed} = ${currentTokens + totalTokensUsed}`);
+        }
+      } catch (usageError) {
+        console.error('token使用量统计失败:', usageError);
+      }
+
+      console.log('章纲生成成功, 长度:', content.length);
+      
       return new Response(
         JSON.stringify({ chapters: content }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

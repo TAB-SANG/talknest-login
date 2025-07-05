@@ -123,7 +123,7 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
             // 显示已生成的章纲
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="space-y-2">
+                <div className="space-y-2 flex-1 mr-4">
                   <Label htmlFor="fileName">章纲文件名</Label>
                   <Input
                     id="fileName"
@@ -133,23 +133,28 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
                   />
                 </div>
                 
-                <Button 
-                  onClick={handleContinueGenerate} 
-                  disabled={!canContinue}
-                  variant="outline"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      生成中...
-                    </>
-                  ) : (
-                    <>
-                      <ArrowRight className="mr-2 h-4 w-4" />
-                      继续生成下10章
-                    </>
-                  )}
-                </Button>
+                <div className="text-center">
+                  <div className="text-sm text-muted-foreground mb-2">
+                    已生成 {currentFile?.totalChapters || 0} 章
+                  </div>
+                  <Button 
+                    onClick={handleContinueGenerate} 
+                    disabled={!canContinue}
+                    variant="outline"
+                  >
+                    {isGenerating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        生成中...
+                      </>
+                    ) : (
+                      <>
+                        <ArrowRight className="mr-2 h-4 w-4" />
+                        继续生成下10章
+                      </>
+                    )}
+                  </Button>
+                </div>
               </div>
 
               <ScrollArea className="h-[400px]">
@@ -178,7 +183,7 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
                         <div className="text-center">
                           <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-2" />
                           <p className="text-sm text-muted-foreground">
-                            正在生成第{currentFile.totalChapters + 1}-{currentFile.totalChapters + 10}章...
+                            正在生成第{currentFile ? currentFile.totalChapters + 1 : 1}-{currentFile ? currentFile.totalChapters + 10 : 10}章...
                           </p>
                         </div>
                       </CardContent>

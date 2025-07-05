@@ -169,6 +169,8 @@ export const useChapterOutlineGeneration = () => {
           ? JSON.parse(data.chapters) 
           : data.chapters;
           
+        console.log('解析章纲数据:', parsedChapters);
+          
         if (parsedChapters && parsedChapters.chapters && Array.isArray(parsedChapters.chapters)) {
           chapters = parsedChapters.chapters.map((ch: any, index: number) => ({
             id: crypto.randomUUID(),
@@ -177,8 +179,30 @@ export const useChapterOutlineGeneration = () => {
             chapterNumber: (nextBatch - 1) * 10 + index + 1,
             createdAt: new Date().toISOString()
           }));
+        } else if (Array.isArray(parsedChapters)) {
+          // 直接是数组格式
+          chapters = parsedChapters.map((ch: any, index: number) => ({
+            id: crypto.randomUUID(),
+            title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
+            content: ch.content || '章节内容生成失败',
+            chapterNumber: (nextBatch - 1) * 10 + index + 1,
+            createdAt: new Date().toISOString()
+          }));
         } else {
-          throw new Error('章纲格式不正确');
+          // 尝试直接解析字符串
+          const cleanedString = parsedChapters.replace(/^```json\s*|\s*```$/g, '').trim();
+          const finalParsed = JSON.parse(cleanedString);
+          if (finalParsed && finalParsed.chapters && Array.isArray(finalParsed.chapters)) {
+            chapters = finalParsed.chapters.map((ch: any, index: number) => ({
+              id: crypto.randomUUID(),
+              title: ch.title || `第${(nextBatch - 1) * 10 + index + 1}章`,
+              content: ch.content || '章节内容生成失败',
+              chapterNumber: (nextBatch - 1) * 10 + index + 1,
+              createdAt: new Date().toISOString()
+            }));
+          } else {
+            throw new Error('章纲格式不正确');
+          }
         }
       } catch (parseError) {
         console.error('解析章纲失败:', parseError);
