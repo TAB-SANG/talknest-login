@@ -19,6 +19,7 @@ import OutlineSidebarSheetButton from '@/components/outline/OutlineSidebarSheetB
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 import OutlineContentViewer from '@/components/outline/OutlineContentViewer';
 import ChapterOutlineSidebar from '@/components/outline/ChapterOutlineSidebar';
+import ChapterOutlineViewerDialog from '@/components/outline/ChapterOutlineViewerDialog';
 import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
 import ChapterOutlineDialog from '@/components/outline/ChapterOutlineDialog';
 import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
@@ -67,6 +68,7 @@ const OutlineLibrary = () => {
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
   const [chapterGenerateDialogOpen, setChapterGenerateDialogOpen] = useState(false);
+  const [chapterViewerOpen, setChapterViewerOpen] = useState(false);
 
   // 章纲相关状态
   const chapterOutlineOps = useChapterOutlineOperations();
@@ -431,6 +433,12 @@ const OutlineLibrary = () => {
     setChapterGenerateDialogOpen(true);
   };
 
+  // 处理章纲文件选择查看
+  const handleChapterFileSelect = (fileId: string) => {
+    chapterOutlineOps.selectFile(fileId);
+    setChapterViewerOpen(true);
+  };
+
   // 从选中的大纲文件生成章纲
   const handleGenerateFromOutline = (outlineFile: any) => {
     if (!outlineFile.isGeneratedOutline) {
@@ -564,7 +572,7 @@ const OutlineLibrary = () => {
               <ChapterOutlineSidebar
                 files={chapterOutlineOps.files}
                 selectedFileId={chapterOutlineOps.selectedFileId}
-                onFileSelect={chapterOutlineOps.selectFile}
+                onFileSelect={handleChapterFileSelect}
                 onDelete={chapterOutlineOps.deleteFile}
                 onRename={chapterOutlineOps.renameFile}
                 onExport={chapterOutlineOps.exportChapterOutline}
@@ -617,6 +625,16 @@ const OutlineLibrary = () => {
             loadFromCloud();
           }}
           onChapterGenerated={handleChapterGenerated}
+        />
+
+        {/* 章纲文件查看器 */}
+        <ChapterOutlineViewerDialog
+          file={chapterOutlineOps.getSelectedFile()}
+          open={chapterViewerOpen}
+          onOpenChange={setChapterViewerOpen}
+          onUpdateChapter={chapterOutlineOps.updateChapter}
+          onDeleteChapter={chapterOutlineOps.deleteChapter}
+          onExport={chapterOutlineOps.exportChapterOutline}
         />
 
         {/* 章纲生成对话框 */}
