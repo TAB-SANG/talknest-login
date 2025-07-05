@@ -40,3 +40,24 @@ export interface OutlineScene {
   title: string;
   description: string;
 }
+
+// 章纲相关类型定义
+export interface ChapterOutline {
+  id: string;
+  title: string;
+  content: string;
+  chapterNumber: number;
+  createdAt: string;
+}
+
+export interface ChapterOutlineFile {
+  id: string;
+  name: string;
+  sourceOutlineId?: string; // 来源大纲ID
+  sourceOutlineName?: string; // 来源大纲名称
+  chapters: ChapterOutline[];
+  totalChapters: number;
+  currentBatch: number; // 当前批次
+  createdAt: string;
+  updatedAt: string;
+}

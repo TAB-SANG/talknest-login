@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
+import ChapterOutlineDialog from './ChapterOutlineDialog';
 
 interface EnhancedGenerationDialogProps {
   isOpen: boolean;
@@ -36,6 +38,19 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
   const [outlineTitle, setOutlineTitle] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('prompt');
+
+  // 章纲生成相关状态
+  const {
+    isGenerating: isChapterGenerating,
+    isDialogOpen: isChapterDialogOpen,
+    currentFile: chapterFile,
+    generatedChapters,
+    openDialog: openChapterDialog,
+    generateChapters,
+    continueGeneration,
+    closeDialog: closeChapterDialog,
+    saveChapterFile
+  } = useChapterOutlineGeneration();
 
   const handleGenerate = async () => {
     if (!customPrompt.trim()) {
@@ -66,6 +81,23 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     } finally {
       setIsSaving(false);
     }
+  };
+
+  // 生成章纲
+  const handleGenerateChapters = () => {
+    if (!generatedOutline) {
+      return;
+    }
+    
+    const outlineName = outlineTitle || `大纲-${new Date().toLocaleString('zh-CN', { 
+      year: 'numeric', 
+      month: '2-digit', 
+      day: '2-digit', 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    })}`;
+    
+    openChapterDialog(generatedOutline, outlineName);
   };
 
   return (
@@ -143,6 +175,14 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
                     返回编辑
                   </Button>
                   <Button 
+                    variant="outline"
+                    onClick={handleGenerateChapters} 
+                    disabled={!generatedOutline}
+                  >
+                    <ArrowRight className="mr-2 h-4 w-4" />
+                    生成章纲
+                  </Button>
+                  <Button 
                     onClick={handleSave} 
                     disabled={!generatedOutline || isSaving}
                   >
@@ -159,6 +199,19 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
           </TabsContent>
         </Tabs>
       </DialogContent>
+      
+      {/* 章纲生成对话框 */}
+      <ChapterOutlineDialog
+        isOpen={isChapterDialogOpen}
+        isGenerating={isChapterGenerating}
+        currentFile={chapterFile}
+        generatedChapters={generatedChapters}
+        onGenerate={generateChapters}
+        onContinueGeneration={continueGeneration}
+        onClose={closeChapterDialog}
+        onSave={saveChapterFile}
+        sourceOutline={generatedOutline}
+      />
     </Dialog>
   );
 };

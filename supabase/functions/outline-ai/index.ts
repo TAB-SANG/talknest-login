@@ -40,7 +40,7 @@ serve(async (req) => {
     
     console.log('大纲AI函数被调用 - 使用DeepSeek-R1-0528模型');
 
-    const { customPrompt, userId, outlinePrompt, outlineContext } = await req.json();
+    const { customPrompt, userId, outlinePrompt, outlineContext, mode, sourceOutline, currentBatch, existingChapters } = await req.json();
 
     if (!userId) {
       console.error('请求缺少用户ID');
@@ -89,15 +89,63 @@ serve(async (req) => {
       );
     }
     
-    // 使用从前端传来的提示词，如果没有则使用默认值
-    const systemPrompt = outlinePrompt || `你是一个小说大纲生成专家。你将根据用户的需求，创建出完整且详细的小说大纲。
-    大纲应该包含清晰的章节结构、主要情节点、人物发展轨迹和主题元素。
-    使用户能够根据此大纲轻松地展开小说创作。`;
-
-    let userPrompt = `请根据以下要求生成小说大纲：\n${customPrompt}`;
+    // 根据模式设置不同的系统提示词
+    let systemPrompt: string;
+    let userPrompt: string;
     
-    if (outlineContext) {
-      userPrompt += `\n\n大纲上下文环境：${outlineContext}`;
+    if (mode === 'chapter') {
+      // 章纲生成模式
+      systemPrompt = `你是一个专业的章纲生成专家。你将根据小说大纲生成详细的章节纲要。
+每个章纲应该包含：
+1. 章节标题（简洁有力）
+2. 章节内容（约200字的详细纲要，包含主要情节、人物行动、情感发展等）
+3. 与整体故事的连接点
+
+生成的章纲应该：
+- 逻辑连贯，前后呼应
+- 情节推进自然
+- 人物发展合理
+- 每章约200字的详细内容描述
+
+请严格按照以下JSON格式输出：
+{
+  "chapters": [
+    {
+      "title": "章节标题",
+      "content": "约200字的详细章节纲要内容..."
+    }
+  ]
+}`;
+
+      const startChapter = (currentBatch - 1) * 10 + 1;
+      const endChapter = currentBatch * 10;
+      
+      userPrompt = `请基于以下小说大纲生成第${startChapter}章到第${endChapter}章的详细章纲：
+
+小说大纲：
+${sourceOutline}
+
+要求：
+1. 生成第${startChapter}章到第${endChapter}章，共10章
+2. 每章约200字的详细内容描述
+3. 保持与大纲的一致性和章节间的连贯性`;
+
+      if (existingChapters && existingChapters.length > 0) {
+        userPrompt += `\n\n已有章纲参考（保持连贯性）：
+${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch.content.substring(0, 100)}...`).join('\n')}`;
+      }
+      
+    } else {
+      // 原有的大纲生成模式
+      systemPrompt = outlinePrompt || `你是一个小说大纲生成专家。你将根据用户的需求，创建出完整且详细的小说大纲。
+      大纲应该包含清晰的章节结构、主要情节点、人物发展轨迹和主题元素。
+      使用户能够根据此大纲轻松地展开小说创作。`;
+
+      userPrompt = `请根据以下要求生成小说大纲：\n${customPrompt}`;
+      
+      if (outlineContext) {
+        userPrompt += `\n\n大纲上下文环境：${outlineContext}`;
+      }
     }
     
     // 计算输入token
@@ -159,7 +207,16 @@ serve(async (req) => {
     }
 
     const data = await response.json();
-    const outline = data.choices[0].message.content;
+    const content = data.choices[0].message.content;
+    
+    // 根据模式返回不同的响应格式
+    if (mode === 'chapter') {
+      return new Response(
+        JSON.stringify({ chapters: content }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    } else {
+      const outline = content;
     
     // 计算输出token
     const outputTokens = calculateTokens(outline);
@@ -188,12 +245,13 @@ serve(async (req) => {
       console.error('token使用量统计失败:', usageError);
     }
 
-    console.log('大纲生成成功, 长度:', outline.length);
+      console.log('大纲生成成功, 长度:', outline.length);
 
-    return new Response(
-      JSON.stringify({ outline }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+      return new Response(
+        JSON.stringify({ outline }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
   } catch (error) {
     console.error('大纲AI函数出错:', error);
     return new Response(
