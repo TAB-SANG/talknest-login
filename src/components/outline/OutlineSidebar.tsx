@@ -35,6 +35,7 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
   files,
   selectedFileId,
   onFileSelect,
+  onFileView,
   onDeleteLocal,
   onDeleteCloud,
   onRename,
@@ -187,6 +188,22 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                           </div>
                         </div>
                         <div className="flex space-x-1">
+                          {file.isGeneratedOutline && (
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (onFileView) {
+                                  onFileView(file);
+                                }
+                              }}
+                              className="h-8 w-8 opacity-70 hover:opacity-100"
+                              title="查看大纲内容"
+                            >
+                              <FileText className="h-4 w-4" />
+                            </Button>
+                          )}
                           {!file.isCloudFile && (
                             <Button
                               size="icon"

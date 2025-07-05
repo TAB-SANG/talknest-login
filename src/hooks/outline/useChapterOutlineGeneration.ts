@@ -25,6 +25,8 @@ export const useChapterOutlineGeneration = () => {
 
   // 打开章纲生成对话框
   const openDialog = (sourceOutline: string, sourceOutlineName: string) => {
+    console.log('openDialog被调用:', sourceOutlineName);
+    
     // 创建新的章纲文件
     const fileName = `${sourceOutlineName}-章纲-${new Date().toLocaleString('zh-CN', { 
       year: 'numeric', 
@@ -34,8 +36,11 @@ export const useChapterOutlineGeneration = () => {
       minute: '2-digit' 
     })}`;
     
+    console.log('创建章纲文件:', fileName);
+    
     const newFile = ChapterOutlineService.saveFile(fileName, undefined, sourceOutlineName);
     if (newFile) {
+      console.log('章纲文件创建成功:', newFile.id);
       setCurrentFile({
         ...newFile,
         sourceOutline

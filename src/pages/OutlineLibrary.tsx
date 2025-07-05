@@ -407,6 +407,7 @@ const OutlineLibrary = () => {
 
   // 处理文件选择查看
   const handleFileView = (file: any) => {
+    console.log('处理文件查看:', file);
     setSelectedFile(file);
     setViewerOpen(true);
   };
@@ -527,15 +528,15 @@ const OutlineLibrary = () => {
                 </Button>
               </div>
               {!rightSidebarCollapsed && (
-                <ChapterOutlineSidebar
-                  files={chapterOutlineOps.files}
-                  selectedFileId={chapterOutlineOps.selectedFileId}
-                  onFileSelect={chapterOutlineOps.selectFile}
-                  onDelete={chapterOutlineOps.deleteFile}
-                  onRename={chapterOutlineOps.renameFile}
-                  onExport={chapterOutlineOps.exportChapterOutline}
-                  onCreate={(name) => chapterOutlineOps.createFile(name)}
-                />
+              <ChapterOutlineSidebar
+                files={chapterOutlineOps.files}
+                selectedFileId={chapterOutlineOps.selectedFileId}
+                onFileSelect={chapterOutlineOps.selectFile}
+                onDelete={chapterOutlineOps.deleteFile}
+                onRename={chapterOutlineOps.renameFile}
+                onExport={chapterOutlineOps.exportChapterOutline}
+                onCreate={(name) => chapterOutlineOps.createFile(name)}
+              />
               )}
             </div>
           </div>

@@ -69,17 +69,22 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   };
 
   const handleGenerateChapters = () => {
+    console.log("生成章纲按钮被点击", file);
+    
     if (!file || !file.isGeneratedOutline) {
-      toast.error('只能从生成的大纲文件生成章纲');
+      toast.error("只能从生成的大纲文件生成章纲");
       return;
     }
     
-    const outlineContent = file.outlineContent || file.content || '';
+    const outlineContent = file.outlineContent || file.content || "";
+    console.log("大纲内容:", outlineContent.substring(0, 100));
+    
     if (!outlineContent.trim()) {
-      toast.error('大纲内容为空，无法生成章纲');
+      toast.error("大纲内容为空，无法生成章纲");
       return;
     }
     
+    console.log("调用openDialog");
     openDialog(outlineContent, file.name);
     if (onChapterGenerated) {
       onChapterGenerated();
