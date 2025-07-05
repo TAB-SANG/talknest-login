@@ -632,8 +632,8 @@ const OutlineLibrary = () => {
           file={chapterOutlineOps.getSelectedFile()}
           open={chapterViewerOpen}
           onOpenChange={setChapterViewerOpen}
-          onUpdateChapter={chapterOutlineOps.updateChapter}
-          onDeleteChapter={chapterOutlineOps.deleteChapter}
+          onUpdateTextContent={chapterOutlineOps.updateTextContent}
+          onRename={chapterOutlineOps.renameFile}
           onExport={chapterOutlineOps.exportChapterOutline}
         />
 

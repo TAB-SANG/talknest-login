@@ -5,15 +5,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import ChapterOutlineViewer from './ChapterOutlineViewer';
+import ChapterOutlineTextViewer from '@/components/outline/ChapterOutlineTextViewer';
 import { ChapterOutlineFile, ChapterOutline } from '@/types/outline';
 
 interface ChapterOutlineViewerDialogProps {
   file: ChapterOutlineFile | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onUpdateChapter: (fileId: string, chapterId: string, updatedChapter: Partial<ChapterOutline>) => void;
-  onDeleteChapter: (fileId: string, chapterId: string) => void;
+  onUpdateTextContent: (fileId: string, textContent: string) => void;
+  onRename: (fileId: string, newName: string) => void;
   onExport: (fileId: string) => void;
 }
 
@@ -21,8 +21,8 @@ const ChapterOutlineViewerDialog: React.FC<ChapterOutlineViewerDialogProps> = ({
   file,
   open,
   onOpenChange,
-  onUpdateChapter,
-  onDeleteChapter,
+  onUpdateTextContent,
+  onRename,
   onExport
 }) => {
   return (
@@ -35,10 +35,10 @@ const ChapterOutlineViewerDialog: React.FC<ChapterOutlineViewerDialogProps> = ({
         </DialogHeader>
         
         <div className="flex-1 overflow-hidden">
-          <ChapterOutlineViewer
+          <ChapterOutlineTextViewer
             file={file}
-            onUpdateChapter={onUpdateChapter}
-            onDeleteChapter={onDeleteChapter}
+            onUpdateTextContent={onUpdateTextContent}
+            onRename={onRename}
             onExport={onExport}
           />
         </div>

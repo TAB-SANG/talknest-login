@@ -60,4 +60,6 @@ export interface ChapterOutlineFile {
   currentBatch: number; // 当前批次
   createdAt: string;
   updatedAt: string;
+  // 新增文本内容字段，用于连续显示
+  textContent?: string;
 }

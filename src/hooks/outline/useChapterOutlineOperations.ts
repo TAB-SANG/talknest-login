@@ -140,6 +140,16 @@ export const useChapterOutlineOperations = () => {
     }
   };
 
+  // 更新文本内容的处理函数
+  const updateTextContent = (fileId: string, textContent: string) => {
+    const success = ChapterOutlineService.updateTextContent(fileId, textContent);
+    if (success) {
+      loadFiles();
+      return true;
+    }
+    return false;
+  };
+
   // 获取选中的文件
   const getSelectedFile = (): ChapterOutlineFile | null => {
     if (!selectedFileId) return null;
@@ -193,6 +203,7 @@ export const useChapterOutlineOperations = () => {
     renameFile,
     updateChapter,
     deleteChapter,
+    updateTextContent,
     getSelectedFile,
     exportChapterOutline
   };

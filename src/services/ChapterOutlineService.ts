@@ -80,6 +80,9 @@ export class ChapterOutlineService {
       files[fileIndex].currentBatch = Math.ceil(files[fileIndex].totalChapters / 10);
       files[fileIndex].updatedAt = new Date().toISOString();
       
+      // 生成文本内容
+      files[fileIndex].textContent = this.generateTextContent(files[fileIndex]);
+      
       localStorage.setItem(CHAPTER_OUTLINES_KEY, JSON.stringify(files));
       console.log(`成功添加 ${chapters.length} 个章纲到文件`);
       return true;
@@ -87,6 +90,31 @@ export class ChapterOutlineService {
       console.error('添加章纲失败:', error);
       return false;
     }
+  }
+
+  /**
+   * 生成文本内容
+   */
+  static generateTextContent(file: ChapterOutlineFile): string {
+    let content = `章纲：${file.name}\n\n`;
+    
+    if (file.sourceOutlineName) {
+      content += `来源大纲：${file.sourceOutlineName}\n\n`;
+    }
+    
+    content += `总章数：${file.totalChapters}\n`;
+    content += `生成时间：${new Date(file.createdAt).toLocaleString('zh-CN')}\n\n`;
+    content += '=' .repeat(50) + '\n\n';
+    
+    file.chapters
+      .sort((a, b) => a.chapterNumber - b.chapterNumber)
+      .forEach((chapter) => {
+        content += `第${chapter.chapterNumber}章 ${chapter.title}\n\n`;
+        content += `${chapter.content}\n\n`;
+        content += '-'.repeat(30) + '\n\n';
+      });
+    
+    return content;
   }
 
   /**
@@ -181,11 +209,39 @@ export class ChapterOutlineService {
       };
       files[fileIndex].updatedAt = new Date().toISOString();
       
+      // 更新文本内容
+      files[fileIndex].textContent = this.generateTextContent(files[fileIndex]);
+      
       localStorage.setItem(CHAPTER_OUTLINES_KEY, JSON.stringify(files));
       console.log('更新章纲成功');
       return true;
     } catch (error) {
       console.error('更新章纲失败:', error);
+      return false;
+    }
+  }
+
+  /**
+   * 更新文本内容
+   */
+  static updateTextContent(fileId: string, textContent: string): boolean {
+    try {
+      const files = this.getAllFiles();
+      const fileIndex = files.findIndex(file => file.id === fileId);
+      
+      if (fileIndex === -1) {
+        console.error('章纲文件不存在');
+        return false;
+      }
+
+      files[fileIndex].textContent = textContent;
+      files[fileIndex].updatedAt = new Date().toISOString();
+      
+      localStorage.setItem(CHAPTER_OUTLINES_KEY, JSON.stringify(files));
+      console.log('更新文本内容成功');
+      return true;
+    } catch (error) {
+      console.error('更新文本内容失败:', error);
       return false;
     }
   }
@@ -207,6 +263,9 @@ export class ChapterOutlineService {
       files[fileIndex].totalChapters = files[fileIndex].chapters.length;
       files[fileIndex].currentBatch = Math.ceil(files[fileIndex].totalChapters / 10);
       files[fileIndex].updatedAt = new Date().toISOString();
+      
+      // 更新文本内容
+      files[fileIndex].textContent = this.generateTextContent(files[fileIndex]);
       
       localStorage.setItem(CHAPTER_OUTLINES_KEY, JSON.stringify(files));
       console.log('删除章节成功');
