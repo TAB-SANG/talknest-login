@@ -24,6 +24,7 @@ interface OutlineSidebarProps {
   files: OutlineFile[];
   selectedFileId: string | null;
   onFileSelect: (id: string) => void;
+  onFileView?: (file: OutlineFile) => void;
   onDeleteLocal: (id: string) => void;
   onDeleteCloud: (id: string) => Promise<void>;
   onRename: (id: string, newName: string) => void;

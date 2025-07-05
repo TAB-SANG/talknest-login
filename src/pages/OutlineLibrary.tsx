@@ -56,6 +56,8 @@ const OutlineLibrary = () => {
 
   const [selectedFile, setSelectedFile] = useState<any>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
+  const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
 
   // 章纲相关状态
   const chapterOutlineOps = useChapterOutlineOperations();
@@ -455,26 +457,40 @@ const OutlineLibrary = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-6 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* 左侧大纲库 */}
-            <div className="lg:col-span-2 hidden md:block">
-              <h2 className="text-lg font-semibold mb-4">大纲文件库</h2>
-              <OutlineSidebar
-                files={allOutlines}
-                selectedFileId={selectedFileId}
-                onFileSelect={loadRulesFromLocalFile}
-                onDeleteLocal={deleteLocalFile}
-                onDeleteCloud={deleteCloudFile}
-                onRename={renameLocalFile}
-                onUpdate={() => {
-                  loadLocalOutlines();
-                  loadFromCloud();
-                }}
-              />
+            <div className={`${leftSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className={`text-lg font-semibold ${leftSidebarCollapsed ? 'hidden' : 'block'}`}>大纲文件库</h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setLeftSidebarCollapsed(!leftSidebarCollapsed)}
+                  className="p-2"
+                >
+                  {leftSidebarCollapsed ? '→' : '←'}
+                </Button>
+              </div>
+              {!leftSidebarCollapsed && (
+                <OutlineSidebar
+                  files={allOutlines}
+                  selectedFileId={selectedFileId}
+                  onFileSelect={loadRulesFromLocalFile}
+                  onFileView={handleFileView}
+                  onDeleteLocal={deleteLocalFile}
+                  onDeleteCloud={deleteCloudFile}
+                  onRename={renameLocalFile}
+                  onUpdate={() => {
+                    loadLocalOutlines();
+                    loadFromCloud();
+                  }}
+                />
+              )}
             </div>
 
             {/* 中间主内容区 */}
-            <div className="lg:col-span-2">
+            <div className={`${leftSidebarCollapsed && rightSidebarCollapsed ? 'lg:col-span-10' : 
+              leftSidebarCollapsed || rightSidebarCollapsed ? 'lg:col-span-7' : 'lg:col-span-6'} transition-all duration-300`}>
               {/* 顶部操作按钮 */}
               <div className="flex gap-2 mb-3">
                 <ImportButton onClick={handleImportClick} />
@@ -498,17 +514,29 @@ const OutlineLibrary = () => {
             </div>
 
             {/* 右侧章纲库 */}
-            <div className="lg:col-span-2 hidden md:block">
-              <h2 className="text-lg font-semibold mb-4">章纲文件库</h2>
-              <ChapterOutlineSidebar
-                files={chapterOutlineOps.files}
-                selectedFileId={chapterOutlineOps.selectedFileId}
-                onFileSelect={chapterOutlineOps.selectFile}
-                onDelete={chapterOutlineOps.deleteFile}
-                onRename={chapterOutlineOps.renameFile}
-                onExport={chapterOutlineOps.exportChapterOutline}
-                onCreate={(name) => chapterOutlineOps.createFile(name)}
-              />
+            <div className={`${rightSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className={`text-lg font-semibold ${rightSidebarCollapsed ? 'hidden' : 'block'}`}>章纲文件库</h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setRightSidebarCollapsed(!rightSidebarCollapsed)}
+                  className="p-2"
+                >
+                  {rightSidebarCollapsed ? '←' : '→'}
+                </Button>
+              </div>
+              {!rightSidebarCollapsed && (
+                <ChapterOutlineSidebar
+                  files={chapterOutlineOps.files}
+                  selectedFileId={chapterOutlineOps.selectedFileId}
+                  onFileSelect={chapterOutlineOps.selectFile}
+                  onDelete={chapterOutlineOps.deleteFile}
+                  onRename={chapterOutlineOps.renameFile}
+                  onExport={chapterOutlineOps.exportChapterOutline}
+                  onCreate={(name) => chapterOutlineOps.createFile(name)}
+                />
+              )}
             </div>
           </div>
           {/* 移动端悬浮按钮 */}
