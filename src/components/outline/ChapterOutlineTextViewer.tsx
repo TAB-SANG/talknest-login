@@ -86,7 +86,7 @@ const ChapterOutlineTextViewer: React.FC<ChapterOutlineTextViewerProps> = ({
   return (
     <div className="h-full flex flex-col">
       {/* 文件信息头部 */}
-      <div className="p-6 border-b bg-muted/20">
+      <div className="p-6 border-b bg-muted/20 flex-shrink-0">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
             {editingName ? (
@@ -181,17 +181,17 @@ const ChapterOutlineTextViewer: React.FC<ChapterOutlineTextViewerProps> = ({
       </div>
 
       {/* 内容区域 */}
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-6 min-h-0 overflow-hidden">
         {isEditing ? (
           <Textarea
             value={editedContent}
             onChange={(e) => setEditedContent(e.target.value)}
-            className="h-full resize-none font-mono text-sm"
+            className="w-full h-full min-h-[400px] resize-none font-mono text-sm"
             placeholder="请输入章纲内容..."
           />
         ) : (
-          <ScrollArea className="h-full w-full rounded-md border p-4">
-            <div className="whitespace-pre-wrap text-sm leading-relaxed font-mono">
+          <ScrollArea className="h-full w-full rounded-md border">
+            <div className="p-4 whitespace-pre-wrap text-sm leading-relaxed font-mono">
               {contentText}
             </div>
           </ScrollArea>

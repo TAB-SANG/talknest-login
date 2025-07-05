@@ -27,14 +27,14 @@ const ChapterOutlineViewerDialog: React.FC<ChapterOutlineViewerDialogProps> = ({
 }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] p-0">
-        <DialogHeader className="px-6 py-4 border-b">
+      <DialogContent className="max-w-6xl max-h-[90vh] h-[90vh] p-0 flex flex-col">
+        <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
           <DialogTitle>
             {file ? `编辑章纲：${file.name}` : '章纲文件'}
           </DialogTitle>
         </DialogHeader>
         
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden min-h-0">
           <ChapterOutlineTextViewer
             file={file}
             onUpdateTextContent={onUpdateTextContent}
