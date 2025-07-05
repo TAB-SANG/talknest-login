@@ -23,6 +23,17 @@ export const useChapterOutlineOperations = () => {
   // 初始化时加载文件
   useEffect(() => {
     loadFiles();
+    
+    // 监听章纲文件保存事件
+    const handleChapterOutlineSaved = () => {
+      loadFiles();
+    };
+    
+    window.addEventListener('chapter-outline-saved', handleChapterOutlineSaved);
+    
+    return () => {
+      window.removeEventListener('chapter-outline-saved', handleChapterOutlineSaved);
+    };
   }, []);
 
   // 选择文件

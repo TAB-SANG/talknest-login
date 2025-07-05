@@ -267,6 +267,13 @@ export const useChapterOutlineGeneration = () => {
         setCurrentFile(updatedFile);
       }
       toast.success('章纲文件保存成功');
+      
+      // 触发一个自定义事件通知其他组件文件已保存
+      const event = new CustomEvent('chapter-outline-saved', {
+        detail: { fileId: currentFile.id, fileName }
+      });
+      window.dispatchEvent(event);
+      
       return true;
     } else {
       toast.error('保存章纲文件失败');
