@@ -22,6 +22,7 @@ import ChapterOutlineSidebar from '@/components/outline/ChapterOutlineSidebar';
 import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
 import ChapterOutlineDialog from '@/components/outline/ChapterOutlineDialog';
 import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
+import OutlineFileSelectDialog from '@/components/outline/OutlineFileSelectDialog';
 
 // 新增导入按钮组件
 const ImportButton = ({ onClick }: { onClick: () => void }) => (
@@ -34,6 +35,13 @@ const ImportButton = ({ onClick }: { onClick: () => void }) => (
 const GenerateOutlineButton = ({ onClick, disabled }: { onClick: () => void, disabled?: boolean }) => (
   <Button size="sm" variant="default" onClick={onClick} disabled={disabled} className="px-3 py-1">
     生成大纲
+  </Button>
+);
+
+// 新增生成章纲按钮组件
+const GenerateChapterButton = ({ onClick, disabled }: { onClick: () => void, disabled?: boolean }) => (
+  <Button size="sm" variant="secondary" onClick={onClick} disabled={disabled} className="px-3 py-1">
+    生成章纲
   </Button>
 );
 
@@ -58,6 +66,7 @@ const OutlineLibrary = () => {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
+  const [chapterGenerateDialogOpen, setChapterGenerateDialogOpen] = useState(false);
 
   // 章纲相关状态
   const chapterOutlineOps = useChapterOutlineOperations();
@@ -417,6 +426,29 @@ const OutlineLibrary = () => {
     chapterOutlineOps.loadFiles();
   };
 
+  // 打开章纲生成对话框
+  const handleOpenChapterGenerate = () => {
+    setChapterGenerateDialogOpen(true);
+  };
+
+  // 从选中的大纲文件生成章纲
+  const handleGenerateFromOutline = (outlineFile: any) => {
+    if (!outlineFile.isGeneratedOutline) {
+      toast.error('只能从生成的大纲文件生成章纲');
+      return;
+    }
+    
+    const outlineContent = outlineFile.outlineContent || outlineFile.content || '';
+    if (!outlineContent.trim()) {
+      toast.error('大纲内容为空，无法生成章纲');
+      return;
+    }
+    
+    // 调用章纲生成功能
+    chapterGeneration.openDialog(outlineContent, outlineFile.name);
+    setChapterGenerateDialogOpen(false);
+  };
+
   // 只返回本地文件，不包括云端文件
   const allOutlines = localOutlines;
 
@@ -499,6 +531,7 @@ const OutlineLibrary = () => {
                   添加规则
                 </Button>
                 <GenerateOutlineButton onClick={openGenerateDialog} disabled={rules.length === 0} />
+                <GenerateChapterButton onClick={handleOpenChapterGenerate} disabled={allOutlines.length === 0} />
               </div>
               <OutlineRuleTable
                 rules={rules}
@@ -597,6 +630,14 @@ const OutlineLibrary = () => {
           onClose={chapterGeneration.closeDialog}
           onSave={chapterGeneration.saveChapterFile}
           sourceOutline={(chapterGeneration.currentFile as any)?.sourceOutline || ''}
+        />
+
+        {/* 大纲文件选择对话框 */}
+        <OutlineFileSelectDialog
+          open={chapterGenerateDialogOpen}
+          onOpenChange={setChapterGenerateDialogOpen}
+          files={allOutlines}
+          onSelectFile={handleGenerateFromOutline}
         />
 
         <OverwriteConfirmDialog
