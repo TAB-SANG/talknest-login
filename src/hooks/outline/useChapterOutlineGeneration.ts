@@ -94,7 +94,7 @@ export const useChapterOutlineGeneration = () => {
       const nextBatch = continueBatch ? currentFile.currentBatch + 1 : 1;
       
       // 使用正确的项目ID构建完整API URL
-      const projectId = 'a253d3d3-0db9-4014-9121-cc6b6209352e';
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/outline-ai`;
       
       console.log("调用章纲生成AI函数，URL:", apiUrl);
@@ -109,7 +109,7 @@ export const useChapterOutlineGeneration = () => {
       let authToken = null;
       
       try {
-        const tokenStr = localStorage.getItem('sb-a253d3d3-0db9-4014-9121-cc6b6209352e-auth-token');
+        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
         if (tokenStr) {
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
