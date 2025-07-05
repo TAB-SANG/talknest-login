@@ -17,6 +17,11 @@ import { OutlineFileService } from '@/services/OutlineFileService';
 import { useIsMobile } from '@/hooks/use-mobile';
 import OutlineSidebarSheetButton from '@/components/outline/OutlineSidebarSheetButton';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
+import OutlineContentViewer from '@/components/outline/OutlineContentViewer';
+import ChapterOutlineSidebar from '@/components/outline/ChapterOutlineSidebar';
+import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
+import ChapterOutlineDialog from '@/components/outline/ChapterOutlineDialog';
+import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
 
 // 新增导入按钮组件
 const ImportButton = ({ onClick }: { onClick: () => void }) => (
@@ -48,6 +53,13 @@ const OutlineLibrary = () => {
     fileType: '',
     pendingAction: null
   });
+
+  const [selectedFile, setSelectedFile] = useState<any>(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+
+  // 章纲相关状态
+  const chapterOutlineOps = useChapterOutlineOperations();
+  const chapterGeneration = useChapterOutlineGeneration();
 
   const {
     rules,
@@ -391,6 +403,17 @@ const OutlineLibrary = () => {
     return success;
   };
 
+  // 处理文件选择查看
+  const handleFileView = (file: any) => {
+    setSelectedFile(file);
+    setViewerOpen(true);
+  };
+
+  // 章纲生成完成后的回调
+  const handleChapterGenerated = () => {
+    chapterOutlineOps.loadFiles();
+  };
+
   // 只返回本地文件，不包括云端文件
   const allOutlines = localOutlines;
 
@@ -432,9 +455,10 @@ const OutlineLibrary = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-            {/* 左侧侧边栏：手机隐藏，桌面显示 */}
-            <div className={`lg:col-span-1 hidden md:block`}>
+          <div className="grid grid-cols-1 lg:grid-cols-6 gap-6">
+            {/* 左侧大纲库 */}
+            <div className="lg:col-span-2 hidden md:block">
+              <h2 className="text-lg font-semibold mb-4">大纲文件库</h2>
               <OutlineSidebar
                 files={allOutlines}
                 selectedFileId={selectedFileId}
@@ -449,8 +473,8 @@ const OutlineLibrary = () => {
               />
             </div>
 
-            {/* 右侧主内容区 */}
-            <div className="lg:col-span-3">
+            {/* 中间主内容区 */}
+            <div className="lg:col-span-2">
               {/* 顶部操作按钮 */}
               <div className="flex gap-2 mb-3">
                 <ImportButton onClick={handleImportClick} />
@@ -470,6 +494,20 @@ const OutlineLibrary = () => {
                 onImport={handleImportClick}
                 onExport={() => {}} // 空函数，保持接口兼容性
                 onGenerate={openGenerateDialog}
+              />
+            </div>
+
+            {/* 右侧章纲库 */}
+            <div className="lg:col-span-2 hidden md:block">
+              <h2 className="text-lg font-semibold mb-4">章纲文件库</h2>
+              <ChapterOutlineSidebar
+                files={chapterOutlineOps.files}
+                selectedFileId={chapterOutlineOps.selectedFileId}
+                onFileSelect={chapterOutlineOps.selectFile}
+                onDelete={chapterOutlineOps.deleteFile}
+                onRename={chapterOutlineOps.renameFile}
+                onExport={chapterOutlineOps.exportChapterOutline}
+                onCreate={(name) => chapterOutlineOps.createFile(name)}
               />
             </div>
           </div>
@@ -505,6 +543,31 @@ const OutlineLibrary = () => {
           open={isImportDialogOpen}
           onOpenChange={setIsImportDialogOpen}
           onImport={importRules}
+        />
+
+        {/* 大纲内容查看器 */}
+        <OutlineContentViewer
+          file={selectedFile}
+          open={viewerOpen}
+          onOpenChange={setViewerOpen}
+          onUpdate={() => {
+            loadLocalOutlines();
+            loadFromCloud();
+          }}
+          onChapterGenerated={handleChapterGenerated}
+        />
+
+        {/* 章纲生成对话框 */}
+        <ChapterOutlineDialog
+          isOpen={chapterGeneration.isDialogOpen}
+          isGenerating={chapterGeneration.isGenerating}
+          currentFile={chapterGeneration.currentFile}
+          generatedChapters={chapterGeneration.generatedChapters}
+          onGenerate={chapterGeneration.generateChapters}
+          onContinueGeneration={chapterGeneration.continueGeneration}
+          onClose={chapterGeneration.closeDialog}
+          onSave={chapterGeneration.saveChapterFile}
+          sourceOutline={(chapterGeneration.currentFile as any)?.sourceOutline || ''}
         />
 
         <OverwriteConfirmDialog

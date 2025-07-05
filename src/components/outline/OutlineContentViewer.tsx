@@ -9,23 +9,28 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { OutlineFile } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
+import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
 
 interface OutlineContentViewerProps {
   file: OutlineFile | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onUpdate: () => void;
+  onChapterGenerated?: () => void;
 }
 
 const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   file,
   open,
   onOpenChange,
-  onUpdate
+  onUpdate,
+  onChapterGenerated
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedContent, setEditedContent] = useState('');
+  
+  const { openDialog } = useChapterOutlineGeneration();
 
   React.useEffect(() => {
     if (file) {
@@ -63,6 +68,24 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
     setIsEditing(false);
   };
 
+  const handleGenerateChapters = () => {
+    if (!file || !file.isGeneratedOutline) {
+      toast.error('只能从生成的大纲文件生成章纲');
+      return;
+    }
+    
+    const outlineContent = file.outlineContent || file.content || '';
+    if (!outlineContent.trim()) {
+      toast.error('大纲内容为空，无法生成章纲');
+      return;
+    }
+    
+    openDialog(outlineContent, file.name);
+    if (onChapterGenerated) {
+      onChapterGenerated();
+    }
+  };
+
   if (!file) return null;
 
   const contentText = file.outlineContent || file.content || '暂无内容';
@@ -82,13 +105,22 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
               <span>{file.name}</span>
             )}
             {!isEditing && file.isGeneratedOutline && (
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setIsEditing(true)}
-              >
-                编辑
-              </Button>
+              <div className="flex gap-2">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                >
+                  编辑
+                </Button>
+                <Button 
+                  variant="default" 
+                  size="sm"
+                  onClick={handleGenerateChapters}
+                >
+                  生成章纲
+                </Button>
+              </div>
             )}
           </DialogTitle>
         </DialogHeader>
