@@ -293,12 +293,12 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     throw new Error('服务配置错误：API密钥未设置');
   }
   
-  // 添加超时控制 - 增加到120秒，给API充足时间
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => {
-    console.log('API请求超时，中止请求');
-    controller.abort();
-  }, 120000); // 120秒超时
+    // 添加超时控制 - 增加到180秒，给API充足时间处理长文本
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      console.log('API请求超时，中止请求');
+      controller.abort();
+    }, 180000); // 180秒超时
 
   try {
     console.log(`向DeepSeek API发送请求: ${API_URL}`);

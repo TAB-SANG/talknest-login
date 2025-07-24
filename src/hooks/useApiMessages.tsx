@@ -105,16 +105,37 @@ export function useApiMessages() {
       const expiresAt = tokenData.expires_at;
       const now = Math.floor(Date.now() / 1000);
       
-      // 如果token在5分钟内过期，尝试刷新
-      if (expiresAt - now < 300) {
+      // 如果token在10分钟内过期，尝试刷新
+      if (expiresAt - now < 600) {
         console.log('Token即将过期，尝试刷新');
         const { supabase } = await import('@/integrations/supabase/client');
-        const { error } = await supabase.auth.refreshSession();
-        if (error) {
-          console.error('Token刷新失败:', error);
+        
+        // 添加重试机制和更好的错误处理
+        let refreshSuccess = false;
+        for (let i = 0; i < 3; i++) {
+          try {
+            const { error } = await supabase.auth.refreshSession();
+            if (!error) {
+              console.log(`Token刷新成功 (第${i + 1}次尝试)`);
+              refreshSuccess = true;
+              break;
+            } else {
+              console.warn(`Token刷新失败 (第${i + 1}次尝试):`, error);
+            }
+          } catch (refreshError) {
+            console.error(`Token刷新异常 (第${i + 1}次尝试):`, refreshError);
+          }
+          
+          // 如果不是最后一次尝试，等待1秒后重试
+          if (i < 2) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+        }
+        
+        if (!refreshSuccess) {
+          console.error('Token刷新失败，需要重新登录');
           return false;
         }
-        console.log('Token刷新成功');
       }
       
       return true;
@@ -126,8 +147,8 @@ export function useApiMessages() {
 
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
-    // 统一超时时间为60秒
-    const timeoutMs = 60000; // 60秒统一超时
+    // 增加超时时间为150秒，与Edge Function保持匹配
+    const timeoutMs = 150000; // 150秒超时
     const controller = new AbortController();
     setCurrentAbortController(controller);
     
@@ -215,9 +236,22 @@ export function useApiMessages() {
         writingContext: requestBody.writingContext?.substring(0, 50) + '...'
       });
       
-      // 网络状态检测
+      // 增强网络状态检测
       if (!navigator.onLine) {
         throw new Error('网络连接断开，请检查网络后重试');
+      }
+
+      // 检查网络连通性
+      try {
+        await fetch('https://httpbin.org/status/200', { 
+          method: 'HEAD', 
+          mode: 'no-cors',
+          cache: 'no-cache',
+          signal: AbortSignal.timeout(5000)
+        });
+      } catch (connectivityError) {
+        console.warn('网络连通性检查失败:', connectivityError);
+        // 不直接抛出错误，让请求继续尝试
       }
       
       // 创建请求头

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { BookOpen, PlusCircle, FolderOpen } from 'lucide-react';
 import { Conversation } from '@/contexts/ApiContext';
@@ -10,6 +10,9 @@ import MessageList from './MessageList';
 import MessageInputBar from './MessageInputBar';
 import ModeToggle from './ModeToggle';
 import { ChatMode } from '@/hooks/useChatMode';
+import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { useNetworkStatus } from '@/hooks/useNetworkStatus';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 
 interface ChatAreaProps {
   conversation: Conversation | null;
@@ -33,7 +36,23 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   onModeChange
 }) => {
   const [message, setMessage] = useState('');
+  const [processingTime, setProcessingTime] = useState(0);
   const navigate = useNavigate();
+  const { isConnected, isReconnecting, connectionType } = useNetworkStatus();
+
+  // 处理处理时间计算
+  useEffect(() => {
+    if (isProcessing) {
+      const startTime = Date.now();
+      const interval = setInterval(() => {
+        setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
+      }, 1000);
+      
+      return () => clearInterval(interval);
+    } else {
+      setProcessingTime(0);
+    }
+  }, [isProcessing]);
 
   // ⚠️ 重要：不要随意更改此处内容，时间格式化功能完整 ⚠️
   const formatTime = (timestamp: string | Date) => {
@@ -80,6 +99,17 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
   return (
     <div className="flex-1 flex flex-col content-3d">
+      {/* 网络状态警告 */}
+      {!isConnected && (
+        <Alert className="m-2 border-orange-200 bg-orange-50">
+          <AlertDescription className="flex items-center gap-2">
+            <span className="text-orange-700">
+              {isReconnecting ? '网络重连中...' : '网络连接异常，部分功能可能不可用'}
+            </span>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* 模式切换器 */}
       <div className="p-4 border-b bg-gradient-to-r from-white to-purple-50/30">
         <ModeToggle mode={mode} onModeChange={onModeChange} />
@@ -176,12 +206,26 @@ const ChatArea: React.FC<ChatAreaProps> = ({
         onChange={e => setMessage(e.target.value)}
         isProcessing={isProcessing}
         onSend={handleSendMessage}
-        disabled={isProcessing || !conversation}
+        disabled={isProcessing || !conversation || !isConnected}
         currentNovel={currentNovel}
         conversationExists={!!conversation}
         novelsLength={novels.length}
         mode={mode}
       />
+
+      {/* 增强的加载指示器 */}
+      {isProcessing && (
+        <div className="absolute inset-0 bg-black/20 flex items-center justify-center z-50">
+          <LoadingIndicator
+            isLoading={isProcessing}
+            progress={processingTime > 0 ? Math.min((processingTime / 120) * 100, 95) : undefined}
+            estimatedTime={Math.max(0, 120 - processingTime)}
+            showProgress={processingTime > 10}
+            networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
+            className="bg-white shadow-lg"
+          />
+        </div>
+      )}
     </div>
   );
 };

@@ -39,35 +39,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   const authService = new AuthService();
   
-  // 监听网络状态
+  // 监听网络状态 - 优化版本
   useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
+    const handleOnline = () => {
+      setIsOffline(false);
+      toast.success('网络连接已恢复');
+    };
+    
     const handleOffline = () => {
       setIsOffline(true);
-      // 如果离线则自动登出
-      if (user) {
-        toast.error('网络连接已断开，请重新连接后登录');
-        setUser(null);
-      }
+      toast.warning('网络连接已断开，部分功能可能不可用');
     };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    // 启动定时检查网络状态的任务
+    // 减少检查频率，避免过度干扰
     const networkCheckInterval = setInterval(() => {
-      if (!navigator.onLine && user) {
-        toast.error('网络连接已断开，请重新连接后登录');
-        setUser(null);
+      if (!navigator.onLine && !isOffline) {
+        setIsOffline(true);
+        toast.warning('网络连接不稳定');
       }
-    }, 30000); // 每30秒检查一次
+    }, 60000); // 改为每分钟检查一次
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       clearInterval(networkCheckInterval);
     };
-  }, [user]);
+  }, [user, isOffline]);
 
   // 设置用户数据（只支持在线模式）
   const setUserData = async (supabaseUser: any) => {
