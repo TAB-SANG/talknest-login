@@ -7,17 +7,16 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Card } from '@/components/ui/card';
-import { ArrowLeft, Sparkles, Loader2, Copy, Check, Save } from 'lucide-react';
+import { ArrowLeft, Sparkles, Loader2, Copy, Check, Save, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import QuickActionPanel from '@/components/polish/QuickActionPanel';
+import RequirementManager from '@/components/polish/RequirementManager';
+import { usePolishRequirements } from '@/hooks/usePolishRequirements';
+import { PolishMessage } from '@/types/polish';
 
-interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: string;
-}
+// 保持向后兼容
+interface Message extends PolishMessage {}
 
 const PolishChat = () => {
   const [searchParams] = useSearchParams();
@@ -31,6 +30,18 @@ const PolishChat = () => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [savingChapterId, setSavingChapterId] = useState<string | null>(null);
+  const [showRequirementManager, setShowRequirementManager] = useState(false);
+  
+  // 需求管理
+  const {
+    requirements,
+    addRequirement,
+    removeRequirement,
+    toggleRequirement,
+    clearAllRequirements,
+    buildCombinedPrompt,
+    getRequirementStats
+  } = usePolishRequirements();
 
   useEffect(() => {
     const content = searchParams.get('content');
@@ -54,8 +65,12 @@ const PolishChat = () => {
   }, [searchParams]);
 
   const handlePolish = async () => {
-    if (!polishRequirement.trim()) {
-      toast.error('请输入润色要求或具体指导');
+    // 检查是否有需求或输入
+    const hasRequirements = requirements.some(req => req.isActive);
+    const hasCurrentInput = polishRequirement.trim();
+    
+    if (!hasRequirements && !hasCurrentInput) {
+      toast.error('请输入润色要求或添加润色需求');
       return;
     }
 
@@ -66,32 +81,57 @@ const PolishChat = () => {
 
     setIsProcessing(true);
 
-    // 决定使用哪个提示词：如果有隐藏提示词就用隐藏的，否则用显示的
-    const actualPrompt = hiddenPrompt || polishRequirement;
+    // 如果有输入，先尝试添加为需求
+    if (hasCurrentInput) {
+      const success = addRequirement(polishRequirement);
+      if (!success) {
+        setIsProcessing(false);
+        return;
+      }
+    }
 
-    // 添加用户消息（只显示用户看到的内容）
+    // 构建完整的提示词（包含所有累积需求）
+    const combinedPrompt = buildCombinedPrompt(hasCurrentInput ? polishRequirement : undefined);
+    const actualPrompt = hiddenPrompt || combinedPrompt;
+
+    // 准备对话历史（最近的几条消息）
+    const conversationHistory = messages.slice(-10).map(msg => ({
+      role: msg.role,
+      content: msg.content
+    }));
+
+    // 准备累积需求（只包含活跃的需求）
+    const activeRequirements = requirements.filter(req => req.isActive);
+
+    // 添加用户消息
+    const displayMessage = hasCurrentInput 
+      ? `🎯 新润色要求：${polishRequirement}` 
+      : `🔄 基于累积需求润色 (${activeRequirements.length}个要求)`;
+      
     const userMessage: Message = {
       id: 'user-' + Date.now(),
       role: 'user',
-      content: `🎯 润色要求：${polishRequirement}`,
+      content: displayMessage,
       timestamp: new Date().toISOString()
     };
 
     setMessages(prev => [...prev, userMessage]);
 
     try {
-      console.log('调用润色AI函数', {
-        displayedPrompt: polishRequirement,
-        actualPrompt: actualPrompt,
+      console.log('调用智能润色AI函数', {
+        requirementsCount: activeRequirements.length,
+        conversationHistoryLength: conversationHistory.length,
         originalContentLength: originalContent.length,
         userId: user.id
       });
 
       const { data, error } = await supabase.functions.invoke('polish-ai', {
         body: {
-          prompt: actualPrompt, // 发送实际的提示词给AI
+          prompt: actualPrompt,
           originalContent,
-          polishRequirement: actualPrompt
+          polishRequirement: combinedPrompt,
+          conversationHistory,
+          cumulativeRequirements: activeRequirements
         }
       });
 
@@ -110,12 +150,16 @@ const PolishChat = () => {
       const aiMessage: Message = {
         id: 'ai-' + Date.now(),
         role: 'assistant',
-        content: `✨ 润色结果：\n\n${data.content}`,
+        content: `✨ 智能润色结果：\n\n${data.content}`,
         timestamp: new Date().toISOString()
       };
 
       setMessages(prev => [...prev, aiMessage]);
-      toast.success('润色完成');
+      
+      // 更新原始内容为最新润色结果，支持渐进式润色
+      setOriginalContent(data.content);
+      
+      toast.success(`润色完成！已应用 ${activeRequirements.length} 个需求`);
       setPolishRequirement(''); // 清空输入框
       setHiddenPrompt(''); // 清空隐藏提示词
 
@@ -223,6 +267,9 @@ const PolishChat = () => {
     setHiddenPrompt(hiddenPromptText); // 保存隐藏的提示词
   };
 
+  // 获取需求统计
+  const requirementStats = getRequirementStats();
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* 固定的返回按钮和标题栏 */}
@@ -240,8 +287,22 @@ const PolishChat = () => {
             <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-purple-600" />
               <h1 className="text-xl font-bold">AI 润色助手</h1>
+              {requirementStats.active > 0 && (
+                <span className="bg-purple-100 text-purple-700 px-2 py-1 rounded-full text-xs font-medium">
+                  {requirementStats.active} 个需求生效
+                </span>
+              )}
             </div>
           </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setShowRequirementManager(!showRequirementManager)}
+            className={showRequirementManager ? 'bg-purple-50' : ''}
+          >
+            <Settings className="h-4 w-4 mr-1" />
+            需求管理
+          </Button>
         </div>
       </div>
 
@@ -265,7 +326,7 @@ const PolishChat = () => {
               />
               <Button
                 onClick={handlePolish}
-                disabled={isProcessing || !polishRequirement.trim()}
+                disabled={isProcessing || (!polishRequirement.trim() && requirementStats.active === 0)}
                 className="bg-purple-600 hover:bg-purple-700 self-end"
               >
                 {isProcessing ? (
@@ -282,10 +343,15 @@ const PolishChat = () => {
               </Button>
             </div>
             <div className="text-xs text-gray-500">
-              💡 此输入框将始终悬浮在顶部，方便您随时输入新的润色要求
+              💡 支持累积多个需求同时润色，也可直接输入新要求
               {hiddenPrompt && (
                 <span className="text-purple-600 ml-2">
                   🔒 使用快捷键模式（提示词已保密设置）
+                </span>
+              )}
+              {requirementStats.active > 0 && (
+                <span className="text-purple-600 ml-2">
+                  📝 当前有 {requirementStats.active} 个需求生效中
                 </span>
               )}
             </div>
@@ -372,9 +438,26 @@ const PolishChat = () => {
             </ScrollArea>
           </div>
 
-          {/* 右侧快捷键面板 */}
-          <div className="w-80 p-4 border-l bg-gray-50/50">
-            <QuickActionPanel onSelectAction={handleQuickAction} />
+          {/* 右侧面板 */}
+          <div className="w-80 p-4 border-l bg-gray-50/50 space-y-4">
+            {/* 需求管理器 */}
+            {showRequirementManager && (
+              <div className="h-96">
+                <RequirementManager
+                  requirements={requirements}
+                  onAddRequirement={addRequirement}
+                  onRemoveRequirement={removeRequirement}
+                  onToggleRequirement={toggleRequirement}
+                  onClearAll={clearAllRequirements}
+                  stats={requirementStats}
+                />
+              </div>
+            )}
+            
+            {/* 快捷键面板 */}
+            <div className={showRequirementManager ? 'h-64' : 'h-full'}>
+              <QuickActionPanel onSelectAction={handleQuickAction} />
+            </div>
           </div>
         </div>
       </div>

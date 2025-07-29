@@ -29,7 +29,7 @@ serve(async (req) => {
       throw new Error('润色AI API密钥未配置');
     }
 
-    const { prompt, originalContent, polishRequirement } = await req.json();
+    const { prompt, originalContent, polishRequirement, conversationHistory, cumulativeRequirements } = await req.json();
 
     // 从认证头获取用户ID
     const authHeader = req.headers.get('authorization');
@@ -101,39 +101,69 @@ serve(async (req) => {
     console.log('用户ID:', userId);
     console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
 
-    // 构建完整的润色提示词
-    let fullPrompt = `你是一位专业的小说编辑和文学润色专家。请按照以下要求对小说内容进行润色：
+    // 构建智能上下文感知的润色提示词
+    let fullPrompt = `你是一位专业的小说编辑和文学润色专家，具有优秀的上下文记忆能力。
 
 `;
 
-    if (polishRequirement && polishRequirement.trim()) {
-      fullPrompt += `润色要求：${polishRequirement}
+    // 添加对话历史上下文
+    if (conversationHistory && conversationHistory.length > 0) {
+      fullPrompt += `【对话上下文】
+以下是之前的润色历史，帮助你理解用户的需求演进：
+${conversationHistory.slice(-6).map((msg, index) => 
+  `${index + 1}. ${msg.role === 'user' ? '用户要求' : 'AI回复'}：${msg.content.substring(0, 200)}${msg.content.length > 200 ? '...' : ''}`
+).join('\n')}
 
 `;
     }
 
+    // 添加累积需求
+    if (cumulativeRequirements && cumulativeRequirements.length > 0) {
+      fullPrompt += `【累积的润色要求】
+请同时满足以下所有要求（按重要性排序）：
+${cumulativeRequirements.map((req, index) => 
+  `${index + 1}. ${req.content}${req.category ? ` [${req.category}]` : ''}`
+).join('\n')}
+
+`;
+    }
+
+    // 添加当前新要求
+    if (polishRequirement && polishRequirement.trim()) {
+      fullPrompt += `【本次新增要求】
+${polishRequirement}
+
+`;
+    }
+
+    // 添加原始内容
     if (originalContent && originalContent.trim()) {
-      fullPrompt += `需要润色的原始内容：
+      fullPrompt += `【需要润色的内容】
 ${originalContent}
 
 `;
     }
 
-    if (prompt && prompt.trim()) {
-      fullPrompt += `具体指导：${prompt}
+    // 额外的具体指导
+    if (prompt && prompt.trim() && prompt !== polishRequirement) {
+      fullPrompt += `【额外指导】
+${prompt}
 
 `;
     }
 
-    fullPrompt += `请对以上内容进行专业润色，注意：
-首先应该尊重用户的输入的要求内容，然后：
-1. 保持原文的核心意思和情节不变
-2. 提升文字的表达水平和可读性
-3. 优化语言的流畅性和文学性
-4. 确保风格统一且符合小说体裁
-5. 去ai化
+    // 核心润色指令
+    fullPrompt += `【润色指令】
+请综合考虑以上所有要求和历史上下文，对内容进行专业润色。特别注意：
 
-请直接输出润色后的内容，不需要额外说明。`;
+1. 🎯 **要求优先级**：必须同时满足所有累积的要求，新要求具有最高优先级
+2. 📝 **内容保真**：严格保持原文的核心意思、情节和人物设定
+3. ✨ **质量提升**：提升文字表达水平、可读性和文学性
+4. 🔄 **连贯性**：确保风格与之前润色结果保持一致
+5. 🚫 **去AI化**：避免AI痕迹，保持自然的人类写作风格
+6. 📊 **冲突处理**：如果要求之间有冲突，以最新要求为准并说明
+
+请直接输出润色后的内容，不需要其他说明。`;
 
     // 计算输入token
     const inputTokens = calculateTokens(fullPrompt);
