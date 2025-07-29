@@ -219,9 +219,16 @@ export const useChapterOutlineGeneration = () => {
             setCurrentFile(updatedFile);
           }
           setGeneratedChapters(chapters);
+          console.log(`章纲生成完成，总计 ${updatedFile.totalChapters} 章`);
           toast.success(`成功生成 ${chapters.length} 个章纲`);
+          
           // 触发token使用量更新
           triggerAIComplete();
+          
+          // 确保UI更新完成
+          setTimeout(() => {
+            console.log('章纲生成状态更新完成');
+          }, 100);
         } else {
           toast.error('保存章纲失败');
         }

@@ -57,8 +57,23 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
       return;
     }
     await onGenerate(customPrompt);
-    setActiveTab('result');
+    // 生成完成后会通过事件自动切换到结果页
   };
+
+  // 监听生成完成事件
+  React.useEffect(() => {
+    const handleGenerationComplete = (event: CustomEvent) => {
+      if (event.detail?.outline) {
+        setActiveTab('result');
+      }
+    };
+
+    window.addEventListener('outline-generation-complete', handleGenerationComplete as EventListener);
+    
+    return () => {
+      window.removeEventListener('outline-generation-complete', handleGenerationComplete as EventListener);
+    };
+  }, []);
 
   const handleSave = async () => {
     if (!generatedOutline) {

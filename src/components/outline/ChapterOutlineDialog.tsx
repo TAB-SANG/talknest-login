@@ -40,7 +40,24 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
   const [fileName, setFileName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
+  // 当文件名发生变化时，自动更新input值
+  React.useEffect(() => {
+    if (currentFile?.name && !fileName) {
+      setFileName(currentFile.name);
+    }
+  }, [currentFile?.name, fileName]);
+
   const handleInitialGenerate = async () => {
+    if (!fileName.trim()) {
+      const defaultName = `章纲-${new Date().toLocaleString('zh-CN', { 
+        year: 'numeric', 
+        month: '2-digit', 
+        day: '2-digit', 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      })}`;
+      setFileName(defaultName);
+    }
     await onGenerate(sourceOutline, false);
   };
 

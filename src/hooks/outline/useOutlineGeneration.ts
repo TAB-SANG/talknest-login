@@ -166,9 +166,19 @@ export const useOutlineGeneration = () => {
       setGeneratedOutline(outline);
       
       if (outline) {
+        console.log('大纲生成成功，内容长度:', outline.length);
         toast.success('大纲生成成功');
         // 触发token使用量更新
         triggerAIComplete();
+        
+        // 自动切换到结果标签页 - 添加延迟确保状态更新完成
+        setTimeout(() => {
+          // 通过自定义事件通知对话框切换到结果页
+          const switchTabEvent = new CustomEvent('outline-generation-complete', {
+            detail: { outline }
+          });
+          window.dispatchEvent(switchTabEvent);
+        }, 100);
       } else {
         toast.warning('大纲生成完成，但内容为空');
       }
