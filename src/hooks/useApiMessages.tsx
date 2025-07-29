@@ -151,9 +151,10 @@ export function useApiMessages() {
     const timeoutMs = 60000; // 60秒超时，与实际服务能力匹配
     const controller = new AbortController();
     
-    // 清理之前的controller，避免冲突
-    if (currentAbortController && currentAbortController !== controller) {
-      currentAbortController.abort();
+    // 只有在有必要时才清理之前的controller
+    if (currentAbortController && !currentAbortController.signal.aborted) {
+      console.log('取消之前的请求');
+      currentAbortController.abort('new_request_started');
     }
     setCurrentAbortController(controller);
     
@@ -321,11 +322,14 @@ export function useApiMessages() {
       // 处理中止和超时错误
       if (error.name === 'AbortError') {
         console.error(`第${attempt}次请求被中止/超时 (${timeoutMs}ms)`);
-        // 检查是否是用户主动取消
+        // 检查是否是用户主动取消或新请求取消
         if (controller.signal.reason === 'user_cancelled') {
           throw new Error('用户取消了请求');
+        } else if (controller.signal.reason === 'new_request_started') {
+          throw new Error('请求被新请求取消');
         }
-        throw new Error(`请求处理时间过长，请稍后重试`);
+        // 只有在超时情况下才显示超时错误
+        throw new Error(`AI服务响应超时，请稍后重试`);
       }
       
       // 网络错误处理
