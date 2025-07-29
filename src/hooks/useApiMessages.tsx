@@ -147,14 +147,21 @@ export function useApiMessages() {
 
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
-    // 增加超时时间为150秒，与Edge Function保持匹配
-    const timeoutMs = 150000; // 150秒超时
+    // 增加超时时间为180秒，给服务器更多处理时间
+    const timeoutMs = 180000; // 180秒超时
     const controller = new AbortController();
+    
+    // 清理之前的controller，避免冲突
+    if (currentAbortController && currentAbortController !== controller) {
+      currentAbortController.abort();
+    }
     setCurrentAbortController(controller);
     
     const timeoutId = setTimeout(() => {
       console.error(`前端请求超时 (${timeoutMs}ms)，中止请求`);
-      controller.abort();
+      if (!controller.signal.aborted) {
+        controller.abort();
+      }
     }, timeoutMs);
 
     console.log(`第${attempt}次尝试，超时设置为${timeoutMs}ms`);
@@ -236,22 +243,9 @@ export function useApiMessages() {
         writingContext: requestBody.writingContext?.substring(0, 50) + '...'
       });
       
-      // 增强网络状态检测
+      // 基础网络状态检测
       if (!navigator.onLine) {
         throw new Error('网络连接断开，请检查网络后重试');
-      }
-
-      // 检查网络连通性
-      try {
-        await fetch('https://httpbin.org/status/200', { 
-          method: 'HEAD', 
-          mode: 'no-cors',
-          cache: 'no-cache',
-          signal: AbortSignal.timeout(5000)
-        });
-      } catch (connectivityError) {
-        console.warn('网络连通性检查失败:', connectivityError);
-        // 不直接抛出错误，让请求继续尝试
       }
       
       // 创建请求头
@@ -327,19 +321,23 @@ export function useApiMessages() {
       // 处理中止和超时错误
       if (error.name === 'AbortError') {
         console.error(`第${attempt}次请求被中止/超时 (${timeoutMs}ms)`);
-        throw new Error(`请求超时，请检查网络连接或稍后重试`);
+        // 检查是否是用户主动取消
+        if (controller.signal.reason === 'user_cancelled') {
+          throw new Error('用户取消了请求');
+        }
+        throw new Error(`请求处理时间过长，请稍后重试`);
       }
       
       // 网络错误处理
       if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
-        throw new Error('网络连接失败，请检查网络设置后重试');
+        throw new Error('网络连接不稳定，请检查网络后重试');
       }
       
       console.error(`${mode === 'chat' ? '对话' : '章节'}生成失败:`, error);
       throw error;
     } finally {
       clearTimeout(timeoutId);
-      // 清理AbortController
+      // 安全清理AbortController
       if (controller === currentAbortController) {
         setCurrentAbortController(null);
       }
