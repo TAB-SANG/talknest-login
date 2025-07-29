@@ -119,13 +119,68 @@ function selectOptimalModel(isChatMode: boolean, isHelpMode: boolean, contentLen
   return 'deepseek-chat';
 }
 
-// 分段生成长内容（改进策略）
+// 重试机制配置
+const RETRY_CONFIG = {
+  maxRetries: 3,
+  initialDelay: 1000,
+  maxDelay: 5000,
+  backoffMultiplier: 2
+};
+
+// 智能重试函数
+async function retryWithBackoff<T>(
+  operation: () => Promise<T>,
+  context: string,
+  maxRetries = RETRY_CONFIG.maxRetries
+): Promise<T> {
+  let lastError: Error;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      if (attempt > 0) {
+        const delay = Math.min(
+          RETRY_CONFIG.initialDelay * Math.pow(RETRY_CONFIG.backoffMultiplier, attempt - 1),
+          RETRY_CONFIG.maxDelay
+        );
+        console.log(`${context} - 第${attempt}次重试，延迟${delay}ms`);
+        await new Promise(resolve => setTimeout(resolve, delay));
+      }
+      
+      return await operation();
+    } catch (error) {
+      lastError = error as Error;
+      console.error(`${context} - 第${attempt + 1}次尝试失败:`, error.message);
+      
+      // 不重试的错误类型
+      if (
+        error.message.includes('配额') ||
+        error.message.includes('认证') ||
+        error.message.includes('参数') ||
+        error.message.includes('400') ||
+        error.message.includes('401') ||
+        error.message.includes('403')
+      ) {
+        console.log(`${context} - 检测到不可重试错误，停止重试`);
+        break;
+      }
+      
+      if (attempt === maxRetries) {
+        console.error(`${context} - 达到最大重试次数，失败`);
+        break;
+      }
+    }
+  }
+  
+  throw lastError;
+}
+
+// 分段生成长内容（优化版）
 async function generateLongContent(prompt: string, summary: string, lastChapter: string, userId: string, maxLength: number, writingPrompt?: string, writingContext?: string): Promise<string> {
-  const segmentLength = 2000; // 减少单段长度，提高稳定性
+  const segmentLength = 1500; // 进一步减少单段长度，提高稳定性
   const segments = Math.ceil(maxLength / segmentLength);
   let fullContent = '';
-  let failedAttempts = 0;
-  const maxFailedAttempts = 2;
+  let consecutiveFailures = 0;
+  const maxConsecutiveFailures = 2;
   
   console.log(`开始分段生成：总共 ${segments} 段，每段 ${segmentLength} 字`);
   
@@ -143,24 +198,25 @@ async function generateLongContent(prompt: string, summary: string, lastChapter:
     
     try {
       console.log(`正在生成第 ${i + 1}/${segments} 段...`);
-      const startTime = Date.now();
       
-      const segmentContent = await generateSingleSegment(
-        segmentPrompt,
-        summary,
-        lastChapter + fullContent,
-        userId,
-        writingPrompt,
-        writingContext,
-        segmentLength,
-        false // 长文本生成时使用推理模型
+      const segmentContent = await retryWithBackoff(
+        () => generateSingleSegment(
+          segmentPrompt,
+          summary,
+          lastChapter + fullContent,
+          userId,
+          writingPrompt,
+          writingContext,
+          segmentLength,
+          consecutiveFailures > 0 // 如果有失败，使用快速模式
+        ),
+        `分段生成-第${i + 1}段`,
+        2 // 分段生成使用较少重试次数
       );
       
-      const duration = Date.now() - startTime;
-      console.log(`第 ${i + 1} 段生成完成，耗时 ${duration}ms，长度 ${segmentContent.length}`);
-      
+      console.log(`第 ${i + 1} 段生成完成，长度 ${segmentContent.length}`);
       fullContent += segmentContent;
-      failedAttempts = 0; // 重置失败计数
+      consecutiveFailures = 0; // 重置连续失败计数
       
       // 如果生成的内容已经满足用户需求，提前结束
       if (fullContent.length >= maxLength) {
@@ -170,45 +226,34 @@ async function generateLongContent(prompt: string, summary: string, lastChapter:
       
       // 添加段间延迟，避免API限流
       if (i < segments - 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 500));
       }
     } catch (error) {
       console.error(`第 ${i + 1} 段生成失败:`, error);
-      failedAttempts++;
+      consecutiveFailures++;
       
-      if (failedAttempts >= maxFailedAttempts) {
-        console.error(`连续失败次数达到限制，使用降级策略`);
-        // 使用降级策略：切换到更快的模型
-        try {
-          const fallbackContent = await generateSingleSegment(
-            segmentPrompt,
-            summary,
-            lastChapter + fullContent,
-            userId,
-            writingPrompt,
-            writingContext,
-            segmentLength,
-            true // 使用快速模型
-          );
-          fullContent += fallbackContent;
-          console.log(`降级策略成功，第 ${i + 1} 段生成完成`);
-        } catch (fallbackError) {
-          console.error(`降级策略也失败:`, fallbackError);
-          // 如果降级也失败，添加占位内容并继续
-          fullContent += `\n\n[第${i + 1}段内容生成失败，请稍后重试]\n\n`;
+      if (consecutiveFailures >= maxConsecutiveFailures) {
+        console.error(`连续失败次数过多，结束生成`);
+        if (fullContent.length === 0) {
+          throw new Error('内容生成完全失败，请检查网络连接后重试');
         }
-      } else {
-        // 重试当前段
-        i--;
-        console.log(`重试第 ${i + 2} 段...`);
+        console.log(`部分生成成功，返回已生成的 ${fullContent.length} 字内容`);
+        break;
       }
+      
+      // 添加失败后的恢复延迟
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      
+      // 重试当前段
+      i--;
+      console.log(`准备重试第 ${i + 2} 段...`);
     }
   }
   
   return fullContent;
 }
 
-// 生成单个段落（增强错误处理和模型选择）
+// 生成单个段落（完全优化版）
 async function generateSingleSegment(prompt: string, summary: string, previousContent: string, userId: string, writingPrompt?: string, writingContext?: string, maxTokens: number = 2000, useFastModel: boolean = false): Promise<string> {
   const isChatMode = detectChatMode(prompt);
   const isHelpMode = detectHelpMode(prompt);
@@ -227,20 +272,21 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     // 聊天模式：使用调试系统的聊天提示词
     systemPrompt = writingPrompt || '你是一个友好的AI助手。请自然地与用户对话，回答问题，进行交流。不需要遵循任何特定格式，保持对话的自然性和趣味性。';
   } else {
-    // 写作模式：使用调试系统的写作提示词，并强制要求长度
+    // 写作模式：使用调试系统的写作提示词
     let basePrompt = writingPrompt || '你是一个富有创造力的小说写作助手。请根据用户提供的提示、故事摘要和最后一章的内容，创作出引人入胜的小说章节。';
     
-    // 强制添加长度要求
-    if (maxTokens >= 3000) {
-      basePrompt += `\n\n【重要要求】你必须生成至少${maxTokens}字的内容。这是强制性要求，不可以生成少于${maxTokens}字的内容。请确保：
-1. 内容丰富详细，包含充分的情节发展
-2. 对话生动自然，推动故事进展  
-3. 环境描写细腻，营造氛围
-4. 人物心理活动描述深入
-5. 情节转折合理，引人入胜
-6. 绝对不能在未达到${maxTokens}字之前就结束
+    // 根据快速模式调整要求
+    if (!useFastModel && maxTokens >= 2000) {
+      basePrompt += `\n\n【重要要求】请生成丰富详细的内容，包含：
+1. 生动的对话和人物互动
+2. 细腻的环境描写
+3. 深入的心理活动描述
+4. 合理的情节发展
+5. 引人入胜的故事展开
 
-如果内容不足${maxTokens}字，你必须继续扩展情节、增加对话、丰富描写，直到达到要求的字数。`;
+请确保内容充实有趣，字数不少于${Math.max(1500, maxTokens * 0.8)}字。`;
+    } else {
+      basePrompt += `\n\n请生成引人入胜的故事内容，包含对话、描写和情节发展。`;
     }
     
     systemPrompt = basePrompt;
@@ -258,8 +304,8 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     }
     
     if (previousContent) {
-      // 只取最后1500字符作为上下文，减少token消耗
-      const contextLength = Math.min(1500, previousContent.length);
+      // 动态调整上下文长度
+      const contextLength = useFastModel ? 800 : Math.min(1200, previousContent.length);
       const context = previousContent.slice(-contextLength);
       userPrompt += `前面的内容：${context}\n\n`;
     }
@@ -268,24 +314,26 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
       userPrompt += `写作上下文环境：${writingContext}\n\n`;
     }
     
-    userPrompt += `请创作小说的下一章节，要求生成至少${maxTokens}字的内容：`;
+    userPrompt += `请创作小说的下一章节：`;
   }
   
-  // 计算最适合的max_tokens - 更积极的长度设置
+  // 计算最适合的max_tokens
   const inputTokens = calculateTokens(systemPrompt + userPrompt);
-  // 对于写作模式，给予更多token配额以生成更长内容
   let maxResponseTokens;
+  
   if (!isChatMode && !isHelpMode) {
-    // 写作模式：根据要求的长度设置更高的token限制
-    maxResponseTokens = Math.min(maxTokens * 2, 16000); // 大幅提高token限制
+    // 写作模式：根据快速模式调整
+    if (useFastModel) {
+      maxResponseTokens = Math.min(maxTokens * 1.2, 4000);
+    } else {
+      maxResponseTokens = Math.min(maxTokens * 1.5, 8000);
+    }
   } else {
     // 聊天和帮助模式：使用保守设置
-    maxResponseTokens = Math.min(maxTokens * 1.2, 8000);
+    maxResponseTokens = Math.min(maxTokens * 1.2, 4000);
   }
   
   console.log(`生成段落 - 输入tokens: ${inputTokens}, 最大响应tokens: ${maxResponseTokens}, 模式: ${isHelpMode ? '帮助' : isChatMode ? '聊天' : '写作'}, 模型: ${selectedModel}`);
-  
-  const startTime = Date.now();
   
   // 检查API密钥
   if (!DEEPSEEK_API_KEY) {
@@ -293,12 +341,16 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     throw new Error('服务配置错误：API密钥未设置');
   }
   
-    // 添加超时控制 - 增加到180秒，给API充足时间处理长文本
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => {
-      console.log('API请求超时，中止请求');
-      controller.abort();
-    }, 180000); // 180秒超时
+  // 优化超时控制 - 根据模式调整超时时间
+  const timeoutDuration = useFastModel ? 30000 : 45000; // 快速模式30秒，普通模式45秒
+  
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => {
+    console.log(`API请求超时 (${timeoutDuration}ms)，中止请求`);
+    controller.abort();
+  }, timeoutDuration);
+
+  const startTime = Date.now();
 
   try {
     console.log(`向DeepSeek API发送请求: ${API_URL}`);
@@ -316,7 +368,7 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt }
         ],
-        temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : 0.8,
+        temperature: isHelpMode ? 0.3 : isChatMode ? 0.7 : (useFastModel ? 0.7 : 0.8),
         max_tokens: maxResponseTokens,
         stream: false
       }),
@@ -334,16 +386,24 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
       if (response.status === 429) {
         throw new Error('API请求频率超限，请稍后重试');
       } else if (response.status === 503 || response.status === 502) {
-        throw new Error('服务暂时不可用，正在尝试降级策略');
+        throw new Error('服务暂时不可用');
       } else if (response.status === 504) {
-        throw new Error('请求超时，正在尝试降级策略');
+        throw new Error('请求超时');
+      } else if (response.status === 400) {
+        throw new Error('请求参数错误');
+      } else if (response.status === 401) {
+        throw new Error('API认证失败');
       } else {
         throw new Error(`DeepSeek API错误 (${response.status}): ${errorText}`);
       }
     }
 
     const data = await response.json();
-    const content = data.choices[0].message.content || '';
+    const content = data.choices[0]?.message?.content || '';
+    
+    if (!content.trim()) {
+      throw new Error('AI返回了空内容，请重试');
+    }
     
     // 立即清除超时，避免冲突
     clearTimeout(timeoutId);
@@ -358,9 +418,11 @@ async function generateSingleSegment(prompt: string, summary: string, previousCo
     const duration = Date.now() - startTime;
     console.error(`段落生成失败 (${duration}ms):`, error);
     
-    // 如果不是使用快速模型且错误类型适合降级，则抛出特定错误
-    if (!useFastModel && (error.message.includes('超时') || error.message.includes('不可用'))) {
-      throw new Error(`${selectedModel}模型响应超时，需要降级处理`);
+    // 规范化错误消息
+    if (error.name === 'AbortError') {
+      throw new Error('请求超时，请稍后重试');
+    } else if (error.message.includes('fetch')) {
+      throw new Error('网络连接失败，请检查网络连接');
     }
     
     throw error;
@@ -504,16 +566,20 @@ serve(async (req) => {
           writingContext
         );
       } else {
-        // 单段生成（包括3000-4000字的内容）
+        // 单段生成（包括3000-4000字的内容）- 使用重试机制
         console.log(`开始单段内容生成 - 要求长度: ${requestedLength}字`);
-        content = await generateSingleSegment(
-          prompt, 
-          summary || '', 
-          lastChapter || '', 
-          userId, 
-          writingPrompt, 
-          writingContext,
-          requestedLength // 直接传递请求的长度
+        content = await retryWithBackoff(
+          () => generateSingleSegment(
+            prompt, 
+            summary || '', 
+            lastChapter || '', 
+            userId, 
+            writingPrompt, 
+            writingContext,
+            requestedLength
+          ),
+          '单段内容生成',
+          3 // 单段生成使用3次重试
         );
       }
     } catch (error) {
