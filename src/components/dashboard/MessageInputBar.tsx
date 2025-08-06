@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { LoadingButton } from '@/components/ui/loading-button';
 import { Send, X, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
@@ -114,14 +115,16 @@ const MessageInputBar: React.FC<Props> = ({
             </Button>
           )}
           
-          <Button 
+          <LoadingButton 
             type="submit" 
             size="icon" 
+            variant="creative"
+            loading={isProcessing}
             disabled={isSendDisabled()}
-            className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-sm hover:shadow-md transition-all button-3d"
+            className="button-3d"
           >
             <Send className="h-4 w-4" />
-          </Button>
+          </LoadingButton>
         </form>
         <div className="text-xs text-muted-foreground text-center mt-2">
           {getHelpText()}
