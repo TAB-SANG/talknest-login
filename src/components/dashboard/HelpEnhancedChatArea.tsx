@@ -62,6 +62,11 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
     getSmartSuggestions,
     isProcessingHelp
   } = useAiHelper();
+  
+  // 实时监控状态变化
+  useEffect(() => {
+    console.log('状态更新:', { isProcessing, isProcessingHelp, currentAiTask, overlayVisible: isProcessing || isProcessingHelp });
+  }, [isProcessing, isProcessingHelp, currentAiTask]);
 
   // 时间格式化函数
   const formatTime = (timestamp: string | Date) => {
@@ -303,7 +308,7 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
       {/* 统一的AI思考覆盖层 */}
       <AiThinkingOverlay
         isVisible={isProcessing || isProcessingHelp}
-        taskType={isProcessingHelp ? 'help' : currentAiTask || mode}
+        taskType={isProcessingHelp ? 'help' : (currentAiTask || mode)}
         onCancel={cancelCurrentRequest}
         networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
       />

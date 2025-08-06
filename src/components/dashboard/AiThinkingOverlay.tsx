@@ -62,6 +62,8 @@ export const AiThinkingOverlay: React.FC<AiThinkingOverlayProps> = ({
   const progress = Math.min(((completedDuration + stageElapsedTime) / totalDuration) * 100, 95);
 
   useEffect(() => {
+    console.log('AiThinkingOverlay状态变化:', { isVisible, taskType, stages: stages.length });
+    
     if (!isVisible) {
       setCurrentStageIndex(0);
       setElapsedTime(0);
