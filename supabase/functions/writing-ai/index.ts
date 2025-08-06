@@ -57,12 +57,17 @@ async function generateContent(prompt: string, summary: string, lastChapter: str
 
   console.log('开始调用DeepSeek API');
   
+  // 添加超时控制
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 600000); // 10分钟API超时
+  
   const response = await fetch(API_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
     },
+    signal: controller.signal,
     body: JSON.stringify({
       model: 'deepseek-reasoner', // 升级到DeepSeek-R1-0528模型
       messages: [
@@ -74,6 +79,8 @@ async function generateContent(prompt: string, summary: string, lastChapter: str
       stream: false
     }),
   });
+  
+  clearTimeout(timeoutId);
 
   if (!response.ok) {
     const errorText = await response.text();

@@ -173,7 +173,7 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒API超时
+        const timeoutId = setTimeout(() => controller.abort(), 600000); // 10分钟API超时
         
         console.log(`大纲生成第${attempt}次尝试...`);
         
