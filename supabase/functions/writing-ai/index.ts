@@ -64,7 +64,7 @@ async function generateContent(prompt: string, summary: string, lastChapter: str
       'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
     },
     body: JSON.stringify({
-      model: 'deepseek-chat',
+      model: 'deepseek-reasoner', // 升级到DeepSeek-R1-0528模型
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userMessage }

@@ -38,7 +38,7 @@ serve(async (req) => {
       );
     }
     
-    console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528模型');
+    console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
     
     const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
 
@@ -119,7 +119,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('准备调用DeepSeek API进行摘要生成 - 使用deepseek-chat模型（优化稳定性）');
+    console.log('准备调用DeepSeek API进行摘要生成 - 使用deepseek-reasoner模型（R1-0528）');
 
     // 添加重试机制和超时控制
     let response;
@@ -140,7 +140,7 @@ serve(async (req) => {
             'User-Agent': 'Supabase-Functions/1.0'
           },
           body: JSON.stringify({
-            model: "deepseek-chat", // 改用稳定的chat模型
+            model: "deepseek-reasoner", // 升级到DeepSeek-R1-0528模型
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt }

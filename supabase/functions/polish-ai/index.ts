@@ -97,7 +97,7 @@ serve(async (req) => {
       );
     }
 
-    console.log('润色AI函数被调用 - 使用DeepSeek-R1-0528模型');
+    console.log('润色AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
     console.log('用户ID:', userId);
     console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
 
@@ -181,7 +181,7 @@ ${prompt}
       );
     }
 
-    console.log('准备调用DeepSeek API进行润色 - 使用deepseek-chat模型（优化稳定性）');
+    console.log('准备调用DeepSeek API进行润色 - 使用deepseek-reasoner模型（R1-0528）');
 
     // 添加重试机制和超时控制
     let response;
@@ -202,7 +202,7 @@ ${prompt}
             'User-Agent': 'Supabase-Functions/1.0'
           },
           body: JSON.stringify({
-            model: 'deepseek-chat', // 改用稳定的chat模型
+            model: 'deepseek-reasoner', // 升级到DeepSeek-R1-0528模型
             messages: [
               {
                 role: 'system',
