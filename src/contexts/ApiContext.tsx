@@ -16,14 +16,17 @@ interface ApiContextType {
   deleteConversation: (id: string) => void;
   updateConversationTitle: (id: string, title: string) => void;
   isProcessing: boolean;
+  currentAiTask: 'writing' | 'chat' | 'polish' | 'help' | null;
+  cancelCurrentRequest?: () => void;
 }
 
 const ApiContext = createContext<ApiContextType | undefined>(undefined);
 
 export function ApiProvider({ children }: { children: React.ReactNode }) {
-  const { sendMessageToAI, isProcessing } = useApiMessages();
+  const { sendMessageToAI, isProcessing, cancelCurrentRequest } = useApiMessages();
   const { conversations, setConversations } = useConversationStorage();
   const [currentConversation, setCurrentConversation] = useState<Conversation | null>(null);
+  const [currentAiTask, setCurrentAiTask] = useState<'writing' | 'chat' | 'polish' | 'help' | null>(null);
 
   const {
     createNewConversation,
@@ -48,6 +51,9 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    // 设置当前AI任务类型
+    setCurrentAiTask(mode);
+
     const newMessage: Message = {
       id: uid(),
       role: 'user',
@@ -69,6 +75,9 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
       console.error('AI回复失败，移除用户消息:', error);
       // Remove user message if AI response fails
       removeMessageFromConversation(newMessage.id);
+    } finally {
+      // 清除当前AI任务
+      setCurrentAiTask(null);
     }
   };
 
@@ -82,7 +91,9 @@ export function ApiProvider({ children }: { children: React.ReactNode }) {
         sendMessage,
         deleteConversation,
         updateConversationTitle,
-        isProcessing
+        isProcessing,
+        currentAiTask,
+        cancelCurrentRequest
       }}
     >
       {children}

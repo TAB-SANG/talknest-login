@@ -13,9 +13,10 @@ import { QuickHelpPanel } from '@/components/help/QuickHelpPanel';
 import { ChatMode } from '@/hooks/useChatMode';
 import { useSoftwareGuide } from '@/hooks/useSoftwareGuide';
 import { useAiHelper } from '@/hooks/useAiHelper';
-import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { AiThinkingOverlay } from './AiThinkingOverlay';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useApi } from '@/contexts/ApiContext';
 
 interface HelpEnhancedChatAreaProps {
   conversation: Conversation | null;
@@ -39,11 +40,13 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
   onModeChange
 }) => {
   const [message, setMessage] = useState('');
-  const [processingTime, setProcessingTime] = useState(0);
   const navigate = useNavigate();
   
   // 网络状态监控
   const { isConnected, connectionType } = useNetworkStatus();
+  
+  // 获取当前AI任务和取消功能
+  const { currentAiTask, cancelCurrentRequest } = useApi();
   
   const {
     quickHelp,
@@ -59,23 +62,6 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
     getSmartSuggestions,
     isProcessingHelp
   } = useAiHelper();
-  
-  // 处理时间跟踪
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isProcessing || isProcessingHelp) {
-      setProcessingTime(0);
-      interval = setInterval(() => {
-        setProcessingTime(prev => prev + 1);
-      }, 1000);
-    } else {
-      setProcessingTime(0);
-    }
-    
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isProcessing, isProcessingHelp]);
 
   // 时间格式化函数
   const formatTime = (timestamp: string | Date) => {
@@ -314,19 +300,13 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
         }}
       />
       
-      {/* 增强的加载指示器 */}
-      {(isProcessing || isProcessingHelp) && (
-        <div className="absolute inset-0 bg-black/20 flex items-center justify-center z-50">
-          <LoadingIndicator
-            isLoading={isProcessing || isProcessingHelp}
-            progress={processingTime > 0 ? Math.min((processingTime / 120) * 100, 95) : undefined}
-            estimatedTime={Math.max(0, 120 - processingTime)}
-            showProgress={processingTime > 10}
-            networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
-            className="bg-white shadow-lg"
-          />
-        </div>
-      )}
+      {/* 统一的AI思考覆盖层 */}
+      <AiThinkingOverlay
+        isVisible={isProcessing || isProcessingHelp}
+        taskType={isProcessingHelp ? 'help' : currentAiTask || mode}
+        onCancel={cancelCurrentRequest}
+        networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
+      />
     </div>
   );
 };

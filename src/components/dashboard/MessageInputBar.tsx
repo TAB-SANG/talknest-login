@@ -5,8 +5,7 @@ import { LoadingButton } from '@/components/ui/loading-button';
 import { Send, X, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
-import { LoadingIndicator } from '@/components/common/LoadingIndicator';
-import { WritingStatusIndicator } from './WritingStatusIndicator';
+// 移除导入，现在使用统一的 AiThinkingOverlay
 import ChapterOutlineSelector from './ChapterOutlineSelector';
 
 interface Props {
@@ -91,9 +90,6 @@ const MessageInputBar: React.FC<Props> = ({
 
   return (
     <>
-      {/* 写作状态指示器 */}
-      <WritingStatusIndicator isProcessing={isProcessing && mode === 'writing'} />
-      
       <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
         <form onSubmit={onSend} className="flex gap-2">
           <Input
