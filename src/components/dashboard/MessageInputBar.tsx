@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -7,6 +6,7 @@ import { Send, X, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
 import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+import { WritingStatusIndicator } from './WritingStatusIndicator';
 import ChapterOutlineSelector from './ChapterOutlineSelector';
 
 interface Props {
@@ -91,6 +91,9 @@ const MessageInputBar: React.FC<Props> = ({
 
   return (
     <>
+      {/* 写作状态指示器 */}
+      <WritingStatusIndicator isProcessing={isProcessing && mode === 'writing'} />
+      
       <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
         <form onSubmit={onSend} className="flex gap-2">
           <Input
@@ -121,7 +124,7 @@ const MessageInputBar: React.FC<Props> = ({
             variant="creative"
             loading={isProcessing}
             disabled={isSendDisabled()}
-            className="button-3d"
+            className="button-3d min-w-[120px]"
           >
             <Send className="h-4 w-4" />
           </LoadingButton>
@@ -133,6 +136,11 @@ const MessageInputBar: React.FC<Props> = ({
               <span>提示：点击 </span>
               <FileText className="inline h-3 w-3" />
               <span> 按钮可导入章纲文件</span>
+            </div>
+          )}
+          {isProcessing && mode === 'writing' && (
+            <div className="mt-2 text-primary font-medium">
+              ⚡ AI正在创作中，预计需要1-4分钟，请耐心等待...
             </div>
           )}
         </div>

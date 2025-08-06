@@ -101,6 +101,16 @@
   button {
     @apply transition-all duration-200;
   }
+
+  /* 自定义动画 */
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+  }
   
   /* 卡片样式增强 */
   .card-enhanced {

@@ -53,8 +53,13 @@ const LoadingButton = React.forwardRef<HTMLButtonElement, LoadingButtonProps>(
         disabled={disabled || loading}
         {...props}
       >
-        {loading && <Loader2 className="animate-spin" />}
-        {loading ? (loadingText || "处理中...") : children}
+        {loading && (
+          <div className="flex items-center gap-2">
+            <Loader2 className="animate-spin" />
+            <span className="text-xs">AI正在思考中...</span>
+          </div>
+        )}
+        {!loading && children}
       </Comp>
     )
   }
