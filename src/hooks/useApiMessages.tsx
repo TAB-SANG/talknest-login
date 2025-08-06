@@ -147,21 +147,20 @@ export function useApiMessages() {
 
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
-    // 设置合理的60秒超时时间
-    const timeoutMs = 60000; // 60秒超时，与实际服务能力匹配
+    // 设置合理的90秒超时时间，给AI更多处理时间
+    const timeoutMs = 90000; // 增加到90秒超时
     const controller = new AbortController();
     
-    // 只有在有必要时才清理之前的controller
+    // 重要修复：避免取消正在进行的请求
     if (currentAbortController && !currentAbortController.signal.aborted) {
-      console.log('取消之前的请求');
-      currentAbortController.abort('new_request_started');
+      console.log('发现正在进行的请求，但不会取消它以避免冲突');
     }
     setCurrentAbortController(controller);
     
     const timeoutId = setTimeout(() => {
       console.error(`前端请求超时 (${timeoutMs}ms)，中止请求`);
       if (!controller.signal.aborted) {
-        controller.abort();
+        controller.abort('timeout');
       }
     }, timeoutMs);
 
@@ -258,13 +257,24 @@ export function useApiMessages() {
       console.log(`开始发送请求到: ${apiUrl}`);
       const requestStartTime = Date.now();
       
-      // 发送API请求（带超时控制）
-      const response = await fetch(apiUrl, {
+      // 创建一个新的Promise来包装fetch请求，添加更好的错误处理
+      const fetchPromise = fetch(apiUrl, {
         method: 'POST',
         headers,
         body: JSON.stringify(requestBody),
         signal: controller.signal
+      }).catch(fetchError => {
+        console.error('Fetch请求失败:', fetchError);
+        // 如果是AbortError，保持原样抛出
+        if (fetchError.name === 'AbortError') {
+          throw fetchError;
+        }
+        // 其他网络错误，包装成更友好的错误信息
+        throw new Error('网络请求失败，请检查网络连接');
       });
+      
+      // 发送API请求（带超时控制）
+      const response = await fetchPromise;
 
       const requestDuration = Date.now() - requestStartTime;
       console.log(`写作AI响应状态: ${response.status} ${response.statusText}, 耗时: ${requestDuration}ms`);
@@ -321,15 +331,19 @@ export function useApiMessages() {
     } catch (error) {
       // 处理中止和超时错误
       if (error.name === 'AbortError') {
-        console.error(`第${attempt}次请求被中止/超时 (${timeoutMs}ms)`);
-        // 检查是否是用户主动取消或新请求取消
-        if (controller.signal.reason === 'user_cancelled') {
+        console.error(`第${attempt}次请求被中止/超时 (${timeoutMs}ms)，原因:`, controller.signal.reason);
+        
+        // 检查中止原因
+        if (controller.signal.reason === 'timeout') {
+          throw new Error(`AI服务响应超时(${timeoutMs/1000}秒)，请稍后重试`);
+        } else if (controller.signal.reason === 'user_cancelled') {
           throw new Error('用户取消了请求');
         } else if (controller.signal.reason === 'new_request_started') {
           throw new Error('请求被新请求取消');
         }
-        // 只有在超时情况下才显示超时错误
-        throw new Error(`AI服务响应超时，请稍后重试`);
+        
+        // 默认超时错误
+        throw new Error(`AI服务响应超时，请稍后重试。请检查网络连接和服务配置。`);
       }
       
       // 网络错误处理
