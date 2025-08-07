@@ -1,11 +1,13 @@
-import { supabase } from '@/integrations/supabase/client';
 import { ChapterOutlineFile } from '@/types/outline';
+import { UnifiedCloudService } from './UnifiedCloudService';
 
 export class CloudChapterOutlineService {
   private userId: string;
+  private cloudService: UnifiedCloudService;
 
   constructor(userId: string) {
     this.userId = userId;
+    this.cloudService = new UnifiedCloudService(userId);
   }
 
   /**
@@ -15,52 +17,34 @@ export class CloudChapterOutlineService {
     try {
       console.log('保存章纲文件到云端:', file.name);
       
-      // 检查是否已存在同名文件
-      const { data: existing } = await supabase
-        .from('novels')
-        .select('id')
-        .eq('user_id', this.userId)
-        .eq('title', file.name)
-        .not('outline', 'is', null)
-        .maybeSingle();
-
-      // 准备要保存的数据
-      const saveData = {
-        title: file.name,
-        description: `章纲文件 - ${file.name}`,
-        outline: {
-          ...file,
-          type: 'chapter_outline'
-        } as any,
-        user_id: this.userId,
-        updated_at: new Date().toISOString()
+      // 准备章纲文件数据
+      const chapterOutlineData = {
+        name: file.name,
+        type: 'chapter_outline' as const,
+        content: {
+          id: file.id,
+          name: file.name,
+          sourceOutlineId: file.sourceOutlineId,
+          sourceOutlineName: file.sourceOutlineName,
+          chapters: file.chapters,
+          totalChapters: file.totalChapters,
+          currentBatch: file.currentBatch,
+          textContent: file.textContent,
+          createdAt: file.createdAt,
+          updatedAt: file.updatedAt
+        },
+        size: JSON.stringify(file).length
       };
 
-      if (existing) {
-        // 更新现有文件
-        const { error } = await supabase
-          .from('novels')
-          .update(saveData)
-          .eq('id', existing.id);
-
-        if (error) {
-          console.error('更新云端章纲文件失败:', error);
-          return false;
-        }
+      const success = await this.cloudService.uploadFile(chapterOutlineData);
+      
+      if (success) {
+        console.log('保存章纲文件到云端成功');
       } else {
-        // 创建新文件
-        const { error } = await supabase
-          .from('novels')
-          .insert(saveData);
-
-        if (error) {
-          console.error('保存章纲文件到云端失败:', error);
-          return false;
-        }
+        console.error('保存章纲文件到云端失败');
       }
       
-      console.log('保存章纲文件到云端成功');
-      return true;
+      return success;
     } catch (error) {
       console.error('保存章纲文件到云端异常:', error);
       return false;
@@ -74,39 +58,30 @@ export class CloudChapterOutlineService {
     try {
       console.log('从云端加载章纲文件');
       
-      const { data, error } = await supabase
-        .from('novels')
-        .select('id, title, outline, description, created_at, updated_at')
-        .eq('user_id', this.userId)
-        .not('outline', 'is', null)
-        .order('updated_at', { ascending: false });
+      const cloudFiles = await this.cloudService.loadAllFiles();
       
-      if (error) {
-        console.error('从云端加载章纲文件失败:', error);
-        return [];
-      }
-      
-      const cloudFiles: ChapterOutlineFile[] = data
-        .filter(item => item.outline !== null && (item.outline as any)?.type === 'chapter_outline')
-        .map(item => {
-          const chapterOutline = item.outline as any;
+      // 过滤出章纲文件并转换格式
+      const chapterOutlineFiles: ChapterOutlineFile[] = cloudFiles
+        .filter(file => file.type === 'chapter_outline')
+        .map(file => {
+          const content = file.content as any;
           return {
-            id: `cloud-${item.id}`,
-            name: item.title,
-            sourceOutlineId: chapterOutline.sourceOutlineId,
-            sourceOutlineName: chapterOutline.sourceOutlineName,
-            chapters: chapterOutline.chapters || [],
-            totalChapters: chapterOutline.totalChapters || 0,
-            currentBatch: chapterOutline.currentBatch || 0,
-            textContent: chapterOutline.textContent || '',
-            createdAt: item.created_at,
-            updatedAt: item.updated_at,
+            id: `cloud-${file.id}`,
+            name: file.name,
+            sourceOutlineId: content.sourceOutlineId,
+            sourceOutlineName: content.sourceOutlineName,
+            chapters: content.chapters || [],
+            totalChapters: content.totalChapters || 0,
+            currentBatch: content.currentBatch || 0,
+            textContent: content.textContent || '',
+            createdAt: file.createdAt,
+            updatedAt: file.updatedAt,
             isCloudFile: true
           };
         });
       
-      console.log('从云端加载章纲文件:', cloudFiles.length, '个');
-      return cloudFiles;
+      console.log('从云端加载章纲文件:', chapterOutlineFiles.length, '个');
+      return chapterOutlineFiles;
     } catch (error) {
       console.error('从云端加载章纲文件异常:', error);
       return [];
@@ -121,22 +96,15 @@ export class CloudChapterOutlineService {
       // 提取真实的数据库ID
       const dbId = fileId.replace('cloud-', '');
       
-      const { error } = await supabase
-        .from('novels')
-        .update({
-          outline: null,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', dbId)
-        .eq('user_id', this.userId);
+      const success = await this.cloudService.deleteFile(dbId);
       
-      if (error) {
-        console.error('删除云端章纲文件失败:', error);
-        return false;
+      if (success) {
+        console.log('删除云端章纲文件成功');
+      } else {
+        console.error('删除云端章纲文件失败');
       }
       
-      console.log('删除云端章纲文件成功');
-      return true;
+      return success;
     } catch (error) {
       console.error('删除云端章纲文件异常:', error);
       return false;
@@ -151,26 +119,32 @@ export class CloudChapterOutlineService {
       // 提取真实的数据库ID
       const dbId = fileId.replace('cloud-', '');
       
-      const { error } = await supabase
-        .from('novels')
-        .update({
-          title: file.name,
-          outline: {
-            ...file,
-            type: 'chapter_outline'
-          } as any,
-          updated_at: new Date().toISOString()
-        })
-        .eq('id', dbId)
-        .eq('user_id', this.userId);
+      const updateData = {
+        name: file.name,
+        content: {
+          id: file.id,
+          name: file.name,
+          sourceOutlineId: file.sourceOutlineId,
+          sourceOutlineName: file.sourceOutlineName,
+          chapters: file.chapters,
+          totalChapters: file.totalChapters,
+          currentBatch: file.currentBatch,
+          textContent: file.textContent,
+          createdAt: file.createdAt,
+          updatedAt: file.updatedAt
+        },
+        size: JSON.stringify(file).length
+      };
       
-      if (error) {
-        console.error('更新云端章纲文件失败:', error);
-        return false;
+      const success = await this.cloudService.updateFile(dbId, updateData);
+      
+      if (success) {
+        console.log('更新云端章纲文件成功');
+      } else {
+        console.error('更新云端章纲文件失败');
       }
       
-      console.log('更新云端章纲文件成功');
-      return true;
+      return success;
     } catch (error) {
       console.error('更新云端章纲文件异常:', error);
       return false;

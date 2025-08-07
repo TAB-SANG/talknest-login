@@ -199,7 +199,7 @@ const UnifiedCloudManager: React.FC = () => {
             navigate('/chapter-outline-library', { 
               state: { 
                 cloudFile: file,
-                loadAction: 'loadCloudFile'
+                loadAction: 'loadCloudChapterOutline'
               } 
             });
             break;
@@ -249,6 +249,8 @@ const UnifiedCloudManager: React.FC = () => {
         return <PenTool className="h-4 w-4 text-purple-500" />;
       case 'tags':
         return <Tags className="h-4 w-4 text-green-500" />;
+      case 'chapter_outline':
+        return <BookOpen className="h-4 w-4 text-orange-500" />;
       default:
         return <FileText className="h-4 w-4 text-gray-500" />;
     }
@@ -260,7 +262,8 @@ const UnifiedCloudManager: React.FC = () => {
       novel: '小说',
       settings: '设置',
       outline: '大纲',
-      tags: '标签'
+      tags: '标签',
+      chapter_outline: '章纲'
     }[type] || '未知';
 
     const subtypeLabel = subtype ? ` - ${subtype}` : '';
@@ -331,11 +334,12 @@ const UnifiedCloudManager: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="all">全部 ({files.length})</TabsTrigger>
               <TabsTrigger value="novel">小说 ({groupedFiles.novel?.length || 0})</TabsTrigger>
               <TabsTrigger value="settings">设置 ({groupedFiles.settings?.length || 0})</TabsTrigger>
               <TabsTrigger value="outline">大纲 ({groupedFiles.outline?.length || 0})</TabsTrigger>
+              <TabsTrigger value="chapter_outline">章纲 ({groupedFiles.chapter_outline?.length || 0})</TabsTrigger>
               <TabsTrigger value="tags">标签 ({groupedFiles.tags?.length || 0})</TabsTrigger>
             </TabsList>
             
@@ -407,7 +411,7 @@ const UnifiedCloudManager: React.FC = () => {
               </ScrollArea>
             </TabsContent>
             
-            {(['novel', 'settings', 'outline', 'tags'] as const).map((fileType) => (
+            {(['novel', 'settings', 'outline', 'chapter_outline', 'tags'] as const).map((fileType) => (
               <TabsContent key={fileType} value={fileType}>
                 <ScrollArea className="h-[400px]">
                   {!groupedFiles[fileType] || groupedFiles[fileType].length === 0 ? (

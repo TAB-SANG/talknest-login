@@ -47,7 +47,7 @@ const ChapterOutlineLibrary = () => {
   // 处理云端文件加载
   useEffect(() => {
     const state = location.state as any;
-    if (state?.cloudFile && state?.loadAction) {
+    if (state?.cloudFile && state?.loadAction === 'loadCloudChapterOutline') {
       handleCloudFileLoad(state.cloudFile);
       // 清除location state以避免重复加载
       window.history.replaceState({}, document.title);
@@ -69,6 +69,15 @@ const ChapterOutlineLibrary = () => {
       
       const content = cloudFile.content;
       
+      // 检查本地是否已存在同名文件
+      const existingFiles = ChapterOutlineService.getSortedFiles();
+      const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+      
+      if (existingFile) {
+        toast.error(`本地已存在名为 "${cloudFile.name}" 的章纲文件`);
+        return;
+      }
+      
       // 检查是否有章纲数据
       if (content.chapters && Array.isArray(content.chapters)) {
         // 创建新的章纲文件
@@ -87,11 +96,13 @@ const ChapterOutlineLibrary = () => {
               ...newFile,
               chapters: content.chapters,
               textContent: content.textContent || '',
-              totalChapters: content.totalChapters || content.chapters.length
+              totalChapters: content.totalChapters || content.chapters.length,
+              currentBatch: content.currentBatch || 0
             });
             
-            // 重新加载文件列表
+            // 重新加载文件列表并选中新文件
             loadFiles();
+            selectFile(newFile.id);
             toast.success(`章纲文件 "${fileName}" 已成功从云端加载`);
           }
         } else {
