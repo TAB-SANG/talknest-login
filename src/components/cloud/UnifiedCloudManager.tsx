@@ -140,7 +140,7 @@ const UnifiedCloudManager: React.FC = () => {
             navigate('/novel-editor', { 
               state: { 
                 cloudFile: file,
-                loadAction: 'loadCloudFile'
+                loadAction: 'load_novel'
               } 
             });
             break;

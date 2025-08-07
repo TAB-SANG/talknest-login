@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +32,7 @@ type KnowledgeEntry = {
 
 const KnowledgeBase = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const [entries, setEntries] = useState<KnowledgeEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -82,6 +83,63 @@ const KnowledgeBase = () => {
       setViewingFile(null);
     };
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.cloudFile && state?.loadAction) {
+      console.log('检测到云端标签文件加载请求:', state.cloudFile);
+      handleCloudFileLoad(state.cloudFile);
+      // 清除location state以避免重复加载
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  const handleCloudFileLoad = async (cloudFile: any) => {
+    try {
+      console.log('开始加载云端标签文件:', {
+        name: cloudFile.name,
+        type: cloudFile.type,
+        contentKeys: Object.keys(cloudFile.content || {})
+      });
+      
+      if (cloudFile.type !== 'tags') {
+        toast.error('该文件不是标签文件');
+        return;
+      }
+      
+      const content = cloudFile.content;
+      
+      // 检查是否有标签维度数据
+      if (content.dimensions && Array.isArray(content.dimensions)) {
+        // 使用TagDimensionsFileService保存标签维度文件
+        const success = TagDimensionsFileService.saveFile(
+          cloudFile.name,
+          content.dimensions.join('，'),
+          content.dimensions
+        );
+        
+        if (success) {
+          refreshFiles();
+          toast.success(`标签维度文件 "${cloudFile.name}" 已成功加载`);
+        } else {
+          toast.error('保存标签维度文件失败');
+        }
+      } 
+      // 检查是否有知识库条目数据
+      else if (content.entries && Array.isArray(content.entries)) {
+        await handleBulkImport(content.entries);
+        toast.success(`标签库数据 "${cloudFile.name}" 已成功导入`);
+      }
+      else {
+        toast.error('云端文件数据格式不支持');
+      }
+      
+    } catch (error) {
+      console.error('加载云端标签文件失败:', error);
+      toast.error('加载云端标签文件失败');
+    }
+  };
 
   // Fetch knowledge base entries
   const fetchEntries = async () => {
