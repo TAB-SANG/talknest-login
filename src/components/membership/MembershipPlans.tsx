@@ -14,10 +14,10 @@ import { useNavigate } from 'react-router-dom';
 const MEMBERSHIP_TIERS: MembershipTier[] = [
 {
   id: 'trial',
-  name: '试用会员',
+  name: '测试阶段会员',
   price: 1,
-  wordLimit: 10000, // 1万token
-  features: ['每月1万token', '基础AI模型', '每月限购一次', '试用专享']
+  wordLimit: 500000, // 50万token
+  features: ['每月50万token', '基础AI模型', '每月限购一次', '测试专享']
 }, {
   id: 'basic',
   name: '基础会员',
@@ -109,7 +109,7 @@ export const MembershipPlans = ({
       // 检查试用会员购买限制
       const canPurchase = await checkTrialPurchaseLimit(tierId);
       if (!canPurchase) {
-        toast.error('试用会员每月只能购买一次，请下月再试');
+        toast.error('测试阶段会员每月只能购买一次，请下月再试');
         return;
       }
 
