@@ -9,12 +9,13 @@ import { useAuth } from '@/hooks/useAuth';
 interface CloudUploadButtonProps {
   data: any;
   fileName: string;
-  fileType: 'novel' | 'settings' | 'outline' | 'tags';
+  fileType: 'novel' | 'settings' | 'outline' | 'tags' | 'chapter_outline';
   fileSubtype?: string;
   variant?: 'default' | 'outline' | 'ghost';
   size?: 'default' | 'sm' | 'lg';
   className?: string;
   onSuccess?: () => void;
+  children?: React.ReactNode;
 }
 
 const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
@@ -25,7 +26,8 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
   variant = 'outline',
   size = 'sm',
   className = '',
-  onSuccess
+  onSuccess,
+  children
 }) => {
   const { user } = useAuth();
   const [uploading, setUploading] = useState(false);
@@ -101,7 +103,7 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
       ) : (
         <Cloud className="h-4 w-4" />
       )}
-      上传到云端
+      {children || '上传到云端'}
     </Button>
   );
 };

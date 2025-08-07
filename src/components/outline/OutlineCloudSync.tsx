@@ -3,6 +3,8 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { OutlineRule } from '@/types/outline';
+import { ChapterOutlineFile } from '@/types/outline';
+import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
 
 interface OutlineCloudSyncProps {
   rules: OutlineRule[];
@@ -17,6 +19,7 @@ const OutlineCloudSync: React.FC<OutlineCloudSyncProps> = ({
   generatedOutline,
   onUploadSuccess 
 }) => {
+  const { files: chapterOutlineFiles } = useChapterOutlineOperations();
   // 准备规则数据
   const prepareRulesData = () => {
     return {
@@ -32,6 +35,22 @@ const OutlineCloudSync: React.FC<OutlineCloudSyncProps> = ({
       outline: generatedOutline,
       basedOnRules: rules.length,
       fileName: fileName || '生成的大纲'
+    };
+  };
+
+  // 准备章纲文件数据
+  const prepareChapterOutlineData = (file: ChapterOutlineFile) => {
+    return {
+      id: file.id,
+      name: file.name,
+      sourceOutlineId: file.sourceOutlineId,
+      sourceOutlineName: file.sourceOutlineName,
+      chapters: file.chapters,
+      totalChapters: file.totalChapters,
+      currentBatch: file.currentBatch,
+      textContent: file.textContent,
+      createdAt: file.createdAt,
+      updatedAt: file.updatedAt
     };
   };
 
@@ -64,6 +83,26 @@ const OutlineCloudSync: React.FC<OutlineCloudSyncProps> = ({
             variant="ghost"
             className="w-full"
           />
+        )}
+
+        {/* 上传章纲文件 */}
+        {chapterOutlineFiles.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">章纲文件</p>
+            {chapterOutlineFiles.map((file) => (
+              <CloudUploadButton
+                key={file.id}
+                data={prepareChapterOutlineData(file)}
+                fileName={file.name}
+                fileType="chapter_outline"
+                onSuccess={onUploadSuccess}
+                variant="outline"
+                className="w-full justify-start"
+              >
+                📋 {file.name} ({file.chapters.length}章)
+              </CloudUploadButton>
+            ))}
+          </div>
         )}
       </CardContent>
     </Card>
