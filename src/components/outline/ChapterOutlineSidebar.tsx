@@ -68,7 +68,7 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
   const [showCreateInput, setShowCreateInput] = useState(false);
   const [showCloudSync, setShowCloudSync] = useState(false);
   
-  const { isLoggedIn } = useCloudChapterOutline();
+  const { isLoggedIn, uploadToCloud } = useCloudChapterOutline();
 
   const handleDeleteClick = (file: ChapterOutlineFile, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -256,9 +256,12 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
                           </DropdownMenuItem>
                           {isLoggedIn && !file.isCloudFile && (
                             <DropdownMenuItem 
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                setShowCloudSync(true);
+                                const success = await uploadToCloud(file);
+                                if (success && onRefresh) {
+                                  onRefresh();
+                                }
                               }}
                             >
                               <CloudUpload className="h-4 w-4 mr-2" />
