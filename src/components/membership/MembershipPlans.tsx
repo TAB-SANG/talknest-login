@@ -31,14 +31,14 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   wordLimit: 1000000, // 100万token
   isPopular: true,
   discountPercentage: 15,
-  features: ['每月100万token', '无限小说数量', '基础AI模型', '优先生成队列', '会员专属优先客服']
+  features: ['每月100万token', '可更换AI模型', '会员专属优先客服']
 }, {
   id: 'ultimate',
   name: 'SVIP会员',
   price: 225,
   wordLimit: 2000000, // 200万token
   discountPercentage: 20,
-  features: ['每月200万token', '无限小说数量', '个性化AI模型调优', '最高优先生成队列', '24小时会员专享客服']
+  features: ['每月200万token', '可更换AI模型', '会员专属优先客服', '私人订制功能一次']
 }];
 
 export interface MembershipPlansProps {
