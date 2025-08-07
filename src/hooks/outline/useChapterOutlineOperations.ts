@@ -1,17 +1,32 @@
 import { useState, useEffect } from 'react';
 import { ChapterOutlineFile } from '@/types/outline';
 import { ChapterOutlineService } from '@/services/ChapterOutlineService';
+import { useCloudChapterOutline } from './useCloudChapterOutline';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 
 export const useChapterOutlineOperations = () => {
   const [files, setFiles] = useState<ChapterOutlineFile[]>([]);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [cloudFiles, setCloudFiles] = useState<ChapterOutlineFile[]>([]);
+  
+  const { user } = useAuth();
+  const cloudService = useCloudChapterOutline();
 
   // 加载所有章纲文件
-  const loadFiles = () => {
+  const loadFiles = async () => {
     try {
-      const allFiles = ChapterOutlineService.getSortedFiles();
+      const localFiles = ChapterOutlineService.getSortedFiles();
+      let allFiles = [...localFiles];
+
+      // 如果用户已登录，也加载云端文件
+      if (user) {
+        const cloudFiles = await cloudService.loadFromCloud();
+        setCloudFiles(cloudFiles);
+        allFiles = [...localFiles, ...cloudFiles];
+      }
+
       setFiles(allFiles);
       console.log('加载章纲文件:', allFiles.length, '个');
     } catch (error) {
@@ -34,7 +49,7 @@ export const useChapterOutlineOperations = () => {
     return () => {
       window.removeEventListener('chapter-outline-saved', handleChapterOutlineSaved);
     };
-  }, []);
+  }, [user]);
 
   // 选择文件
   const selectFile = (fileId: string) => {
@@ -62,9 +77,18 @@ export const useChapterOutlineOperations = () => {
   };
 
   // 删除文件
-  const deleteFile = (fileId: string) => {
+  const deleteFile = async (fileId: string) => {
     try {
-      const success = ChapterOutlineService.deleteFile(fileId);
+      let success = false;
+
+      if (fileId.startsWith('cloud-')) {
+        // 删除云端文件
+        success = await cloudService.deleteFromCloud(fileId);
+      } else {
+        // 删除本地文件
+        success = ChapterOutlineService.deleteFile(fileId);
+      }
+
       if (success) {
         loadFiles();
         if (selectedFileId === fileId) {
@@ -194,6 +218,7 @@ export const useChapterOutlineOperations = () => {
 
   return {
     files,
+    cloudFiles,
     selectedFileId,
     loading,
     loadFiles,
@@ -205,6 +230,7 @@ export const useChapterOutlineOperations = () => {
     deleteChapter,
     updateTextContent,
     getSelectedFile,
-    exportChapterOutline
+    exportChapterOutline,
+    cloudService
   };
 };

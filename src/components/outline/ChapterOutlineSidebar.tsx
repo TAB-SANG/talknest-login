@@ -11,7 +11,9 @@ import {
   Download,
   Plus,
   Clock,
-  Hash
+  Hash,
+  Cloud,
+  CloudUpload
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -30,6 +32,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { ChapterOutlineFile } from '@/types/outline';
+import ChapterOutlineCloudSync from './ChapterOutlineCloudSync';
+import { Badge } from '@/components/ui/badge';
+import { useCloudChapterOutline } from '@/hooks/outline/useCloudChapterOutline';
 
 interface ChapterOutlineSidebarProps {
   files: ChapterOutlineFile[];
@@ -39,6 +44,7 @@ interface ChapterOutlineSidebarProps {
   onRename: (fileId: string, newName: string) => void;
   onExport: (fileId: string) => void;
   onCreate: (name: string) => void;
+  onRefresh?: () => void;
 }
 
 const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
@@ -48,7 +54,8 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
   onDelete,
   onRename,
   onExport,
-  onCreate
+  onCreate,
+  onRefresh
 }) => {
   const [deleteDialog, setDeleteDialog] = useState<{ isOpen: boolean; fileId: string; fileName: string }>({
     isOpen: false,
@@ -59,6 +66,9 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
   const [editingName, setEditingName] = useState('');
   const [newFileName, setNewFileName] = useState('');
   const [showCreateInput, setShowCreateInput] = useState(false);
+  const [showCloudSync, setShowCloudSync] = useState(false);
+  
+  const { isLoggedIn } = useCloudChapterOutline();
 
   const handleDeleteClick = (file: ChapterOutlineFile, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -244,6 +254,17 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
                             <Download className="h-4 w-4 mr-2" />
                             导出
                           </DropdownMenuItem>
+                          {isLoggedIn && !file.isCloudFile && (
+                            <DropdownMenuItem 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setShowCloudSync(true);
+                              }}
+                            >
+                              <CloudUpload className="h-4 w-4 mr-2" />
+                              上传到云端
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem 
                             onClick={(e) => handleDeleteClick(file, e)}
                             className="text-destructive"
@@ -259,16 +280,22 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
 
                 {editingId !== file.id && (
                   <CardContent className="p-3 pt-0">
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Hash className="h-3 w-3" />
-                        <span>{file.totalChapters}章</span>
+                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Hash className="h-3 w-3" />
+                          <span>{file.totalChapters}章</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          <span>{formatDate(file.updatedAt)}</span>
+                        </div>
+                        {file.isCloudFile && (
+                          <Badge variant="secondary" className="text-xs">
+                            <Cloud className="h-2 w-2 mr-1" />
+                            云端
+                          </Badge>
+                        )}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        <span>{formatDate(file.updatedAt)}</span>
-                      </div>
-                    </div>
                   </CardContent>
                 )}
               </Card>
@@ -276,6 +303,36 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
           )}
         </div>
       </ScrollArea>
+
+      {/* 云端同步功能 */}
+      {isLoggedIn && (
+        <div className="p-4 border-t">
+          <Button
+            onClick={() => setShowCloudSync(!showCloudSync)}
+            variant="outline"
+            size="sm"
+            className="w-full"
+          >
+            <Cloud className="h-4 w-4 mr-2" />
+            云端同步
+          </Button>
+          
+          {showCloudSync && (
+            <div className="mt-4">
+              <ChapterOutlineCloudSync
+                localFiles={files}
+                onUploadSuccess={() => {
+                  onRefresh?.();
+                  setShowCloudSync(false);
+                }}
+                onLoadSuccess={() => {
+                  onRefresh?.();
+                }}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <AlertDialog open={deleteDialog.isOpen} onOpenChange={(open) => !open && setDeleteDialog({ isOpen: false, fileId: '', fileName: '' })}>
         <AlertDialogContent>

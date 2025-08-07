@@ -117,6 +117,7 @@ const ChapterOutlineLibrary = () => {
       onRename={renameFile}
       onExport={exportChapterOutline}
       onCreate={createFile}
+      onRefresh={loadFiles}
     />
   );
 

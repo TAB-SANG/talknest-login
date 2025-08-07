@@ -62,4 +62,6 @@ export interface ChapterOutlineFile {
   updatedAt: string;
   // 新增文本内容字段，用于连续显示
   textContent?: string;
+  // 云端文件标记
+  isCloudFile?: boolean;
 }
