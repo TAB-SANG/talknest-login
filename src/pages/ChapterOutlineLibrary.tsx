@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
 import ChapterOutlineSidebar from '@/components/outline/ChapterOutlineSidebar';
@@ -10,9 +10,12 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { Menu } from 'lucide-react';
+import { toast } from 'sonner';
+import { ChapterOutlineService } from '@/services/ChapterOutlineService';
 
 const ChapterOutlineLibrary = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
   const isMobile = useIsMobile();
   
@@ -27,7 +30,8 @@ const ChapterOutlineLibrary = () => {
     updateChapter,
     deleteChapter,
     getSelectedFile,
-    exportChapterOutline
+    exportChapterOutline,
+    loadFiles
   } = useChapterOutlineOperations();
 
   const handleBackToDashboard = () => {
@@ -39,6 +43,69 @@ const ChapterOutlineLibrary = () => {
   };
 
   const selectedFile = getSelectedFile();
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as any;
+    if (state?.cloudFile && state?.loadAction) {
+      handleCloudFileLoad(state.cloudFile);
+      // 清除location state以避免重复加载
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
+
+  const handleCloudFileLoad = async (cloudFile: any) => {
+    try {
+      console.log('加载云端章纲文件:', {
+        name: cloudFile.name,
+        type: cloudFile.type,
+        contentKeys: Object.keys(cloudFile.content || {})
+      });
+      
+      if (cloudFile.type !== 'chapter_outline') {
+        toast.error('该文件不是章纲文件');
+        return;
+      }
+      
+      const content = cloudFile.content;
+      
+      // 检查是否有章纲数据
+      if (content.chapters && Array.isArray(content.chapters)) {
+        // 创建新的章纲文件
+        const fileName = cloudFile.name;
+        const sourceOutlineId = content.sourceOutlineId;
+        const sourceOutlineName = content.sourceOutlineName;
+        
+        const success = createFile(fileName, sourceOutlineId, sourceOutlineName);
+        if (success) {
+          // 获取创建的文件并更新其章节内容
+          const files = ChapterOutlineService.getSortedFiles();
+          const newFile = files.find(f => f.name === fileName);
+          if (newFile) {
+            // 更新文件的章节数据
+            ChapterOutlineService.updateFile(newFile.id, {
+              ...newFile,
+              chapters: content.chapters,
+              textContent: content.textContent || '',
+              totalChapters: content.totalChapters || content.chapters.length
+            });
+            
+            // 重新加载文件列表
+            loadFiles();
+            toast.success(`章纲文件 "${fileName}" 已成功从云端加载`);
+          }
+        } else {
+          toast.error('创建章纲文件失败');
+        }
+      } else {
+        toast.error('云端文件数据格式不支持');
+      }
+      
+    } catch (error) {
+      console.error('加载云端章纲文件失败:', error);
+      toast.error('加载云端章纲文件失败');
+    }
+  };
 
   // 侧边栏组件
   const sidebarContent = (

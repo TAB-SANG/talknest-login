@@ -194,6 +194,16 @@ const UnifiedCloudManager: React.FC = () => {
             }
             break;
           
+          case 'chapter_outline':
+            console.log('导航到章纲库，传递数据:', file.content);
+            navigate('/chapter-outline-library', { 
+              state: { 
+                cloudFile: file,
+                loadAction: 'loadCloudFile'
+              } 
+            });
+            break;
+          
           case 'tags':
             console.log('导航到知识库，传递数据:', file.content);
             navigate('/knowledge-base', { 

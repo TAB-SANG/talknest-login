@@ -299,4 +299,34 @@ export class ChapterOutlineService {
   static getFileCount(): number {
     return this.getAllFiles().length;
   }
+
+  /**
+   * 更新整个文件
+   */
+  static updateFile(fileId: string, updatedFile: ChapterOutlineFile): boolean {
+    try {
+      const files = this.getAllFiles();
+      const fileIndex = files.findIndex(file => file.id === fileId);
+      
+      if (fileIndex === -1) {
+        console.error('章纲文件不存在');
+        return false;
+      }
+      
+      files[fileIndex] = {
+        ...updatedFile,
+        updatedAt: new Date().toISOString()
+      };
+      
+      // 更新文本内容
+      files[fileIndex].textContent = this.generateTextContent(files[fileIndex]);
+      
+      localStorage.setItem(CHAPTER_OUTLINES_KEY, JSON.stringify(files));
+      console.log('更新章纲文件成功');
+      return true;
+    } catch (error) {
+      console.error('更新章纲文件失败:', error);
+      return false;
+    }
+  }
 }

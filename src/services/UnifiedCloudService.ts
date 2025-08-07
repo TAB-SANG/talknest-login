@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 export interface CloudFile {
   id: string;
   name: string;
-  type: 'novel' | 'settings' | 'outline' | 'tags';
+  type: 'novel' | 'settings' | 'outline' | 'tags' | 'chapter_outline';
   subtype?: string;
   content: any;
   size: number;
