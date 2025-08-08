@@ -27,16 +27,16 @@ export function useNetworkStatus() {
   const checkConnectivity = async (): Promise<boolean> => {
     try {
       // 使用多个测试端点提高可靠性
+      const origin = window.location.origin;
       const testEndpoints = [
-        'https://httpbin.org/status/200',
-        'https://jsonplaceholder.typicode.com/posts/1',
-        'https://api.github.com/zen'
+        `${origin}/robots.txt`,
+        'https://fsbrmyqvzfbndwtkiugd.supabase.co'
       ];
 
       for (const endpoint of testEndpoints) {
         try {
           const response = await fetch(endpoint, {
-            method: 'HEAD',
+            method: 'GET',
             mode: 'no-cors',
             cache: 'no-cache',
             signal: AbortSignal.timeout(3000)

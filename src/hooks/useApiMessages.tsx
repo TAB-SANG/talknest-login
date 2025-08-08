@@ -261,6 +261,33 @@ export function useApiMessages() {
       headers.append('x-client-info', 'web-client');
       
       console.log(`开始发送请求到: ${apiUrl}`);
+      
+      // 优先使用 Supabase Functions 客户端调用（自动携带会话，更稳健）
+      try {
+        const { supabase } = await import('@/integrations/supabase/client');
+        const invokeStart = Date.now();
+        const { data: invokeData, error: invokeError } = await supabase.functions.invoke('writing-ai', {
+          body: requestBody,
+          headers: { 'x-client-info': 'web-client' }
+        });
+        const requestDuration = Date.now() - invokeStart;
+        if (invokeError) {
+          throw invokeError;
+        }
+        const content = (invokeData as any)?.content || '';
+        console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功（functions.invoke）:`, {
+          length: content.length,
+          mode: (invokeData as any)?.mode,
+          model: (invokeData as any)?.model_used,
+          duration: requestDuration
+        });
+        // 触发token使用量更新
+        triggerAIComplete();
+        return content;
+      } catch (invokeErr) {
+        console.warn('functions.invoke 调用失败，回退到 fetch:', invokeErr);
+      }
+      
       const requestStartTime = Date.now();
       
       // 创建一个新的Promise来包装fetch请求，添加更好的错误处理
@@ -272,11 +299,11 @@ export function useApiMessages() {
       }).catch(fetchError => {
         console.error('Fetch请求失败:', fetchError);
         // 如果是AbortError，保持原样抛出
-        if (fetchError.name === 'AbortError') {
+        if ((fetchError as any).name === 'AbortError') {
           throw fetchError;
         }
         // 其他网络错误，包装成更友好的错误信息
-        throw new Error('网络请求失败，请检查网络连接');
+        throw new Error('网络请求失败，请检查网络连接或更换更近的节点(HK/SG/JP)后重试');
       });
       
       // 发送API请求（带超时控制）
@@ -289,7 +316,7 @@ export function useApiMessages() {
         let errorMessage = '生成内容失败';
         try {
           const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
+          errorMessage = (errorData as any).error || errorMessage;
           console.error('错误响应数据:', errorData);
           console.error('请求详情:', {
             url: apiUrl,
@@ -321,12 +348,12 @@ export function useApiMessages() {
       }
 
       const data = await response.json();
-      const content = data.content || '';
+      const content = (data as any).content || '';
       
-      console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功:`, {
+      console.log(`${mode === 'chat' ? '对话' : '章节'}内容生成成功(fetch):`, {
         length: content.length,
-        mode: data.mode,
-        model: data.model_used,
+        mode: (data as any).mode,
+        model: (data as any).model_used,
         duration: requestDuration
       });
       
