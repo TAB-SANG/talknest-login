@@ -24,6 +24,7 @@ import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOp
 import ChapterOutlineDialog from '@/components/outline/ChapterOutlineDialog';
 import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
 import OutlineFileSelectDialog from '@/components/outline/OutlineFileSelectDialog';
+import { ChapterOutlineService } from '@/services/ChapterOutlineService';
 
 // 新增导入按钮组件
 const ImportButton = ({ onClick }: { onClick: () => void }) => (
@@ -163,6 +164,59 @@ const OutlineLibrary = () => {
   const handleCloudFileLoad = async (state: any) => {
     try {
       const { cloudFile, loadAction, rules: cloudRules, fileName: cloudFileName, outlineContent } = state;
+
+      // 先处理章纲文件的加载
+      if (loadAction === 'loadCloudChapterOutline') {
+        if (cloudFile.type !== 'chapter_outline') {
+          toast.error('该文件不是章纲文件，无法加载到章纲库');
+          return;
+        }
+        const content = cloudFile.content || {};
+
+        // 校验数据
+        if (!Array.isArray(content.chapters)) {
+          toast.error('云端文件数据格式不支持');
+          return;
+        }
+
+        const fileName = cloudFile.name;
+        // 检查是否已存在同名章纲文件
+        const existingFiles = ChapterOutlineService.getSortedFiles();
+        const existingFile = existingFiles.find(f => f.name === fileName);
+        if (existingFile) {
+          toast.error(`本地已存在名为 "${fileName}" 的章纲文件`);
+          return;
+        }
+
+        // 创建并写入章纲内容
+        const success = chapterOutlineOps.createFile(
+          fileName,
+          content.sourceOutlineId,
+          content.sourceOutlineName
+        );
+        if (success) {
+          const files = ChapterOutlineService.getSortedFiles();
+          const newFile = files.find(f => f.name === fileName);
+          if (newFile) {
+            ChapterOutlineService.updateFile(newFile.id, {
+              ...newFile,
+              chapters: content.chapters,
+              textContent: content.textContent || '',
+              totalChapters: content.totalChapters || content.chapters.length,
+              currentBatch: content.currentBatch || 0
+            });
+            // 刷新并选中
+            chapterOutlineOps.loadFiles();
+            chapterOutlineOps.selectFile(newFile.id);
+            toast.success(`章纲文件 "${fileName}" 已成功从云端加载`);
+          }
+        } else {
+          toast.error('创建章纲文件失败');
+        }
+        return; // 章纲加载完成，直接返回
+      }
+
+      // 以下为大纲文件加载逻辑
       const content = cloudFile.content;
       
       // 确保只处理大纲类型的文件

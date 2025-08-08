@@ -195,8 +195,8 @@ const UnifiedCloudManager: React.FC = () => {
             break;
           
           case 'chapter_outline':
-            console.log('导航到章纲库，传递数据:', file.content);
-            navigate('/chapter-outline-library', { 
+            console.log('导航到章纲库（嵌入于大纲规则库右侧），传递数据:', file.content);
+            navigate('/outline-library', { 
               state: { 
                 cloudFile: file,
                 loadAction: 'loadCloudChapterOutline'
