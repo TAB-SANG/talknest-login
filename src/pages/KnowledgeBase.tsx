@@ -112,6 +112,12 @@ const KnowledgeBase = () => {
       
       // 检查是否有标签维度数据
       if (content.dimensions && Array.isArray(content.dimensions)) {
+        // 重名检查：本地是否已有同名文件
+        const existing = TagDimensionsFileService.getAllFiles().find(f => f.name === cloudFile.name);
+        if (existing) {
+          toast.error(`本地已存在名为 "${cloudFile.name}" 的标签维度文件`);
+          return;
+        }
         // 使用TagDimensionsFileService保存标签维度文件
         const success = TagDimensionsFileService.saveFile(
           cloudFile.name,
