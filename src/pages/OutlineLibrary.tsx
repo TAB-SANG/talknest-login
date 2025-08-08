@@ -2,7 +2,7 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Minimize2, Maximize2 } from 'lucide-react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { toast } from 'sonner';
@@ -68,9 +68,9 @@ const OutlineLibrary = () => {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [leftSidebarCollapsed, setLeftSidebarCollapsed] = useState(false);
   const [rightSidebarCollapsed, setRightSidebarCollapsed] = useState(false);
+  const [rulesCollapsed, setRulesCollapsed] = useState(false);
   const [chapterGenerateDialogOpen, setChapterGenerateDialogOpen] = useState(false);
   const [chapterViewerOpen, setChapterViewerOpen] = useState(false);
-
   // 章纲相关状态
   const chapterOutlineOps = useChapterOutlineOperations();
   const chapterGeneration = useChapterOutlineGeneration();
@@ -587,26 +587,47 @@ const OutlineLibrary = () => {
             <div className={`${leftSidebarCollapsed && rightSidebarCollapsed ? 'lg:col-span-10' : 
               leftSidebarCollapsed || rightSidebarCollapsed ? 'lg:col-span-7' : 'lg:col-span-6'} transition-all duration-300`}>
               {/* 顶部操作按钮 */}
-              <div className="flex gap-2 mb-3">
+              <div className="flex gap-2 mb-3 items-center">
                 <ImportButton onClick={handleImportClick} />
                 <Button size="sm" variant="outline" onClick={handleAddRule} className="px-3 py-1">
                   添加规则
                 </Button>
                 <GenerateOutlineButton onClick={openGenerateDialog} disabled={rules.length === 0} />
                 <GenerateChapterButton onClick={handleOpenChapterGenerate} disabled={allOutlines.length === 0} />
+                <div className="ml-auto">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="px-2 py-1"
+                    aria-label={rulesCollapsed ? '还原规则库' : '最小化规则库'}
+                    onClick={() => setRulesCollapsed(!rulesCollapsed)}
+                  >
+                    {rulesCollapsed ? (
+                      <Maximize2 className="h-4 w-4" />
+                    ) : (
+                      <Minimize2 className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
               </div>
-              <OutlineRuleTable
-                rules={rules}
-                fileName={fileName}
-                currentPage={currentPage}
-                totalPages={totalPages}
-                loading={loading}
-                onRuleAdd={handleAddRule}
-                onPageChange={handlePageChange}
-                onImport={handleImportClick}
-                onExport={() => {}} // 空函数，保持接口兼容性
-                onGenerate={openGenerateDialog}
-              />
+              {rulesCollapsed ? (
+                <div className="mt-2 rounded border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+                  已最小化规则库，点击上方按钮还原查看
+                </div>
+              ) : (
+                <OutlineRuleTable
+                  rules={rules}
+                  fileName={fileName}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  loading={loading}
+                  onRuleAdd={handleAddRule}
+                  onPageChange={handlePageChange}
+                  onImport={handleImportClick}
+                  onExport={() => {}} // 空函数，保持接口兼容性
+                  onGenerate={openGenerateDialog}
+                />
+              )}
             </div>
 
             {/* 右侧章纲库 */}
