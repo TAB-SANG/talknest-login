@@ -20,6 +20,7 @@ const Index = () => {
     <>
       {/* 使用说明按钮 - 固定在左上角 */}
       <UserGuideButton />
+      {/* 全局写作等待遮罩：基于当前AI任务类型显示 */}
       <WriterWaitOverlay />
       
       <DashboardLayout

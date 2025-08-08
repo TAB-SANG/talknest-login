@@ -1,5 +1,5 @@
 import React from 'react';
-import { useAiGeneration } from '@/contexts/AiGenerationContext';
+import { useApi } from '@/contexts/ApiContext';
 import { WritingStatusIndicator } from '@/components/dashboard/WritingStatusIndicator';
 import { cn } from '@/lib/utils';
 
@@ -8,13 +8,12 @@ interface WriterWaitOverlayProps {
 }
 
 export const WriterWaitOverlay: React.FC<WriterWaitOverlayProps> = ({ className }) => {
-  const { isWritingProcessing } = useAiGeneration();
-
-  if (!isWritingProcessing) return null;
+  const { isProcessing, currentAiTask } = useApi();
+  if (!(isProcessing && currentAiTask === 'writing')) return null;
 
   return (
     <WritingStatusIndicator
-      isProcessing={isWritingProcessing}
+      isProcessing={isProcessing}
       className={cn(className)}
     />
   );

@@ -36,7 +36,7 @@ export function DashboardLayout({
   };
 
   const handleSendMessage = (content: string, chatMode = mode) => {
-    sendMessage(content);
+    sendMessage(content, chatMode);
   };
 
   return (
