@@ -8,7 +8,7 @@ import { useApi } from '@/contexts/ApiContext';
 const GlobalAiOverlay: React.FC = () => {
   const { isProcessing, currentAiTask, cancelCurrentRequest } = useApi();
 
-  if (!(isProcessing && currentAiTask === 'writing')) return null;
+  if (!isProcessing) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] bg-background/80 backdrop-blur-sm flex items-center justify-center">
