@@ -23,7 +23,7 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   name: '基础会员',
   price: 50,
   wordLimit: 500000, // 50万token
-  features: ['每月50万token', '基础AI模型', '会员专属优先客服']
+  features: ['预计日更1w字', '每月50万token', '基础AI模型', '会员专属优先客服']
 }, {
   id: 'premium',
   name: '高级会员',
@@ -31,14 +31,14 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   wordLimit: 1000000, // 100万token
   isPopular: true,
   discountPercentage: 15,
-  features: ['每月100万token', '可更换AI模型', '会员专属优先客服']
+  features: ['预计日更2-3w字', '每月100万token', '可更换AI模型', '会员专属优先客服']
 }, {
   id: 'ultimate',
   name: 'SVIP会员',
   price: 225,
   wordLimit: 2000000, // 200万token
   discountPercentage: 20,
-  features: ['每月200万token', '可更换AI模型', '会员专属优先客服', '私人订制功能一次']
+  features: ['预计日更4-6万字', '每月200万token', '可更换AI模型', '会员专属优先客服', '私人订制功能一次']
 }];
 
 export interface MembershipPlansProps {
