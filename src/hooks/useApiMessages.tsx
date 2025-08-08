@@ -148,7 +148,7 @@ export function useApiMessages() {
   // 带超时控制的AI调用
   const callWritingAIWithTimeout = async (prompt: string, novelId: string, mode: ChatMode, attempt: number): Promise<string> => {
     // 设置240秒超时时间，给AI充足的处理时间
-    const timeoutMs = 240000; // 240秒超时
+    const timeoutMs = 600000; // 600秒超时，与服务端一致
     const controller = new AbortController();
     
     // 重要修复：避免取消正在进行的请求
@@ -435,7 +435,7 @@ export function useApiMessages() {
         });
       } catch (aiError) {
         console.error(`调用${mode === 'chat' ? 'AI对话' : '写作AI'}失败:`, aiError);
-        responseText = `${mode === 'chat' ? 'AI对话' : '写作AI'}调用失败: ${aiError.message}。请检查网络连接和服务配置。`;
+        responseText = `${mode === 'chat' ? 'AI对话' : '写作AI'}调用失败: ${aiError.message}`;
         toast.error(`${mode === 'chat' ? 'AI对话' : '写作AI'}调用失败: ${aiError.message}`);
       }
       
