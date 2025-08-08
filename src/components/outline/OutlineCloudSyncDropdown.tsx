@@ -8,7 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronUp, Cloud } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
-import { OutlineRule, OutlineFile } from '@/types/outline';
+import { OutlineRule, OutlineFile, ChapterOutlineFile } from '@/types/outline';
+import { useChapterOutlineOperations } from '@/hooks/outline/useChapterOutlineOperations';
 
 interface OutlineCloudSyncDropdownProps {
   outlineFiles: OutlineFile[];
@@ -24,7 +25,10 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
 
-  // 准备上传选项
+  // 本地章纲文件
+  const { files: chapterOutlineFiles } = useChapterOutlineOperations();
+
+  // 准备上传选项（大纲与规则）
   const uploadOptions = [
     ...(rules.length > 0 ? [{
       id: 'current_rules',
@@ -75,9 +79,22 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
     };
   };
 
+  const prepareChapterOutlineData = (file: ChapterOutlineFile) => ({
+    id: file.id,
+    name: file.name,
+    sourceOutlineId: file.sourceOutlineId,
+    sourceOutlineName: file.sourceOutlineName,
+    chapters: file.chapters,
+    totalChapters: file.totalChapters,
+    currentBatch: file.currentBatch,
+    textContent: file.textContent,
+    createdAt: file.createdAt,
+    updatedAt: file.updatedAt
+  });
+
   const hasSelectedItems = selectedItems.length > 0;
 
-  if (uploadOptions.length === 0) {
+  if (uploadOptions.length === 0 && chapterOutlineFiles.length === 0) {
     return null;
   }
 
@@ -109,57 +126,80 @@ const OutlineCloudSyncDropdown: React.FC<OutlineCloudSyncDropdownProps> = ({
         
         <CollapsibleContent>
           <CardContent className="space-y-4">
-            <div className="text-sm text-muted-foreground mb-3">
-              选择要上传到云端的大纲内容
-            </div>
+            {/* 大纲与规则批量上传 */}
+            {uploadOptions.length > 0 && (
+              <>
+                <div className="text-sm text-muted-foreground mb-3">
+                  选择要上传到云端的大纲内容
+                </div>
 
-            <ScrollArea className="max-h-64 border rounded-md p-3">
-              <div className="space-y-3">
-                {uploadOptions.map(option => (
-                  <div key={option.id} className="flex items-start space-x-3">
-                    <Checkbox
-                      id={`outline-${option.id}`}
-                      checked={selectedItems.includes(option.id)}
-                      onCheckedChange={(checked) => 
-                        handleSelect(option.id, checked as boolean)
-                      }
-                    />
-                    <div className="flex-1 min-w-0">
-                      <label 
-                        htmlFor={`outline-${option.id}`} 
-                        className="text-sm font-medium cursor-pointer"
-                      >
-                        {option.label}
-                      </label>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {option.description}
-                      </p>
-                    </div>
+                <ScrollArea className="max-h-64 border rounded-md p-3">
+                  <div className="space-y-3">
+                    {uploadOptions.map(option => (
+                      <div key={option.id} className="flex items-start space-x-3">
+                        <Checkbox
+                          id={`outline-${option.id}`}
+                          checked={selectedItems.includes(option.id)}
+                          onCheckedChange={(checked) => 
+                            handleSelect(option.id, checked as boolean)
+                          }
+                        />
+                        <div className="flex-1 min-w-0">
+                          <label 
+                            htmlFor={`outline-${option.id}`} 
+                            className="text-sm font-medium cursor-pointer"
+                          >
+                            {option.label}
+                          </label>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {option.description}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-            </ScrollArea>
+                </ScrollArea>
 
-            {hasSelectedItems && (
-              <CloudUploadButton
-                data={prepareUploadData()}
-                fileName={`选中的大纲-${new Date().toLocaleDateString()}`}
-                fileType="outline"
-                fileSubtype="selected"
-                onSuccess={() => {
-                  setSelectedItems([]);
-                  if (onUploadSuccess) {
-                    onUploadSuccess();
-                  }
-                }}
-                variant="default"
-                className="w-full"
-              />
+                {hasSelectedItems ? (
+                  <CloudUploadButton
+                    data={prepareUploadData()}
+                    fileName={`选中的大纲-${new Date().toLocaleDateString()}`}
+                    fileType="outline"
+                    fileSubtype="selected"
+                    onSuccess={() => {
+                      setSelectedItems([]);
+                      onUploadSuccess?.();
+                    }}
+                    variant="default"
+                    className="w-full"
+                  />
+                ) : (
+                  <div className="text-center py-3 text-muted-foreground text-sm">
+                    请选择要上传的大纲内容
+                  </div>
+                )}
+              </>
             )}
 
-            {!hasSelectedItems && (
-              <div className="text-center py-3 text-muted-foreground text-sm">
-                请选择要上传的大纲内容
+            {/* 章纲上传区：逐个上传，文件类型为 chapter_outline */}
+            {chapterOutlineFiles.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-sm font-medium">章纲文件上传</div>
+                <div className="space-y-2">
+                  {chapterOutlineFiles.map((file) => (
+                    <CloudUploadButton
+                      key={file.id}
+                      data={prepareChapterOutlineData(file)}
+                      fileName={file.name}
+                      fileType="chapter_outline"
+                      onSuccess={onUploadSuccess}
+                      variant="outline"
+                      className="w-full justify-start"
+                    >
+                      📋 {file.name}（{file.chapters.length}章）
+                    </CloudUploadButton>
+                  ))}
+                </div>
               </div>
             )}
           </CardContent>
