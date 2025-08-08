@@ -181,7 +181,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
                   </p>
                   <button 
                     onClick={createNewConversation}
-                    className="bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d px-4 py-2 rounded text-white"
+                    className="inline-flex items-center gap-2 bg-gradient-to-r from-purple-500 to-purple-600 hover:from-purple-600 hover:to-purple-700 shadow-md hover:shadow-lg transition-all button-3d px-4 py-2 rounded text-white"
                   >
                     <PlusCircle className="mr-2 h-4 w-4" />
                     开始创作
