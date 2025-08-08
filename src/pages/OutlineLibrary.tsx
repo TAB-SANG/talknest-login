@@ -552,110 +552,152 @@ const OutlineLibrary = () => {
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* 左侧大纲库 */}
-            <div className={`${leftSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className={`text-lg font-semibold ${leftSidebarCollapsed ? 'hidden' : 'block'}`}>大纲文件库</h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLeftSidebarCollapsed(!leftSidebarCollapsed)}
-                  className="p-2"
-                >
-                  {leftSidebarCollapsed ? '→' : '←'}
-                </Button>
-              </div>
-              {!leftSidebarCollapsed && (
-                <OutlineSidebar
-                  files={allOutlines}
-                  selectedFileId={selectedFileId}
-                  onFileSelect={loadRulesFromLocalFile}
-                  onFileView={handleFileView}
-                  onDeleteLocal={deleteLocalFile}
-                  onDeleteCloud={deleteCloudFile}
-                  onRename={renameLocalFile}
-                  onUpdate={() => {
-                    loadLocalOutlines();
-                    loadFromCloud();
-                  }}
-                />
-              )}
-            </div>
-
-            {/* 中间主内容区 */}
-            <div className={`${leftSidebarCollapsed && rightSidebarCollapsed ? 'lg:col-span-10' : 
-              leftSidebarCollapsed || rightSidebarCollapsed ? 'lg:col-span-7' : 'lg:col-span-6'} transition-all duration-300`}>
-              {/* 顶部操作按钮 */}
-              <div className="flex gap-2 mb-3 items-center">
-                <ImportButton onClick={handleImportClick} />
-                <Button size="sm" variant="outline" onClick={handleAddRule} className="px-3 py-1">
-                  添加规则
-                </Button>
-                <GenerateOutlineButton onClick={openGenerateDialog} disabled={rules.length === 0} />
-                <GenerateChapterButton onClick={handleOpenChapterGenerate} disabled={allOutlines.length === 0} />
-                <div className="ml-auto">
+          {!rulesCollapsed ? (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              {/* 左侧大纲库 */}
+              <div className={`${leftSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className={`text-lg font-semibold ${leftSidebarCollapsed ? 'hidden' : 'block'}`}>大纲文件库</h2>
                   <Button
-                    size="sm"
                     variant="ghost"
-                    className="px-2 py-1"
-                    aria-label={rulesCollapsed ? '还原规则库' : '最小化规则库'}
-                    onClick={() => setRulesCollapsed(!rulesCollapsed)}
+                    size="sm"
+                    onClick={() => setLeftSidebarCollapsed(!leftSidebarCollapsed)}
+                    className="p-2"
                   >
-                    {rulesCollapsed ? (
-                      <Maximize2 className="h-4 w-4" />
-                    ) : (
-                      <Minimize2 className="h-4 w-4" />
-                    )}
+                    {leftSidebarCollapsed ? '→' : '←'}
                   </Button>
                 </div>
+                {!leftSidebarCollapsed && (
+                  <OutlineSidebar
+                    files={allOutlines}
+                    selectedFileId={selectedFileId}
+                    onFileSelect={loadRulesFromLocalFile}
+                    onFileView={handleFileView}
+                    onDeleteLocal={deleteLocalFile}
+                    onDeleteCloud={deleteCloudFile}
+                    onRename={renameLocalFile}
+                    onUpdate={() => {
+                      loadLocalOutlines();
+                      loadFromCloud();
+                    }}
+                  />
+                )}
               </div>
-              {rulesCollapsed ? (
-                <div className="mt-2 rounded border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
-                  已最小化规则库，点击上方按钮还原查看
-                </div>
-              ) : (
-                <OutlineRuleTable
-                  rules={rules}
-                  fileName={fileName}
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  loading={loading}
-                  onRuleAdd={handleAddRule}
-                  onPageChange={handlePageChange}
-                  onImport={handleImportClick}
-                  onExport={() => {}} // 空函数，保持接口兼容性
-                  onGenerate={openGenerateDialog}
-                />
-              )}
-            </div>
 
-            {/* 右侧章纲库 */}
-            <div className={`${rightSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className={`text-lg font-semibold ${rightSidebarCollapsed ? 'hidden' : 'block'}`}>章纲文件库</h2>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setRightSidebarCollapsed(!rightSidebarCollapsed)}
-                  className="p-2"
-                >
-                  {rightSidebarCollapsed ? '←' : '→'}
-                </Button>
+              {/* 中间主内容区 */}
+              <div className={`${leftSidebarCollapsed && rightSidebarCollapsed ? 'lg:col-span-10' : 
+                leftSidebarCollapsed || rightSidebarCollapsed ? 'lg:col-span-7' : 'lg:col-span-6'} transition-all duration-300`}>
+                {/* 顶部操作按钮 */}
+                <div className="flex gap-2 mb-3 items-center">
+                  <ImportButton onClick={handleImportClick} />
+                  <Button size="sm" variant="outline" onClick={handleAddRule} className="px-3 py-1">
+                    添加规则
+                  </Button>
+                  <GenerateOutlineButton onClick={openGenerateDialog} disabled={rules.length === 0} />
+                  <GenerateChapterButton onClick={handleOpenChapterGenerate} disabled={allOutlines.length === 0} />
+                  <div className="ml-auto">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="px-2 py-1"
+                      aria-label={rulesCollapsed ? '还原规则库' : '最小化规则库'}
+                      onClick={() => setRulesCollapsed(!rulesCollapsed)}
+                    >
+                      {rulesCollapsed ? (
+                        <Maximize2 className="h-4 w-4" />
+                      ) : (
+                        <Minimize2 className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+                {rulesCollapsed ? (
+                  <div className="mt-2 rounded border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+                    已最小化规则库，点击上方按钮还原查看
+                  </div>
+                ) : (
+                  <OutlineRuleTable
+                    rules={rules}
+                    fileName={fileName}
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    loading={loading}
+                    onRuleAdd={handleAddRule}
+                    onPageChange={handlePageChange}
+                    onImport={handleImportClick}
+                    onExport={() => {}} // 空函数，保持接口兼容性
+                    onGenerate={openGenerateDialog}
+                  />
+                )}
               </div>
-              {!rightSidebarCollapsed && (
-              <ChapterOutlineSidebar
-                files={chapterOutlineOps.files}
-                selectedFileId={chapterOutlineOps.selectedFileId}
-                onFileSelect={handleChapterFileSelect}
-                onDelete={chapterOutlineOps.deleteFile}
-                onRename={chapterOutlineOps.renameFile}
-                onExport={chapterOutlineOps.exportChapterOutline}
-                onCreate={(name) => chapterOutlineOps.createFile(name)}
-              />
-              )}
+
+              {/* 右侧章纲库 */}
+              <div className={`${rightSidebarCollapsed ? 'lg:col-span-1' : 'lg:col-span-3'} hidden md:flex flex-col transition-all duration-300`}>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className={`text-lg font-semibold ${rightSidebarCollapsed ? 'hidden' : 'block'}`}>章纲文件库</h2>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRightSidebarCollapsed(!rightSidebarCollapsed)}
+                    className="p-2"
+                  >
+                    {rightSidebarCollapsed ? '←' : '→'}
+                  </Button>
+                </div>
+                {!rightSidebarCollapsed && (
+                <ChapterOutlineSidebar
+                  files={chapterOutlineOps.files}
+                  selectedFileId={chapterOutlineOps.selectedFileId}
+                  onFileSelect={handleChapterFileSelect}
+                  onDelete={chapterOutlineOps.deleteFile}
+                  onRename={chapterOutlineOps.renameFile}
+                  onExport={chapterOutlineOps.exportChapterOutline}
+                  onCreate={(name) => chapterOutlineOps.createFile(name)}
+                />
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <>
+              <div className="mt-2 rounded border border-border bg-muted/30 px-3 py-2 text-sm text-muted-foreground">
+                已最小化规则库，点击上方按钮还原查看
+              </div>
+              <div className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-6 hidden md:flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold">大纲文件库</h2>
+                  </div>
+                  <OutlineSidebar
+                    files={allOutlines}
+                    selectedFileId={selectedFileId}
+                    onFileSelect={loadRulesFromLocalFile}
+                    onFileView={handleFileView}
+                    onDeleteLocal={deleteLocalFile}
+                    onDeleteCloud={deleteCloudFile}
+                    onRename={renameLocalFile}
+                    onUpdate={() => {
+                      loadLocalOutlines();
+                      loadFromCloud();
+                    }}
+                  />
+                </div>
+                <div className="lg:col-span-6 hidden md:flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-lg font-semibold">章纲文件库</h2>
+                  </div>
+                  <ChapterOutlineSidebar
+                    files={chapterOutlineOps.files}
+                    selectedFileId={chapterOutlineOps.selectedFileId}
+                    onFileSelect={handleChapterFileSelect}
+                    onDelete={chapterOutlineOps.deleteFile}
+                    onRename={chapterOutlineOps.renameFile}
+                    onExport={chapterOutlineOps.exportChapterOutline}
+                    onCreate={(name) => chapterOutlineOps.createFile(name)}
+                  />
+                </div>
+              </div>
+            </>
+          )}
           {/* 移动端悬浮按钮 */}
           {isMobile && (
             <OutlineSidebarSheetButton
