@@ -224,6 +224,9 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
                           <h4 className="font-medium text-sm truncate" title={file.name}>
                             {file.name}
                           </h4>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {formatDate(file.updatedAt)}
+                          </p>
                           {file.sourceOutlineName && (
                             <p className="text-xs text-muted-foreground truncate">
                               来源: {file.sourceOutlineName}
@@ -287,10 +290,6 @@ const ChapterOutlineSidebar: React.FC<ChapterOutlineSidebarProps> = ({
                         <div className="flex items-center gap-1">
                           <Hash className="h-3 w-3" />
                           <span>{file.totalChapters}章</span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          <span>{formatDate(file.updatedAt)}</span>
                         </div>
                         {file.isCloudFile && (
                           <Badge variant="secondary" className="text-xs">

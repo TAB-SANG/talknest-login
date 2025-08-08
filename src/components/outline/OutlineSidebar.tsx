@@ -106,7 +106,22 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
     return <HardDrive className="h-3 w-3 text-gray-500" />;
   };
 
+  const formatDate = (dateString: string) => {
+    try {
+      return new Date(dateString).toLocaleString('zh-CN', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch {
+      return '';
+    }
+  };
+
   return (
+
     <>
       <Card className="h-full">
         <CardHeader className="pb-3">
@@ -180,6 +195,9 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
                               </span>
                               {getFileTypeLabel(file)}
                             </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {formatDate(file.createdAt)}
+                            </p>
                             {file.isCloudFile && (
                               <Badge variant="secondary" className="text-xs mt-1">
                                 云端文件
