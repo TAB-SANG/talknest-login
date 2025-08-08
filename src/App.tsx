@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Toaster } from '@/components/ui/sonner';
+import GlobalAiOverlay from '@/components/common/GlobalAiOverlay';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 // Import pages
@@ -137,8 +138,9 @@ function App() {
           
           {/* 404 page */}
           <Route path="*" element={<NotFound />} />
-        </Routes>
-        <Toaster />
+          </Routes>
+          <GlobalAiOverlay />
+          <Toaster />
       </div>
     </ErrorBoundary>
   );

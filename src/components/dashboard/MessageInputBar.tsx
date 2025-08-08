@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
-import { Send, X, FileText } from 'lucide-react';
+import { Send, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
 // 移除导入，现在使用统一的 AiThinkingOverlay
@@ -116,13 +116,15 @@ const MessageInputBar: React.FC<Props> = ({
           
           <LoadingButton 
             type="submit" 
-            size="icon" 
+            size="default" 
             variant="creative"
             loading={isProcessing}
+            loadingText={mode === 'writing' ? 'AI创作中…' : '处理中…'}
             disabled={isSendDisabled()}
-            className="button-3d min-w-[120px]"
+            className="button-3d min-w-[140px]"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-4 w-4 mr-2" />
+            发送
           </LoadingButton>
         </form>
         <div className="text-xs text-muted-foreground text-center mt-2">

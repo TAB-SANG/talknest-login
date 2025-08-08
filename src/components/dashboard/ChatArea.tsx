@@ -10,7 +10,7 @@ import MessageList from './MessageList';
 import MessageInputBar from './MessageInputBar';
 import ModeToggle from './ModeToggle';
 import { ChatMode } from '@/hooks/useChatMode';
-import { LoadingIndicator } from '@/components/common/LoadingIndicator';
+
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -36,23 +36,10 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   onModeChange
 }) => {
   const [message, setMessage] = useState('');
-  const [processingTime, setProcessingTime] = useState(0);
+  
   const navigate = useNavigate();
-  const { isConnected, isReconnecting, connectionType } = useNetworkStatus();
+  const { isConnected, isReconnecting } = useNetworkStatus();
 
-  // 处理处理时间计算
-  useEffect(() => {
-    if (isProcessing) {
-      const startTime = Date.now();
-      const interval = setInterval(() => {
-        setProcessingTime(Math.floor((Date.now() - startTime) / 1000));
-      }, 1000);
-      
-      return () => clearInterval(interval);
-    } else {
-      setProcessingTime(0);
-    }
-  }, [isProcessing]);
 
   // ⚠️ 重要：不要随意更改此处内容，时间格式化功能完整 ⚠️
   const formatTime = (timestamp: string | Date) => {
@@ -213,19 +200,6 @@ const ChatArea: React.FC<ChatAreaProps> = ({
         mode={mode}
       />
 
-      {/* 增强的加载指示器 */}
-      {isProcessing && (
-        <div className="absolute inset-0 bg-black/20 flex items-center justify-center z-50">
-          <LoadingIndicator
-            isLoading={isProcessing}
-            progress={processingTime > 0 ? Math.min((processingTime / 120) * 100, 95) : undefined}
-            estimatedTime={Math.max(0, 120 - processingTime)}
-            showProgress={processingTime > 10}
-            networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
-            className="bg-white shadow-lg"
-          />
-        </div>
-      )}
     </div>
   );
 };
