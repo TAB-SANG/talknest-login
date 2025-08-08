@@ -23,11 +23,12 @@ const NovelSearch = ({
           placeholder="搜索小说..."
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-10"
+          className="pl-10 input-3d"
         />
       </div>
       <Button 
-        className="bg-purple-600 hover:bg-purple-700"
+        variant="default"
+        className="button-3d"
         onClick={onCreateClick}
       >
         创建新小说
