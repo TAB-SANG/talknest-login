@@ -64,7 +64,7 @@ export const WritingStatusIndicator = ({
 
   return (
     <div className={cn(
-      "fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center",
+      "fixed inset-0 bg-black/50 backdrop-blur-sm z-[1000] flex items-center justify-center",
       className
     )}>
       <div className="bg-card border rounded-lg shadow-xl p-6 max-w-md w-full mx-4">
@@ -82,10 +82,7 @@ export const WritingStatusIndicator = ({
         <div className="mb-6">
           <div className="flex items-center gap-3 mb-3">
             <div className="relative">
-              <StageIcon className={cn(
-                "h-5 w-5 text-primary",
-                currentStage === 1 || currentStage === 2 ? "animate-spin" : "animate-pulse"
-              )} />
+              <Loader2 className="h-6 w-6 text-primary animate-spin" />
               <div className="absolute -inset-1 bg-primary/20 rounded-full animate-ping opacity-75" />
             </div>
             <span className="text-sm font-medium text-foreground">
