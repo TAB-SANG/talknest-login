@@ -4,6 +4,7 @@ import { DashboardLayout } from '@/components/dashboard/DashboardLayout';
 import NovelSelectionDialog from '@/components/dashboard/NovelSelectionDialog';
 import { UserGuideButton } from '@/components/help/UserGuideButton';
 import { useIndexLogic } from '@/hooks/useIndexLogic';
+import { WriterWaitOverlay } from '@/components/dashboard/WriterWaitOverlay';
 
 const Index = () => {
   const {
@@ -19,6 +20,7 @@ const Index = () => {
     <>
       {/* 使用说明按钮 - 固定在左上角 */}
       <UserGuideButton />
+      <WriterWaitOverlay />
       
       <DashboardLayout
         novels={novels}
