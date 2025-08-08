@@ -226,16 +226,22 @@ export function useApiMessages() {
       console.log('使用的写作上下文:', currentSettings.writingContext?.substring(0, 100) + '...');
       
       // **关键修复：确保传递最新的设置数据**
-      const requestBody = {
-        prompt,
-        summary: novel?.summary || '',
-        lastChapter: lastContent,
-        userId: user?.id,
-        mode,
-        // 明确传递最新的提示词和上下文
-        writingPrompt: currentSettings.writingPrompt,
-        writingContext: currentSettings.writingContext
-      };
+      // 根据模式构建最小必要请求体（聊天模式不绑定任何提示词/上下文）
+      const requestBody = mode === 'chat'
+        ? {
+            prompt,
+            userId: user?.id,
+            mode
+          }
+        : {
+            prompt,
+            summary: novel?.summary || '',
+            lastChapter: lastContent,
+            userId: user?.id,
+            mode,
+            writingPrompt: currentSettings.writingPrompt,
+            writingContext: currentSettings.writingContext
+          };
       
       console.log('发送给AI的请求体:', {
         ...requestBody,
