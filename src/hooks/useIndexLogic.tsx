@@ -45,12 +45,20 @@ export function useIndexLogic() {
     toast.success(`已为《${selectedNovel.title}》创建新对话`);
   };
 
+  const handleStartChatWithoutNovel = () => {
+    // 不修改 currentNovel，不写入 localStorage
+    createNewConversation();
+    toast.success('已创建不绑定小说的对话');
+    setIsNovelSelectionOpen(false);
+  };
+
   return {
     novels,
     currentNovel,
     isNovelSelectionOpen,
     setIsNovelSelectionOpen,
     handleCreateNewConversation,
-    handleSelectNovelForConversation
+    handleSelectNovelForConversation,
+    handleStartChatWithoutNovel
   };
 }

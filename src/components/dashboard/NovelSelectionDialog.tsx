@@ -18,13 +18,15 @@ interface NovelSelectionDialogProps {
   onClose: () => void;
   novels: Novel[];
   onSelectNovel: (novelId: string) => void;
+  onStartWithoutNovel?: () => void; // 可选：不绑定小说直接开始
 }
 
 const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
   isOpen,
   onClose,
   novels,
-  onSelectNovel
+  onSelectNovel,
+  onStartWithoutNovel
 }) => {
   const [selectedNovelId, setSelectedNovelId] = useState<string>('');
   const navigate = useNavigate();
@@ -140,10 +142,10 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Book className="h-5 w-5 text-primary" />
-            选择小说
+            选择小说（可选）
           </DialogTitle>
           <DialogDescription>
-            请选择一本小说来开始新的对话
+            可选择绑定小说开始新的对话，也可直接开始不绑定
           </DialogDescription>
         </DialogHeader>
         
@@ -214,6 +216,21 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                   开始对话
                 </Button>
               </div>
+
+              {onStartWithoutNovel && (
+                <div className="pt-2">
+                  <Button 
+                    variant="ghost" 
+                    className="w-full text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      onStartWithoutNovel();
+                      onClose();
+                    }}
+                  >
+                    不绑定小说，直接开始对话
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </div>

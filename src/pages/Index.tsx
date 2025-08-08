@@ -13,7 +13,8 @@ const Index = () => {
     isNovelSelectionOpen,
     setIsNovelSelectionOpen,
     handleCreateNewConversation,
-    handleSelectNovelForConversation
+    handleSelectNovelForConversation,
+    handleStartChatWithoutNovel
   } = useIndexLogic();
 
   return (
@@ -35,6 +36,7 @@ const Index = () => {
         }}
         novels={novels}
         onSelectNovel={handleSelectNovelForConversation}
+        onStartWithoutNovel={handleStartChatWithoutNovel}
       />
     </>
   );
