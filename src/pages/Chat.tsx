@@ -4,7 +4,7 @@ import { useNovelState } from '@/hooks/useNovelState';
 import { useAuth } from '@/hooks/useAuth';
 import ProtectedRoute from '@/components/auth/ProtectedRoute';
 import { HelpEnhancedDashboard } from '@/components/dashboard/HelpEnhancedDashboard';
-import { ApiProvider } from '@/contexts/ApiContext';
+
 
 const Chat = () => {
   const { user } = useAuth();
@@ -18,13 +18,11 @@ const Chat = () => {
 
   return (
     <ProtectedRoute>
-      <ApiProvider>
-        <HelpEnhancedDashboard
-          novels={novels}
-          currentNovel={currentNovel}
-          handleCreateNewConversation={handleCreateNewConversation}
-        />
-      </ApiProvider>
+      <HelpEnhancedDashboard
+        novels={novels}
+        currentNovel={currentNovel}
+        handleCreateNewConversation={handleCreateNewConversation}
+      />
     </ProtectedRoute>
   );
 };

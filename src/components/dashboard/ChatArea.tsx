@@ -192,28 +192,6 @@ const ChatArea: React.FC<ChatAreaProps> = ({
           )}
         </ScrollArea>
 
-        {isProcessing && mode === 'writing' && (
-          <div className="absolute inset-0 z-[1000] grid place-items-center pointer-events-none">
-            <div className="bg-card text-foreground border rounded-xl shadow-2xl p-6 w-[90%] max-w-sm card-3d pointer-events-auto">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full border border-primary/30 grid place-items-center bg-primary/5">
-                  <Loader2 className="h-6 w-6 text-primary animate-spin" />
-                </div>
-                <div className="space-y-1">
-                  <p className="text-base font-semibold">AI正在创作中…</p>
-                  <p className="text-xs text-muted-foreground">通常需要 1-4 分钟，请耐心等待</p>
-                </div>
-              </div>
-              {cancelCurrentRequest && (
-                <div className="mt-4 flex justify-end">
-                  <Button variant="outline" size="sm" onClick={cancelCurrentRequest}>
-                    取消生成
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
       
       <MessageInputBar

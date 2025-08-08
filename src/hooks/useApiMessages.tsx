@@ -386,16 +386,17 @@ export function useApiMessages() {
       throw new Error('Token配额已耗尽，请充值');
     }
 
+    // 先进入处理状态，确保UI立即显示等待
+    setIsProcessing(true);
+    setLastRequestId(requestId);
+    console.log(`请求 ${requestId} 开始处理`);
+
     // 检查并刷新token
     const tokenValid = await ensureValidToken();
     if (!tokenValid) {
       toast.error('认证已过期，请重新登录');
       throw new Error('认证已过期');
     }
-
-    setIsProcessing(true);
-    setLastRequestId(requestId);
-    console.log(`请求 ${requestId} 开始处理`);
     
     try {
       // **关键修复：确保每次都获取最新设置**
