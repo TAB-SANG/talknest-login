@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { 
   Dialog,
   DialogContent,
@@ -8,11 +9,12 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Plus, Save, ArrowRight } from 'lucide-react';
+import { Loader2, Plus, Save, ArrowRight, Edit } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ChapterOutlineFile, ChapterOutline } from '@/types/outline';
+import { toast } from 'sonner';
 
 interface ChapterOutlineDialogProps {
   isOpen: boolean;
@@ -39,25 +41,39 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
 }) => {
   const [fileName, setFileName] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [generationTime, setGenerationTime] = useState<string>('');
+  const [isNameRequired, setIsNameRequired] = useState(false);
+
+  // 重置状态的函数
+  const resetState = () => {
+    setFileName('');
+    setGenerationTime('');
+    setIsNameRequired(false);
+  };
+
+  // 当对话框关闭时重置状态
+  useEffect(() => {
+    if (!isOpen) {
+      resetState();
+    }
+  }, [isOpen]);
 
   // 当文件名发生变化时，自动更新input值
   React.useEffect(() => {
-    if (currentFile?.name && !fileName) {
+    if (currentFile?.name && !fileName && !isNameRequired) {
       setFileName(currentFile.name);
     }
-  }, [currentFile?.name, fileName]);
+  }, [currentFile?.name, fileName, isNameRequired]);
 
   const handleInitialGenerate = async () => {
     if (!fileName.trim()) {
-      const defaultName = `章纲-${new Date().toLocaleString('zh-CN', { 
-        year: 'numeric', 
-        month: '2-digit', 
-        day: '2-digit', 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      })}`;
-      setFileName(defaultName);
+      toast.error('请输入章纲文件名称');
+      return;
     }
+    
+    // 设置生成时间
+    setGenerationTime(new Date().toLocaleString('zh-CN'));
+    setIsNameRequired(true); // 强制要求改名
     await onGenerate(sourceOutline, false);
   };
 
@@ -67,6 +83,7 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
 
   const handleSave = async () => {
     if (!fileName.trim()) {
+      toast.error('请输入章纲文件名称');
       return;
     }
     
@@ -74,6 +91,8 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
     try {
       const success = await onSave(fileName);
       if (success) {
+        toast.success('章纲保存成功');
+        setIsNameRequired(false);
         onClose();
       }
     } finally {
@@ -106,20 +125,24 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
                 <p>将基于当前大纲生成详细的章节纲要，每次生成10章，每章约200字。</p>
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="fileName">章纲文件名</Label>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="fileName">章纲文件名</Label>
+                  <span className="text-red-500 text-sm">*必填</span>
+                </div>
                 <Input
                   id="fileName"
                   value={fileName}
                   onChange={(e) => setFileName(e.target.value)}
-                  placeholder="输入章纲文件名称"
+                  placeholder="请输入章纲文件名称（必填）"
+                  className={!fileName.trim() ? "border-red-300 focus:border-red-500" : ""}
                 />
               </div>
 
               <div className="flex justify-center">
                 <Button 
                   onClick={handleInitialGenerate} 
-                  disabled={isGenerating}
+                  disabled={isGenerating || !fileName.trim()}
                   size="lg"
                 >
                   {isGenerating ? (
@@ -140,14 +163,29 @@ const ChapterOutlineDialog: React.FC<ChapterOutlineDialogProps> = ({
             // 显示已生成的章纲
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div className="space-y-2 flex-1 mr-4">
-                  <Label htmlFor="fileName">章纲文件名</Label>
+                <div className="space-y-3 flex-1 mr-4">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="fileName">章纲文件名</Label>
+                    <span className="text-red-500 text-sm">*必填</span>
+                    {isNameRequired && (
+                      <div className="flex items-center gap-1 text-orange-600 text-sm">
+                        <Edit className="h-3 w-3" />
+                        <span>请为生成的章纲命名</span>
+                      </div>
+                    )}
+                  </div>
                   <Input
                     id="fileName"
                     value={fileName || currentFile?.name || ''}
                     onChange={(e) => setFileName(e.target.value)}
-                    placeholder="输入章纲文件名称"
+                    placeholder="请输入章纲文件名称（必填）"
+                    className={isNameRequired && !fileName.trim() ? "border-red-300 focus:border-red-500" : ""}
                   />
+                  {generationTime && (
+                    <div className="text-xs text-muted-foreground">
+                      生成时间: {generationTime}
+                    </div>
+                  )}
                 </div>
                 
                 <div className="text-center">

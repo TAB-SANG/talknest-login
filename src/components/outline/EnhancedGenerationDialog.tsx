@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Dialog,
   DialogContent,
@@ -9,13 +9,14 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Check, ArrowRight } from 'lucide-react';
+import { Loader2, Check, ArrowRight, Edit } from 'lucide-react';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
 import ChapterOutlineDialog from './ChapterOutlineDialog';
+import { toast } from 'sonner';
 
 interface EnhancedGenerationDialogProps {
   isOpen: boolean;
@@ -38,6 +39,8 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
   const [outlineTitle, setOutlineTitle] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState('prompt');
+  const [generationTime, setGenerationTime] = useState<string>('');
+  const [isNameRequired, setIsNameRequired] = useState(false);
 
   // 章纲生成相关状态
   const {
@@ -52,12 +55,27 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     saveChapterFile
   } = useChapterOutlineGeneration();
 
+  // 重置状态的函数
+  const resetState = () => {
+    setOutlineTitle('');
+    setGenerationTime('');
+    setIsNameRequired(false);
+  };
+
+  // 当对话框关闭时重置状态
+  useEffect(() => {
+    if (!isOpen) {
+      resetState();
+    }
+  }, [isOpen]);
+
   const handleGenerate = async () => {
     if (!customPrompt.trim()) {
       return;
     }
+    // 设置生成时间
+    setGenerationTime(new Date().toLocaleString('zh-CN'));
     await onGenerate(customPrompt);
-    // 生成完成后会通过事件自动切换到结果页
   };
 
   // 监听生成完成事件
@@ -65,6 +83,7 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     const handleGenerationComplete = (event: CustomEvent) => {
       if (event.detail?.outline) {
         setActiveTab('result');
+        setIsNameRequired(true); // 强制要求改名
       }
     };
 
@@ -81,18 +100,17 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     }
     
     if (!outlineTitle.trim()) {
-      setOutlineTitle(`大纲-${new Date().toLocaleString('zh-CN', { 
-        year: 'numeric', 
-        month: '2-digit', 
-        day: '2-digit', 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      })}`);
+      toast.error('请输入大纲名称');
+      return;
     }
     
     setIsSaving(true);
     try {
-      await onSaveOutline(outlineTitle, generatedOutline);
+      const success = await onSaveOutline(outlineTitle, generatedOutline);
+      if (success !== false) {
+        toast.success('大纲保存成功');
+        setIsNameRequired(false);
+      }
     } finally {
       setIsSaving(false);
     }
@@ -104,15 +122,12 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
       return;
     }
     
-    const outlineName = outlineTitle || `大纲-${new Date().toLocaleString('zh-CN', { 
-      year: 'numeric', 
-      month: '2-digit', 
-      day: '2-digit', 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    })}`;
+    if (!outlineTitle.trim()) {
+      toast.error('请先为大纲命名');
+      return;
+    }
     
-    openChapterDialog(generatedOutline, outlineName);
+    openChapterDialog(generatedOutline, outlineTitle);
   };
 
   return (
@@ -166,19 +181,34 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
               </div>
             ) : (
               <>
-                <div className="space-y-2">
-                  <Label htmlFor="outlineTitle">大纲标题</Label>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Label htmlFor="outlineTitle">大纲名称</Label>
+                    <span className="text-red-500 text-sm">*必填</span>
+                    {isNameRequired && (
+                      <div className="flex items-center gap-1 text-orange-600 text-sm">
+                        <Edit className="h-3 w-3" />
+                        <span>请为生成的大纲命名</span>
+                      </div>
+                    )}
+                  </div>
                   <Input
                     id="outlineTitle"
                     value={outlineTitle}
                     onChange={(e) => setOutlineTitle(e.target.value)}
-                    placeholder="输入大纲标题"
+                    placeholder="请输入大纲名称（必填）"
+                    className={isNameRequired && !outlineTitle.trim() ? "border-red-300 focus:border-red-500" : ""}
                   />
+                  {generationTime && (
+                    <div className="text-xs text-muted-foreground">
+                      生成时间: {generationTime}
+                    </div>
+                  )}
                 </div>
                 
                 <div className="space-y-2">
                   <Label htmlFor="generatedOutline">生成的大纲</Label>
-                  <ScrollArea className="h-[350px] border rounded-md p-4">
+                  <ScrollArea className="h-[300px] border rounded-md p-4">
                     <div className="whitespace-pre-wrap">
                       {generatedOutline || "大纲生成失败，请重试。"}
                     </div>
@@ -192,14 +222,14 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
                   <Button 
                     variant="outline"
                     onClick={handleGenerateChapters} 
-                    disabled={!generatedOutline}
+                    disabled={!generatedOutline || !outlineTitle.trim()}
                   >
                     <ArrowRight className="mr-2 h-4 w-4" />
                     生成章纲
                   </Button>
                   <Button 
                     onClick={handleSave} 
-                    disabled={!generatedOutline || isSaving}
+                    disabled={!generatedOutline || isSaving || !outlineTitle.trim()}
                   >
                     {isSaving ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
