@@ -4,6 +4,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Toaster } from '@/components/ui/sonner';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import AiStatusCard from '@/components/common/AiStatusCard';
 
 // Import pages
 import Login from '@/pages/Login';
@@ -138,6 +139,7 @@ function App() {
           {/* 404 page */}
           <Route path="*" element={<NotFound />} />
           </Routes>
+          <AiStatusCard />
           <Toaster />
       </div>
     </ErrorBoundary>
