@@ -23,53 +23,52 @@ const MessageList: React.FC<Props> = ({
       // NovelInfoBar 已在 ChatArea 外层展示
       null
     )}
-    {conversation.messages.map((msg) => (
-      <div
-        key={msg.id}
-        className={`flex ${
-          msg.role === 'user' ? 'justify-end' : 'justify-start'
-        }`}
-      >
+    {conversation.messages.map((msg, idx) => {
+      const isLastUserWaiting = isProcessing && idx === conversation.messages.length - 1 && msg.role === 'user';
+      return (
         <div
-          className={`max-w-[80%] rounded-lg p-3 ${
-            msg.role === 'user'
-              ? 'message-3d user'
-              : 'message-3d assistant'
+          key={msg.id}
+          className={`flex ${
+            msg.role === 'user' ? 'justify-end' : 'justify-start'
           }`}
         >
-          <div className="whitespace-pre-wrap">{msg.content}</div>
           <div
-            className={`text-xs mt-1 ${
+            className={`max-w-[80%] rounded-lg p-3 ${
               msg.role === 'user'
-                ? 'text-primary-foreground/70'
-                : 'text-muted-foreground'
+                ? 'message-3d user'
+                : 'message-3d assistant'
             }`}
           >
-            {formatTime(msg.timestamp)}
-          </div>
-          {/* 为AI消息添加保存按钮 */}
-          {msg.role === 'assistant' && currentNovel && (
-            <div className="mt-2">
-              <SaveToChapterButton
-                content={msg.content}
-                novelId={currentNovel.id}
-                novelTitle={currentNovel.title}
-              />
+            <div className="whitespace-pre-wrap">{msg.content}</div>
+            <div
+              className={`text-xs mt-1 ${
+                msg.role === 'user'
+                  ? 'text-primary-foreground/70'
+                  : 'text-muted-foreground'
+              }`}
+            >
+              {formatTime(msg.timestamp)}
             </div>
-          )}
-        </div>
-      </div>
-    ))}
-    {isProcessing && (
-      <div className="flex justify-start">
-        <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 text-primary animate-spin" />
-            <span className="text-sm">AI 正在输出…</span>
+            {/* 为AI消息添加保存按钮 */}
+            {msg.role === 'assistant' && currentNovel && (
+              <div className="mt-2">
+                <SaveToChapterButton
+                  content={msg.content}
+                  novelId={currentNovel.id}
+                  novelTitle={currentNovel.title}
+                />
+              </div>
+            )}
+            {isLastUserWaiting && (
+              <div className="mt-2 flex items-center gap-2 text-muted-foreground">
+                <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                <span className="text-xs">AI 正在输出…</span>
+              </div>
+            )}
           </div>
         </div>
-      </div>
-    )}
+      );
+    })}
 
   </div>
 );
