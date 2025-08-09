@@ -112,8 +112,8 @@ const ChatArea: React.FC<ChatAreaProps> = ({
         <ModeToggle mode={mode} onModeChange={onModeChange} />
       </div>
 
-      <div className="relative flex-1">
-        <ScrollArea className="h-full p-4">
+      <div className="relative flex-1 min-h-0">
+        <div ref={scrollRef} className="h-full overflow-y-auto p-4">
           {conversation ? (
             <>
               {showNovelInfo && <NovelInfoBar currentNovel={currentNovel} />}
@@ -197,7 +197,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
               )}
             </div>
           )}
-        </ScrollArea>
+        </div>
 
       </div>
       
