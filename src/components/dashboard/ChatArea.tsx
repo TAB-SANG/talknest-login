@@ -1,6 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, PlusCircle, FolderOpen, Loader2 } from 'lucide-react';
 import { Conversation } from '@/contexts/ApiContext';
 import { Novel } from '@/types/novel';
@@ -9,6 +8,7 @@ import NovelInfoBar from './NovelInfoBar';
 import MessageList from './MessageList';
 import MessageInputBar from './MessageInputBar';
 import ModeToggle from './ModeToggle';
+import WritingStatusBanner from './WritingStatusBanner';
 import { ChatMode } from '@/hooks/useChatMode';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/contexts/ApiContext';
@@ -42,6 +42,13 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   const navigate = useNavigate();
   const { isConnected, isReconnecting } = useNetworkStatus();
   const { cancelCurrentRequest } = useApi();
+
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [conversation?.messages?.length, isProcessing]);
 
 
   // ⚠️ 重要：不要随意更改此处内容，时间格式化功能完整 ⚠️
@@ -88,7 +95,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
   const needsNovel = mode === 'writing' && !currentNovel;
 
   return (
-    <div className="flex-1 flex flex-col content-3d">
+    <div className="flex-1 flex flex-col min-h-0 content-3d">
       {/* 网络状态警告 */}
       {!isConnected && (
         <Alert className="m-2 border-orange-200 bg-orange-50">
@@ -194,6 +201,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({
 
       </div>
       
+      <WritingStatusBanner />
       <MessageInputBar
         value={message}
         onChange={e => setMessage(e.target.value)}

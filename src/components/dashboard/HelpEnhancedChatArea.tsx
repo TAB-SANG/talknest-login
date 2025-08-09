@@ -1,6 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import React, { useState, useEffect, useRef } from 'react';
 import { BookOpen, PlusCircle, FolderOpen, HelpCircle } from 'lucide-react';
 import { Conversation } from '@/contexts/ApiContext';
 import { Novel } from '@/types/novel';
@@ -17,7 +16,7 @@ import { AiThinkingOverlay } from './AiThinkingOverlay';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useApi } from '@/contexts/ApiContext';
-
+import WritingStatusBanner from './WritingStatusBanner';
 interface HelpEnhancedChatAreaProps {
   conversation: Conversation | null;
   isProcessing: boolean;
@@ -63,10 +62,12 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
     isProcessingHelp
   } = useAiHelper();
   
-  // 实时监控状态变化
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    console.log('状态更新:', { isProcessing, isProcessingHelp, currentAiTask, overlayVisible: isProcessing || isProcessingHelp });
-  }, [isProcessing, isProcessingHelp, currentAiTask]);
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  }, [conversation?.messages?.length, isProcessing, isProcessingHelp]);
 
   // 时间格式化函数
   const formatTime = (timestamp: string | Date) => {
@@ -138,7 +139,7 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
   const needsNovel = effectiveMode === 'writing' && !currentNovel && !isHelpMode;
 
   return (
-    <div className="flex-1 flex flex-col content-3d relative">
+    <div className="flex-1 flex flex-col content-3d relative min-h-0">
       {/* 网络状态警告 */}
       {!isConnected && (
         <Alert className="m-4 border-red-200 bg-red-50">
@@ -183,7 +184,7 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
         )}
       </div>
 
-      <ScrollArea className="flex-1 p-4">
+      <div ref={scrollRef} className="flex-1 p-4 overflow-y-auto">
         {conversation ? (
           <>
             {showNovelInfo && <NovelInfoBar currentNovel={currentNovel} />}
@@ -288,8 +289,11 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
             )}
           </div>
         )}
-      </ScrollArea>
+      </div>
       
+      <WritingStatusBanner />
+      
+      <WritingStatusBanner />
       <MessageInputBar
         value={message}
         onChange={e => setMessage(e.target.value)}
