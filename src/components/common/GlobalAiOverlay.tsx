@@ -12,7 +12,7 @@ const GlobalAiOverlay: React.FC = () => {
     if (!isProcessing) setDismissed(false);
   }, [isProcessing]);
 
-  if (!(isProcessing || currentAiTask === 'writing') || dismissed) return null;
+  if (!(isProcessing && currentAiTask === 'writing') || dismissed) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] bg-background/40 flex items-center justify-center">
