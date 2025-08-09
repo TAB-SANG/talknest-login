@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { Loader2 } from 'lucide-react';
 import SaveToChapterButton from './SaveToChapterButton';
 import { Conversation } from '@/contexts/ApiContext';
 import { Novel } from '@/types/novel';
@@ -62,17 +63,14 @@ const MessageList: React.FC<Props> = ({
     {isProcessing && (
       <div className="flex justify-start">
         <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
-          <div className="flex items-center space-x-2">
-            <span>正在输入</span>
-            <div className="typing-indicator">
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <Loader2 className="h-4 w-4 text-primary animate-spin" />
+            <span className="text-sm">AI 正在输出…</span>
           </div>
         </div>
       </div>
     )}
+
   </div>
 );
 
