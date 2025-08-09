@@ -12,10 +12,10 @@ import { QuickHelpPanel } from '@/components/help/QuickHelpPanel';
 import { ChatMode } from '@/hooks/useChatMode';
 import { useSoftwareGuide } from '@/hooks/useSoftwareGuide';
 import { useAiHelper } from '@/hooks/useAiHelper';
-import { AiThinkingOverlay } from './AiThinkingOverlay';
+
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useApi } from '@/contexts/ApiContext';
+
 import WritingStatusBanner from './WritingStatusBanner';
 interface HelpEnhancedChatAreaProps {
   conversation: Conversation | null;
@@ -42,10 +42,9 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
   const navigate = useNavigate();
   
   // 网络状态监控
-  const { isConnected, connectionType } = useNetworkStatus();
+  const { isConnected } = useNetworkStatus();
   
   // 获取当前AI任务和取消功能
-  const { currentAiTask, cancelCurrentRequest } = useApi();
   
   const {
     quickHelp,
@@ -292,8 +291,6 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
       </div>
       
       <WritingStatusBanner />
-      
-      <WritingStatusBanner />
       <MessageInputBar
         value={message}
         onChange={e => setMessage(e.target.value)}
@@ -309,13 +306,6 @@ const HelpEnhancedChatArea: React.FC<HelpEnhancedChatAreaProps> = ({
         }}
       />
       
-      {/* 统一的AI思考覆盖层 */}
-      <AiThinkingOverlay
-        isVisible={isProcessing || isProcessingHelp}
-        taskType={isProcessingHelp ? 'help' : (currentAiTask || mode)}
-        onCancel={cancelCurrentRequest}
-        networkStatus={!isConnected ? 'offline' : connectionType === 'slow-2g' ? 'slow' : 'online'}
-      />
     </div>
   );
 };
