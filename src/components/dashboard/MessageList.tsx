@@ -33,49 +33,54 @@ const MessageList: React.FC<Props> = ({
         null
       )}
       {messages.map((msg, idx) => {
-        const showSpinnerBelow = isProcessing && idx === lastUserIndex;
+        const showSpinnerBelow = isProcessing && idx === lastUserIndex && msg.role === 'user';
         return (
-          <div
-            key={msg.id}
-            className={`flex ${
-              msg.role === 'user' ? 'justify-end' : 'justify-start'
-            }`}
-          >
+          <React.Fragment key={msg.id}>
             <div
-              className={`max-w-[80%] rounded-lg p-3 ${
-                msg.role === 'user'
-                  ? 'message-3d user'
-                  : 'message-3d assistant'
+              className={`flex ${
+                msg.role === 'user' ? 'justify-end' : 'justify-start'
               }`}
             >
-              <div className="whitespace-pre-wrap">{msg.content}</div>
               <div
-                className={`text-xs mt-1 ${
+                className={`max-w-[80%] rounded-lg p-3 ${
                   msg.role === 'user'
-                    ? 'text-primary-foreground/70'
-                    : 'text-muted-foreground'
+                    ? 'message-3d user'
+                    : 'message-3d assistant'
                 }`}
               >
-                {formatTime(msg.timestamp)}
+                <div className="whitespace-pre-wrap">{msg.content}</div>
+                <div
+                  className={`text-xs mt-1 ${
+                    msg.role === 'user'
+                      ? 'text-primary-foreground/70'
+                      : 'text-muted-foreground'
+                  }`}
+                >
+                  {formatTime(msg.timestamp)}
+                </div>
+                {msg.role === 'assistant' && currentNovel && (
+                  <div className="mt-2">
+                    <SaveToChapterButton
+                      content={msg.content}
+                      novelId={currentNovel.id}
+                      novelTitle={currentNovel.title}
+                    />
+                  </div>
+                )}
               </div>
-              {/* 为AI消息添加保存按钮 */}
-              {msg.role === 'assistant' && currentNovel && (
-                <div className="mt-2">
-                  <SaveToChapterButton
-                    content={msg.content}
-                    novelId={currentNovel.id}
-                    novelTitle={currentNovel.title}
-                  />
-                </div>
-              )}
-              {showSpinnerBelow && (
-                <div className="mt-2 flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                  <span className="text-xs">AI 正在输出…</span>
-                </div>
-              )}
             </div>
-          </div>
+
+            {showSpinnerBelow && (
+              <div className="flex justify-start">
+                <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                    <span className="text-xs">AI 正在输出…</span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </React.Fragment>
         );
       })}
     </div>
