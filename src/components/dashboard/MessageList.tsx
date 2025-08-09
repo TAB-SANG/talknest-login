@@ -25,6 +25,13 @@ const MessageList: React.FC<Props> = ({
     }
     return -1;
   }, [messages]);
+  const hasAssistantAfterLastUser = React.useMemo(() => {
+    if (lastUserIndex === -1) return false;
+    for (let i = lastUserIndex + 1; i < messages.length; i++) {
+      if (messages[i].role === 'assistant') return true;
+    }
+    return false;
+  }, [messages, lastUserIndex]);
 
   return (
     <div className="space-y-4">
@@ -33,7 +40,7 @@ const MessageList: React.FC<Props> = ({
         null
       )}
       {messages.map((msg, idx) => {
-        const showSpinnerBelow = isProcessing && idx === lastUserIndex && msg.role === 'user';
+        const showSpinnerBelow = idx === lastUserIndex && msg.role === 'user' && !hasAssistantAfterLastUser;
         return (
           <React.Fragment key={msg.id}>
             <div
