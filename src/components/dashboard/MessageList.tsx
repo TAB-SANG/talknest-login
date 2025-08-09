@@ -17,60 +17,69 @@ const MessageList: React.FC<Props> = ({
   currentNovel,
   formatTime,
   isProcessing
-}) => (
-  <div className="space-y-4">
-    {currentNovel && (
-      // NovelInfoBar 已在 ChatArea 外层展示
-      null
-    )}
-    {conversation.messages.map((msg, idx) => {
-      const isLastUserWaiting = isProcessing && idx === conversation.messages.length - 1 && msg.role === 'user';
-      return (
-        <div
-          key={msg.id}
-          className={`flex ${
-            msg.role === 'user' ? 'justify-end' : 'justify-start'
-          }`}
-        >
+}) => {
+  const messages = conversation.messages;
+  const lastUserIndex = React.useMemo(() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i].role === 'user') return i;
+    }
+    return -1;
+  }, [messages]);
+
+  return (
+    <div className="space-y-4">
+      {currentNovel && (
+        // NovelInfoBar 已在 ChatArea 外层展示
+        null
+      )}
+      {messages.map((msg, idx) => {
+        const showSpinnerBelow = isProcessing && idx === lastUserIndex;
+        return (
           <div
-            className={`max-w-[80%] rounded-lg p-3 ${
-              msg.role === 'user'
-                ? 'message-3d user'
-                : 'message-3d assistant'
+            key={msg.id}
+            className={`flex ${
+              msg.role === 'user' ? 'justify-end' : 'justify-start'
             }`}
           >
-            <div className="whitespace-pre-wrap">{msg.content}</div>
             <div
-              className={`text-xs mt-1 ${
+              className={`max-w-[80%] rounded-lg p-3 ${
                 msg.role === 'user'
-                  ? 'text-primary-foreground/70'
-                  : 'text-muted-foreground'
+                  ? 'message-3d user'
+                  : 'message-3d assistant'
               }`}
             >
-              {formatTime(msg.timestamp)}
+              <div className="whitespace-pre-wrap">{msg.content}</div>
+              <div
+                className={`text-xs mt-1 ${
+                  msg.role === 'user'
+                    ? 'text-primary-foreground/70'
+                    : 'text-muted-foreground'
+                }`}
+              >
+                {formatTime(msg.timestamp)}
+              </div>
+              {/* 为AI消息添加保存按钮 */}
+              {msg.role === 'assistant' && currentNovel && (
+                <div className="mt-2">
+                  <SaveToChapterButton
+                    content={msg.content}
+                    novelId={currentNovel.id}
+                    novelTitle={currentNovel.title}
+                  />
+                </div>
+              )}
+              {showSpinnerBelow && (
+                <div className="mt-2 flex items-center gap-2 text-muted-foreground">
+                  <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                  <span className="text-xs">AI 正在输出…</span>
+                </div>
+              )}
             </div>
-            {/* 为AI消息添加保存按钮 */}
-            {msg.role === 'assistant' && currentNovel && (
-              <div className="mt-2">
-                <SaveToChapterButton
-                  content={msg.content}
-                  novelId={currentNovel.id}
-                  novelTitle={currentNovel.title}
-                />
-              </div>
-            )}
-            {isLastUserWaiting && (
-              <div className="mt-2 flex items-center gap-2 text-muted-foreground">
-                <Loader2 className="h-4 w-4 text-primary animate-spin" />
-                <span className="text-xs">AI 正在输出…</span>
-              </div>
-            )}
           </div>
-        </div>
-      );
-    })}
-
-  </div>
-);
+        );
+      })}
+    </div>
+  );
+};
 
 export default MessageList;
