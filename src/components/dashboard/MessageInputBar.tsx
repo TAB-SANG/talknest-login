@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { LoadingButton } from '@/components/ui/loading-button';
-import { Send, FileText } from 'lucide-react';
+import { Send, FileText, Loader2 } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { ChatMode } from '@/hooks/useChatMode';
 // 移除导入，现在使用统一的 AiThinkingOverlay
@@ -99,6 +99,13 @@ const MessageInputBar: React.FC<Props> = ({
             className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
             disabled={isInputDisabled()}
           />
+
+          {isProcessing && (
+            <div className="h-10 px-2 grid place-items-center text-primary" aria-live="polite" aria-label="正在输出">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+          )}
+          
           
           {canImportOutline && (
             <Button
