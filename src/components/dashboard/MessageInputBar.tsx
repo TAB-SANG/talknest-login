@@ -92,24 +92,13 @@ const MessageInputBar: React.FC<Props> = ({
     <>
       <div className="border-t p-4 bg-gradient-to-r from-white to-purple-50/30">
         <form onSubmit={onSend} className="flex gap-2">
-          <div className="relative flex-1">
-            <Input
-              placeholder={getPlaceholder()}
-              value={value}
-              onChange={onChange}
-              className="w-full pr-10 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
-              disabled={isInputDisabled()}
-            />
-            {isProcessing && (
-              <span
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-primary"
-                aria-live="polite"
-                aria-label="正在输出"
-              >
-                <Loader2 className="h-4 w-4 animate-spin" />
-              </span>
-            )}
-          </div>
+          <Input
+            placeholder={getPlaceholder()}
+            value={value}
+            onChange={onChange}
+            className="flex-1 bg-white/80 focus:bg-white transition-colors shadow-sm input-3d"
+            disabled={isInputDisabled()}
+          />
           
           
           {canImportOutline && (

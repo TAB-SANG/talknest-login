@@ -71,10 +71,10 @@ const MessageList: React.FC<Props> = ({
             </div>
 
             {showSpinnerBelow && (
-              <div className="flex justify-start">
-                <div className="max-w-[80%] rounded-lg p-3 message-3d assistant">
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+              <div className="flex justify-end">
+                <div className="max-w-[80%] rounded-lg p-2 message-3d user">
+                  <div className="flex items-center gap-2 text-primary-foreground/80">
+                    <Loader2 className="h-4 w-4 animate-spin" />
                     <span className="text-xs">AI 正在输出…</span>
                   </div>
                 </div>
