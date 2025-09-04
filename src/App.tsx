@@ -24,6 +24,17 @@ import ResetPassword from '@/pages/ResetPassword';
 import NotFound from '@/pages/NotFound';
 import WechatPay from '@/pages/WechatPay';
 
+// Import System 2 pages
+import SystemSelect from '@/pages/SystemSelect';
+import V2Dashboard from '@/pages/v2/Dashboard';
+import V2NovelLibrary from '@/pages/v2/NovelLibrary';
+import V2OutlineLibrary from '@/pages/v2/OutlineLibrary';
+import V2DetailedOutlineLibrary from '@/pages/v2/DetailedOutlineLibrary';
+import V2ChapterOutlineLibrary from '@/pages/v2/ChapterOutlineLibrary';
+import V2MaterialLibrary from '@/pages/v2/MaterialLibrary';
+import V2SummaryLibrary from '@/pages/v2/SummaryLibrary';
+import V2ImitationLibrary from '@/pages/v2/ImitationLibrary';
+
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -66,6 +77,11 @@ function App() {
           
           {/* Protected routes */}
           <Route path="/" element={
+            <ProtectedRoute>
+              <SystemSelect />
+            </ProtectedRoute>
+          } />
+          <Route path="/system-v1" element={
             <ProtectedRoute>
               <Index />
             </ProtectedRoute>
@@ -133,6 +149,48 @@ function App() {
           <Route path="/wechat-pay" element={
             <ProtectedRoute>
               <WechatPay />
+            </ProtectedRoute>
+          } />
+          
+          {/* System 2 routes */}
+          <Route path="/system-v2" element={
+            <ProtectedRoute>
+              <V2Dashboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/novels" element={
+            <ProtectedRoute>
+              <V2NovelLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/outlines" element={
+            <ProtectedRoute>
+              <V2OutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/detailed-outlines" element={
+            <ProtectedRoute>
+              <V2DetailedOutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/chapter-outlines" element={
+            <ProtectedRoute>
+              <V2ChapterOutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/materials" element={
+            <ProtectedRoute>
+              <V2MaterialLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/summaries" element={
+            <ProtectedRoute>
+              <V2SummaryLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/imitations" element={
+            <ProtectedRoute>
+              <V2ImitationLibrary />
             </ProtectedRoute>
           } />
           
