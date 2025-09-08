@@ -166,11 +166,11 @@ function App() {
               <V2NovelLibrary />
             </ProtectedRoute>
           } />
-          <Route path="/v2/novel/:id" element={
-            <ProtectedRoute>
-              <V2NovelDetail />
-            </ProtectedRoute>
-          } />
+           <Route path="/v2/novels/:id" element={
+             <ProtectedRoute>
+               <V2NovelDetail />
+             </ProtectedRoute>
+           } />
           <Route path="/v2/outlines" element={
             <ProtectedRoute>
               <V2OutlineLibrary />

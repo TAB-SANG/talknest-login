@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Upload, MoreVertical } from 'lucide-react';
 import { Novel } from '@/types/novel';
@@ -24,11 +23,22 @@ const NovelCard = ({ novel, onClick }: NovelCardProps) => {
     if (file && file.type.startsWith('image/')) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        setCoverImage(event.target?.result as string);
+        const result = event.target?.result as string;
+        setCoverImage(result);
+        // 保存封面到本地存储
+        localStorage.setItem(`novel-cover-${novel.id}`, result);
       };
       reader.readAsDataURL(file);
     }
   };
+
+  // 组件加载时从本地存储读取封面
+  React.useEffect(() => {
+    const savedCover = localStorage.getItem(`novel-cover-${novel.id}`);
+    if (savedCover) {
+      setCoverImage(savedCover);
+    }
+  }, [novel.id]);
 
   return (
     <div

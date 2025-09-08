@@ -93,6 +93,8 @@ const NovelDetail = () => {
 
     try {
       await updateChapter(novel.id, editingChapterId, editingTitle, editingContent);
+      // 保存后切换到查看模式
+      setSelectedChapterId(editingChapterId);
       setEditingChapterId(null);
       setEditingTitle('');
       setEditingContent('');
@@ -158,7 +160,11 @@ const NovelDetail = () => {
       const defaultTitle = `第${chapterNumber}章`;
       const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
-      handleEditChapter(newChapter.id, newChapter.title, newChapter.content);
+      // 自动进入编辑模式
+      setEditingChapterId(newChapter.id);
+      setEditingTitle(newChapter.title);
+      setEditingContent(newChapter.content);
+      setSelectedChapterId(null);
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
@@ -353,7 +359,12 @@ const NovelDetail = () => {
                   <div className="flex items-center justify-center h-[calc(100vh-200px)] text-muted-foreground">
                     <div className="text-center">
                       <p className="text-lg mb-2">请输入正文</p>
-                      <p className="text-sm">选择左侧章节开始编辑，或新建章节开始创作</p>
+                      <p className="text-sm">
+                        {novel.chapters.length === 0 
+                          ? '点击左上角"+"按钮新建第一个章节开始创作' 
+                          : '选择左侧章节开始编辑，或新建章节开始创作'
+                        }
+                      </p>
                     </div>
                   </div>
                 )}
