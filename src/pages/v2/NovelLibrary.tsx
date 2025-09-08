@@ -1,19 +1,59 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Plus, Search, Filter } from 'lucide-react';
+import { BookOpen, Plus, Search, Filter, Upload } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useNovel } from '@/contexts/NovelContext';
+import NovelList from '@/components/novel/NovelList';
+import NovelSearch from '@/components/novel/NovelSearch';
+import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
+import { useNavigate } from 'react-router-dom';
 
 const NovelLibrary = () => {
+  const { novels, createNovel, deleteNovel, importNovels } = useNovel();
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
+
+  const handleCreateNovel = async (title: string, description: string) => {
+    await createNovel(title, description);
+    setShowCreateDialog(false);
+  };
+
+  const handleNovelClick = (novel: any) => {
+    navigate(`/novel/${novel.id}`);
+  };
+
+  const handleEditNovel = (novel: any) => {
+    setEditingNovelId(novel.id);
+  };
+
+  const handleDeleteNovel = async (novelId: string) => {
+    await deleteNovel(novelId);
+  };
+
+  const handleImportNovels = async () => {
+    await importNovels();
+  };
+
+  const handleGenerateOutline = () => {
+    navigate('/v2/outlines');
+  };
+
+  const handleOutlineLibrary = () => {
+    navigate('/v2/chapter-outlines');
+  };
+
   return (
     <V2Layout>
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <BookOpen className="w-6 h-6 text-blue-600" />
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <BookOpen className="w-6 h-6 text-primary" />
             </div>
             <div>
               <h1 className="text-2xl font-bold">小说库</h1>
@@ -21,48 +61,47 @@ const NovelLibrary = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button>新建作品</Button>
-            <Button variant="outline">生成大纲</Button>
-            <Button variant="outline">大纲文件库</Button>
+            <Button onClick={() => setShowCreateDialog(true)} className="gap-2">
+              <Plus className="w-4 h-4" />
+              新建作品
+            </Button>
+            <Button variant="outline" onClick={handleGenerateOutline}>
+              生成大纲
+            </Button>
+            <Button variant="outline" onClick={handleOutlineLibrary}>
+              大纲文件库
+            </Button>
+            <Button variant="outline" onClick={handleImportNovels} className="gap-2">
+              <Upload className="w-4 h-4" />
+              本地导入
+            </Button>
           </div>
         </div>
 
-        {/* 搜索和筛选 */}
-        <div className="flex gap-4">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input 
-              placeholder="搜索小说..." 
-              className="pl-10"
-            />
-          </div>
-          <Button variant="outline" className="gap-2">
-            <Filter className="w-4 h-4" />
-            筛选
-          </Button>
-        </div>
+        {/* 搜索栏 */}
+        <NovelSearch
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onCreateClick={() => setShowCreateDialog(true)}
+        />
 
-        {/* 空状态 */}
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="p-4 bg-muted rounded-full mb-4">
-              <BookOpen className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-semibold mb-2">暂无小说作品</h3>
-            <p className="text-muted-foreground text-center mb-6">
-              开始创作您的第一部小说，或导入现有作品
-            </p>
-            <div className="flex gap-3">
-              <Button className="gap-2">
-                <Plus className="w-4 h-4" />
-                新建小说
-              </Button>
-              <Button variant="outline">
-                导入小说
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+        {/* 小说列表 */}
+        <NovelList
+          novels={novels}
+          searchQuery={searchQuery}
+          onNovelClick={handleNovelClick}
+          onCreateClick={() => setShowCreateDialog(true)}
+          onEditClick={handleEditNovel}
+          onDeleteClick={handleDeleteNovel}
+          editingNovelId={editingNovelId}
+        />
+
+        {/* 创建小说对话框 */}
+        <CreateNovelDialog
+          isOpen={showCreateDialog}
+          onOpenChange={setShowCreateDialog}
+          onCreateNovel={handleCreateNovel}
+        />
       </div>
     </V2Layout>
   );
