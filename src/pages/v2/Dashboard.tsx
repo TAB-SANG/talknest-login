@@ -86,107 +86,56 @@ const Dashboard = () => {
 
   return (
     <V2Layout>
-      <div className="space-y-8">
-        {/* 欢迎区域 */}
-        <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-lg p-6">
-          <h1 className="text-3xl font-bold text-foreground mb-2">欢迎使用写作系统 V2</h1>
-          <p className="text-muted-foreground text-lg">
-            专业的写作资料库管理平台，让您的创作更加高效
-          </p>
-        </div>
-
-        {/* 快速统计 */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-blue-600" />
-                <div>
-                  <p className="text-sm text-muted-foreground">总作品数</p>
-                  <p className="text-2xl font-bold">0</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                <FileText className="w-5 h-5 text-green-600" />
-                <div>
-                  <p className="text-sm text-muted-foreground">总大纲数</p>
-                  <p className="text-2xl font-bold">0</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-red-600" />
-                <div>
-                  <p className="text-sm text-muted-foreground">总素材数</p>
-                  <p className="text-2xl font-bold">0</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-purple-600" />
-                <div>
-                  <p className="text-sm text-muted-foreground">本周新增</p>
-                  <p className="text-2xl font-bold">0</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* 资料库网格 */}
-        <div>
-          <h2 className="text-2xl font-bold mb-6">资料库管理</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {libraries.map((library) => {
-              const IconComponent = library.icon;
-              return (
-                <Card 
-                  key={library.title} 
-                  className="group hover:shadow-lg transition-all duration-300 cursor-pointer border-2 hover:border-primary/20"
-                  onClick={() => navigate(library.path)}
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${library.bgColor}`}>
-                        <IconComponent className={`w-6 h-6 ${library.color}`} />
-                      </div>
-                      <div className="flex-1">
-                        <CardTitle className="text-lg group-hover:text-primary transition-colors">
-                          {library.title}
-                        </CardTitle>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {library.stats}
-                        </p>
-                      </div>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      {library.description}
-                    </p>
-                    <Button 
-                      size="sm" 
-                      className="w-full group-hover:bg-primary group-hover:text-primary-foreground transition-colors"
-                      variant="outline"
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      进入管理
-                    </Button>
-                  </CardContent>
-                </Card>
-              );
-            })}
+      <div className="flex flex-col h-full">
+        {/* 搜索栏 */}
+        <div className="mb-6">
+          <div className="max-w-2xl">
+            <input 
+              type="text" 
+              placeholder="搜索内容..." 
+              className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            />
           </div>
+        </div>
+
+        {/* 主要操作按钮 */}
+        <div className="flex gap-4 mb-8">
+          <Button onClick={() => navigate('/v2/novels')}>
+            新建作品
+          </Button>
+          <Button variant="outline" onClick={() => navigate('/v2/novels')}>
+            本地导入作品
+          </Button>
+        </div>
+
+        {/* 快速导航区域 */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {libraries.map((library) => {
+            const IconComponent = library.icon;
+            return (
+              <Card 
+                key={library.title} 
+                className="group hover:shadow-lg transition-all duration-300 cursor-pointer border-2 hover:border-primary/20"
+                onClick={() => navigate(library.path)}
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg ${library.bgColor}`}>
+                      <IconComponent className={`w-6 h-6 ${library.color}`} />
+                    </div>
+                    <div className="flex-1">
+                      <CardTitle className="text-lg group-hover:text-primary transition-colors">
+                        {library.title}
+                      </CardTitle>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        {library.stats}
+                      </p>
+                    </div>
+                  </div>
+                </CardHeader>
+              </Card>
+            );
+          })}
         </div>
       </div>
     </V2Layout>

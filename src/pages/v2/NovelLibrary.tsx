@@ -20,10 +20,11 @@ const NovelLibrary = () => {
               <p className="text-muted-foreground">管理您的小说作品</p>
             </div>
           </div>
-          <Button className="gap-2">
-            <Plus className="w-4 h-4" />
-            新建小说
-          </Button>
+          <div className="flex gap-2">
+            <Button>新建作品</Button>
+            <Button variant="outline">生成大纲</Button>
+            <Button variant="outline">大纲文件库</Button>
+          </div>
         </div>
 
         {/* 搜索和筛选 */}

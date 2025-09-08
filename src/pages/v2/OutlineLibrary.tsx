@@ -21,14 +21,9 @@ const OutlineLibrary = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2">
-              <Sparkles className="w-4 h-4" />
-              AI 生成大纲
-            </Button>
-            <Button className="gap-2">
-              <Plus className="w-4 h-4" />
-              新建大纲
-            </Button>
+            <Button>大纲到细纲</Button>
+            <Button variant="outline">生成大纲</Button>
+            <Button variant="outline">大纲文件库</Button>
           </div>
         </div>
 

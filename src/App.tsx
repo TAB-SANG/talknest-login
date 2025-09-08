@@ -34,6 +34,8 @@ import V2ChapterOutlineLibrary from '@/pages/v2/ChapterOutlineLibrary';
 import V2MaterialLibrary from '@/pages/v2/MaterialLibrary';
 import V2SummaryLibrary from '@/pages/v2/SummaryLibrary';
 import V2ImitationLibrary from '@/pages/v2/ImitationLibrary';
+import V2Statistics from '@/pages/v2/Statistics';
+import V2Announcements from '@/pages/v2/Announcements';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -191,6 +193,16 @@ function App() {
           <Route path="/v2/imitations" element={
             <ProtectedRoute>
               <V2ImitationLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/statistics" element={
+            <ProtectedRoute>
+              <V2Statistics />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/announcements" element={
+            <ProtectedRoute>
+              <V2Announcements />
             </ProtectedRoute>
           } />
           

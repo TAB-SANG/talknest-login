@@ -21,14 +21,9 @@ const MaterialLibrary = () => {
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" className="gap-2">
-              <Sparkles className="w-4 h-4" />
-              AI 生成素材
-            </Button>
-            <Button className="gap-2">
-              <Plus className="w-4 h-4" />
-              添加素材
-            </Button>
+            <Button>抽取创新素材库</Button>
+            <Button variant="outline">生成素材</Button>
+            <Button variant="outline">原创素材文件库</Button>
           </div>
         </div>
 
