@@ -23,7 +23,7 @@ const NovelLibrary = () => {
   };
 
   const handleNovelClick = (novel: any) => {
-    navigate(`/novel/${novel.id}`);
+    navigate(`/v2/novel/${novel.id}`);
   };
 
   const handleEditNovel = (novel: any) => {
@@ -38,13 +38,6 @@ const NovelLibrary = () => {
     await importNovels();
   };
 
-  const handleGenerateOutline = () => {
-    navigate('/v2/outlines');
-  };
-
-  const handleOutlineLibrary = () => {
-    navigate('/v2/chapter-outlines');
-  };
 
   return (
     <V2Layout>
@@ -65,15 +58,9 @@ const NovelLibrary = () => {
               <Plus className="w-4 h-4" />
               新建作品
             </Button>
-            <Button variant="outline" onClick={handleGenerateOutline}>
-              生成大纲
-            </Button>
-            <Button variant="outline" onClick={handleOutlineLibrary}>
-              大纲文件库
-            </Button>
             <Button variant="outline" onClick={handleImportNovels} className="gap-2">
               <Upload className="w-4 h-4" />
-              本地导入
+              导入作品
             </Button>
           </div>
         </div>

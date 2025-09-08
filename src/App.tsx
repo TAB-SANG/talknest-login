@@ -28,6 +28,7 @@ import WechatPay from '@/pages/WechatPay';
 import SystemSelect from '@/pages/SystemSelect';
 import V2Dashboard from '@/pages/v2/Dashboard';
 import V2NovelLibrary from '@/pages/v2/NovelLibrary';
+import V2NovelDetail from '@/pages/v2/NovelDetail';
 import V2OutlineLibrary from '@/pages/v2/OutlineLibrary';
 import V2DetailedOutlineLibrary from '@/pages/v2/DetailedOutlineLibrary';
 import V2ChapterOutlineLibrary from '@/pages/v2/ChapterOutlineLibrary';
@@ -163,6 +164,11 @@ function App() {
           <Route path="/v2/novels" element={
             <ProtectedRoute>
               <V2NovelLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/novel/:id" element={
+            <ProtectedRoute>
+              <V2NovelDetail />
             </ProtectedRoute>
           } />
           <Route path="/v2/outlines" element={
