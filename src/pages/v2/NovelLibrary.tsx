@@ -1,48 +1,47 @@
 import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookOpen, Plus, Search, Filter, Upload } from 'lucide-react';
+import { Plus, Upload, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useNovel } from '@/contexts/NovelContext';
-import NovelList from '@/components/novel/NovelList';
-import NovelSearch from '@/components/novel/NovelSearch';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import { useNavigate } from 'react-router-dom';
+
 const NovelLibrary = () => {
   const {
     novels,
     createNovel,
-    deleteNovel,
     importNovels
   } = useNovel();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingNovelId, setEditingNovelId] = useState<string | null>(null);
+
   const handleCreateNovel = async (title: string, description: string) => {
     await createNovel(title, description);
     setShowCreateDialog(false);
   };
-  const handleNovelClick = (novel: any) => {
-    navigate(`/v2/novel/${novel.id}`);
-  };
-  const handleEditNovel = (novel: any) => {
-    setEditingNovelId(novel.id);
-  };
-  const handleDeleteNovel = async (novelId: string) => {
-    await deleteNovel(novelId);
-  };
+
   const handleImportNovels = async () => {
     await importNovels();
   };
-  return <V2Layout>
+
+  return (
+    <V2Layout>
       <div className="space-y-6">
         {/* 顶部操作栏 */}
         <div className="flex items-center justify-between">
           {/* 左侧搜索框 */}
           <div className="flex-1 max-w-md">
-            <NovelSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="搜索种子"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
           </div>
           
           {/* 右侧按钮 */}
@@ -58,12 +57,23 @@ const NovelLibrary = () => {
           </div>
         </div>
 
-        {/* 小说列表 */}
-        <NovelList novels={novels} searchQuery={searchQuery} onNovelClick={handleNovelClick} onEditClick={handleEditNovel} onDeleteClick={handleDeleteNovel} editingNovelId={editingNovelId} />
+        {/* 主要内容区域 */}
+        <div className="min-h-[500px] bg-background rounded-lg border">
+          {/* 这里是主要的内容区域，目前为空白 */}
+          <div className="p-8 text-center text-muted-foreground">
+            <p>内容区域</p>
+          </div>
+        </div>
 
         {/* 创建小说对话框 */}
-        <CreateNovelDialog isOpen={showCreateDialog} onOpenChange={setShowCreateDialog} onCreateNovel={handleCreateNovel} />
+        <CreateNovelDialog 
+          isOpen={showCreateDialog} 
+          onOpenChange={setShowCreateDialog} 
+          onCreateNovel={handleCreateNovel} 
+        />
       </div>
-    </V2Layout>;
+    </V2Layout>
+  );
 };
+
 export default NovelLibrary;
