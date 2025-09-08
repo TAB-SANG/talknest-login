@@ -38,9 +38,14 @@ const NovelLibrary = () => {
   };
   return <V2Layout>
       <div className="space-y-6">
-        {/* 页面标题 */}
+        {/* 顶部操作栏 */}
         <div className="flex items-center justify-between">
+          {/* 左侧搜索框 */}
+          <div className="flex-1 max-w-md">
+            <NovelSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} />
+          </div>
           
+          {/* 右侧按钮 */}
           <div className="flex gap-2">
             <Button onClick={() => setShowCreateDialog(true)} className="gap-2">
               <Plus className="w-4 h-4" />
@@ -48,16 +53,13 @@ const NovelLibrary = () => {
             </Button>
             <Button variant="outline" onClick={handleImportNovels} className="gap-2">
               <Upload className="w-4 h-4" />
-              导入作品
+              本地导入作品
             </Button>
           </div>
         </div>
 
-        {/* 搜索栏 */}
-        <NovelSearch searchQuery={searchQuery} onSearchChange={setSearchQuery} onCreateClick={() => setShowCreateDialog(true)} />
-
         {/* 小说列表 */}
-        <NovelList novels={novels} searchQuery={searchQuery} onNovelClick={handleNovelClick} onCreateClick={() => setShowCreateDialog(true)} onEditClick={handleEditNovel} onDeleteClick={handleDeleteNovel} editingNovelId={editingNovelId} />
+        <NovelList novels={novels} searchQuery={searchQuery} onNovelClick={handleNovelClick} onEditClick={handleEditNovel} onDeleteClick={handleDeleteNovel} editingNovelId={editingNovelId} />
 
         {/* 创建小说对话框 */}
         <CreateNovelDialog isOpen={showCreateDialog} onOpenChange={setShowCreateDialog} onCreateNovel={handleCreateNovel} />

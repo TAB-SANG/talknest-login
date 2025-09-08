@@ -8,7 +8,6 @@ import CreateNovelCard from './CreateNovelCard';
 interface NovelListProps {
   novels: Novel[];
   onNovelClick: (novel: Novel) => void;
-  onCreateClick: () => void;
   searchQuery?: string;
   onEditClick?: (novel: Novel) => void;
   onDeleteClick?: (novelId: string) => void;
@@ -22,7 +21,6 @@ interface NovelListProps {
 const NovelList = ({ 
   novels, 
   onNovelClick, 
-  onCreateClick, 
   searchQuery = '', 
   onEditClick,
   onDeleteClick,
@@ -41,10 +39,9 @@ const NovelList = ({
   if (filteredNovels.length === 0 && searchQuery) {
     return (
       <div className="text-center py-8">
-        <p className="text-muted-foreground mb-4">
-          没有找到匹配 "{searchQuery}" 的小说
+        <p className="text-muted-foreground">
+          没有找到匹配 "{searchQuery}" 的作品
         </p>
-        <CreateNovelCard onClick={onCreateClick} />
       </div>
     );
   }
@@ -52,7 +49,9 @@ const NovelList = ({
   if (novels.length === 0) {
     return (
       <div className="text-center py-8">
-        <CreateNovelCard onClick={onCreateClick} />
+        <p className="text-muted-foreground">
+          暂无作品，点击右上角"新建作品"开始创作
+        </p>
       </div>
     );
   }
@@ -78,9 +77,6 @@ const NovelList = ({
           )}
         </div>
       ))}
-      {searchQuery === '' && (
-        <CreateNovelCard onClick={onCreateClick} />
-      )}
     </div>
   );
 };

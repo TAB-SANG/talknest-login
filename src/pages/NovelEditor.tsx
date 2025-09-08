@@ -289,14 +289,12 @@ const NovelEditor = () => {
           <NovelSearch 
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            onCreateClick={() => setIsCreateDialogOpen(true)}
           />
 
           <ErrorBoundary>
             <NovelList 
               novels={novels} 
               onNovelClick={handleNovelClick} 
-              onCreateClick={() => setIsCreateDialogOpen(true)}
               searchQuery={searchQuery}
               onEditClick={(novel) => handleStartEdit(novel.id, novel.title)}
               onDeleteClick={handleDeleteNovel}
