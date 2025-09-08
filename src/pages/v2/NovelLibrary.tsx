@@ -5,6 +5,7 @@ import { Plus, Upload, Search } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useNovel } from '@/contexts/NovelContext';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
+import NovelCard from '@/components/novel/NovelCard';
 import { useNavigate } from 'react-router-dom';
 
 const NovelLibrary = () => {
@@ -58,11 +59,27 @@ const NovelLibrary = () => {
         </div>
 
         {/* 主要内容区域 */}
-        <div className="min-h-[500px] bg-background rounded-lg border">
-          {/* 这里是主要的内容区域，目前为空白 */}
-          <div className="p-8 text-center text-muted-foreground">
-            <p>内容区域</p>
-          </div>
+        <div className="min-h-[500px]">
+          {novels.length === 0 ? (
+            <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+              <div className="text-center">
+                <p className="text-lg mb-2">暂无作品</p>
+                <p className="text-sm">点击"新建作品"开始创作您的第一部小说</p>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              {novels
+                .filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase()))
+                .map((novel) => (
+                  <NovelCard
+                    key={novel.id}
+                    novel={novel}
+                    onClick={(novel) => navigate(`/v2/novels/${novel.id}`)}
+                  />
+                ))}
+            </div>
+          )}
         </div>
 
         {/* 创建小说对话框 */}

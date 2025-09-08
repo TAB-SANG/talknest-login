@@ -20,7 +20,15 @@ import {
   ChevronDown,
   BookOpen,
   Save,
-  X
+  X,
+  FileText,
+  RotateCcw,
+  Copy,
+  Wand2,
+  Settings,
+  Eye,
+  Download,
+  Share
 } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -165,230 +173,192 @@ const NovelDetail = () => {
   return (
     <V2Layout>
       <div className="space-y-6">
-        {/* 页面头部 */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" onClick={handleBackToNovels} className="gap-2">
+        {/* 顶部工具栏 */}
+        <div className="flex items-center justify-between p-4 bg-background border rounded-lg">
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={handleBackToNovels}>
               <ArrowLeft className="w-4 h-4" />
-              返回
             </Button>
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <BookOpen className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-2xl font-bold">{novel.title}</h1>
-                <p className="text-muted-foreground">
-                  共 {novel.chapters.length} 章
-                </p>
-              </div>
-            </div>
+            <span className="text-sm font-medium">{novel.title}</span>
+            <Button variant="ghost" size="sm">
+              <FileText className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <RotateCcw className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Copy className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Wand2 className="w-4 h-4" />
+            </Button>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={handleUploadCover} className="gap-2">
-              <Upload className="w-4 h-4" />
-              上传封面
+          
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm">
+              <Settings className="w-4 h-4" />
             </Button>
-            <Button onClick={handleAddChapter} className="gap-2">
-              <Plus className="w-4 h-4" />
-              新建章节
+            <Button variant="ghost" size="sm">
+              <Eye className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Download className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Share className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Settings className="w-4 h-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <Settings className="w-4 h-4" />
             </Button>
           </div>
         </div>
 
         {/* 主要内容区域 */}
         <ResizablePanelGroup direction="horizontal" className="min-h-[600px]">
-          {/* 左侧：卷章节列表 */}
-          <ResizablePanel defaultSize={30} minSize={25}>
-            <Card className="h-full">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="w-5 h-5" />
-                  章节目录
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <ScrollArea className="h-[500px]">
-                  {novel.chapters.length === 0 ? (
-                    <div className="p-6 text-center text-muted-foreground">
-                      暂无章节，点击"新建章节"开始创作
-                    </div>
-                  ) : (
-                    <div className="space-y-1 p-4">
-                      {novel.chapters.map((chapter, index) => (
-                        <div
-                          key={chapter.id}
-                          className={`group relative rounded-lg border p-3 cursor-pointer transition-colors ${
-                            selectedChapterId === chapter.id
-                              ? 'bg-primary/10 border-primary'
-                              : editingChapterId === chapter.id
-                              ? 'bg-amber-50 border-amber-300'
-                              : 'hover:bg-muted/50'
-                          }`}
-                          onClick={() => handleSelectChapter(chapter.id)}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1 min-w-0">
-                              <h4 className="font-medium text-sm truncate">
-                                {chapter.title}
-                              </h4>
-                              <p className="text-xs text-muted-foreground">
-                                {chapter.content.length} 字
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEditChapter(chapter.id, chapter.title, chapter.content);
-                                }}
-                              >
-                                <Edit3 className="w-3 h-3" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleMoveChapterUp(chapter.id);
-                                }}
-                                disabled={index === 0}
-                              >
-                                <ChevronUp className="w-3 h-3" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleMoveChapterDown(chapter.id);
-                                }}
-                                disabled={index === novel.chapters.length - 1}
-                              >
-                                <ChevronDown className="w-3 h-3" />
-                              </Button>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteChapter(chapter.id);
-                                }}
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </Button>
-                            </div>
+          {/* 左侧：章节列表 */}
+          <ResizablePanel defaultSize={25} minSize={20}>
+            <div className="h-full bg-background border rounded-lg overflow-hidden">
+              <div className="p-3 border-b bg-muted/30">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">大纲目录</span>
+                  <Button size="sm" variant="ghost" onClick={handleAddChapter}>
+                    <Plus className="w-3 h-3" />
+                  </Button>
+                </div>
+              </div>
+              <ScrollArea className="h-[500px] p-2">
+                {novel.chapters.length === 0 ? (
+                  <div className="p-4 text-center text-muted-foreground text-sm">
+                    暂无章节
+                  </div>
+                ) : (
+                  <div className="space-y-1">
+                    {novel.chapters.map((chapter, index) => (
+                      <div
+                        key={chapter.id}
+                        className={`group relative rounded p-2 cursor-pointer transition-colors text-sm ${
+                          selectedChapterId === chapter.id
+                            ? 'bg-primary text-primary-foreground'
+                            : editingChapterId === chapter.id
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'hover:bg-muted'
+                        }`}
+                        onClick={() => handleSelectChapter(chapter.id)}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="truncate">{chapter.title}</span>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 w-6 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditChapter(chapter.id, chapter.title, chapter.content);
+                              }}
+                            >
+                              <Edit3 className="w-3 h-3" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 w-6 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteChapter(chapter.id);
+                              }}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </Button>
                           </div>
-                          {editingChapterId === chapter.id && (
-                            <Badge variant="secondary" className="mt-2">
-                              编辑中
-                            </Badge>
-                          )}
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </ScrollArea>
-              </CardContent>
-            </Card>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+            </div>
           </ResizablePanel>
 
           <ResizableHandle />
 
-          {/* 右侧：码字地带 */}
-          <ResizablePanel defaultSize={70}>
-            <Card className="h-full">
-              <CardHeader>
+          {/* 右侧：编辑区域 */}
+          <ResizablePanel defaultSize={75}>
+            <div className="h-full bg-background border rounded-lg overflow-hidden">
+              <div className="p-3 border-b bg-muted/30">
                 <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Edit3 className="w-5 h-5" />
-                    码字地带
-                  </CardTitle>
+                  <span className="text-sm font-medium">
+                    {editingChapterId ? '编辑章节' : selectedChapter ? selectedChapter.title : '第1章'}
+                  </span>
                   {editingChapterId && (
                     <div className="flex gap-2">
-                      <Button onClick={handleSaveEdit} className="gap-2">
-                        <Save className="w-4 h-4" />
+                      <Button size="sm" onClick={handleSaveEdit}>
+                        <Save className="w-3 h-3 mr-1" />
                         保存
                       </Button>
-                      <Button variant="outline" onClick={handleCancelEdit} className="gap-2">
-                        <X className="w-4 h-4" />
-                        取消
+                      <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
+                        <X className="w-3 h-3" />
                       </Button>
                     </div>
                   )}
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
+              </div>
+              <div className="p-4 h-full">
                 {editingChapterId ? (
-                  <>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">章节标题</label>
-                      <Input
-                        value={editingTitle}
-                        onChange={(e) => setEditingTitle(e.target.value)}
-                        placeholder="请输入章节标题"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">章节内容</label>
-                      <Textarea
-                        value={editingContent}
-                        onChange={(e) => setEditingContent(e.target.value)}
-                        placeholder="在这里开始您的创作..."
-                        className="min-h-[400px] resize-none"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>字数统计: {editingContent.length}</span>
-                      <span>正在编辑: {editingTitle || '未命名章节'}</span>
-                    </div>
-                  </>
+                  <div className="space-y-4 h-[calc(100vh-200px)]">
+                    <Input
+                      value={editingTitle}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      placeholder="请输入章节标题"
+                      className="text-lg font-medium"
+                    />
+                    <Textarea
+                      value={editingContent}
+                      onChange={(e) => setEditingContent(e.target.value)}
+                      placeholder="请输入正文"
+                      className="flex-1 resize-none border-0 focus-visible:ring-0 p-0 text-base leading-relaxed"
+                      style={{ minHeight: 'calc(100vh - 300px)' }}
+                    />
+                  </div>
                 ) : selectedChapter ? (
-                  <>
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold">{selectedChapter.title}</h3>
-                        <Button
-                          onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
-                          className="gap-2"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                          编辑
-                        </Button>
+                  <div className="space-y-4 h-[calc(100vh-200px)]">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-lg font-semibold">{selectedChapter.title}</h3>
+                      <Button
+                        size="sm"
+                        onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
+                      >
+                        <Edit3 className="w-3 h-3 mr-1" />
+                        编辑
+                      </Button>
+                    </div>
+                    <ScrollArea className="h-full">
+                      <div className="text-base leading-relaxed">
+                        {selectedChapter.content ? (
+                          <div className="whitespace-pre-wrap">
+                            {selectedChapter.content}
+                          </div>
+                        ) : (
+                          <div className="text-muted-foreground text-center py-20">
+                            该章节暂无内容，点击编辑开始创作
+                          </div>
+                        )}
                       </div>
-                      <Separator />
-                      <ScrollArea className="h-[400px]">
-                        <div className="prose prose-sm max-w-none">
-                          {selectedChapter.content ? (
-                            <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                              {selectedChapter.content}
-                            </div>
-                          ) : (
-                            <div className="text-muted-foreground text-center py-8">
-                              该章节暂无内容，点击编辑开始创作
-                            </div>
-                          )}
-                        </div>
-                      </ScrollArea>
-                    </div>
-                    <div className="flex items-center justify-between text-sm text-muted-foreground">
-                      <span>字数统计: {selectedChapter.content.length}</span>
-                      <span>最后编辑: {new Date(selectedChapter.updatedAt).toLocaleString()}</span>
-                    </div>
-                  </>
+                    </ScrollArea>
+                  </div>
                 ) : (
-                  <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+                  <div className="flex items-center justify-center h-[calc(100vh-200px)] text-muted-foreground">
                     <div className="text-center">
-                      <BookOpen className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                      <p>选择左侧章节开始阅读或编辑</p>
-                      <p className="text-sm mt-2">或点击"新建章节"开始创作</p>
+                      <p className="text-lg mb-2">请输入正文</p>
+                      <p className="text-sm">选择左侧章节开始编辑，或新建章节开始创作</p>
                     </div>
                   </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>
