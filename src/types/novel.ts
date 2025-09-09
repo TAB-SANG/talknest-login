@@ -25,6 +25,7 @@ export type NovelContextType = {
   createNovel: (title: string, description: string) => Promise<Novel>;
   selectNovel: (id: string) => void;
   updateNovelTitle: (novelId: string, title: string) => Promise<void>;
+  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>;
   
   // Chapter operations
   addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;

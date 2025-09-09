@@ -7,12 +7,14 @@ import { useNovel } from '@/contexts/NovelContext';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import NovelCard from '@/components/novel/NovelCard';
 import { useNavigate } from 'react-router-dom';
+import { Novel } from '@/types/novel';
 
 const NovelLibrary = () => {
   const {
     novels,
     createNovel,
-    importNovels
+    importNovels,
+    setNovels
   } = useNovel();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,6 +27,13 @@ const NovelLibrary = () => {
 
   const handleImportNovels = async () => {
     await importNovels();
+  };
+
+  const handleNovelUpdate = (updatedNovel: Novel) => {
+    const updatedNovels = novels.map(novel => 
+      novel.id === updatedNovel.id ? updatedNovel : novel
+    );
+    setNovels(updatedNovels);
   };
 
   return (
@@ -76,6 +85,7 @@ const NovelLibrary = () => {
                     key={novel.id}
                     novel={novel}
                     onClick={(novel) => navigate(`/v2/novels/${novel.id}`)}
+                    onUpdate={handleNovelUpdate}
                   />
                 ))}
             </div>

@@ -1,17 +1,27 @@
 import React, { useState } from 'react';
-import { Upload, MoreVertical } from 'lucide-react';
+import { Upload, MoreVertical, Edit, Image } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import NovelEditDialog from './NovelEditDialog';
 interface NovelCardProps {
   novel: Novel;
   onClick: (novel: Novel) => void;
+  onUpdate?: (novel: Novel) => void;
 }
 const NovelCard = ({
   novel,
-  onClick
+  onClick,
+  onUpdate
 }: NovelCardProps) => {
   const [coverImage, setCoverImage] = useState<string | null>(null);
+  const [showEditDialog, setShowEditDialog] = useState(false);
   const handleClick = () => {
     console.log('NovelCard clicked, novel:', novel.title, novel.id);
     onClick(novel);
@@ -29,6 +39,38 @@ const NovelCard = ({
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const handleMenuClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+  };
+
+  const handleEdit = () => {
+    setShowEditDialog(true);
+  };
+
+  const handleChangeCover = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = event => {
+          const result = event.target?.result as string;
+          setCoverImage(result);
+          localStorage.setItem(`novel-cover-${novel.id}`, result);
+        };
+        reader.readAsDataURL(file);
+      }
+    };
+    input.click();
+  };
+
+  const handleNovelUpdate = (updatedNovel: Novel) => {
+    onUpdate?.(updatedNovel);
+    setShowEditDialog(false);
   };
 
   // 组件加载时从本地存储读取封面
@@ -53,21 +95,34 @@ const NovelCard = ({
           
         </div>
 
-        {/* 上传按钮 */}
-        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <label className="cursor-pointer">
-            <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-              <Upload className="h-3 w-3" />
-            </Button>
-            <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
-          </label>
-        </div>
-
-        {/* 更多操作按钮 */}
-        <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-            <MoreVertical className="h-3 w-3" />
-          </Button>
+        {/* 右上角操作按钮 */}
+        <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          {!coverImage && (
+            <label className="cursor-pointer" onClick={(e) => e.stopPropagation()}>
+              <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
+                <Upload className="h-3 w-3" />
+              </Button>
+              <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
+            </label>
+          )}
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild onClick={handleMenuClick}>
+              <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
+                <MoreVertical className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+              <DropdownMenuItem onClick={handleEdit}>
+                <Edit className="h-4 w-4 mr-2" />
+                编辑小说
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleChangeCover}>
+                <Image className="h-4 w-4 mr-2" />
+                更换封面
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
@@ -79,6 +134,14 @@ const NovelCard = ({
           <span>{novel.chapters?.length || 0}</span>
         </div>
       </div>
+
+      {/* 编辑对话框 */}
+      <NovelEditDialog
+        novel={novel}
+        isOpen={showEditDialog}
+        onOpenChange={setShowEditDialog}
+        onUpdate={handleNovelUpdate}
+      />
     </div>;
 };
 export default NovelCard;

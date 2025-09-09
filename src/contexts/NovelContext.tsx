@@ -35,7 +35,8 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         exportAllNovels: novelState.exportAllNovels,
         importNovels: novelState.importNovels,
         updateNovelTitle: novelOperations.updateNovelTitle,
-        mergeNovels: novelState.mergeNovels
+        mergeNovels: novelState.mergeNovels,
+        setNovels: novelState.setNovels
       }}
     >
       {children}
