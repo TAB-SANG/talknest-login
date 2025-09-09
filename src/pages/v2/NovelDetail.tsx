@@ -672,6 +672,9 @@ const NovelDetail = () => {
             {/* 编辑内容区 */}
             <div 
               className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
+              style={{
+                backgroundColor: getBackgroundColor()
+              }}
             >
               {editingChapterId ? (
                 <div className="flex-1 overflow-auto" style={{ 
