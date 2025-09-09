@@ -672,9 +672,6 @@ const NovelDetail = () => {
             {/* 编辑内容区 */}
             <div 
               className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.1)'
-              }}
             >
               {editingChapterId ? (
                 <div className="flex-1 overflow-auto" style={{ 
@@ -690,7 +687,7 @@ const NovelDetail = () => {
                       fontSize: `${fontSettings.fontSize}px`,
                       lineHeight: fontSettings.lineHeight,
                       fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
-                      color: getTextColor(),
+                      color: fontSettings.textColor,
                       whiteSpace: 'pre-wrap',
                       minHeight: '100%',
                       outline: 'none'
