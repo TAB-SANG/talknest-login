@@ -8,6 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import FontSettingsDialog from '@/components/novel/FontSettingsDialog';
 import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialog';
+import FormatDialog from '@/components/novel/FormatDialog';
 import {
   Search,
   Type,
@@ -261,6 +262,17 @@ const NovelDetail = () => {
     setBackgroundSettings(newSettings);
   };
 
+  // 处理一键排版
+  const handleFormatContent = (formattedContent: string) => {
+    if (editingChapterId) {
+      setEditingContent(formattedContent);
+      // 添加到历史记录
+      setHistory(prev => [...prev.slice(0, historyIndex + 1), formattedContent]);
+      setHistoryIndex(prev => prev + 1);
+      toast.success('排版完成');
+    }
+  };
+
   // 处理内容变化，自动添加段落缩进
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let value = e.target.value;
@@ -472,10 +484,17 @@ const NovelDetail = () => {
           >
             <Redo2 className="w-3 h-3" />
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <Wand2 className="w-3 h-3 mr-1" />
-            AI一键排版
-          </Button>
+          <FormatDialog
+            trigger={
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+                <Wand2 className="w-3 h-3 mr-1" />
+                一键排版
+              </Button>
+            }
+            content={getCurrentChapterContent()}
+            onFormat={handleFormatContent}
+            disabled={!editingChapterId}
+          />
           <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
             <Plus className="w-3 h-3 mr-1" />
             插入
