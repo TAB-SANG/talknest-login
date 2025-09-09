@@ -442,11 +442,11 @@ const NovelDetail = () => {
   }, [editingChapterId, historyIndex, history, isFullscreen]);
 
   return (
-    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-gray-200'}`}>
+    <div className="h-screen flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
       {/* 顶部工具栏 - 在全屏模式下隐藏 */}
       {!isFullscreen && (
         <div className={`h-10 border-b flex items-center px-2 text-xs ${
-          backgroundSettings.darkMode ? 'bg-gray-800 border-gray-600' : 'bg-gray-100 border-gray-200'
+          backgroundSettings.darkMode ? 'bg-gray-700/80 border-gray-600' : 'bg-gray-50/80 border-gray-200'
         }`}>
         <div className="flex items-center gap-3">
           <Button 
@@ -673,7 +673,7 @@ const NovelDetail = () => {
             <div 
               className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
               style={{
-                backgroundColor: getBackgroundColor()
+                backgroundColor: backgroundSettings.darkMode ? '#1a1a1a' : '#ffffff'
               }}
             >
               {editingChapterId ? (
@@ -754,7 +754,7 @@ const NovelDetail = () => {
                       fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
                       color: getTextColor()
                     }}
-                    onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
+                    
                   >
                     {getCurrentDisplayContent()}
                   </div>
