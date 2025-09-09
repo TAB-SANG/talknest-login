@@ -646,15 +646,16 @@ const NovelDetail = () => {
         {/* 中间编辑区域 */}
         <div className="flex-1 flex mx-8 my-4 gap-4">
           {/* 正文区域 */}
-          <div className="flex-1 rounded-lg shadow-sm" style={{ backgroundColor: backgroundSettings.darkMode ? '#1a1a1a' : '#ffffff' }}>
+          <div className="flex-1" style={{ backgroundColor: getBackgroundColor() }}>
             {/* 章节标题栏 - 在全屏模式下隐藏 */}
             {!isFullscreen && (
-              <div className={`h-12 border-b flex items-center justify-between px-4 ${
-                backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-              }`}>
-                <h1 className={`text-lg font-medium ${
-                  backgroundSettings.darkMode ? 'text-gray-200' : 'text-gray-900'
-                }`}>{getCurrentChapterTitle()}</h1>
+              <div className="h-12 border-b flex items-center justify-between px-4" style={{
+                backgroundColor: getBackgroundColor(),
+                borderColor: backgroundSettings.darkMode ? '#374151' : '#e5e7eb'
+              }}>
+                <h1 className="text-xl font-semibold" style={{
+                  color: fontSettings.textColor
+                }}>{getCurrentChapterTitle()}</h1>
                 {editingChapterId && (
                   <div className="flex gap-2">
                     <Button size="sm" onClick={handleSaveEdit}>
