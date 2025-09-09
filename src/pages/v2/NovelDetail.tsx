@@ -442,11 +442,11 @@ const NovelDetail = () => {
   }, [editingChapterId, historyIndex, history, isFullscreen]);
 
   return (
-    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-800' : 'bg-gray-100'}`}>
+    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-gray-200'}`}>
       {/* 顶部工具栏 - 在全屏模式下隐藏 */}
       {!isFullscreen && (
         <div className={`h-10 border-b flex items-center px-2 text-xs ${
-          backgroundSettings.darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'
+          backgroundSettings.darkMode ? 'bg-gray-800 border-gray-600' : 'bg-gray-100 border-gray-200'
         }`}>
         <div className="flex items-center gap-3">
           <Button 
@@ -536,11 +536,11 @@ const NovelDetail = () => {
       )}
 
       {/* 主要内容区域 */}
-      <div className="flex-1 flex">
+      <div className="flex-1 flex pb-8">
         {/* 左侧边栏 - 在全屏模式下隐藏 */}
         {!isFullscreen && (
           <div className={`w-64 border-r flex flex-col ${
-            backgroundSettings.darkMode ? 'bg-gray-700 border-gray-600' : 'bg-gray-50 border-gray-200'
+            backgroundSettings.darkMode ? 'bg-gray-800 border-gray-600' : 'bg-gray-100 border-gray-200'
           }`}>
           {/* 搜索和按钮区 */}
           <div className="p-3 border-b space-y-2">
@@ -671,13 +671,13 @@ const NovelDetail = () => {
 
             {/* 编辑内容区 */}
             <div 
-              className={`flex-1 ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
+              className={`flex-1 overflow-auto ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
               style={{
                 backgroundColor: getBackgroundColor()
               }}
             >
               {editingChapterId ? (
-                <div className="h-full w-full p-0" style={{ 
+                <div className="h-full w-full" style={{ 
                   maxWidth: 'none',
                   margin: '0',
                   padding: isFullscreen ? '60px 15%' : '20px'
@@ -785,7 +785,7 @@ const NovelDetail = () => {
           {/* 右侧工具栏 */}
           {!isFullscreen && (
             <div className={`w-12 flex flex-col items-center py-4 gap-3 ${
-              backgroundSettings.darkMode ? 'bg-gray-700' : 'bg-gray-50'
+              backgroundSettings.darkMode ? 'bg-gray-800' : 'bg-gray-100'
             } rounded-lg`}>
               <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                 <Type className="w-4 h-4" />
