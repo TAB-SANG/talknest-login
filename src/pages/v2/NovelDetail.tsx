@@ -10,6 +10,7 @@ import FontSettingsDialog from '@/components/novel/FontSettingsDialog';
 import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialog';
 import FormatDialog from '@/components/novel/FormatDialog';
 import { SearchReplaceDialog } from '@/components/novel/SearchReplaceDialog';
+import { ProofreadingDialog } from '@/components/novel/ProofreadingDialog';
 import {
   Search,
   Type,
@@ -51,6 +52,7 @@ const NovelDetail = () => {
   const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [searchReplaceOpen, setSearchReplaceOpen] = useState(false);
+  const [proofreadingOpen, setProofreadingOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
@@ -623,9 +625,9 @@ const NovelDetail = () => {
         )}
 
         {/* 中间编辑区域 */}
-        <div className="flex-1 flex mx-8 my-4 gap-4">
+        <div className="flex-1 flex my-4 gap-4">
           {/* 正文区域 */}
-          <div className="flex-1" style={{ backgroundColor: getBackgroundColor() }}>
+          <div className="flex-1 mx-8" style={{ backgroundColor: getBackgroundColor() }}>
             {/* 章节标题栏 - 在全屏模式下隐藏 */}
             {!isFullscreen && (
               <div className="h-12 border-b flex items-center justify-between px-4" style={{
@@ -762,41 +764,54 @@ const NovelDetail = () => {
           
           {/* 右侧工具栏 */}
           {!isFullscreen && (
-            <div className={`w-12 flex flex-col items-center py-4 gap-3 h-full ${
-              backgroundSettings.darkMode ? 'bg-gray-700/50' : 'bg-gray-50/70'
+            <div className={`w-16 flex flex-col items-center py-4 gap-4 h-full border-l ${
+              backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
             }`}>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 w-8 p-0"
-                title="校对"
-              >
-                <CheckCircle className="w-4 h-4" />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 w-8 p-0"
-                title="大纲"
-              >
-                <List className="w-4 h-4" />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 w-8 p-0"
-                title="细纲"
-              >
-                <ScrollText className="w-4 h-4" />
-              </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
-                className="h-8 w-8 p-0"
-                title="章纲"
-              >
-                <Layers className="w-4 h-4" />
-              </Button>
+              <div className="flex flex-col items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  title="校对"
+                  onClick={() => setProofreadingOpen(true)}
+                >
+                  <CheckCircle className="w-4 h-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground">校对</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  title="大纲"
+                >
+                  <List className="w-4 h-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground">大纲</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  title="细纲"
+                >
+                  <ScrollText className="w-4 h-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground">细纲</span>
+              </div>
+              <div className="flex flex-col items-center gap-1">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-8 w-8 p-0"
+                  title="章纲"
+                >
+                  <Layers className="w-4 h-4" />
+                </Button>
+                <span className="text-xs text-muted-foreground">章纲</span>
+              </div>
             </div>
           )}
         </div>
@@ -855,6 +870,20 @@ const NovelDetail = () => {
           }
         }}
         disabled={!editingChapterId && searchReplaceOpen}
+      />
+
+      {/* 校对对话框 */}
+      <ProofreadingDialog
+        open={proofreadingOpen}
+        onOpenChange={setProofreadingOpen}
+        content={editingContent}
+        onContentChange={(newContent) => {
+          setEditingContent(newContent);
+          // 添加到历史记录
+          setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
+          setHistoryIndex(prev => prev + 1);
+        }}
+        disabled={!editingChapterId}
       />
     </div>
   );
