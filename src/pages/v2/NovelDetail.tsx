@@ -536,11 +536,11 @@ const NovelDetail = () => {
       )}
 
       {/* 主要内容区域 */}
-      <div className="flex-1 flex pb-8">
+      <div className="flex-1 flex overflow-hidden">
         {/* 左侧边栏 - 在全屏模式下隐藏 */}
         {!isFullscreen && (
-          <div className={`w-64 border-r flex flex-col ${
-            backgroundSettings.darkMode ? 'bg-gray-800 border-gray-600' : 'bg-gray-100 border-gray-200'
+          <div className={`w-64 border-r flex flex-col h-full ${
+            backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
           }`}>
           {/* 搜索和按钮区 */}
           <div className="p-3 border-b space-y-2">
@@ -671,16 +671,14 @@ const NovelDetail = () => {
 
             {/* 编辑内容区 */}
             <div 
-              className={`flex-1 overflow-auto ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
+              className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
               style={{
                 backgroundColor: getBackgroundColor()
               }}
             >
               {editingChapterId ? (
-                <div className="h-full w-full" style={{ 
-                  maxWidth: 'none',
-                  margin: '0',
-                  padding: isFullscreen ? '60px 15%' : '20px'
+                <div className="flex-1 overflow-auto" style={{ 
+                  padding: isFullscreen ? '60px 15%' : '20px 20px 100px 20px'
                 }}>
                   <Textarea
                     value={editingContent}
@@ -784,9 +782,9 @@ const NovelDetail = () => {
           
           {/* 右侧工具栏 */}
           {!isFullscreen && (
-            <div className={`w-12 flex flex-col items-center py-4 gap-3 ${
-              backgroundSettings.darkMode ? 'bg-gray-800' : 'bg-gray-100'
-            } rounded-lg`}>
+            <div className={`w-12 flex flex-col items-center py-4 gap-3 h-full ${
+              backgroundSettings.darkMode ? 'bg-gray-700/50' : 'bg-gray-50/70'
+            }`}>
               <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
                 <Type className="w-4 h-4" />
               </Button>
@@ -813,7 +811,7 @@ const NovelDetail = () => {
       {/* 底部状态栏 - 固定在页面底部 */}
       {!isFullscreen && (
         <div className={`fixed bottom-0 left-0 right-0 h-8 border-t flex items-center justify-center px-4 text-xs ${
-          backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'
+          backgroundSettings.darkMode ? 'bg-gray-700/80 border-gray-600 text-gray-300' : 'bg-gray-50/80 border-gray-200 text-gray-600'
         }`}>
           <div className="flex items-center gap-6">
             <span>计划：6400字</span>
