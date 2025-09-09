@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -42,14 +42,24 @@ const NovelDetail = () => {
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
   const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
-  const [fontSettings, setFontSettings] = useState({
-    fontFamily: 'FangSong',
-    fontSize: 16,
-    lineHeight: 1.8,
-    lineWidth: 800,
-    autoSpacing: true,
-    fontWeight: false,
-    textColor: '#000000'
+  const [fontSettings, setFontSettings] = useState(() => {
+    const saved = localStorage.getItem('fontSettings');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // If parsing fails, use defaults
+      }
+    }
+    return {
+      fontFamily: 'FangSong',
+      fontSize: 16,
+      lineHeight: 1.8,
+      lineWidth: 800,
+      autoSpacing: true,
+      fontWeight: false,
+      textColor: '#000000'
+    };
   });
   
   // 获取当前小说
@@ -169,12 +179,38 @@ const NovelDetail = () => {
       // 自动进入编辑模式
       setEditingChapterId(newChapter.id);
       setEditingTitle(newChapter.title);
-      setEditingContent(newChapter.content);
+      setEditingContent('');
       setSelectedChapterId(null);
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
     }
+  };
+
+  // 处理字体设置变化
+  const handleFontSettingsChange = (newSettings: any) => {
+    setFontSettings(newSettings);
+  };
+
+  // 处理内容变化，自动添加段落缩进
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const value = e.target.value;
+    setEditingContent(value);
+  };
+
+  // 格式化内容显示，为每个段落添加缩进
+  const formatContentForDisplay = (content: string) => {
+    if (!content) return '请输入正文';
+    
+    // 如果开启了自动空行，处理段落
+    if (fontSettings.autoSpacing) {
+      return content
+        .split('\n')
+        .map(line => line.trim() ? `　　${line.trim()}` : line)
+        .join('\n');
+    }
+    
+    return content;
   };
 
   const getCurrentChapterTitle = () => {
@@ -387,28 +423,30 @@ const NovelDetail = () => {
           </div>
 
           {/* 编辑内容区 */}
-          <div className="flex-1 p-6 bg-white">
+          <div className="flex-1 p-6 bg-white overflow-auto">
             {editingChapterId ? (
-              <div className="h-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
+              <div className="h-full w-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
                 <Textarea
                   value={editingContent}
-                  onChange={(e) => setEditingContent(e.target.value)}
-                  placeholder="请输入正文"
-                  className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0"
+                  onChange={handleContentChange}
+                  placeholder="　　请输入正文"
+                  className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent"
                   style={{
                     fontFamily: fontSettings.fontFamily,
                     fontSize: `${fontSettings.fontSize}px`,
                     lineHeight: fontSettings.lineHeight,
                     fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
                     color: fontSettings.textColor,
-                    whiteSpace: fontSettings.autoSpacing ? 'pre-line' : 'pre-wrap'
+                    whiteSpace: 'pre-wrap',
+                    minHeight: '100%',
+                    outline: 'none'
                   }}
                 />
               </div>
             ) : selectedChapter ? (
-              <div className="h-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
+              <div className="h-full w-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
                 <div 
-                  className="whitespace-pre-wrap"
+                  className="whitespace-pre-wrap cursor-text min-h-full"
                   style={{
                     fontFamily: fontSettings.fontFamily,
                     fontSize: `${fontSettings.fontSize}px`,
@@ -416,21 +454,23 @@ const NovelDetail = () => {
                     fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
                     color: fontSettings.textColor
                   }}
+                  onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
                 >
-                  {selectedChapter.content || '请输入正文'}
+                  {formatContentForDisplay(selectedChapter.content)}
                 </div>
               </div>
             ) : (
-              <div className="h-full flex items-center justify-center">
+              <div className="h-full w-full flex items-start justify-start pt-4">
                 <div 
-                  className="text-lg"
+                  className="text-lg cursor-text p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
                   style={{
                     fontFamily: fontSettings.fontFamily,
                     fontSize: `${fontSettings.fontSize}px`,
                     color: fontSettings.textColor
                   }}
+                  onClick={handleAddChapter}
                 >
-                  请输入正文
+                  点击创建第一个章节开始写作
                 </div>
               </div>
             )}
@@ -462,7 +502,7 @@ const NovelDetail = () => {
       <FontSettingsDialog
         open={fontSettingsOpen}
         onOpenChange={setFontSettingsOpen}
-        onSettingsChange={setFontSettings}
+        onSettingsChange={handleFontSettingsChange}
       />
     </div>
   );
