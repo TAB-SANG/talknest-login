@@ -31,7 +31,7 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
     }
     return {
       mode: '浅色模式',
-      theme: '护眼绿',
+      theme: '海蓝灰',
       lineStyle: '无'
     };
   });
@@ -49,7 +49,7 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
 
   // 预设主题颜色
   const themeColors = [
-    { name: '护眼绿', bgColor: '#B3E5B4', textColor: '#2E7D32' },
+    { name: '海蓝灰', bgColor: '#B0BEC5', textColor: '#37474F' },
     { name: '护眼绿', bgColor: '#C5E1A5', textColor: '#2E7D32' },
     { name: '古典黄', bgColor: '#F0E68C', textColor: '#8B4513' },
     { name: '静逸蓝', bgColor: '#BBDEFB', textColor: '#1565C0' },
@@ -108,7 +108,8 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
               style={{ backgroundColor: theme.bgColor, color: theme.textColor }}
               title={theme.name}
             >
-              {theme.name === '护眼绿' ? '护' : 
+              {theme.name === '海蓝灰' ? '海' :
+               theme.name === '护眼绿' ? '护' : 
                theme.name === '古典黄' ? '古' :
                theme.name === '静逸蓝' ? '静' :
                theme.name === '浪漫粉' ? '浪' :
@@ -121,7 +122,7 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
         
         {/* 主题名称 */}
         <div className="grid grid-cols-4 gap-2 text-xs text-center text-gray-600">
-          <div>护眼绿</div>
+          <div>海蓝灰</div>
           <div>护眼绿</div>
           <div>古典黄</div>
           <div>静逸蓝</div>

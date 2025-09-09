@@ -42,6 +42,10 @@ const NovelDetail = () => {
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
+  
+  // 历史记录管理
+  const [history, setHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
@@ -117,6 +121,9 @@ const NovelDetail = () => {
     setEditingTitle(title);
     setEditingContent(content);
     setSelectedChapterId(null);
+    // 初始化历史记录
+    setHistory([content]);
+    setHistoryIndex(0);
   };
 
   const handleSaveEdit = async () => {
@@ -172,6 +179,8 @@ const NovelDetail = () => {
     setEditingChapterId(null);
     setEditingTitle('');
     setEditingContent('');
+    setHistory([]);
+    setHistoryIndex(-1);
   };
 
   const handleDeleteChapter = async (chapterId: string) => {
@@ -228,6 +237,9 @@ const NovelDetail = () => {
       setEditingTitle(newChapter.title);
       setEditingContent('');
       setSelectedChapterId(null);
+      // 初始化历史记录
+      setHistory(['']);
+      setHistoryIndex(0);
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
@@ -253,6 +265,12 @@ const NovelDetail = () => {
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let value = e.target.value;
     setEditingContent(value);
+    
+    // 记录到历史记录
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(value);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
   };
 
   // 格式化内容显示，为每个段落添加缩进和空行
@@ -332,6 +350,7 @@ const NovelDetail = () => {
   // 获取背景颜色
   const getBackgroundColor = () => {
     const themeColors = {
+      '海蓝灰': '#B0BEC5',
       '护眼绿': '#C5E1A5',
       '古典黄': '#F0E68C',
       '静逸蓝': '#BBDEFB',
@@ -352,6 +371,42 @@ const NovelDetail = () => {
     }
     return 'none';
   };
+
+  // 撤回功能
+  const handleUndo = () => {
+    if (historyIndex > 0) {
+      const newIndex = historyIndex - 1;
+      setHistoryIndex(newIndex);
+      setEditingContent(history[newIndex]);
+    }
+  };
+
+  // 前进功能
+  const handleRedo = () => {
+    if (historyIndex < history.length - 1) {
+      const newIndex = historyIndex + 1;
+      setHistoryIndex(newIndex);
+      setEditingContent(history[newIndex]);
+    }
+  };
+
+  // 键盘快捷键
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (editingChapterId && (e.ctrlKey || e.metaKey)) {
+        if (e.key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          handleUndo();
+        } else if ((e.key === 'y') || (e.key === 'z' && e.shiftKey)) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editingChapterId, historyIndex, history]);
 
   return (
     <div className="h-screen flex flex-col bg-white">
@@ -376,10 +431,22 @@ const NovelDetail = () => {
             <Brain className="w-3 h-3 mr-1" />
             背景
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-1">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-1"
+            onClick={handleUndo}
+            disabled={!editingChapterId || historyIndex <= 0}
+          >
             <Undo2 className="w-3 h-3" />
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-1">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-1"
+            onClick={handleRedo}
+            disabled={!editingChapterId || historyIndex >= history.length - 1}
+          >
             <Redo2 className="w-3 h-3" />
           </Button>
           <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
