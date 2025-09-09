@@ -80,9 +80,12 @@ const NovelCard = ({
       setCoverImage(savedCover);
     }
   }, [novel.id]);
-  return <div className="bg-background rounded-lg border hover:shadow-md transition-all cursor-pointer overflow-hidden group" onClick={handleClick}>
-      {/* 封面区域 */}
-      <div className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600">
+  return <div className="bg-background rounded-lg border hover:shadow-md transition-all overflow-hidden group">
+      {/* 封面区域 - 可点击进入小说 */}
+      <div 
+        className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" 
+        onClick={handleClick}
+      >
         {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600">
             <div className="text-white text-center">
               <p className="font-bold text-lg mb-2">{novel.title}</p>
@@ -107,17 +110,22 @@ const NovelCard = ({
           )}
           
           <DropdownMenu>
-            <DropdownMenuTrigger asChild onClick={handleMenuClick}>
-              <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
+            <DropdownMenuTrigger asChild>
+              <Button 
+                size="sm" 
+                variant="secondary" 
+                className="h-8 w-8 p-0"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <MoreVertical className="h-3 w-3" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem onClick={handleEdit}>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleEdit(); }}>
                 <Edit className="h-4 w-4 mr-2" />
                 编辑小说
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={handleChangeCover}>
+              <DropdownMenuItem onClick={(e) => { e.stopPropagation(); handleChangeCover(); }}>
                 <Image className="h-4 w-4 mr-2" />
                 更换封面
               </DropdownMenuItem>
@@ -126,7 +134,7 @@ const NovelCard = ({
         </div>
       </div>
 
-      {/* 底部信息 */}
+      {/* 底部信息 - 不可点击 */}
       <div className="p-3">
         <h3 className="font-medium text-sm truncate mb-1">{novel.title}</h3>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
