@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import FontSettingsDialog from '@/components/novel/FontSettingsDialog';
 import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialog';
 import FormatDialog from '@/components/novel/FormatDialog';
+import { SearchReplaceDialog } from '@/components/novel/SearchReplaceDialog';
 import {
   Search,
   Type,
@@ -17,19 +18,18 @@ import {
   Redo2,
   Wand2,
   Plus,
-  Maximize,
-  BookOpen,
   Search as SearchIcon,
-  User,
-  Palette,
-  History,
   Settings,
   FileText,
   Send,
   ChevronDown,
   Edit3,
   Save,
-  X
+  X,
+  CheckCircle,
+  List,
+  ScrollText,
+  Layers
 } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -50,6 +50,7 @@ const NovelDetail = () => {
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
+  const [searchReplaceOpen, setSearchReplaceOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
@@ -503,33 +504,11 @@ const NovelDetail = () => {
             variant="ghost" 
             size="sm" 
             className="h-6 px-2 text-xs"
-            onClick={() => setIsFullscreen(!isFullscreen)}
+            onClick={() => setSearchReplaceOpen(true)}
+            disabled={!editingChapterId}
           >
-            <Maximize className="w-3 h-3 mr-1" />
-            全屏
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <BookOpen className="w-3 h-3 mr-1" />
-            阅读
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
             <SearchIcon className="w-3 h-3 mr-1" />
             查找替换
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <User className="w-3 h-3 mr-1" />
-            取名
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <Palette className="w-3 h-3 mr-1" />
-            画师
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <History className="w-3 h-3 mr-1" />
-            历史
-          </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs bg-blue-500 text-white hover:bg-blue-600">
-            发布
           </Button>
         </div>
         </div>
@@ -786,23 +765,37 @@ const NovelDetail = () => {
             <div className={`w-12 flex flex-col items-center py-4 gap-3 h-full ${
               backgroundSettings.darkMode ? 'bg-gray-700/50' : 'bg-gray-50/70'
             }`}>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <Type className="w-4 h-4" />
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0"
+                title="校对"
+              >
+                <CheckCircle className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <Settings className="w-4 h-4" />
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0"
+                title="大纲"
+              >
+                <List className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <Search className="w-4 h-4" />
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0"
+                title="细纲"
+              >
+                <ScrollText className="w-4 h-4" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <BookOpen className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <FileText className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                <Save className="w-4 h-4" />
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className="h-8 w-8 p-0"
+                title="章纲"
+              >
+                <Layers className="w-4 h-4" />
               </Button>
             </div>
           )}
@@ -818,9 +811,6 @@ const NovelDetail = () => {
             <span>计划：6400字</span>
             <span>已创作：<span className="font-medium">{wordCount}</span>字</span>
             <span>剩余：<span className="font-medium">{Math.max(0, 6400 - wordCount)}</span>字</span>
-            <Button variant="ghost" size="sm" className="h-6 text-xs">
-              纠错
-            </Button>
           </div>
         </div>
       )}
@@ -836,6 +826,20 @@ const NovelDetail = () => {
         open={backgroundSettingsOpen}
         onOpenChange={setBackgroundSettingsOpen}
         onSettingsChange={handleBackgroundSettingsChange}
+      />
+
+      {/* 查找替换对话框 */}
+      <SearchReplaceDialog
+        open={searchReplaceOpen}
+        onOpenChange={setSearchReplaceOpen}
+        content={editingContent}
+        onContentChange={(newContent) => {
+          setEditingContent(newContent);
+          // 添加到历史记录
+          setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
+          setHistoryIndex(prev => prev + 1);
+        }}
+        disabled={!editingChapterId}
       />
     </div>
   );
