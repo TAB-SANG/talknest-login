@@ -1,6 +1,6 @@
 
 import React, { createContext, useContext, useEffect } from 'react';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@/contexts/AuthContext';
 import { AISettings } from '@/types/settings';
 import { useSettingsOperations } from '@/hooks/useSettingsOperations';
 
@@ -19,7 +19,16 @@ type SettingsContextType = {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  // Safely access auth context with error handling
+  let user = null;
+  try {
+    const authContext = useAuth();
+    user = authContext.user;
+  } catch (error) {
+    // Auth context not available yet, continue without user
+    console.log('Auth context not available yet, continuing without user');
+  }
+
   const {
     settings,
     isLoading,
