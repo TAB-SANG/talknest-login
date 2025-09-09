@@ -4,7 +4,7 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 
 interface BackgroundSettings {
-  mode: string; // '浅色模式'
+  darkMode: boolean; // true for dark mode, false for light mode
   theme: string; // '护眼绿', '古典黄', etc.
   lineStyle: string; // '无', '实线', '虚线'
 }
@@ -30,13 +30,13 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
       }
     }
     return {
-      mode: '浅色模式',
+      darkMode: false,
       theme: '海蓝灰',
       lineStyle: '无'
     };
   });
 
-  const updateSetting = (key: keyof BackgroundSettings, value: string) => {
+  const updateSetting = (key: keyof BackgroundSettings, value: string | boolean) => {
     const newSettings = { ...settings, [key]: value };
     setSettings(newSettings);
     localStorage.setItem('backgroundSettings', JSON.stringify(newSettings));
@@ -78,23 +78,23 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
         </Button>
       </div>
       
-      {/* 浅色模式 */}
+      {/* 深色模式 */}
       <div className="space-y-3">
-        <div className="text-xs text-gray-600">浅色模式</div>
+        <div className="text-xs text-gray-600">深色模式</div>
         <div className="flex items-center justify-between">
-          <span className="text-xs">浅色反映</span>
+          <span className="text-xs">夜间护眼</span>
           <Switch
-            checked={settings.mode === '浅色模式'}
-            onCheckedChange={(checked) => updateSetting('mode', checked ? '浅色模式' : '深色模式')}
+            checked={settings.darkMode}
+            onCheckedChange={(checked) => updateSetting('darkMode', checked)}
           />
         </div>
       </div>
 
       <Separator className="my-4" />
 
-      {/* 浅色反映 */}
+      {/* 主题色彩 */}
       <div className="space-y-3">
-        <div className="text-xs text-gray-600">浅色反映</div>
+        <div className="text-xs text-gray-600">主题色彩</div>
         
         {/* 主题色板 */}
         <div className="grid grid-cols-4 gap-2">

@@ -78,11 +78,12 @@ const NovelDetail = () => {
       }
     }
     return {
-      mode: '浅色模式',
-      theme: '护眼绿',
+      darkMode: false,
+      theme: '海蓝灰',
       lineStyle: '无'
     };
   });
+  const [isFullscreen, setIsFullscreen] = useState(false);
   
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -359,16 +360,61 @@ const NovelDetail = () => {
       '白雪飞舞': '#F5F5F5',
       '绿水青山': '#C8E6C9'
     };
-    return themeColors[backgroundSettings.theme] || '#FFFFFF';
+    const baseColor = themeColors[backgroundSettings.theme] || '#F5F5F5';
+    
+    // 深色模式时调整背景色
+    if (backgroundSettings.darkMode) {
+      return '#1a1a1a'; // 深色背景
+    }
+    return baseColor;
+  };
+
+  const getTextColor = () => {
+    if (backgroundSettings.darkMode) {
+      return '#e0e0e0'; // 深色模式下的浅色文字
+    }
+    
+    const textColors = {
+      '海蓝灰': '#37474F',
+      '护眼绿': '#2E7D32',
+      '古典黄': '#8B4513',
+      '静逸蓝': '#1565C0',
+      '浪漫粉': '#C2185B',
+      '免费大气': '#B71C1C',
+      '白雪飞舞': '#424242',
+      '绿水青山': '#2E7D32'
+    };
+    return textColors[backgroundSettings.theme] || '#424242';
   };
 
   // 获取背景网格线
   const getBackgroundLines = () => {
+    if (backgroundSettings.lineStyle === '无') return 'none';
+    
+    const fontSize = fontSettings.fontSize;
+    const lineHeight = fontSettings.lineHeight;
+    const actualLineHeight = fontSize * lineHeight; // 计算实际行高像素值
+    
+    const lineColor = backgroundSettings.darkMode ? '#444' : '#ddd';
+    
     if (backgroundSettings.lineStyle === '实线') {
-      return 'linear-gradient(transparent 1.7em, #E0E0E0 1.8em, #E0E0E0 1.9em, transparent 1.9em)';
-    } else if (backgroundSettings.lineStyle === '虚线') {
-      return 'linear-gradient(transparent 1.7em, transparent 1.8em), repeating-linear-gradient(0deg, transparent, transparent 5px, #E0E0E0 5px, #E0E0E0 7px, transparent 7px, transparent 12px)';
+      return `repeating-linear-gradient(
+        transparent,
+        transparent ${actualLineHeight - 1}px,
+        ${lineColor} ${actualLineHeight - 1}px,
+        ${lineColor} ${actualLineHeight}px
+      )`;
     }
+    
+    if (backgroundSettings.lineStyle === '虚线') {
+      return `repeating-linear-gradient(
+        transparent,
+        transparent ${actualLineHeight - 1}px,
+        ${lineColor} ${actualLineHeight - 1}px,
+        ${lineColor} ${actualLineHeight}px
+      )`;
+    }
+    
     return 'none';
   };
 
@@ -402,16 +448,24 @@ const NovelDetail = () => {
           handleRedo();
         }
       }
+      
+      // ESC key to exit fullscreen
+      if (e.key === 'Escape' && isFullscreen) {
+        setIsFullscreen(false);
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingChapterId, historyIndex, history]);
+  }, [editingChapterId, historyIndex, history, isFullscreen]);
 
   return (
-    <div className="h-screen flex flex-col bg-white">
-      {/* 顶部工具栏 */}
-      <div className="h-10 bg-gray-50 border-b flex items-center px-2 text-xs">
+    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-white'}`}>
+      {/* 顶部工具栏 - 在全屏模式下隐藏 */}
+      {!isFullscreen && (
+        <div className={`h-10 border-b flex items-center px-2 text-xs ${
+          backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'
+        }`}>
         <div className="flex items-center gap-3">
           <Button 
             variant="ghost" 
@@ -460,7 +514,12 @@ const NovelDetail = () => {
         </div>
         
         <div className="ml-auto flex items-center gap-3">
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs"
+            onClick={() => setIsFullscreen(!isFullscreen)}
+          >
             <Maximize className="w-3 h-3 mr-1" />
             全屏
           </Button>
@@ -488,12 +547,16 @@ const NovelDetail = () => {
             发布
           </Button>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* 主要内容区域 */}
       <div className="flex-1 flex">
-        {/* 左侧边栏 */}
-        <div className="w-64 bg-gray-50 border-r flex flex-col">
+        {/* 左侧边栏 - 在全屏模式下隐藏 */}
+        {!isFullscreen && (
+          <div className={`w-64 border-r flex flex-col ${
+            backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700' : 'bg-gray-50 border-gray-200'
+          }`}>
           {/* 搜索和按钮区 */}
           <div className="p-3 border-b space-y-2">
             <div className="relative">
@@ -592,36 +655,49 @@ const NovelDetail = () => {
               </div>
             </div>
           </div>
-        </div>
+          </div>
+        )}
 
         {/* 右侧编辑区域 */}
         <div className="flex-1 flex flex-col">
-          {/* 章节标题栏 */}
-          <div className="h-12 border-b flex items-center justify-between px-4 bg-white">
-            <h1 className="text-lg font-medium">{getCurrentChapterTitle()}</h1>
-            {editingChapterId && (
-              <div className="flex gap-2">
-                <Button size="sm" onClick={handleSaveEdit}>
-                  <Save className="w-3 h-3 mr-1" />
-                  保存
-                </Button>
-                <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
-                  <X className="w-3 h-3" />
-                </Button>
-              </div>
-            )}
-          </div>
+          {/* 章节标题栏 - 在全屏模式下隐藏 */}
+          {!isFullscreen && (
+            <div className={`h-12 border-b flex items-center justify-between px-4 ${
+              backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
+            }`}>
+              <h1 className={`text-lg font-medium ${
+                backgroundSettings.darkMode ? 'text-gray-200' : 'text-gray-900'
+              }`}>{getCurrentChapterTitle()}</h1>
+              {editingChapterId && (
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={handleSaveEdit}>
+                    <Save className="w-3 h-3 mr-1" />
+                    保存
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
+                    <X className="w-3 h-3" />
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 编辑内容区 */}
           <div 
-            className="flex-1 p-6 overflow-auto" 
+            className={`flex-1 overflow-auto ${isFullscreen ? 'p-12' : 'p-6'}`}
             style={{
               backgroundColor: getBackgroundColor(),
               backgroundImage: getBackgroundLines(),
+              backgroundAttachment: 'local'
             }}
           >
             {editingChapterId ? (
-              <div className="h-full w-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
+              <div className="h-full w-full" style={{ 
+                maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
+                margin: isFullscreen ? '0 auto' : '0',
+                paddingLeft: isFullscreen ? '20%' : '0',
+                paddingRight: isFullscreen ? '20%' : '0'
+              }}>
                 <Textarea
                   value={editingContent}
                   onChange={handleContentChange}
@@ -632,7 +708,7 @@ const NovelDetail = () => {
                     fontSize: `${fontSettings.fontSize}px`,
                     lineHeight: fontSettings.lineHeight,
                     fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
-                    color: fontSettings.textColor,
+                    color: getTextColor(),
                     whiteSpace: 'pre-wrap',
                     minHeight: '100%',
                     outline: 'none'
@@ -660,7 +736,12 @@ const NovelDetail = () => {
                 />
               </div>
             ) : selectedChapter ? (
-              <div className="h-full w-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
+              <div className="h-full w-full" style={{ 
+                maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
+                margin: isFullscreen ? '0 auto' : '0',
+                paddingLeft: isFullscreen ? '20%' : '0',
+                paddingRight: isFullscreen ? '20%' : '0'
+              }}>
                 <div 
                   className="whitespace-pre-wrap cursor-text min-h-full"
                   style={{
@@ -668,7 +749,7 @@ const NovelDetail = () => {
                     fontSize: `${fontSettings.fontSize}px`,
                     lineHeight: fontSettings.lineHeight,
                     fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
-                    color: fontSettings.textColor
+                    color: getTextColor()
                   }}
                   onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
                 >
@@ -692,25 +773,29 @@ const NovelDetail = () => {
             )}
           </div>
 
-          {/* 底部状态栏 */}
-          <div className="h-8 border-t bg-gray-50 flex items-center justify-between px-4 text-xs text-gray-600">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 text-xs"
-                onClick={handleAddChapter}
-              >
-                <Plus className="w-3 h-3 mr-1" />
-                新建章节
-              </Button>
+          {/* 底部状态栏 - 在全屏模式下隐藏 */}
+          {!isFullscreen && (
+            <div className={`h-8 border-t flex items-center justify-between px-4 text-xs ${
+              backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'
+            }`}>
+              <div className="flex items-center gap-4">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 text-xs"
+                  onClick={handleAddChapter}
+                >
+                  <Plus className="w-3 h-3 mr-1" />
+                  新建章节
+                </Button>
+              </div>
+              <div className="flex items-center gap-4">
+                <span>计划：创 6400</span>
+                <span>完成情况</span>
+                <span>本章：<span className="font-medium">{wordCount}</span></span>
+              </div>
             </div>
-            <div className="flex items-center gap-4">
-              <span>计划：创 6400</span>
-              <span>完成情况</span>
-              <span>本章：<span className="font-medium">{wordCount}</span></span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
 
