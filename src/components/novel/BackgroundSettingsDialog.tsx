@@ -6,7 +6,6 @@ import { Switch } from '@/components/ui/switch';
 interface BackgroundSettings {
   darkMode: boolean; // true for dark mode, false for light mode
   theme: string; // '护眼绿', '古典黄', etc.
-  lineStyle: string; // '无', '实线', '虚线'
 }
 
 interface BackgroundSettingsDialogProps {
@@ -31,8 +30,7 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
     }
     return {
       darkMode: false,
-      theme: '海蓝灰',
-      lineStyle: '无'
+      theme: '海蓝灰'
     };
   });
 
@@ -132,50 +130,6 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
           <div>免费大气</div>
           <div>白雪飞舞</div>
           <div>绿水青山</div>
-        </div>
-      </div>
-
-      <Separator className="my-4" />
-
-      {/* 网格线 */}
-      <div className="space-y-3">
-        <div className="text-xs text-gray-600">网格线</div>
-        <div className="flex gap-3">
-          <button
-            onClick={() => updateSetting('lineStyle', '无')}
-            className={`flex flex-col items-center gap-1 p-2 rounded border flex-1 ${
-              settings.lineStyle === '无' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-            }`}
-          >
-            <div className="w-8 h-6 bg-white border rounded"></div>
-            <span className="text-xs">无</span>
-          </button>
-          <button
-            onClick={() => updateSetting('lineStyle', '实线')}
-            className={`flex flex-col items-center gap-1 p-2 rounded border flex-1 ${
-              settings.lineStyle === '实线' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-            }`}
-          >
-            <div className="w-8 h-6 bg-white border rounded flex flex-col justify-between p-1">
-              <div className="w-full h-px bg-gray-300"></div>
-              <div className="w-full h-px bg-gray-300"></div>
-              <div className="w-full h-px bg-gray-300"></div>
-            </div>
-            <span className="text-xs">实线</span>
-          </button>
-          <button
-            onClick={() => updateSetting('lineStyle', '虚线')}
-            className={`flex flex-col items-center gap-1 p-2 rounded border flex-1 ${
-              settings.lineStyle === '虚线' ? 'border-blue-500 bg-blue-50' : 'border-gray-200'
-            }`}
-          >
-            <div className="w-8 h-6 bg-white border rounded flex flex-col justify-between p-1">
-              <div className="w-full h-px border-t border-dashed border-gray-300"></div>
-              <div className="w-full h-px border-t border-dashed border-gray-300"></div>
-              <div className="w-full h-px border-t border-dashed border-gray-300"></div>
-            </div>
-            <span className="text-xs">虚线</span>
-          </button>
         </div>
       </div>
     </div>

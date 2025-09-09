@@ -79,8 +79,7 @@ const NovelDetail = () => {
     }
     return {
       darkMode: false,
-      theme: '海蓝灰',
-      lineStyle: '无'
+      theme: '海蓝灰'
     };
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -387,76 +386,6 @@ const NovelDetail = () => {
     return textColors[backgroundSettings.theme] || '#424242';
   };
 
-  // 获取背景网格线 - 精确实现文字下方的线条
-  const getBackgroundLines = () => {
-    if (backgroundSettings.lineStyle === '无') return 'none';
-    
-    const fontSize = fontSettings.fontSize;
-    const lineHeight = fontSettings.lineHeight;
-    const actualLineHeight = fontSize * lineHeight; // 计算实际行高像素值
-    
-    const lineColor = backgroundSettings.darkMode ? '#666666' : '#d1d5db';
-    
-    if (backgroundSettings.lineStyle === '实线') {
-      // 简单的实线，在每行文字下方
-      return `repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight}px
-      )`;
-    }
-    
-    if (backgroundSettings.lineStyle === '虚线') {
-      // 真正的虚线效果：在每行下方画虚线
-      return `repeating-linear-gradient(
-        to bottom,
-        transparent 0px,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight}px
-      ), repeating-linear-gradient(
-        to right,
-        ${lineColor} 0px,
-        ${lineColor} 4px,
-        transparent 4px,
-        transparent 8px
-      )`;
-    }
-    
-    return 'none';
-  };
-
-  // 获取背景位置 - 确保虚线在正确位置
-  const getBackgroundPosition = () => {
-    if (backgroundSettings.lineStyle === '无') return '0 0';
-    
-    const fontSize = fontSettings.fontSize;
-    const lineHeight = fontSettings.lineHeight;
-    const actualLineHeight = fontSize * lineHeight;
-    
-    if (backgroundSettings.lineStyle === '虚线') {
-      return `0 ${actualLineHeight - 1}px, 0 ${actualLineHeight - 1}px`;
-    }
-    
-    return '0 0';
-  };
-
-  // 获取背景尺寸
-  const getBackgroundSize = () => {
-    if (backgroundSettings.lineStyle === '无') return 'auto';
-    
-    const fontSize = fontSettings.fontSize;
-    const lineHeight = fontSettings.lineHeight;
-    const actualLineHeight = fontSize * lineHeight;
-    
-    if (backgroundSettings.lineStyle === '虚线') {
-      return `8px 1px, 100% ${actualLineHeight}px`;
-    }
-    
-    return `100% ${actualLineHeight}px`;
-  };
 
   // 撤回功能
   const handleUndo = () => {
@@ -726,12 +655,7 @@ const NovelDetail = () => {
           <div 
             className={`flex-1 ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
             style={{
-              backgroundColor: getBackgroundColor(),
-              backgroundImage: getBackgroundLines(),
-              backgroundSize: getBackgroundSize(),
-              backgroundPosition: getBackgroundPosition(),
-              backgroundRepeat: 'repeat',
-              backgroundAttachment: 'local'
+              backgroundColor: getBackgroundColor()
             }}
           >
             {editingChapterId ? (
