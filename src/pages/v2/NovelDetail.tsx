@@ -263,7 +263,7 @@ const NovelDetail = () => {
   };
 
   // 处理一键排版
-  const handleFormatContent = (formattedContent: string) => {
+  const handleFormatContent = (formattedContent: string, options: any) => {
     if (editingChapterId) {
       setEditingContent(formattedContent);
       // 添加到历史记录
