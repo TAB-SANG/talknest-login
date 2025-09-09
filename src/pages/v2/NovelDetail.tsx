@@ -441,7 +441,7 @@ const NovelDetail = () => {
   }, [editingChapterId, historyIndex, history, isFullscreen]);
 
   return (
-    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-white'}`}>
+    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-white'} px-4 lg:px-8 xl:px-16`}>
       {/* 顶部工具栏 - 在全屏模式下隐藏 */}
       {!isFullscreen && (
         <div className={`h-10 border-b flex items-center px-2 text-xs ${
