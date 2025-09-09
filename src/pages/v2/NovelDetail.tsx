@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import FontSettingsDialog from '@/components/novel/FontSettingsDialog';
+import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialog';
 import {
   Search,
   Type,
@@ -42,6 +43,7 @@ const NovelDetail = () => {
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
   const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
+  const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
@@ -59,6 +61,22 @@ const NovelDetail = () => {
       autoSpacing: true,
       fontWeight: false,
       textColor: '#000000'
+    };
+  });
+
+  const [backgroundSettings, setBackgroundSettings] = useState(() => {
+    const saved = localStorage.getItem('backgroundSettings');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // If parsing fails, use defaults
+      }
+    }
+    return {
+      mode: '浅色模式',
+      theme: '护眼绿',
+      lineStyle: '无'
     };
   });
   
@@ -226,6 +244,11 @@ const NovelDetail = () => {
     }
   };
 
+  // 处理背景设置变化
+  const handleBackgroundSettingsChange = (newSettings: any) => {
+    setBackgroundSettings(newSettings);
+  };
+
   // 处理内容变化，自动添加段落缩进
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     let value = e.target.value;
@@ -306,6 +329,30 @@ const NovelDetail = () => {
 
   const wordCount = getCurrentChapterContent().length;
 
+  // 获取背景颜色
+  const getBackgroundColor = () => {
+    const themeColors = {
+      '护眼绿': '#C5E1A5',
+      '古典黄': '#F0E68C',
+      '静逸蓝': '#BBDEFB',
+      '浪漫粉': '#F8BBD9',
+      '免费大气': '#FFCCCB',
+      '白雪飞舞': '#F5F5F5',
+      '绿水青山': '#C8E6C9'
+    };
+    return themeColors[backgroundSettings.theme] || '#FFFFFF';
+  };
+
+  // 获取背景网格线
+  const getBackgroundLines = () => {
+    if (backgroundSettings.lineStyle === '实线') {
+      return 'linear-gradient(transparent 1.7em, #E0E0E0 1.8em, #E0E0E0 1.9em, transparent 1.9em)';
+    } else if (backgroundSettings.lineStyle === '虚线') {
+      return 'linear-gradient(transparent 1.7em, transparent 1.8em), repeating-linear-gradient(0deg, transparent, transparent 5px, #E0E0E0 5px, #E0E0E0 7px, transparent 7px, transparent 12px)';
+    }
+    return 'none';
+  };
+
   return (
     <div className="h-screen flex flex-col bg-white">
       {/* 顶部工具栏 */}
@@ -320,9 +367,14 @@ const NovelDetail = () => {
             <Type className="w-3 h-3 mr-1" />
             字体
           </Button>
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs"
+            onClick={() => setBackgroundSettingsOpen(true)}
+          >
             <Brain className="w-3 h-3 mr-1" />
-            智囊
+            背景
           </Button>
           <Button variant="ghost" size="sm" className="h-6 px-1">
             <Undo2 className="w-3 h-3" />
@@ -494,7 +546,13 @@ const NovelDetail = () => {
           </div>
 
           {/* 编辑内容区 */}
-          <div className="flex-1 p-6 bg-white overflow-auto">
+          <div 
+            className="flex-1 p-6 overflow-auto" 
+            style={{
+              backgroundColor: getBackgroundColor(),
+              backgroundImage: getBackgroundLines(),
+            }}
+          >
             {editingChapterId ? (
               <div className="h-full w-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
                 <Textarea
@@ -589,11 +647,19 @@ const NovelDetail = () => {
         </div>
       </div>
 
+
       {/* 字体设置对话框 */}
       <FontSettingsDialog
         open={fontSettingsOpen}
         onOpenChange={setFontSettingsOpen}
         onSettingsChange={handleFontSettingsChange}
+      />
+
+      {/* 背景设置对话框 */}
+      <BackgroundSettingsDialog
+        open={backgroundSettingsOpen}
+        onOpenChange={setBackgroundSettingsOpen}
+        onSettingsChange={handleBackgroundSettingsChange}
       />
     </div>
   );
