@@ -387,7 +387,7 @@ const NovelDetail = () => {
     return textColors[backgroundSettings.theme] || '#424242';
   };
 
-  // 获取背景网格线
+  // 获取背景网格线 - 参考专业notebook paper实现
   const getBackgroundLines = () => {
     if (backgroundSettings.lineStyle === '无') return 'none';
     
@@ -395,35 +395,39 @@ const NovelDetail = () => {
     const lineHeight = fontSettings.lineHeight;
     const actualLineHeight = fontSize * lineHeight; // 计算实际行高像素值
     
-    const lineColor = backgroundSettings.darkMode ? '#666' : '#a1a1aa';
+    const lineColor = backgroundSettings.darkMode ? '#555555' : '#cccccc';
     
     if (backgroundSettings.lineStyle === '实线') {
-      // 参考notebook paper的实现，确保线条精确对齐到文字基线
-      return `repeating-linear-gradient(
-        transparent 0px,
-        transparent ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight}px
-      )`;
+      // 使用linear-gradient创建简单清晰的横线
+      return `linear-gradient(${lineColor} .1em, transparent .1em)`;
     }
     
     if (backgroundSettings.lineStyle === '虚线') {
-      // 真正的虚线效果：短横线 + 空白的重复模式
-      return `repeating-linear-gradient(
-        transparent 0px,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight}px
-      ), repeating-linear-gradient(
-        90deg,
-        ${lineColor} 0px,
-        ${lineColor} 6px,
-        transparent 6px,
-        transparent 12px
-      )`;
+      // 真正的虚线效果：使用border-style实现
+      return `linear-gradient(90deg, 
+        ${lineColor} 0, 
+        ${lineColor} 8px, 
+        transparent 8px, 
+        transparent 16px
+      ), linear-gradient(${lineColor} .1em, transparent .1em)`;
     }
     
     return 'none';
+  };
+
+  // 获取背景尺寸
+  const getBackgroundSize = () => {
+    if (backgroundSettings.lineStyle === '无') return 'auto';
+    
+    const fontSize = fontSettings.fontSize;
+    const lineHeight = fontSettings.lineHeight;
+    const actualLineHeight = fontSize * lineHeight;
+    
+    if (backgroundSettings.lineStyle === '虚线') {
+      return `16px ${actualLineHeight}px, 100% ${actualLineHeight}px`;
+    }
+    
+    return `100% ${actualLineHeight}px`;
   };
 
   // 撤回功能
@@ -696,7 +700,7 @@ const NovelDetail = () => {
             style={{
               backgroundColor: getBackgroundColor(),
               backgroundImage: getBackgroundLines(),
-              backgroundPosition: `0 ${fontSettings.fontSize * 0.15}px`, // 微调基线对齐
+              backgroundSize: getBackgroundSize(),
               backgroundAttachment: 'local'
             }}
           >
