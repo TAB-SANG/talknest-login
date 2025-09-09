@@ -395,13 +395,13 @@ const NovelDetail = () => {
     const lineHeight = fontSettings.lineHeight;
     const actualLineHeight = fontSize * lineHeight; // 计算实际行高像素值
     
-    const lineColor = backgroundSettings.darkMode ? '#444' : '#ddd';
+    const lineColor = backgroundSettings.darkMode ? '#666' : '#b3b3b3';
     
     if (backgroundSettings.lineStyle === '实线') {
       return `repeating-linear-gradient(
         transparent,
-        transparent ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight - 1}px,
+        transparent ${actualLineHeight - 2}px,
+        ${lineColor} ${actualLineHeight - 2}px,
         ${lineColor} ${actualLineHeight}px
       )`;
     }
@@ -410,8 +410,21 @@ const NovelDetail = () => {
       return `repeating-linear-gradient(
         transparent,
         transparent ${actualLineHeight - 1}px,
+        transparent ${actualLineHeight - 1}px,
+        transparent ${actualLineHeight + 1}px
+      ), repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent ${actualLineHeight - 1}px,
         ${lineColor} ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight}px
+        transparent ${actualLineHeight}px,
+        transparent ${actualLineHeight + 2}px
+      ), repeating-linear-gradient(
+        90deg,
+        ${lineColor} 0px,
+        ${lineColor} 4px,
+        transparent 4px,
+        transparent 12px
       )`;
     }
     
@@ -684,7 +697,7 @@ const NovelDetail = () => {
 
           {/* 编辑内容区 */}
           <div 
-            className={`flex-1 overflow-auto ${isFullscreen ? 'p-12' : 'p-6'}`}
+            className={`flex-1 ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
             style={{
               backgroundColor: getBackgroundColor(),
               backgroundImage: getBackgroundLines(),
@@ -692,11 +705,10 @@ const NovelDetail = () => {
             }}
           >
             {editingChapterId ? (
-              <div className="h-full w-full" style={{ 
-                maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
-                margin: isFullscreen ? '0 auto' : '0',
-                paddingLeft: isFullscreen ? '20%' : '0',
-                paddingRight: isFullscreen ? '20%' : '0'
+              <div className="h-full w-full p-0" style={{ 
+                maxWidth: 'none',
+                margin: '0',
+                padding: isFullscreen ? '60px 15%' : '20px'
               }}>
                 <Textarea
                   value={editingContent}
@@ -734,13 +746,34 @@ const NovelDetail = () => {
                     }
                   }}
                 />
+                {/* 全屏模式下的浮动工具栏 */}
+                {isFullscreen && (
+                  <div className="fixed top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-2 flex gap-2">
+                    <Button 
+                      size="sm" 
+                      onClick={handleSaveEdit}
+                      className="text-xs"
+                    >
+                      <Save className="w-3 h-3 mr-1" />
+                      保存
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      onClick={() => setIsFullscreen(false)}
+                      className="text-xs"
+                    >
+                      <X className="w-3 h-3" />
+                      退出全屏
+                    </Button>
+                  </div>
+                )}
               </div>
             ) : selectedChapter ? (
               <div className="h-full w-full" style={{ 
                 maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
                 margin: isFullscreen ? '0 auto' : '0',
-                paddingLeft: isFullscreen ? '20%' : '0',
-                paddingRight: isFullscreen ? '20%' : '0'
+                padding: isFullscreen ? '60px 15%' : '20px'
               }}>
                 <div 
                   className="whitespace-pre-wrap cursor-text min-h-full"
@@ -757,7 +790,9 @@ const NovelDetail = () => {
                 </div>
               </div>
             ) : (
-              <div className="h-full w-full flex items-start justify-start pt-4">
+              <div className="h-full w-full flex items-start justify-start pt-4" style={{
+                padding: isFullscreen ? '60px 15%' : '20px'
+              }}>
                 <div 
                   className="text-lg cursor-text p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
                   style={{
