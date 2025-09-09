@@ -441,7 +441,7 @@ const NovelDetail = () => {
   }, [editingChapterId, historyIndex, history, isFullscreen]);
 
   return (
-    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-white'} px-4 lg:px-8 xl:px-16`}>
+    <div className={`h-screen flex flex-col ${backgroundSettings.darkMode ? 'bg-gray-900' : 'bg-gray-100'}`} style={{ backgroundColor: getBackgroundColor() }}>
       {/* 顶部工具栏 - 在全屏模式下隐藏 */}
       {!isFullscreen && (
         <div className={`h-10 border-b flex items-center px-2 text-xs ${
@@ -495,10 +495,6 @@ const NovelDetail = () => {
             onFormat={handleFormatContent}
             disabled={!editingChapterId}
           />
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
-            <Plus className="w-3 h-3 mr-1" />
-            插入
-          </Button>
         </div>
         
         <div className="ml-auto flex items-center gap-3">
@@ -539,7 +535,7 @@ const NovelDetail = () => {
       )}
 
       {/* 主要内容区域 */}
-      <div className="flex-1 flex gap-6">
+      <div className="flex-1 flex justify-center">
         {/* 左侧边栏 - 在全屏模式下隐藏 */}
         {!isFullscreen && (
           <div className={`w-64 border-r flex flex-col ${
@@ -647,7 +643,7 @@ const NovelDetail = () => {
         )}
 
         {/* 右侧编辑区域 */}
-        <div className="flex-1 flex flex-col mr-6">
+        <div className="flex-1 flex flex-col max-w-4xl mx-auto px-8" style={{ backgroundColor: backgroundSettings.darkMode ? '#2a2a2a' : 'rgba(255, 255, 255, 0.9)' }}>
           {/* 章节标题栏 - 在全屏模式下隐藏 */}
           {!isFullscreen && (
             <div className={`h-12 border-b flex items-center justify-between px-4 ${
