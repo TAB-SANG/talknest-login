@@ -30,7 +30,8 @@ import {
   CheckCircle,
   List,
   ScrollText,
-  Layers
+  Layers,
+  ArrowLeft
 } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
@@ -452,6 +453,15 @@ const NovelDetail = () => {
           backgroundSettings.darkMode ? 'bg-gray-700/80 border-gray-600' : 'bg-gray-50/80 border-gray-200'
         }`}>
         <div className="flex items-center gap-3">
+          {/* 返回按钮 */}
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs"
+            onClick={handleBackToNovels}
+          >
+            <ArrowLeft className="w-3 h-3" />
+          </Button>
           <Button 
             variant="ghost" 
             size="sm" 
@@ -774,6 +784,7 @@ const NovelDetail = () => {
                   className="h-8 w-8 p-0"
                   title="校对"
                   onClick={() => setProofreadingOpen(true)}
+                  disabled={!editingChapterId}
                 >
                   <CheckCircle className="w-4 h-4" />
                 </Button>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
@@ -214,6 +214,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             文本校对
             {isAnalyzing && <Loader2 className="w-4 h-4 animate-spin" />}
           </DialogTitle>
+          <DialogDescription>
+            检测文本中的错别字和常见语法错误
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">

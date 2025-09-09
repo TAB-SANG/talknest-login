@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -208,6 +208,9 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
             <Search className="w-4 h-4" />
             查找替换
           </DialogTitle>
+          <DialogDescription>
+            在当前章节或全文中查找并替换文字
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
