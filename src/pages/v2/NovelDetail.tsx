@@ -832,14 +832,29 @@ const NovelDetail = () => {
       <SearchReplaceDialog
         open={searchReplaceOpen}
         onOpenChange={setSearchReplaceOpen}
-        content={editingContent}
-        onContentChange={(newContent) => {
-          setEditingContent(newContent);
-          // 添加到历史记录
-          setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
-          setHistoryIndex(prev => prev + 1);
+        currentChapter={editingChapterId ? {
+          id: editingChapterId,
+          title: editingTitle,
+          content: editingContent
+        } : null}
+        allChapters={novel.chapters.map(chapter => ({
+          id: chapter.id,
+          title: chapter.title,
+          content: chapter.content
+        }))}
+        onContentChange={(chapterId, newContent) => {
+          if (chapterId === editingChapterId) {
+            // 如果是当前编辑的章节，更新编辑内容
+            setEditingContent(newContent);
+            // 添加到历史记录
+            setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
+            setHistoryIndex(prev => prev + 1);
+          } else {
+            // 如果是其他章节，直接更新章节内容
+            updateChapter(novel.id, chapterId, novel.chapters.find(c => c.id === chapterId)?.title || '', newContent);
+          }
         }}
-        disabled={!editingChapterId}
+        disabled={!editingChapterId && searchReplaceOpen}
       />
     </div>
   );
