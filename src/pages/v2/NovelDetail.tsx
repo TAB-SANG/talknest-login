@@ -673,7 +673,7 @@ const NovelDetail = () => {
             <div 
               className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
               style={{
-                backgroundColor: backgroundSettings.darkMode ? '#1a1a1a' : '#ffffff'
+                backgroundColor: 'rgba(255, 255, 255, 0.1)'
               }}
             >
               {editingChapterId ? (
@@ -752,7 +752,7 @@ const NovelDetail = () => {
                       fontSize: `${fontSettings.fontSize}px`,
                       lineHeight: fontSettings.lineHeight,
                       fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
-                      color: getTextColor()
+                      color: fontSettings.textColor
                     }}
                     
                   >
