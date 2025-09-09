@@ -395,35 +395,30 @@ const NovelDetail = () => {
     const lineHeight = fontSettings.lineHeight;
     const actualLineHeight = fontSize * lineHeight; // 计算实际行高像素值
     
-    const lineColor = backgroundSettings.darkMode ? '#666' : '#b3b3b3';
+    const lineColor = backgroundSettings.darkMode ? '#666' : '#a1a1aa';
     
     if (backgroundSettings.lineStyle === '实线') {
+      // 参考notebook paper的实现，确保线条精确对齐到文字基线
       return `repeating-linear-gradient(
-        transparent,
-        transparent ${actualLineHeight - 2}px,
-        ${lineColor} ${actualLineHeight - 2}px,
+        transparent 0px,
+        transparent ${actualLineHeight - 1}px,
+        ${lineColor} ${actualLineHeight - 1}px,
         ${lineColor} ${actualLineHeight}px
       )`;
     }
     
     if (backgroundSettings.lineStyle === '虚线') {
+      // 真正的虚线效果：短横线 + 空白的重复模式
       return `repeating-linear-gradient(
-        transparent,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight + 1}px
-      ), repeating-linear-gradient(
-        0deg,
         transparent 0px,
         transparent ${actualLineHeight - 1}px,
-        ${lineColor} ${actualLineHeight - 1}px,
-        transparent ${actualLineHeight}px,
-        transparent ${actualLineHeight + 2}px
+        transparent ${actualLineHeight - 1}px,
+        transparent ${actualLineHeight}px
       ), repeating-linear-gradient(
         90deg,
         ${lineColor} 0px,
-        ${lineColor} 4px,
-        transparent 4px,
+        ${lineColor} 6px,
+        transparent 6px,
         transparent 12px
       )`;
     }
@@ -701,6 +696,7 @@ const NovelDetail = () => {
             style={{
               backgroundColor: getBackgroundColor(),
               backgroundImage: getBackgroundLines(),
+              backgroundPosition: `0 ${fontSettings.fontSize * 0.15}px`, // 微调基线对齐
               backgroundAttachment: 'local'
             }}
           >
