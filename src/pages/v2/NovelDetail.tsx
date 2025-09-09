@@ -108,7 +108,9 @@ const NovelDetail = () => {
     }
 
     try {
-      await updateChapter(novel.id, editingChapterId, editingTitle, editingContent);
+      // 保存时格式化内容
+      const formattedContent = formatContentForSave(editingContent);
+      await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
       // 保存后切换到查看模式
       setSelectedChapterId(editingChapterId);
       setEditingChapterId(null);
@@ -119,6 +121,33 @@ const NovelDetail = () => {
       console.error('保存章节失败:', error);
       toast.error('保存章节失败');
     }
+  };
+
+  // 格式化保存内容
+  const formatContentForSave = (content: string) => {
+    if (!content) return content;
+    
+    let formattedContent = content;
+    
+    // 处理段落缩进：为每个非空行前面添加两个全角空格
+    const lines = formattedContent.split('\n');
+    const indentedLines = lines.map(line => {
+      // 如果行不为空且不是以全角空格开头，则添加缩进
+      if (line.trim() && !line.startsWith('　　')) {
+        return '　　' + line.trim();
+      }
+      return line;
+    });
+    
+    formattedContent = indentedLines.join('\n');
+    
+    // 如果开启了自动空行，在段落之间添加空行
+    if (fontSettings.autoSpacing) {
+      const paragraphs = formattedContent.split('\n').filter(line => line.trim());
+      formattedContent = paragraphs.join('\n\n');
+    }
+    
+    return formattedContent;
   };
 
   const handleCancelEdit = () => {
@@ -190,27 +219,69 @@ const NovelDetail = () => {
   // 处理字体设置变化
   const handleFontSettingsChange = (newSettings: any) => {
     setFontSettings(newSettings);
+    // 当字体设置变化时，如果正在编辑，重新格式化内容
+    if (editingChapterId && editingContent) {
+      const formattedContent = formatEditingContent(editingContent);
+      setEditingContent(formattedContent);
+    }
   };
 
   // 处理内容变化，自动添加段落缩进
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const value = e.target.value;
+    let value = e.target.value;
     setEditingContent(value);
   };
 
-  // 格式化内容显示，为每个段落添加缩进
+  // 格式化内容显示，为每个段落添加缩进和空行
   const formatContentForDisplay = (content: string) => {
     if (!content) return '请输入正文';
     
-    // 如果开启了自动空行，处理段落
+    let formattedContent = content;
+    
+    // 处理段落缩进：为每个非空行前面添加两个全角空格
+    const lines = formattedContent.split('\n');
+    const indentedLines = lines.map(line => {
+      // 如果行不为空且不是以全角空格开头，则添加缩进
+      if (line.trim() && !line.startsWith('　　')) {
+        return '　　' + line.trim();
+      }
+      return line;
+    });
+    
+    formattedContent = indentedLines.join('\n');
+    
+    // 如果开启了自动空行，在段落之间添加空行
     if (fontSettings.autoSpacing) {
-      return content
-        .split('\n')
-        .map(line => line.trim() ? `　　${line.trim()}` : line)
-        .join('\n');
+      const paragraphs = formattedContent.split('\n').filter(line => line.trim());
+      formattedContent = paragraphs.join('\n\n');
     }
     
-    return content;
+    return formattedContent;
+  };
+
+  // 格式化编辑内容，确保段落缩进
+  const formatEditingContent = (content: string) => {
+    if (!content) return content;
+    
+    const lines = content.split('\n');
+    return lines.map(line => {
+      // 如果行不为空且不是以全角空格开头，则添加缩进
+      if (line.trim() && !line.startsWith('　　')) {
+        return '　　' + line.trim();
+      }
+      return line;
+    }).join('\n');
+  };
+
+  // 获取当前显示的内容
+  const getCurrentDisplayContent = () => {
+    if (editingChapterId) {
+      return editingContent;
+    }
+    if (selectedChapter) {
+      return formatContentForDisplay(selectedChapter.content);
+    }
+    return '';
   };
 
   const getCurrentChapterTitle = () => {
@@ -441,6 +512,26 @@ const NovelDetail = () => {
                     minHeight: '100%',
                     outline: 'none'
                   }}
+                  onKeyDown={(e) => {
+                    // 当按下回车时，自动添加段落缩进
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const textarea = e.target as HTMLTextAreaElement;
+                      const start = textarea.selectionStart;
+                      const end = textarea.selectionEnd;
+                      const newValue = editingContent.substring(0, start) + 
+                        (fontSettings.autoSpacing ? '\n\n　　' : '\n　　') + 
+                        editingContent.substring(end);
+                      setEditingContent(newValue);
+                      // 设置光标位置
+                      setTimeout(() => {
+                        textarea.setSelectionRange(
+                          start + (fontSettings.autoSpacing ? 4 : 3), 
+                          start + (fontSettings.autoSpacing ? 4 : 3)
+                        );
+                      }, 0);
+                    }
+                  }}
                 />
               </div>
             ) : selectedChapter ? (
@@ -456,7 +547,7 @@ const NovelDetail = () => {
                   }}
                   onClick={() => handleEditChapter(selectedChapter.id, selectedChapter.title, selectedChapter.content)}
                 >
-                  {formatContentForDisplay(selectedChapter.content)}
+                  {getCurrentDisplayContent()}
                 </div>
               </div>
             ) : (
