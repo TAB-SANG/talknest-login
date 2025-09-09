@@ -1,10 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -91,12 +85,24 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
     onSettingsChange(settings);
   }, []);
 
+  if (!open) return null;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="text-sm">字体设置</DialogTitle>
-        </DialogHeader>
+    <div 
+      className="fixed top-12 left-2 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-4"
+      style={{ backgroundColor: 'white' }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-sm font-medium">字体设置</div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="h-6 w-6 p-0"
+          onClick={() => onOpenChange(false)}
+        >
+          ×
+        </Button>
+      </div>
         
         <div className="space-y-4 py-4">
           {/* 字体选择 */}
@@ -239,13 +245,7 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
           </div>
         </div>
 
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-            关闭
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </div>
   );
 };
 

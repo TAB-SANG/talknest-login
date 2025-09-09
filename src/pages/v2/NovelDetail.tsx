@@ -648,14 +648,13 @@ const NovelDetail = () => {
       </div>
 
 
-      {/* 字体设置对话框 */}
+      {/* 字体和背景设置小窗口 */}
       <FontSettingsDialog
         open={fontSettingsOpen}
         onOpenChange={setFontSettingsOpen}
         onSettingsChange={handleFontSettingsChange}
       />
 
-      {/* 背景设置对话框 */}
       <BackgroundSettingsDialog
         open={backgroundSettingsOpen}
         onOpenChange={setBackgroundSettingsOpen}
