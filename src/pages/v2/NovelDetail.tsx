@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import FontSettingsDialog from '@/components/novel/FontSettingsDialog';
 import {
   Search,
   Type,
@@ -40,6 +41,14 @@ const NovelDetail = () => {
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
+  const [fontSettingsOpen, setFontSettingsOpen] = useState(false);
+  const [fontSettings, setFontSettings] = useState({
+    fontFamily: 'FangSong',
+    fontSize: 16,
+    lineHeight: 1.8,
+    lineWidth: 800,
+    autoSpacing: true
+  });
   
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -193,7 +202,12 @@ const NovelDetail = () => {
       {/* 顶部工具栏 */}
       <div className="h-10 bg-gray-50 border-b flex items-center px-2 text-xs">
         <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs">
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs"
+            onClick={() => setFontSettingsOpen(true)}
+          >
             <Type className="w-3 h-3 mr-1" />
             字体
           </Button>
@@ -373,17 +387,30 @@ const NovelDetail = () => {
           {/* 编辑内容区 */}
           <div className="flex-1 p-6 bg-white">
             {editingChapterId ? (
-              <div className="h-full">
+              <div className="h-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
                 <Textarea
                   value={editingContent}
                   onChange={(e) => setEditingContent(e.target.value)}
                   placeholder="请输入正文"
-                  className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 text-base leading-7"
+                  className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0"
+                  style={{
+                    fontFamily: fontSettings.fontFamily,
+                    fontSize: `${fontSettings.fontSize}px`,
+                    lineHeight: fontSettings.lineHeight,
+                    whiteSpace: fontSettings.autoSpacing ? 'pre-line' : 'pre-wrap'
+                  }}
                 />
               </div>
             ) : selectedChapter ? (
-              <div className="h-full">
-                <div className="text-base leading-7 whitespace-pre-wrap">
+              <div className="h-full" style={{ maxWidth: `${fontSettings.lineWidth}px` }}>
+                <div 
+                  className="whitespace-pre-wrap"
+                  style={{
+                    fontFamily: fontSettings.fontFamily,
+                    fontSize: `${fontSettings.fontSize}px`,
+                    lineHeight: fontSettings.lineHeight
+                  }}
+                >
                   {selectedChapter.content || '请输入正文'}
                 </div>
               </div>
@@ -415,6 +442,13 @@ const NovelDetail = () => {
           </div>
         </div>
       </div>
+
+      {/* 字体设置对话框 */}
+      <FontSettingsDialog
+        open={fontSettingsOpen}
+        onOpenChange={setFontSettingsOpen}
+        onSettingsChange={setFontSettings}
+      />
     </div>
   );
 };
