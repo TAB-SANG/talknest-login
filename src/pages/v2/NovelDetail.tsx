@@ -539,7 +539,7 @@ const NovelDetail = () => {
       )}
 
       {/* 主要内容区域 */}
-      <div className="flex-1 flex">
+      <div className="flex-1 flex gap-6">
         {/* 左侧边栏 - 在全屏模式下隐藏 */}
         {!isFullscreen && (
           <div className={`w-64 border-r flex flex-col ${
@@ -647,7 +647,7 @@ const NovelDetail = () => {
         )}
 
         {/* 右侧编辑区域 */}
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col mr-6">
           {/* 章节标题栏 - 在全屏模式下隐藏 */}
           {!isFullscreen && (
             <div className={`h-12 border-b flex items-center justify-between px-4 ${
