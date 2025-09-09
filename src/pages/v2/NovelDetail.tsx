@@ -780,29 +780,6 @@ const NovelDetail = () => {
               )}
             </div>
 
-            {/* 底部状态栏 - 在全屏模式下隐藏 */}
-            {!isFullscreen && (
-              <div className={`h-8 border-t flex items-center justify-between px-4 text-xs ${
-                backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'
-              }`}>
-                <div className="flex items-center gap-4">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 text-xs"
-                    onClick={handleAddChapter}
-                  >
-                    <Plus className="w-3 h-3 mr-1" />
-                    新建章节
-                  </Button>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span>计划：创 6400</span>
-                  <span>完成情况</span>
-                  <span>本章：<span className="font-medium">{wordCount}</span></span>
-                </div>
-              </div>
-            )}
           </div>
           
           {/* 右侧工具栏 */}
@@ -833,6 +810,21 @@ const NovelDetail = () => {
         </div>
       </div>
 
+      {/* 底部状态栏 - 固定在页面底部 */}
+      {!isFullscreen && (
+        <div className={`fixed bottom-0 left-0 right-0 h-8 border-t flex items-center justify-center px-4 text-xs ${
+          backgroundSettings.darkMode ? 'bg-gray-800 border-gray-700 text-gray-400' : 'bg-gray-50 border-gray-200 text-gray-600'
+        }`}>
+          <div className="flex items-center gap-6">
+            <span>计划：6400字</span>
+            <span>已创作：<span className="font-medium">{wordCount}</span>字</span>
+            <span>剩余：<span className="font-medium">{Math.max(0, 6400 - wordCount)}</span>字</span>
+            <Button variant="ghost" size="sm" className="h-6 text-xs">
+              纠错
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* 字体和背景设置小窗口 */}
       <FontSettingsDialog
