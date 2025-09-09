@@ -47,7 +47,9 @@ const NovelDetail = () => {
     fontSize: 16,
     lineHeight: 1.8,
     lineWidth: 800,
-    autoSpacing: true
+    autoSpacing: true,
+    fontWeight: false,
+    textColor: '#000000'
   });
   
   // 获取当前小说
@@ -397,6 +399,8 @@ const NovelDetail = () => {
                     fontFamily: fontSettings.fontFamily,
                     fontSize: `${fontSettings.fontSize}px`,
                     lineHeight: fontSettings.lineHeight,
+                    fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
+                    color: fontSettings.textColor,
                     whiteSpace: fontSettings.autoSpacing ? 'pre-line' : 'pre-wrap'
                   }}
                 />
@@ -408,7 +412,9 @@ const NovelDetail = () => {
                   style={{
                     fontFamily: fontSettings.fontFamily,
                     fontSize: `${fontSettings.fontSize}px`,
-                    lineHeight: fontSettings.lineHeight
+                    lineHeight: fontSettings.lineHeight,
+                    fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
+                    color: fontSettings.textColor
                   }}
                 >
                   {selectedChapter.content || '请输入正文'}
@@ -416,7 +422,16 @@ const NovelDetail = () => {
               </div>
             ) : (
               <div className="h-full flex items-center justify-center">
-                <div className="text-gray-400 text-lg">请输入正文</div>
+                <div 
+                  className="text-lg"
+                  style={{
+                    fontFamily: fontSettings.fontFamily,
+                    fontSize: `${fontSettings.fontSize}px`,
+                    color: fontSettings.textColor
+                  }}
+                >
+                  请输入正文
+                </div>
               </div>
             )}
           </div>

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Bold, Palette } from 'lucide-react';
 
 interface FontSettings {
   fontFamily: string;
@@ -16,6 +17,8 @@ interface FontSettings {
   lineHeight: number;
   lineWidth: number;
   autoSpacing: boolean;
+  fontWeight: boolean;
+  textColor: string;
 }
 
 interface FontSettingsDialogProps {
@@ -33,7 +36,18 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Ensure new properties exist
+        return {
+          fontFamily: 'FangSong',
+          fontSize: 16,
+          lineHeight: 1.8,
+          lineWidth: 800,
+          autoSpacing: true,
+          fontWeight: false,
+          textColor: '#000000',
+          ...parsed
+        };
       } catch {
         // If parsing fails, use defaults
       }
@@ -43,9 +57,13 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
       fontSize: 16,
       lineHeight: 1.8,
       lineWidth: 800,
-      autoSpacing: true
+      autoSpacing: true,
+      fontWeight: false,
+      textColor: '#000000'
     };
   });
+
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
 
   const fontOptions = [
     { value: 'FangSong', label: '方正仿宋' },
@@ -54,6 +72,12 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
     { value: 'SimHei', label: '黑体' },
     { value: 'Microsoft YaHei', label: '微软雅黑' },
     { value: 'PingFang SC', label: '苹方' }
+  ];
+
+  const colorPresets = [
+    '#000000', '#333333', '#666666', '#999999',
+    '#FF0000', '#FF6B6B', '#4ECDC4', '#45B7D1',
+    '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8'
   ];
 
   const updateSetting = <K extends keyof FontSettings>(key: K, value: FontSettings[K]) => {
@@ -138,6 +162,68 @@ const FontSettingsDialog: React.FC<FontSettingsDialogProps> = ({
               step={50}
               className="w-full"
             />
+          </div>
+
+          {/* 加粗和颜色设置 */}
+          <div className="space-y-2">
+            <label className="text-xs font-medium">格式</label>
+            <div className="flex items-center gap-2">
+              {/* 加粗按钮 */}
+              <Button
+                variant={settings.fontWeight ? "default" : "outline"}
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => updateSetting('fontWeight', !settings.fontWeight)}
+              >
+                <Bold className="w-3 h-3" />
+              </Button>
+
+              {/* 颜色选择 */}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-8 p-0"
+                style={{ color: settings.textColor }}
+                onClick={() => setColorPickerOpen(!colorPickerOpen)}
+              >
+                A
+              </Button>
+
+              {/* 颜色调色板按钮 */}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-8 p-0"
+                onClick={() => setColorPickerOpen(!colorPickerOpen)}
+              >
+                <Palette className="w-3 h-3" />
+              </Button>
+            </div>
+
+            {/* 颜色选择器 */}
+            {colorPickerOpen && (
+              <div className="p-2 border rounded-lg bg-white shadow-lg z-50">
+                <div className="grid grid-cols-4 gap-1 mb-2">
+                  {colorPresets.map((color) => (
+                    <button
+                      key={color}
+                      className="w-6 h-6 rounded border border-gray-300 hover:scale-110 transition-transform"
+                      style={{ backgroundColor: color }}
+                      onClick={() => {
+                        updateSetting('textColor', color);
+                        setColorPickerOpen(false);
+                      }}
+                    />
+                  ))}
+                </div>
+                <input
+                  type="color"
+                  value={settings.textColor}
+                  onChange={(e) => updateSetting('textColor', e.target.value)}
+                  className="w-full h-8 border border-gray-300 rounded cursor-pointer"
+                />
+              </div>
+            )}
           </div>
 
           {/* 段落自动空一行 */}
