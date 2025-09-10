@@ -7,7 +7,7 @@ import { MessageSquare, Calendar } from 'lucide-react';
 const Announcements = () => {
   return (
     <V2Layout>
-      <div className="space-y-6">
+      <div className="space-y-6 pb-20">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
           <div>
@@ -78,17 +78,19 @@ const Announcements = () => {
             </CardContent>
           </Card>
         </div>
+      </div>
 
-        {/* 底部联系信息 */}
-        <div className="mt-8 pt-6 border-t border-border">
-          <div className="text-xs text-muted-foreground space-y-1">
-            <div className="flex flex-wrap gap-4">
+      {/* 固定在页面底部的联系信息 */}
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/90 backdrop-blur border-t border-border z-40">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-xs text-muted-foreground">
+            <div className="flex flex-wrap gap-4 justify-center">
               <span>联系我们</span>
               <span>邮箱：252588412@qq.com</span>
               <span>微信：benbenTab</span>
               <span>QQ：252588412</span>
-              <span>村落：TAB666666</span>
-              <span>(7*6)</span>
+              <span>抖音：TAB666666</span>
+              <span>(7个6)</span>
             </div>
           </div>
         </div>
