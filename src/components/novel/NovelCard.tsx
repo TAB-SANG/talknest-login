@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Upload, MoreVertical, Edit, Image } from 'lucide-react';
+import { Upload, MoreVertical, Edit, Image, Info } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import NovelEditDialog from './NovelEditDialog';
 interface NovelCardProps {
   novel: Novel;
@@ -130,9 +131,37 @@ const NovelCard = ({
 
       {/* 底部信息 - 不可点击 */}
       <div className="p-4 bg-gradient-to-r from-background via-background/95 to-background border-t border-border/50">
-        <h3 className="font-bold text-base text-foreground truncate mb-2 tracking-wide leading-tight hover:text-primary transition-colors duration-200">
-          {novel.title}
-        </h3>
+        <div className="flex items-start gap-2 mb-2">
+          <h3 className="font-bold text-base text-foreground truncate tracking-wide leading-tight hover:text-primary transition-colors duration-200 flex-1">
+            {novel.title}
+          </h3>
+          {novel.description && (
+            <HoverCard>
+              <HoverCardTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-6 w-6 p-0 hover:bg-primary/10 rounded-full transition-colors"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Info className="h-3 w-3 text-muted-foreground hover:text-primary" />
+                </Button>
+              </HoverCardTrigger>
+              <HoverCardContent 
+                className="w-80 p-4 bg-background border border-border shadow-lg z-50" 
+                side="top"
+                align="end"
+              >
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-sm text-foreground">{novel.title}</h4>
+                  <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap">
+                    {novel.description || "暂无简介"}
+                  </p>
+                </div>
+              </HoverCardContent>
+            </HoverCard>
+          )}
+        </div>
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground font-medium bg-muted/50 px-2 py-1 rounded-full">
             共 {novel.chapters?.length || 0} 章
