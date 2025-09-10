@@ -52,7 +52,7 @@ const navigationItems = [
     icon: Copy,
   },
   {
-    title: '互字统计',
+    title: '码字统计',
     href: '/v2/statistics',
     icon: BarChart3,
   },
@@ -67,16 +67,16 @@ export const V2Sidebar: React.FC = () => {
   const location = useLocation();
 
   return (
-    <aside className="w-52 border-r border-border bg-background flex flex-col h-full">
-      <div className="flex-1 p-4 overflow-y-auto">
-        {/* 选题助手区域 */}
+    <aside className="w-52 border-r border-border bg-background flex flex-col h-full relative">
+      <div className="flex-1 p-4 overflow-y-auto pb-28">
+        {/* 码字系统区域 */}
         <div className="mb-6 p-3 bg-muted/30 rounded-lg border">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-sm font-medium">助</span>
+              <span className="text-sm font-medium">码</span>
             </div>
             <div>
-              <p className="font-medium text-sm">选题助手</p>
+              <p className="font-medium text-sm">码字系统</p>
             </div>
           </div>
         </div>
@@ -106,14 +106,14 @@ export const V2Sidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* 底部工具按钮 - 固定在最底部 */}
-      <div className="mt-auto p-4 pt-8 border-t border-border/50">
-        <div className="space-y-3">
-          <button className="w-full px-3 py-2.5 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
+      {/* 底部工具按钮 - 绝对定位在最底部 */}
+      <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t border-border/50">
+        <div className="space-y-2">
+          <button className="w-full px-3 py-2 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
             <Settings className="w-3.5 h-3.5" />
             开发者模式
           </button>
-          <button className="w-full px-3 py-2.5 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
+          <button className="w-full px-3 py-2 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
             <Cloud className="w-3.5 h-3.5" />
             云端文件
           </button>
