@@ -87,27 +87,6 @@ const Dashboard = () => {
   return (
     <V2Layout>
       <div className="flex flex-col h-full">
-        {/* 搜索栏 */}
-        <div className="mb-6">
-          <div className="max-w-2xl">
-            <input 
-              type="text" 
-              placeholder="搜索内容..." 
-              className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
-        </div>
-
-        {/* 主要操作按钮 */}
-        <div className="flex gap-4 mb-8">
-          <Button onClick={() => navigate('/v2/novels')}>
-            新建作品
-          </Button>
-          <Button variant="outline" onClick={() => navigate('/v2/novels')}>
-            本地导入作品
-          </Button>
-        </div>
-
         {/* 快速导航区域 */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {libraries.map((library) => {

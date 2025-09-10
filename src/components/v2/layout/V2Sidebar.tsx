@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { 
   BookOpen, 
@@ -65,12 +65,16 @@ const navigationItems = [
 
 export const V2Sidebar: React.FC = () => {
   const location = useLocation();
+  const navigate = useNavigate();
 
   return (
     <aside className="w-52 border-r border-border bg-background flex flex-col h-full">
       <div className="flex-1 p-4 overflow-y-auto">
-        {/* 码字系统区域 */}
-        <div className="mb-6 p-3 bg-muted/30 rounded-lg border">
+        {/* 码字系统区域 - 可点击 */}
+        <div 
+          className="mb-6 p-3 bg-muted/30 rounded-lg border cursor-pointer hover:bg-muted/40 transition-colors"
+          onClick={() => navigate('/system-v2')}
+        >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
               <span className="text-sm font-medium">码</span>
