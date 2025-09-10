@@ -67,8 +67,8 @@ export const V2Sidebar: React.FC = () => {
   const location = useLocation();
 
   return (
-    <aside className="w-52 border-r border-border bg-background flex flex-col">
-      <div className="flex-1 p-4">
+    <aside className="w-52 border-r border-border bg-background flex flex-col h-full">
+      <div className="flex-1 p-4 overflow-y-auto">
         {/* 选题助手区域 */}
         <div className="mb-6 p-3 bg-muted/30 rounded-lg border">
           <div className="flex items-center gap-3">
@@ -106,8 +106,8 @@ export const V2Sidebar: React.FC = () => {
         </nav>
       </div>
 
-      {/* 底部按钮 */}
-      <div className="p-4 border-t border-border space-y-2">
+      {/* 底部按钮 - 固定在底部 */}
+      <div className="mt-auto p-4 border-t border-border space-y-2">
         <button className="w-full px-3 py-2 text-sm text-muted-foreground hover:text-foreground rounded border border-border hover:bg-muted/50 transition-colors flex items-center gap-2">
           <Settings className="w-4 h-4" />
           开发者模式
