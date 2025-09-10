@@ -129,11 +129,15 @@ const NovelCard = ({
       </div>
 
       {/* 底部信息 - 不可点击 */}
-      <div className="p-3">
-        <h3 className="font-medium text-sm truncate mb-1">{novel.title}</h3>
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          
-          <span>{novel.chapters?.length || 0}</span>
+      <div className="p-4 bg-gradient-to-r from-background via-background/95 to-background border-t border-border/50">
+        <h3 className="font-bold text-base text-foreground truncate mb-2 tracking-wide leading-tight hover:text-primary transition-colors duration-200">
+          {novel.title}
+        </h3>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-muted-foreground font-medium bg-muted/50 px-2 py-1 rounded-full">
+            共 {novel.chapters?.length || 0} 章
+          </span>
+          <div className="w-2 h-2 bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse"></div>
         </div>
       </div>
 
