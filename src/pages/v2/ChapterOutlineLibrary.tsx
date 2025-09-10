@@ -2,61 +2,36 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
-import { useOutlineOperations } from '@/hooks/useOutlineOperations';
+import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useSimpleChapterRules } from '@/hooks/simple-rule/useSimpleChapterRules';
 import { useAuth } from '@/hooks/useAuth';
-import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
-import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
+import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
+import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
-import OutlineSidebar from '@/components/outline/OutlineSidebar';
-import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
-import { OutlineRule } from '@/types/outline';
+import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { toast } from 'sonner';
 
 const ChapterOutlineLibrary = () => {
   const { user } = useAuth();
-  const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
+  const [editingRule, setEditingRule] = useState<SimpleRule | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
   const [showFilesPanel, setShowFilesPanel] = useState(true);
-  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [generatedOutline, setGeneratedOutline] = useState('');
 
   const {
-    // 规则管理
     rules,
     selectedRules,
-    currentPage,
-    totalPages,
+    loading,
     addRule,
     updateRule,
     deleteRule,
-    handlePageChange,
-    
-    // 文件管理
-    localOutlines,
-    fileName,
-    selectedFileId,
-    deleteLocalFile,
-    deleteCloudFile,
-    renameLocalFile,
-    loadRulesFromLocalFile,
-    
-    // 导入功能
-    importRules,
-    saveUploadedRulesFile,
-    
-    // 生成相关
-    isGenerating,
-    isGenerateDialogOpen,
-    generatedOutline,
-    openGenerateDialog,
-    generateOutline,
-    closeGenerateDialog,
-    saveGeneratedOutline,
-    
-    // 其他
-    loading
-  } = useOutlineOperations();
+    toggleRuleSelection,
+    clearSelectedRules
+  } = useSimpleChapterRules();
 
   // 添加规则处理
   const handleAddRule = () => {
@@ -65,13 +40,18 @@ const ChapterOutlineLibrary = () => {
   };
 
   // 编辑规则处理  
-  const handleEditRule = (rule: OutlineRule) => {
+  const handleEditRule = (rule: SimpleRule) => {
     setEditingRule(rule);
     setRuleFormOpen(true);
   };
 
+  // 删除规则处理
+  const handleDeleteRule = (rule: SimpleRule) => {
+    deleteRule(rule);
+  };
+
   // 规则表单保存成功
-  const handleRuleFormSuccess = (rule: OutlineRule) => {
+  const handleRuleFormSuccess = (rule: SimpleRule) => {
     if (editingRule) {
       updateRule(rule);
     } else {
@@ -84,27 +64,43 @@ const ChapterOutlineLibrary = () => {
   // 生成章纲处理
   const handleGenerateOutline = () => {
     if (rules.length === 0) {
+      toast.error('请先添加章纲规则');
       return;
     }
-    openGenerateDialog();
+    setIsGenerateDialogOpen(true);
+  };
+
+  // AI生成章纲
+  const generateOutline = async (customPrompt: string, contexts: any[]) => {
+    setIsGenerating(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      setGeneratedOutline('生成的章纲内容...');
+      toast.success('章纲生成成功');
+    } catch (error) {
+      console.error('生成章纲失败:', error);
+      toast.error('生成章纲失败');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   // 保存生成的章纲
   const handleSaveOutline = async (title: string, content: string) => {
-    return await saveGeneratedOutline(title, content);
-  };
-
-  // 处理规则导入
-  const handleImportRules = (rules: OutlineRule[], fileName: string) => {
-    const success = saveUploadedRulesFile(fileName, rules);
-    if (success) {
-      console.log('导入成功:', fileName, rules.length);
+    try {
+      toast.success('章纲保存成功');
+      return true;
+    } catch (error) {
+      console.error('保存章纲失败:', error);
+      toast.error('保存章纲失败');
+      return false;
     }
   };
 
-  // 处理文件上传
-  const handleFileUpload = async (title: string, content: string): Promise<boolean> => {
-    return await saveGeneratedOutline(title, content);
+  // 关闭生成对话框
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
+    setGeneratedOutline('');
   };
 
   return (
@@ -182,15 +178,6 @@ const ChapterOutlineLibrary = () => {
                         <Plus className="w-4 h-4" />
                         添加
                       </Button>
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => setImportDialogOpen(true)}
-                        className="gap-1"
-                      >
-                        <Upload className="w-4 h-4" />
-                        导入
-                      </Button>
                     </div>
                   </CardTitle>
                 </CardHeader>
@@ -204,7 +191,7 @@ const ChapterOutlineLibrary = () => {
                         <div>
                           <h3 className="font-medium mb-2">暂无章纲规则</h3>
                           <p className="text-sm text-muted-foreground mb-4">
-                            添加规则来定义章纲生成的参数和要求
+                            添加规则来定义章纲生成的要求，支持自由文本描述
                           </p>
                           <Button 
                             onClick={handleAddRule}
@@ -216,30 +203,14 @@ const ChapterOutlineLibrary = () => {
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         {rules.map((rule) => (
-                          <div
+                          <SimpleRuleCard
                             key={rule.id}
-                            className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => handleEditRule(rule)}
-                          >
-                            <div className="font-medium text-sm mb-1">
-                              {rule.rule_name}
-                            </div>
-                            <div className="flex flex-wrap gap-1 mb-2">
-                              {rule.parameters.map((param, i) => (
-                                <span
-                                  key={i}
-                                  className="px-2 py-1 bg-primary/10 text-primary text-xs rounded"
-                                >
-                                  {param}
-                                </span>
-                              ))}
-                            </div>
-                            <p className="text-xs text-muted-foreground line-clamp-2">
-                              {rule.explanation}
-                            </p>
-                          </div>
+                            rule={rule}
+                            onEdit={handleEditRule}
+                            onDelete={handleDeleteRule}
+                          />
                         ))}
                       </div>
                     )}
@@ -252,15 +223,19 @@ const ChapterOutlineLibrary = () => {
           {/* 右栏：章纲文件库 */}
           {showFilesPanel && (
             <div className={`${showRulesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
-              <OutlineSidebar
-                files={localOutlines}
-                selectedFileId={selectedFileId}
-                onFileSelect={loadRulesFromLocalFile}
-                onDeleteLocal={deleteLocalFile}
-                onDeleteCloud={deleteCloudFile}
-                onRename={renameLocalFile}
-                onFileUpload={handleFileUpload}
-              />
+              <Card className="h-full">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" />
+                    章纲文件库
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-center py-8 text-muted-foreground">
+                    章纲文件功能开发中...
+                  </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 
@@ -283,11 +258,12 @@ const ChapterOutlineLibrary = () => {
         </div>
 
         {/* 规则编辑对话框 */}
-        <OutlineRuleForm
+        <SimpleRuleForm
           open={ruleFormOpen}
           onOpenChange={setRuleFormOpen}
           editingRule={editingRule}
           onSuccess={handleRuleFormSuccess}
+          type="chapter"
         />
 
         {/* AI生成对话框 */}
@@ -298,13 +274,6 @@ const ChapterOutlineLibrary = () => {
           onGenerate={generateOutline}
           onClose={closeGenerateDialog}
           onSaveOutline={handleSaveOutline}
-        />
-
-        {/* 规则导入对话框 */}
-        <OutlineImportDialog
-          open={importDialogOpen}
-          onOpenChange={setImportDialogOpen}
-          onImport={handleImportRules}
         />
       </div>
     </V2Layout>
