@@ -108,7 +108,7 @@ export const V2Sidebar: React.FC = () => {
 
       {/* 底部工具按钮 - 绝对定位在最底部 */}
       <div className="absolute bottom-0 left-0 right-0 p-4 bg-background border-t border-border/50">
-        <div className="space-y-2">
+        <div className="flex flex-col-reverse gap-2">
           <button className="w-full px-3 py-2 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
             <Settings className="w-3.5 h-3.5" />
             开发者模式
