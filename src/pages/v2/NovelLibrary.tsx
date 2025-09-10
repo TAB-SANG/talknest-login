@@ -31,27 +31,22 @@ const NovelLibrary = () => {
   };
   return <V2Layout>
       <div className="space-y-6">
-        {/* 顶部操作栏 */}
-        <div className="flex items-center justify-between">
-          {/* 左侧搜索框 */}
-          <div className="flex-1 max-w-md">
-            <div className="relative">
-              
-              
-            </div>
-          </div>
-          
-          {/* 右侧按钮 */}
-          <div className="flex gap-2">
-            <Button onClick={() => setShowCreateDialog(true)} className="gap-2">
-              <Plus className="w-4 h-4" />
-              新建作品
-            </Button>
-            <Button variant="outline" onClick={handleImportNovels} className="gap-2">
-              <Upload className="w-4 h-4" />
-              本地导入作品
-            </Button>
-          </div>
+        {/* 左侧按钮区域 */}
+        <div className="flex gap-3 mb-6">
+          <Button 
+            onClick={() => setShowCreateDialog(true)} 
+            className="gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+          >
+            <Plus className="w-4 h-4" />
+            新建作品
+          </Button>
+          <Button 
+            onClick={handleImportNovels} 
+            className="gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+          >
+            <Upload className="w-4 h-4" />
+            本地导入作品
+          </Button>
         </div>
 
         {/* 主要内容区域 */}
