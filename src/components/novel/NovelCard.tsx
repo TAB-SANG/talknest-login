@@ -74,10 +74,17 @@ const NovelCard = ({
   return <div className="bg-background rounded-lg border hover:shadow-md transition-all overflow-hidden group">
       {/* 封面区域 - 可点击进入小说 */}
       <div className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" onClick={handleClick}>
-        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600">
-            <div className="text-white text-center">
-              <p className="font-bold text-lg mb-2">{novel.title}</p>
-              
+        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600 relative overflow-hidden">
+            {/* 背景装饰 */}
+            <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/20 via-transparent to-pink-500/20"></div>
+            <div className="absolute top-4 right-4 w-16 h-16 bg-white/10 rounded-full blur-xl"></div>
+            <div className="absolute bottom-6 left-6 w-8 h-8 bg-yellow-300/20 rounded-full blur-sm"></div>
+            
+            <div className="text-white text-center relative z-10 px-4">
+              <p className="font-black text-xl tracking-wide drop-shadow-2xl text-shadow-lg bg-gradient-to-r from-white via-purple-100 to-pink-100 bg-clip-text text-transparent filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] leading-tight">
+                {novel.title}
+              </p>
+              <div className="mt-2 w-12 h-0.5 bg-gradient-to-r from-transparent via-white/80 to-transparent mx-auto"></div>
             </div>
           </div>}
         
