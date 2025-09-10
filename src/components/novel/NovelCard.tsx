@@ -77,7 +77,7 @@ const NovelCard = ({
         {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600">
             <div className="text-white text-center">
               <p className="font-bold text-lg mb-2">{novel.title}</p>
-              <p className="text-sm opacity-90">点击上传封面</p>
+              
             </div>
           </div>}
         
