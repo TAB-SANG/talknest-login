@@ -14,11 +14,13 @@ import {
   FileText, 
   Settings, 
   Cloud,
-  HardDrive
+  HardDrive,
+  Upload
 } from 'lucide-react';
 import { OutlineFile } from '@/types/outline';
 import { toast } from 'sonner';
 import OutlineContentViewer from './OutlineContentViewer';
+import OutlineFileUploadDialog from './OutlineFileUploadDialog';
 
 interface OutlineSidebarProps {
   files: OutlineFile[];
@@ -29,6 +31,7 @@ interface OutlineSidebarProps {
   onDeleteCloud: (id: string) => Promise<void>;
   onRename: (id: string, newName: string) => void;
   onUpdate?: () => void;
+  onFileUpload?: (title: string, content: string) => Promise<boolean>;
 }
 
 const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
@@ -39,12 +42,14 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
   onDeleteLocal,
   onDeleteCloud,
   onRename,
-  onUpdate
+  onUpdate,
+  onFileUpload
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<string>('');
   const [viewerFile, setViewerFile] = useState<OutlineFile | null>(null);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
   const handleStartRename = (id: string, currentName: string) => {
     setEditingId(id);
@@ -82,6 +87,13 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
       onUpdate();
     }
     setViewerOpen(false);
+  };
+
+  const handleFileUpload = async (title: string, content: string): Promise<boolean> => {
+    if (onFileUpload) {
+      return await onFileUpload(title, content);
+    }
+    return false;
   };
 
   const handleDelete = async (file: OutlineFile) => {
@@ -127,8 +139,14 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
         <CardHeader className="pb-3">
           <CardTitle className="text-lg flex items-center justify-between">
             大纲文件库
-            <Button variant="ghost" size="icon" className="h-7 w-7">
-              <PlusIcon className="h-4 w-4" />
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-7 w-7"
+              onClick={() => setUploadDialogOpen(true)}
+              title="上传大纲文件"
+            >
+              <Upload className="h-4 w-4" />
             </Button>
           </CardTitle>
         </CardHeader>
@@ -262,6 +280,12 @@ const OutlineSidebar: React.FC<OutlineSidebarProps> = ({
         open={viewerOpen}
         onOpenChange={setViewerOpen}
         onUpdate={handleViewerUpdate}
+      />
+
+      <OutlineFileUploadDialog
+        open={uploadDialogOpen}
+        onOpenChange={setUploadDialogOpen}
+        onUpload={handleFileUpload}
       />
     </>
   );

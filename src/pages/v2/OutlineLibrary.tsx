@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
+import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 import { OutlineRule } from '@/types/outline';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
@@ -18,6 +19,7 @@ const OutlineLibrary = () => {
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
   const [showFilesPanel, setShowFilesPanel] = useState(true);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
 
   const {
     // 规则管理
@@ -38,6 +40,10 @@ const OutlineLibrary = () => {
     deleteCloudFile,
     renameLocalFile,
     loadRulesFromLocalFile,
+    
+    // 导入功能
+    importRules,
+    saveUploadedRulesFile,
     
     // 生成相关
     isGenerating,
@@ -85,6 +91,20 @@ const OutlineLibrary = () => {
 
   // 保存生成的大纲
   const handleSaveOutline = async (title: string, content: string) => {
+    return await saveGeneratedOutline(title, content);
+  };
+
+  // 处理规则导入
+  const handleImportRules = (rules: OutlineRule[], fileName: string) => {
+    const success = saveUploadedRulesFile(fileName, rules);
+    if (success) {
+      // 重新加载规则或更新UI
+      console.log('导入成功:', fileName, rules.length);
+    }
+  };
+
+  // 处理文件上传
+  const handleFileUpload = async (title: string, content: string): Promise<boolean> => {
     return await saveGeneratedOutline(title, content);
   };
 
@@ -154,14 +174,25 @@ const OutlineLibrary = () => {
                       <Settings className="w-5 h-5 text-primary" />
                       大纲规则
                     </div>
-                    <Button 
-                      size="sm" 
-                      onClick={handleAddRule}
-                      className="gap-1"
-                    >
-                      <Plus className="w-4 h-4" />
-                      添加
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button 
+                        size="sm" 
+                        onClick={handleAddRule}
+                        className="gap-1"
+                      >
+                        <Plus className="w-4 h-4" />
+                        添加
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => setImportDialogOpen(true)}
+                        className="gap-1"
+                      >
+                        <Upload className="w-4 h-4" />
+                        导入
+                      </Button>
+                    </div>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -229,6 +260,7 @@ const OutlineLibrary = () => {
                 onDeleteLocal={deleteLocalFile}
                 onDeleteCloud={deleteCloudFile}
                 onRename={renameLocalFile}
+                onFileUpload={handleFileUpload}
               />
             </div>
           )}
@@ -267,6 +299,13 @@ const OutlineLibrary = () => {
           onGenerate={generateOutline}
           onClose={closeGenerateDialog}
           onSaveOutline={handleSaveOutline}
+        />
+
+        {/* 规则导入对话框 */}
+        <OutlineImportDialog
+          open={importDialogOpen}
+          onOpenChange={setImportDialogOpen}
+          onImport={handleImportRules}
         />
       </div>
     </V2Layout>
