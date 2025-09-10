@@ -40,7 +40,7 @@ serve(async (req) => {
     
     console.log('标签AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
     
-    const { prompt, tagsContext, tagsPrompt, userId } = await req.json();
+    const { prompt, tagsContext, tagsPrompt, userId, additionalContext } = await req.json();
 
     if (!userId) {
       console.error('请求缺少用户ID');
@@ -115,7 +115,7 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
 
 请确保生成的标签维度专业、详细且实用。输出应该是完整的标签维度列表，每行一个标签维度，不要添加任何额外的解释或描述。`;
 
-    const userPrompt = `根据以下提示生成标签维度：${prompt}`;
+    let userPrompt = `根据以下提示生成标签维度：${prompt}`;
     
     // 构建消息数组
     const messages = [
@@ -124,6 +124,10 @@ ${hasKnowledgeBase ? '请参考提供的标签维度知识库内容，从中选�
     
     if (tagsContext) {
       messages.push({ role: "user", content: `这是我的标签维度知识库，请参考这些内容：\n\n${tagsContext}` });
+    }
+    
+    if (additionalContext) {
+      userPrompt += `\n\n参考资料：\n${additionalContext}`;
     }
     
     messages.push({ role: "user", content: userPrompt });

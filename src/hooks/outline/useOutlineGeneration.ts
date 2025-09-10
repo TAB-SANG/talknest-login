@@ -28,7 +28,7 @@ export const useOutlineGeneration = () => {
   };
 
   // 生成大纲
-  const generateOutline = async (customPrompt: string = '') => {
+  const generateOutline = async (customPrompt: string = '', contexts: any[] = []) => {
     if (!customPrompt.trim()) {
       toast.warning('请输入大纲要求');
       return;
@@ -70,13 +70,23 @@ export const useOutlineGeneration = () => {
       const projectId = 'fsbrmyqvzfbndwtkiugd';
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/outline-ai`;
       
+      // 构建上下文内容
+      let contextContent = '';
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
+      }
+
       console.log("调用大纲AI函数，URL:", apiUrl);
       console.log("请求负载:", {
         customPromptLength: customPrompt.length,
         customPromptPreview: customPrompt.substring(0, 50) + "...",
         userId: user?.id || "未登录",
         outlinePromptProvided: !!settings?.outlinePrompt,
-        outlineContextProvided: !!settings?.outlineContext
+        outlineContextProvided: !!settings?.outlineContext,
+        contextsCount: contexts?.length || 0,
+        contextContentLength: contextContent.length
       });
 
       // 获取认证令牌
@@ -118,7 +128,8 @@ export const useOutlineGeneration = () => {
           customPrompt,
           userId: user?.id,
           outlinePrompt: settings?.outlinePrompt,
-          outlineContext: settings?.outlineContext
+          outlineContext: settings?.outlineContext,
+          additionalContext: contextContent
         })
       });
 

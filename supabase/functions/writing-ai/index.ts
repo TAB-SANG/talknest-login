@@ -24,7 +24,7 @@ function isChatMode(prompt: string): boolean {
 }
 
 // 生成AI内容
-async function generateContent(prompt: string, summary: string, lastChapter: string, writingPrompt?: string, writingContext?: string): Promise<string> {
+async function generateContent(prompt: string, summary: string, lastChapter: string, writingPrompt?: string, writingContext?: string, additionalContext?: string): Promise<string> {
   if (!DEEPSEEK_API_KEY) {
     throw new Error('API密钥未配置');
   }
@@ -51,6 +51,9 @@ async function generateContent(prompt: string, summary: string, lastChapter: str
     }
     if (writingContext) {
       userMessage += `写作环境：${writingContext}\n\n`;
+    }
+    if (additionalContext) {
+      userMessage += `参考资料：\n${additionalContext}\n\n`;
     }
     userMessage += '请创作小说的下一章节：';
   }
@@ -120,7 +123,7 @@ serve(async (req) => {
       throw new Error('API密钥未配置');
     }
 
-    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext } = await req.json();
+    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, additionalContext } = await req.json();
     
     if (!prompt) {
       throw new Error('请提供写作提示词');
@@ -168,7 +171,8 @@ serve(async (req) => {
       summary || '', 
       lastChapter || '', 
       writingPrompt, 
-      writingContext
+      writingContext,
+      additionalContext
     );
     
     // 计算token使用量

@@ -7,12 +7,21 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Tag } from 'lucide-react';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import AiFunctionTipDialog from '@/components/ai/AiFunctionTipDialog';
+import ContextSelector from '@/components/common/ContextSelector';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
+
+interface ContextItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  content?: string;
+}
 
 interface TagGenerationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onGenerate?: (prompt: string) => Promise<string[]>;
+  onGenerate?: (prompt: string, contexts?: ContextItem[]) => Promise<string[]>;
   isGenerating?: boolean;
   // Knowledge base specific props
   tagsContext?: string;
@@ -34,6 +43,7 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
   onFileUpdated
 }) => {
   const [prompt, setPrompt] = useState('');
+  const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
   const { currentTip, showTip, closeTip, getFunctionName } = useAiFunctionTips();
 
   const handleGenerate = async () => {
@@ -47,10 +57,11 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
     }
 
     if (onGenerate) {
-      await onGenerate(prompt);
+      await onGenerate(prompt, selectedContexts);
     }
     
     setPrompt('');
+    setSelectedContexts([]);
     onOpenChange(false);
   };
 
@@ -66,6 +77,12 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
           </DialogHeader>
           
           <div className="space-y-4">
+            {/* 上下文选择区域 */}
+            <ContextSelector
+              onContextChange={setSelectedContexts}
+              selectedContexts={selectedContexts}
+            />
+            
             <div className="space-y-2">
               <Label htmlFor="prompt">生成提示</Label>
               <Textarea
@@ -73,7 +90,7 @@ const TagGenerationDialog: React.FC<TagGenerationDialogProps> = ({
                 placeholder="请输入生成标签维度的提示，例如：为奇幻小说生成16-22个标签维度"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                className="min-h-[100px] resize-none"
+                className="min-h-[80px] resize-none"
               />
             </div>
             

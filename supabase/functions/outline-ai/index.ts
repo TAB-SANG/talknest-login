@@ -40,7 +40,7 @@ serve(async (req) => {
     
     console.log('大纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
-    const { customPrompt, userId, outlinePrompt, outlineContext, mode, sourceOutline, currentBatch, existingChapters } = await req.json();
+    const { customPrompt, userId, outlinePrompt, outlineContext, additionalContext, mode, sourceOutline, currentBatch, existingChapters } = await req.json();
 
     if (!userId) {
       console.error('请求缺少用户ID');
@@ -145,6 +145,10 @@ ${existingChapters.map((ch: any) => `第${ch.chapterNumber}章 ${ch.title}: ${ch
       
       if (outlineContext) {
         userPrompt += `\n\n大纲上下文环境：${outlineContext}`;
+      }
+      
+      if (additionalContext) {
+        userPrompt += `\n\n参考资料：\n${additionalContext}`;
       }
     }
     

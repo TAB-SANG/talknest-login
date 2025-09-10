@@ -40,7 +40,7 @@ serve(async (req) => {
     
     console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
     
-    const { content, lastSummary, userId, summaryPrompt, summaryContext } = await req.json();
+    const { content, lastSummary, userId, summaryPrompt, summaryContext, additionalContext } = await req.json();
 
     if (!userId) {
       console.error('请求缺少用户ID');
@@ -101,6 +101,10 @@ serve(async (req) => {
       
     if (summaryContext) {
       userPrompt += `\n\n摘要上下文环境：${summaryContext}`;
+    }
+    
+    if (additionalContext) {
+      userPrompt += `\n\n参考资料：\n${additionalContext}`;
     }
 
     // 计算输入token

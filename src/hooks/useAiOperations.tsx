@@ -92,7 +92,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     }
   };
 
-  const generateSummary = async (novelId: string): Promise<string> => {
+  const generateSummary = async (novelId: string, contexts: any[] = []): Promise<string> => {
     if (!user) {
       toast.error('请先登录');
       return '';
@@ -142,6 +142,14 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         apiUrl
       });
 
+      // 构建上下文内容
+      let contextContent = '';
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
+      }
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -150,7 +158,8 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
           lastSummary: novel.summary || '',
           userId: user.id,
           summaryPrompt: settings?.summaryPrompt,
-          summaryContext: settings?.summaryContext
+          summaryContext: settings?.summaryContext,
+          additionalContext: contextContent
         })
       });
 
@@ -204,7 +213,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     return '';
   };
 
-  const generateNextChapter = async (novelId: string, prompt: string): Promise<string> => {
+  const generateNextChapter = async (novelId: string, prompt: string, contexts: any[] = []): Promise<string> => {
     if (!user) {
       toast.error('请先登录');
       return '';
@@ -255,6 +264,14 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         userId: user.id
       });
 
+      // 构建上下文内容
+      let contextContent = '';
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
+      }
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -264,7 +281,8 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
           lastChapter: getLastChapterContent(novel),
           userId: user.id,
           writingPrompt: settings?.writingPrompt,
-          writingContext: settings?.writingContext
+          writingContext: settings?.writingContext,
+          additionalContext: contextContent
         })
       });
 
@@ -308,7 +326,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     return '';
   };
 
-  const generateTagDimensions = async (prompt: string): Promise<string[]> => {
+  const generateTagDimensions = async (prompt: string, contexts: any[] = []): Promise<string[]> => {
     if (!user) {
       toast.error('请先登录');
       return [];
@@ -347,9 +365,18 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       headers.append('Content-Type', 'application/json');
       headers.append('Authorization', `Bearer ${authToken}`);
 
+      // 构建上下文内容
+      let contextContent = '';
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
+      }
+
       console.log('调用标签AI函数:', {
         prompt: prompt.substring(0, 50) + '...',
-        userId: user.id
+        userId: user.id,
+        contextsCount: contexts?.length || 0
       });
 
       const response = await fetch(apiUrl, {
@@ -359,7 +386,8 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
           prompt,
           userId: user.id,
           tagsPrompt: settings?.tagsPrompt,
-          tagsContext: settings?.tagsContext
+          tagsContext: settings?.tagsContext,
+          additionalContext: contextContent
         })
       });
 

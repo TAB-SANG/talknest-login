@@ -16,13 +16,22 @@ import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useChapterOutlineGeneration } from '@/hooks/outline/useChapterOutlineGeneration';
 import ChapterOutlineDialog from './ChapterOutlineDialog';
+import ContextSelector from '@/components/common/ContextSelector';
 import { toast } from 'sonner';
+
+interface ContextItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  content?: string;
+}
 
 interface EnhancedGenerationDialogProps {
   isOpen: boolean;
   isGenerating: boolean;
   generatedOutline: string;
-  onGenerate: (prompt: string) => Promise<void>;
+  onGenerate: (prompt: string, contexts?: ContextItem[]) => Promise<void>;
   onClose: () => void;
   onSaveOutline: (title: string, content: string) => Promise<boolean | void>;
 }
@@ -41,6 +50,7 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
   const [activeTab, setActiveTab] = useState('prompt');
   const [generationTime, setGenerationTime] = useState<string>('');
   const [isNameRequired, setIsNameRequired] = useState(false);
+  const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
 
   // 章纲生成相关状态
   const {
@@ -60,6 +70,7 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     setOutlineTitle('');
     setGenerationTime('');
     setIsNameRequired(false);
+    setSelectedContexts([]);
   };
 
   // 当对话框关闭时重置状态
@@ -75,7 +86,7 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
     }
     // 设置生成时间
     setGenerationTime(new Date().toLocaleString('zh-CN'));
-    await onGenerate(customPrompt);
+    await onGenerate(customPrompt, selectedContexts);
   };
 
   // 监听生成完成事件
@@ -144,6 +155,12 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
           </TabsList>
           
           <TabsContent value="prompt" className="space-y-4">
+            {/* 上下文选择区域 */}
+            <ContextSelector
+              onContextChange={setSelectedContexts}
+              selectedContexts={selectedContexts}
+            />
+            
             <div className="space-y-2">
               <Label htmlFor="customPrompt">大纲要求</Label>
               <Textarea
@@ -151,8 +168,8 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
                 value={customPrompt}
                 onChange={(e) => setCustomPrompt(e.target.value)}
                 placeholder="描述你希望生成的大纲类型、风格和要求..."
-                rows={6}
-                className="min-h-[200px]"
+                rows={4}
+                className="min-h-[120px]"
               />
             </div>
             
