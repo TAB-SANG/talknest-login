@@ -32,17 +32,17 @@ const navigationItems = [
     icon: List,
   },
   {
-    title: '资料库',
-    href: '/v2/materials',
-    icon: Calendar,
-  },
-  {
-    title: '素材库',
+    title: '章纲库',
     href: '/v2/chapter-outlines',
     icon: Package,
   },
   {
-    title: '润笔库',
+    title: '素材库',
+    href: '/v2/materials',
+    icon: Calendar,
+  },
+  {
+    title: '摘要库',
     href: '/v2/summaries',
     icon: PenTool,
   },
