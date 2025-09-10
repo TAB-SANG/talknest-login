@@ -27,7 +27,7 @@ const navigationItems = [
     icon: FileText,
   },
   {
-    title: '剧情库',
+    title: '细纲库',
     href: '/v2/detailed-outlines',
     icon: List,
   },
