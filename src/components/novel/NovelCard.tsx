@@ -95,14 +95,7 @@ const NovelCard = ({
         </div>
 
         {/* 右上角操作按钮 */}
-        <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          {!coverImage && <label className="cursor-pointer" onClick={e => e.stopPropagation()}>
-              <Button size="sm" variant="secondary" className="h-8 w-8 p-0">
-                <Upload className="h-3 w-3" />
-              </Button>
-              <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
-            </label>}
-          
+        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="secondary" className="h-8 w-8 p-0" onClick={e => e.stopPropagation()}>
