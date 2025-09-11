@@ -20,25 +20,43 @@ export const TimePeriodSelector: React.FC<TimePeriodSelectorProps> = ({
   ];
 
   return (
-    <div className="flex items-center justify-between mb-6">
-      <div className="flex items-center gap-4">
-        {periods.map(period => (
-          <Button 
-            key={period.value}
-            size="sm" 
-            variant={currentPeriod === period.value ? "default" : "outline"}
-            onClick={() => onPeriodChange(period.value)}
-            className={currentPeriod === period.value ? "bg-primary text-primary-foreground" : ""}
-          >
-            {period.label}
-          </Button>
-        ))}
-      </div>
-      
-      <div className="flex items-center gap-6 text-sm text-muted-foreground">
-        <span>{currentPeriod}日平均：{periodStats.averageCharacters}字</span>
-        <span>{currentPeriod}日最高：{periodStats.maxCharacters}字</span>
-        <span>{currentPeriod}日累计：{periodStats.totalCharacters.toLocaleString()}字</span>
+    <div className="bg-card rounded-2xl border border-border/50 p-6 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <h3 className="text-lg font-semibold text-foreground mr-4">写作趋势</h3>
+          {periods.map(period => (
+            <Button 
+              key={period.value}
+              size="sm" 
+              variant={currentPeriod === period.value ? "default" : "outline"}
+              onClick={() => onPeriodChange(period.value)}
+              className={currentPeriod === period.value 
+                ? "bg-primary text-primary-foreground shadow-md" 
+                : "hover:bg-primary/5 hover:border-primary/30"
+              }
+            >
+              {period.label}
+            </Button>
+          ))}
+        </div>
+        
+        <div className="flex items-center gap-8 text-sm">
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">平均</p>
+            <p className="text-lg font-bold text-foreground">{periodStats.averageCharacters}</p>
+            <p className="text-xs text-muted-foreground">字/日</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">最高</p>
+            <p className="text-lg font-bold text-primary">{periodStats.maxCharacters}</p>
+            <p className="text-xs text-muted-foreground">字</p>
+          </div>
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground uppercase tracking-wide mb-1">累计</p>
+            <p className="text-lg font-bold text-foreground">{periodStats.totalCharacters.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">字</p>
+          </div>
+        </div>
       </div>
     </div>
   );

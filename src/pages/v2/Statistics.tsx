@@ -35,49 +35,55 @@ const Statistics = () => {
 
   return (
     <V2Layout>
-      <div className="p-6 max-w-7xl mx-auto">
-        {/* 顶部区域 - 统计标题和今日数据 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+      <div className="p-8 max-w-[1400px] mx-auto">
+        {/* 顶部区域 - 左侧标题，右侧今日统计 */}
+        <div className="flex items-start justify-between mb-10">
           {/* 左侧：页面标题 */}
-          <div className="lg:col-span-1">
+          <div className="flex-shrink-0 max-w-md">
             <StatisticsHeader />
           </div>
           
-          {/* 右侧：今日统计简要信息 */}
-          <div className="lg:col-span-2">
-            <div className="flex items-center justify-end gap-8">
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">今日码字</p>
-                <p className="text-3xl font-bold text-primary">
-                  {todayStats.characters.toLocaleString()} 字
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">今日目标</p>
-                <p className="text-3xl font-bold text-foreground">
-                  {todayStats.target.toLocaleString()} 字
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-muted-foreground">完成率</p>
-                <p className="text-3xl font-bold text-primary">
-                  {Math.round((todayStats.characters / todayStats.target) * 100)}%
-                </p>
+          {/* 右侧：今日统计卡片式设计 */}
+          <div className="flex items-center gap-6 bg-gradient-to-r from-primary/5 to-primary/10 rounded-2xl p-6 border border-primary/10">
+            <div className="text-center px-4 border-r border-border/50">
+              <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">今日码字</p>
+              <p className="text-3xl font-bold text-primary leading-none">
+                {todayStats.characters.toLocaleString()}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">字</p>
+            </div>
+            <div className="text-center px-4 border-r border-border/50">
+              <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">今日目标</p>
+              <p className="text-3xl font-bold text-foreground leading-none">
+                {todayStats.target.toLocaleString()}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">字</p>
+            </div>
+            <div className="text-center px-4">
+              <p className="text-xs text-muted-foreground mb-1 uppercase tracking-wide">完成率</p>
+              <p className="text-3xl font-bold text-primary leading-none">
+                {Math.round((todayStats.characters / todayStats.target) * 100)}%
+              </p>
+              <div className="w-16 bg-secondary rounded-full h-1.5 mt-2 mx-auto">
+                <div 
+                  className="bg-primary h-1.5 rounded-full transition-all duration-500"
+                  style={{ width: `${Math.min(100, (todayStats.characters / todayStats.target) * 100)}%` }}
+                />
               </div>
             </div>
           </div>
         </div>
 
         {/* 主要内容区域 */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* 左侧：今日详细统计 */}
-          <div className="lg:col-span-1 space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-8">
+          {/* 左侧：今日详细统计和日历 */}
+          <div className="xl:col-span-4 space-y-8">
             <TodayStatsCard todayStats={todayStats} />
             <WritingCalendar dailyData={dailyData} />
           </div>
 
           {/* 右侧：图表和趋势 */}
-          <div className="lg:col-span-2 space-y-6">
+          <div className="xl:col-span-8 space-y-8">
             {/* 时间选择器 */}
             <TimePeriodSelector 
               currentPeriod={currentPeriod}
@@ -86,11 +92,13 @@ const Statistics = () => {
             />
             
             {/* 写作趋势图表 */}
-            <WritingTrendChart 
-              dailyData={dailyData}
-              periodStats={periodStats}
-              currentPeriod={currentPeriod}
-            />
+            <div className="bg-card rounded-2xl border border-border/50 p-6 shadow-sm">
+              <WritingTrendChart 
+                dailyData={dailyData}
+                periodStats={periodStats}
+                currentPeriod={currentPeriod}
+              />
+            </div>
             
             {/* 目标设定面板 */}
             <GoalSettingPanel 
