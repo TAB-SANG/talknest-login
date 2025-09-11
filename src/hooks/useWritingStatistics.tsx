@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { format, startOfDay, endOfDay, subDays, startOfWeek, endOfWeek, startOfMonth, endOfMonth } from 'date-fns';
+import { format, subDays, startOfWeek, startOfMonth } from 'date-fns';
 
 export interface DailyStats {
   date: string;
@@ -55,7 +55,7 @@ export function useWritingStatistics() {
 
     try {
       const { error } = await supabase
-        .from('daily_writing_stats')
+        .from('daily_writing_stats' as any)
         .upsert({
           user_id: user.id,
           date,
@@ -81,7 +81,7 @@ export function useWritingStatistics() {
       const endDate = format(new Date(), 'yyyy-MM-dd');
 
       const { data, error } = await supabase
-        .from('daily_writing_stats')
+        .from('daily_writing_stats' as any)
         .select('*')
         .eq('user_id', user.id)
         .gte('date', startDate)
@@ -98,13 +98,13 @@ export function useWritingStatistics() {
       // 填充所有日期，包括没有数据的日期
       for (let i = days - 1; i >= 0; i--) {
         const date = format(subDays(new Date(), i), 'yyyy-MM-dd');
-        const existingRecord = data?.find(record => record.date === date);
+        const existingRecord = data?.find((record: any) => record.date === date);
         
         const dayStats: DailyStats = {
           date,
-          characters: existingRecord?.characters || 0,
-          target: existingRecord?.target || goals.dailyTarget,
-          completed: existingRecord?.completed || false
+          characters: (existingRecord as any)?.characters || 0,
+          target: (existingRecord as any)?.target || goals.dailyTarget,
+          completed: (existingRecord as any)?.completed || false
         };
 
         dailyStats.push(dayStats);
@@ -163,7 +163,7 @@ export function useWritingStatistics() {
 
     try {
       const { error } = await supabase
-        .from('writing_goals')
+        .from('writing_goals' as any)
         .upsert({
           user_id: user.id,
           daily_target: updatedGoals.dailyTarget,
@@ -186,7 +186,7 @@ export function useWritingStatistics() {
 
     try {
       const { data, error } = await supabase
-        .from('writing_goals')
+        .from('writing_goals' as any)
         .select('*')
         .eq('user_id', user.id)
         .maybeSingle();
@@ -195,9 +195,9 @@ export function useWritingStatistics() {
 
       if (data) {
         setGoals({
-          dailyTarget: data.daily_target || 3000,
-          weeklyTarget: data.weekly_target || 21000,
-          monthlyTarget: data.monthly_target || 90000
+          dailyTarget: (data as any).daily_target || 3000,
+          weeklyTarget: (data as any).weekly_target || 21000,
+          monthlyTarget: (data as any).monthly_target || 90000
         });
       }
     } catch (error) {
