@@ -19,21 +19,43 @@ export const TodayStatsCard: React.FC<TodayStatsCardProps> = ({ todayStats }) =>
   };
 
   return (
-    <div className="text-center mb-8">
-      <p className="text-sm text-muted-foreground mb-2">今日码字</p>
-      <p className="text-6xl font-bold mb-4 text-foreground">{monthDay}</p>
-      <div className="text-6xl font-bold text-primary mb-4">
-        {todayStats.characters.toLocaleString()} 字
+    <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl p-6 text-center border border-primary/20">
+      <div className="mb-4">
+        <p className="text-lg font-semibold text-foreground mb-2">{monthDay}</p>
+        <p className="text-sm text-muted-foreground">今日码字</p>
       </div>
-      <p className="text-muted-foreground mb-4">
+      
+      <div className="mb-6">
+        <div className="text-4xl font-bold text-primary mb-2">
+          {todayStats.characters.toLocaleString()}
+        </div>
+        <p className="text-sm text-muted-foreground">字</p>
+      </div>
+
+      <div className="mb-4">
+        <div className="w-full bg-secondary rounded-full h-2 mb-2">
+          <div 
+            className="bg-primary h-2 rounded-full transition-all duration-300"
+            style={{ 
+              width: `${Math.min(100, (todayStats.characters / todayStats.target) * 100)}%` 
+            }}
+          />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          目标: {todayStats.target.toLocaleString()} 字
+        </p>
+      </div>
+      
+      <p className="text-sm text-muted-foreground mb-4">
         {todayStats.characters === 0 
-          ? `今天还没有开始创作，距离目标还需 ${remainingCharacters.toLocaleString()} 个字符的创作！`
+          ? `今天还没有开始创作，加油！`
           : todayStats.completed
-            ? "今日目标已完成！继续保持这个节奏！"
-            : `还需要 ${remainingCharacters.toLocaleString()} 字即可完成今日目标！`
+            ? "🎉 今日目标已完成！继续保持！"
+            : `还需要 ${remainingCharacters.toLocaleString()} 字`
         }
       </p>
-      <Button onClick={handleQuickWrite} className="mt-4">
+      
+      <Button onClick={handleQuickWrite} className="w-full">
         快速写作
       </Button>
     </div>

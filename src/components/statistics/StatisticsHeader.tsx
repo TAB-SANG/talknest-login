@@ -9,22 +9,20 @@ export const StatisticsHeader: React.FC = () => {
   });
 
   return (
-    <div className="flex items-center justify-between">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">码字统计</h1>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>统计所有设备字数总计，字数更新至今天 {currentTime}</span>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger>
-                <Info className="h-4 w-4" />
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>字数统计包含所有设备上的创作内容</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        </div>
+    <div>
+      <h1 className="text-3xl font-bold text-foreground mb-2">码字统计</h1>
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span>统计所有设备字数总计，字数更新至今天 {currentTime}</span>
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger>
+              <Info className="h-4 w-4" />
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>字数统计包含所有设备上的创作内容</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       </div>
     </div>
   );
