@@ -201,7 +201,7 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[700px]">
+      <DialogContent className="sm:max-w-[900px]">
         <DialogHeader>
           <DialogTitle>{config.title}</DialogTitle>
         </DialogHeader>

@@ -333,9 +333,9 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className={`grid w-full grid-cols-${Math.min(availableTypes.length, 6)}`}>
+        <TabsList className="flex w-full justify-start">
           {availableTypes.map(type => (
-            <TabsTrigger key={type} value={type}>
+            <TabsTrigger key={type} value={type} className="flex-1 whitespace-nowrap">
               {getTabLabel(type)}
             </TabsTrigger>
           ))}
