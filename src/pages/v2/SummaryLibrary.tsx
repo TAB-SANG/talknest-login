@@ -7,7 +7,7 @@ import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
 import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
 import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
-import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
+import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
 import { OutlineRule } from '@/types/outline';
@@ -133,7 +133,7 @@ const SummaryLibrary = () => {
                   <CardTitle className="text-lg flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      摘要文件
+                      摘要文件库
                     </div>
                     <div className="flex gap-2">
                       <Button 
@@ -237,13 +237,15 @@ const SummaryLibrary = () => {
         </div>
 
         {/* AI生成对话框 */}
-        <EnhancedGenerationDialog
+        <UniversalGenerationDialog
           isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          generatedOutline={generatedOutline}
+          generatedContent={generatedOutline}
           onGenerate={generateOutline}
           onClose={closeGenerateDialog}
-          onSaveOutline={handleSaveOutline}
+          onSaveContent={handleSaveOutline}
+          libraryType="summary"
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
 
         {/* 文件导入对话框 */}

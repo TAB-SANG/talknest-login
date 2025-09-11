@@ -8,6 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 
 interface NovelChapter {
   id: string;
@@ -39,6 +40,8 @@ const ImitationLibrary = () => {
   const [showImitationPanel, setShowImitationPanel] = useState(true);
   const [selectedChapters, setSelectedChapters] = useState<{novelId: string, chapterIds: string[]}[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [generatedContent, setGeneratedContent] = useState('');
 
   // 切换小说折叠状态
   const toggleNovelCollapse = (novelId: string) => {
@@ -255,8 +258,8 @@ const ImitationLibrary = () => {
           )}
           <Button 
             size="sm" 
-            onClick={generateImitation}
-            disabled={isGenerating || getTotalSelectedChapters() === 0}
+            onClick={() => setIsGenerateDialogOpen(true)}
+            disabled={isGenerating}
             className="gap-2"
           >
             <Sparkles className="w-4 h-4" />
@@ -417,7 +420,7 @@ const ImitationLibrary = () => {
                   <CardTitle className="text-lg flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      仿写文件
+                      仿写文件库
                     </div>
                   </CardTitle>
                 </CardHeader>
@@ -478,6 +481,42 @@ const ImitationLibrary = () => {
             </div>
           )}
         </div>
+
+        {/* AI生成对话框 */}
+        <UniversalGenerationDialog
+          isOpen={isGenerateDialogOpen}
+          isGenerating={isGenerating}
+          generatedContent={generatedContent}
+          onGenerate={async (prompt, contexts) => {
+            setIsGenerating(true);
+            try {
+              // 模拟AI生成
+              await new Promise(resolve => setTimeout(resolve, 3000));
+              setGeneratedContent('这里是AI生成的仿写内容...');
+            } finally {
+              setIsGenerating(false);
+            }
+          }}
+          onClose={() => {
+            setIsGenerateDialogOpen(false);
+            setGeneratedContent('');
+          }}
+          onSaveContent={async (title, content) => {
+            const newImitation: ImitationFile = {
+              id: Date.now().toString(),
+              title,
+              content,
+              sourceNote: '基于AI生成',
+              createdAt: new Date()
+            };
+            setImitationFiles(prev => [...prev, newImitation]);
+            setIsGenerateDialogOpen(false);
+            setGeneratedContent('');
+            return true;
+          }}
+          libraryType="imitation"
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+        />
       </div>
     </V2Layout>
   );

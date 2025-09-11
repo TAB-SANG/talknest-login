@@ -7,7 +7,7 @@ import { useSimpleOutlineRules } from '@/hooks/simple-rule/useSimpleOutlineRules
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
+import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -271,13 +271,15 @@ const OutlineLibrary = () => {
         />
 
         {/* AI生成对话框 */}
-        <EnhancedGenerationDialog
+        <UniversalGenerationDialog
           isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          generatedOutline={generatedOutline}
+          generatedContent={generatedOutline}
           onGenerate={generateOutline}
           onClose={closeGenerateDialog}
-          onSaveOutline={handleSaveOutline}
+          onSaveContent={handleSaveOutline}
+          libraryType="outline"
+          availableContextTypes={['outline-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
       </div>
     </V2Layout>

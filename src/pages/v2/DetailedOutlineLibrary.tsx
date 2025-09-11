@@ -7,7 +7,7 @@ import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRul
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import EnhancedGenerationDialog from '@/components/outline/EnhancedGenerationDialog';
+import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
@@ -145,15 +145,15 @@ const DetailedOutlineLibrary = () => {
             {showFilesPanel ? '隐藏' : '显示'}文件面板
           </Button>
           {rules.length > 0 && (
-            <Button 
-              size="sm" 
-              onClick={handleGenerateOutline}
-              disabled={isGenerating}
-              className="gap-2 ml-auto"
-            >
-              <Sparkles className="w-4 h-4" />
-              {isGenerating ? '生成中...' : 'AI生成细纲'}
-            </Button>
+          <Button 
+            size="sm" 
+            onClick={handleGenerateOutline}
+            disabled={isGenerating}
+            className="gap-2 ml-auto"
+          >
+            <Sparkles className="w-4 h-4" />
+            {isGenerating ? '生成中...' : 'AI生成细纲'}
+          </Button>
           )}
         </div>
 
@@ -267,13 +267,15 @@ const DetailedOutlineLibrary = () => {
         />
 
         {/* AI生成对话框 */}
-        <EnhancedGenerationDialog
+        <UniversalGenerationDialog
           isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          generatedOutline={generatedOutline}
+          generatedContent={generatedOutline}
           onGenerate={generateOutline}
           onClose={closeGenerateDialog}
-          onSaveOutline={handleSaveOutline}
+          onSaveContent={handleSaveOutline}
+          libraryType="detailed"
+          availableContextTypes={['detailed-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
       </div>
     </V2Layout>
