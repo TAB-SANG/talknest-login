@@ -31,12 +31,12 @@ const KnowledgeBaseEntrySelector: React.FC<KnowledgeBaseEntrySelectorProps> = ({
   const { knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
   const [entries, setEntries] = useState<KnowledgeBaseEntry[]>([]);
 
-  // 加载知识库内容
+  // 加载知识库内容 (只在用户存在时加载一次)
   useEffect(() => {
     if (user) {
-      loadKnowledgeBase();
+      loadKnowledgeBase().catch(console.error);
     }
-  }, [user, loadKnowledgeBase]);
+  }, [user]); // 移除 loadKnowledgeBase 依赖避免循环
 
   // 解析知识库内容
   useEffect(() => {

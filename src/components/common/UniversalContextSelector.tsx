@@ -180,9 +180,11 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
       }
     }
 
-    // 加载知识库
-    loadKnowledgeBase();
-  }, [availableTypes, loadKnowledgeBase]);
+    // 加载知识库 (只在用户存在且availableTypes包含相关类型时加载)
+    if (user && (availableTypes.includes('outline') || availableTypes.includes('detailed') || availableTypes.includes('chapter') || availableTypes.includes('material') || availableTypes.includes('summary') || availableTypes.includes('imitation'))) {
+      loadKnowledgeBase().catch(console.error);
+    }
+  }, [availableTypes, user]); // 移除 loadKnowledgeBase 依赖避免循环
 
   // 解析知识库内容
   useEffect(() => {

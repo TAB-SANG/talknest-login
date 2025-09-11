@@ -139,12 +139,12 @@ const ImportDialogContent: React.FC<ImportDialogContentProps> = ({
     }
   }, [targetContext, open, loadOutlineRules]);
 
-  // 加载知识库内容
+  // 加载知识库内容 (只在需要时加载)
   useEffect(() => {
-    if (open && (sourceType === 'knowledge-entries' || targetContext === 'tagsContext')) {
-      loadKnowledgeBase();
+    if (open && user && (sourceType === 'knowledge-entries' || targetContext === 'tagsContext')) {
+      loadKnowledgeBase().catch(console.error);
     }
-  }, [open, sourceType, targetContext, loadKnowledgeBase]);
+  }, [open, sourceType, targetContext, user]); // 移除 loadKnowledgeBase 依赖避免循环
 
   const handleItemSelection = (id: string, type: string, label: string) => {
     const isSelected = selectedItems.some(item => item.id === id && item.type === type);

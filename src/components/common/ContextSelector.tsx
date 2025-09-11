@@ -81,9 +81,11 @@ const ContextSelector: React.FC<ContextSelectorProps> = ({
       console.error('加载章纲文件失败:', error);
     }
 
-    // 加载知识库
-    loadKnowledgeBase();
-  }, [loadKnowledgeBase]);
+    // 加载知识库 (只在用户存在时加载)
+    if (user) {
+      loadKnowledgeBase().catch(console.error);
+    }
+  }, [user]); // 移除 loadKnowledgeBase 依赖避免循环
 
   // 解析知识库内容
   useEffect(() => {

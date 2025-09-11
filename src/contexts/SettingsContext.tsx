@@ -48,8 +48,13 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       await loadSettings();
       console.log('[SettingsProvider] 用户切换，已加载 settings:', settings);
       if (user) {
-        await loadKnowledgeBase();
-        console.log('[SettingsProvider] 已加载知识库');
+        try {
+          await loadKnowledgeBase();
+          console.log('[SettingsProvider] 已加载知识库');
+        } catch (error) {
+          // 静默处理知识库加载错误，避免重复提示
+          console.log('[SettingsProvider] 知识库加载失败，但继续运行');
+        }
       }
     })();
     // 依赖项调整为 user，settings 不在依赖里，避免死循环
