@@ -33,28 +33,28 @@ export const WritingTrendChart: React.FC<WritingTrendChartProps> = ({
   }));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BarChart3 className="w-5 h-5" />
+    <Card className="h-fit">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <BarChart3 className="w-4 h-4" />
           写作趋势
         </CardTitle>
-        <div className="text-sm text-muted-foreground">
-          {currentPeriod}日最高：{periodStats.maxCharacters}，{currentPeriod}日平均：{periodStats.averageCharacters}
+        <div className="text-xs text-muted-foreground">
+          {currentPeriod}日最高：{periodStats.maxCharacters}，平均：{periodStats.averageCharacters}
         </div>
       </CardHeader>
-      <CardContent>
-        <ChartContainer config={chartConfig} className="h-64">
+      <CardContent className="pt-0">
+        <ChartContainer config={chartConfig} className="h-48">
           <BarChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
             <XAxis 
               dataKey="date" 
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 10 }}
               axisLine={false}
               tickLine={false}
             />
             <YAxis 
-              tick={{ fontSize: 12 }}
+              tick={{ fontSize: 10 }}
               axisLine={false}
               tickLine={false}
             />

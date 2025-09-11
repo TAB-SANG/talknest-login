@@ -40,16 +40,16 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
   const isIncrease = monthlyDifference > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* 小说信息 */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="text-center space-y-4">
-            <div className="w-16 h-20 mx-auto bg-gradient-to-br from-primary/20 to-primary/40 rounded border-2 border-primary/30 flex items-center justify-center">
-              <span className="text-xs text-primary font-medium">小说封面</span>
+        <CardContent className="pt-4">
+          <div className="text-center space-y-3">
+            <div className="w-12 h-14 mx-auto bg-gradient-to-br from-primary/20 to-primary/40 rounded border border-primary/30 flex items-center justify-center">
+              <span className="text-xs text-primary font-medium">封面</span>
             </div>
             <div>
-              <h3 className="font-medium text-sm">天下第一读者</h3>
+              <h3 className="font-medium text-xs">天下第一读者</h3>
               <p className="text-xs text-muted-foreground">当前作品</p>
             </div>
           </div>
@@ -58,18 +58,18 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
 
       {/* 月目标 */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm">9月目标码字</CardTitle>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-xs">9月目标码字</CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-0">
           <div className="text-center">
-            <div className="text-2xl font-bold mb-2">
+            <div className="text-lg font-bold mb-1">
               {Math.round(goals.monthlyTarget / 30).toLocaleString()}字/天
             </div>
-            <div className="flex items-center justify-center gap-1 text-sm">
+            <div className="flex items-center justify-center gap-1 text-xs">
               <span className="text-muted-foreground">比上月</span>
               <span className={`flex items-center gap-1 ${isIncrease ? 'text-red-500' : 'text-green-500'}`}>
-                {isIncrease ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                {isIncrease ? <TrendingUp className="h-2 w-2" /> : <TrendingDown className="h-2 w-2" />}
                 {Math.abs(monthlyDifference)}
               </span>
             </div>
@@ -79,36 +79,36 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
 
       {/* 进度统计 */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-4">
+        <CardContent className="pt-4">
+          <div className="space-y-3">
             <div className="text-center">
-              <div className="text-3xl font-bold">{goals.dailyTarget.toLocaleString()}</div>
-              <p className="text-sm text-muted-foreground">字数 / 天</p>
+              <div className="text-xl font-bold">{goals.dailyTarget.toLocaleString()}</div>
+              <p className="text-xs text-muted-foreground">字数 / 天</p>
             </div>
             
-            <div className="space-y-3">
+            <div className="space-y-2">
               <div>
-                <div className="flex justify-between text-sm mb-1">
-                  <span>今日目标：{goals.dailyTarget.toLocaleString()}字</span>
+                <div className="flex justify-between text-xs mb-1">
+                  <span>今日目标</span>
                   <span>{todayProgress.toFixed(0)}%</span>
                 </div>
-                <Progress value={todayProgress} className="h-2" />
+                <Progress value={todayProgress} className="h-1.5" />
               </div>
               
               <div>
-                <div className="flex justify-between text-sm mb-1">
+                <div className="flex justify-between text-xs mb-1">
                   <span>本周</span>
                   <span>{weekProgress.toFixed(0)}%</span>
                 </div>
-                <Progress value={weekProgress} className="h-2" />
+                <Progress value={weekProgress} className="h-1.5" />
               </div>
               
               <div>
-                <div className="flex justify-between text-sm mb-1">
+                <div className="flex justify-between text-xs mb-1">
                   <span>本月</span>
                   <span>{monthProgress.toFixed(0)}%</span>
                 </div>
-                <Progress value={monthProgress} className="h-2" />
+                <Progress value={monthProgress} className="h-1.5" />
               </div>
             </div>
           </div>
@@ -117,11 +117,11 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
 
       {/* 设置按钮 */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent className="pt-4">
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button size="sm" variant="outline" className="w-full">
-                <Settings className="h-4 w-4 mr-2" />
+              <Button size="sm" variant="outline" className="w-full text-xs h-8">
+                <Settings className="h-3 w-3 mr-1" />
                 设置计划
               </Button>
             </DialogTrigger>
