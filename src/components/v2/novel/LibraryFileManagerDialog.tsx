@@ -10,6 +10,10 @@ import { Plus, Eye, Download, ArrowLeft, FileText, Save, X } from 'lucide-react'
 import { SimpleRuleService } from '@/services/SimpleRuleService';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { ChapterOutlineService } from '@/services/ChapterOutlineService';
+import { MaterialService } from '@/services/MaterialService';
+import { SummaryService } from '@/services/SummaryService';
+import { ImitationService } from '@/services/ImitationService';
+import { LibraryTestDataService } from '@/services/LibraryTestDataService';
 import { toast } from 'sonner';
 export type LibraryType = 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
 interface LibraryFile {
@@ -77,26 +81,37 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
           }));
           break;
         case 'material':
-          // 从素材库加载素材文件（暂时使用章纲服务作为占位符）
-          // TODO: 创建专门的素材服务
-          const materialFiles = await ChapterOutlineService.getAllFiles();
-          loadedFiles = materialFiles.map(outline => ({
-            id: outline.id,
-            name: `[素材] ${outline.name}`,
-            content: outline.textContent || '',
-            createdAt: new Date(outline.createdAt),
+          // 从素材库加载素材文件
+          const materialFiles = MaterialService.getAllFiles();
+          loadedFiles = materialFiles.map(file => ({
+            id: file.id,
+            name: file.name,
+            content: file.content,
+            createdAt: new Date(file.createdAt),
             type: 'material'
           }));
           break;
         case 'summary':
           // 从摘要库加载摘要文件
-          // TODO: 实现摘要服务
-          loadedFiles = [];
+          const summaryFiles = SummaryService.getAllFiles();
+          loadedFiles = summaryFiles.map(file => ({
+            id: file.id,
+            name: file.name,
+            content: file.content,
+            createdAt: new Date(file.createdAt),
+            type: 'summary'
+          }));
           break;
         case 'imitation':
           // 从仿写库加载仿写文件
-          // TODO: 实现仿写服务
-          loadedFiles = [];
+          const imitationFiles = ImitationService.getAllFiles();
+          loadedFiles = imitationFiles.map(file => ({
+            id: file.id,
+            name: file.name,
+            content: file.content,
+            createdAt: new Date(file.createdAt),
+            type: 'imitation'
+          }));
           break;
       }
       setFiles(loadedFiles);
@@ -132,12 +147,36 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const handleSaveEdit = async () => {
     if (!selectedFile) return;
     try {
-      // TODO: 实现保存逻辑
-      setSelectedFile({
-        ...selectedFile,
-        content: editContent
-      });
-      toast.success('保存成功');
+      let success = false;
+      switch (libraryType) {
+        case 'material':
+          success = MaterialService.updateFile(selectedFile.id, editContent);
+          break;
+        case 'summary':
+          success = SummaryService.updateFile(selectedFile.id, editContent);
+          break;
+        case 'imitation':
+          success = ImitationService.updateFile(selectedFile.id, editContent);
+          break;
+        case 'chapter':
+          success = ChapterOutlineService.updateTextContent(selectedFile.id, editContent);
+          break;
+        default:
+          // 大纲和细纲暂时不支持编辑
+          success = false;
+          break;
+      }
+      
+      if (success) {
+        setSelectedFile({
+          ...selectedFile,
+          content: editContent
+        });
+        toast.success('保存成功');
+        loadFiles(); // 重新加载文件列表
+      } else {
+        toast.error('保存失败');
+      }
     } catch (error) {
       console.error('保存失败:', error);
       toast.error('保存失败');
@@ -166,8 +205,15 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
 
   // 导入新文件
   const handleImportNewFile = () => {
-    // TODO: 实现导入新文件的逻辑
-    toast.info('导入新文件功能开发中');
+    // 如果没有测试数据，先初始化
+    if (files.length === 0) {
+      LibraryTestDataService.initializeTestData().then(() => {
+        loadFiles();
+        toast.success('已添加测试文档');
+      });
+    } else {
+      toast.info('导入新文件功能开发中');
+    }
   };
   useEffect(() => {
     if (open) {
