@@ -40,23 +40,8 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
 
       {/* 月目标 */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-xs">9月目标码字</CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <div className="text-center">
-            <div className="text-lg font-bold mb-1">
-              {Math.round(goals.monthlyTarget / 30).toLocaleString()}字/天
-            </div>
-            <div className="flex items-center justify-center gap-1 text-xs">
-              <span className="text-muted-foreground">比上月</span>
-              <span className={`flex items-center gap-1 ${isIncrease ? 'text-red-500' : 'text-green-500'}`}>
-                {isIncrease ? <TrendingUp className="h-2 w-2" /> : <TrendingDown className="h-2 w-2" />}
-                {Math.abs(monthlyDifference)}
-              </span>
-            </div>
-          </div>
-        </CardContent>
+        
+        
       </Card>
 
       {/* 进度统计 */}
