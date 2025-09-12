@@ -1,6 +1,7 @@
 import React from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { StatisticsHeader } from '@/components/statistics/StatisticsHeader';
+import { NovelSelector } from '@/components/statistics/NovelSelector';
 import { TodayStatsCard } from '@/components/statistics/TodayStatsCard';
 import { TimePeriodSelector } from '@/components/statistics/TimePeriodSelector';
 import { WritingTrendChart } from '@/components/statistics/WritingTrendChart';
@@ -82,13 +83,20 @@ const Statistics = () => {
             <WritingCalendar dailyData={dailyData} />
           </div>
 
-          {/* 右侧上部：时间选择器和写作趋势图表 */}
+          {/* 右侧上部：小说选择器、时间选择器和写作趋势图表 */}
           <div className="col-span-5 space-y-4">
-            <TimePeriodSelector 
-              currentPeriod={currentPeriod}
-              periodStats={periodStats}
-              onPeriodChange={setPeriod}
-            />
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <TimePeriodSelector 
+                  currentPeriod={currentPeriod}
+                  periodStats={periodStats}
+                  onPeriodChange={setPeriod}
+                />
+              </div>
+              <div className="flex-shrink-0">
+                <NovelSelector />
+              </div>
+            </div>
             <WritingTrendChart 
               dailyData={dailyData}
               periodStats={periodStats}

@@ -14,6 +14,7 @@ export type Novel = {
   chapters: NovelChapter[];
   summary: string;
   tags: string[];
+  cover?: string; // 添加封面字段
   createdAt: Date;
   updatedAt: Date;
 };
