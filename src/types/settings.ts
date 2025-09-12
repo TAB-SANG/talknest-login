@@ -1,4 +1,3 @@
-
 /**
  * Type definitions for AI settings
  */
@@ -7,10 +6,75 @@ export type AISettings = {
   writingPrompt: string;
   summaryPrompt: string;
   outlinePrompt: string;
+  polishPrompt: string;
   tagsContext: string;
   writingContext: string;
   summaryContext: string;
   outlineContext: string;
+  polishContext: string;
+  // Developer mode settings
+  isDeveloperMode: boolean;
+  isDebugMode: boolean;
+  systemPrompts: {
+    writing: string;
+    summary: string;
+    outline: string;
+    tags: string;
+    polish: string;
+  };
+};
+
+/**
+ * 上下文标签类型定义
+ */
+export type ContextLabel = 
+  | '大纲规则'
+  | '细纲规则' 
+  | '章纲规则'
+  | '小说内容'
+  | '大纲'
+  | '细纲'
+  | '章纲'
+  | '被仿写素材'
+  | '被摘要内容'
+  | '被仿写小说内容';
+
+/**
+ * 格式化提示词结构
+ */
+export interface FormattedPrompt {
+  systemMessage: string;
+  contextSections: {
+    label: ContextLabel;
+    content: string;
+    priority: number;
+  }[];
+  userMessage: string;
+}
+
+/**
+ * 调试信息接口
+ */
+export interface DebugInfo {
+  formattedPrompt: FormattedPrompt;
+  tokenEstimate: number;
+  timestamp: string;
+  aiFunction: string;
+}
+
+/**
+ * 默认系统提示词配置
+ */
+const DEFAULT_SYSTEM_PROMPTS = {
+  writing: `你是一个专业的小说写作助手。你的任务是根据提供的上下文和用户要求创作高质量的小说内容。请始终遵循用户的具体要求，保持故事的连贯性和角色的一致性。`,
+  
+  summary: `你是一个专业的小说摘要专家。你的任务是根据提供的小说内容生成准确、简洁且全面的摘要。摘要应该包含主要情节、关键人物和重要转折点。`,
+  
+  outline: `你是一个专业的小说大纲专家。你的任务是根据提供的规则和要求生成详细、结构化的小说大纲。请确保大纲逻辑清晰、层次分明。`,
+  
+  tags: `你是一个专业的标签维度生成专家。你的任务是根据提供的内容和要求生成结构化、专业的标签维度。每个标签都应该具有明确的定义和实用价值。`,
+  
+  polish: `你是一个专业的文本润色专家。你的任务是根据用户要求对文本进行润色、修改和优化。请保持原文的核心意思，提升表达质量和可读性。`
 };
 
 /**
@@ -51,7 +115,9 @@ const DEFAULT_PROMPTS = {
 
   summaryPrompt: '你是一个小说摘要专家。请根据提供的小说内容，创建一个简洁但全面的摘要。摘要应包含主要情节发展、人物关系和关键转折点，但不要包含过多细节。',
 
-  outlinePrompt: '你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。'
+  outlinePrompt: '你是一个小说大纲专家。请根据上传的规则生成一个详细的小说大纲，包括章节安排、主要事件和角色发展。请确保大纲符合所有规则要求。',
+
+  polishPrompt: '你是一个专业的文本润色专家。请根据用户的具体要求对提供的文本进行润色、修改和优化。保持原文的核心意思，提升表达质量和可读性。'
 };
 
 // 获取默认设置的函数
@@ -61,10 +127,15 @@ export const getDefaultSettings = (): AISettings => {
     writingPrompt: DEFAULT_PROMPTS.writingPrompt,
     summaryPrompt: DEFAULT_PROMPTS.summaryPrompt,
     outlinePrompt: DEFAULT_PROMPTS.outlinePrompt,
+    polishPrompt: DEFAULT_PROMPTS.polishPrompt,
     tagsContext: '',
     writingContext: '',
     summaryContext: '',
     outlineContext: '',
+    polishContext: '',
+    isDeveloperMode: false,
+    isDebugMode: false,
+    systemPrompts: DEFAULT_SYSTEM_PROMPTS,
   };
 };
 

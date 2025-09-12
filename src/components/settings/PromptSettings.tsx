@@ -7,10 +7,12 @@ interface PromptSettingsProps {
   writingPrompt: string;
   summaryPrompt: string;
   outlinePrompt: string;
+  polishPrompt: string;
   setTagsPrompt: (value: string) => void;
   setWritingPrompt: (value: string) => void;
   setSummaryPrompt: (value: string) => void;
   setOutlinePrompt: (value: string) => void;
+  setPolishPrompt: (value: string) => void;
   resetToDefault: (setting: string) => void;
 }
 
@@ -19,10 +21,12 @@ const PromptSettings = ({
   writingPrompt,
   summaryPrompt,
   outlinePrompt,
+  polishPrompt,
   setTagsPrompt,
   setWritingPrompt,
   setSummaryPrompt,
   setOutlinePrompt,
+  setPolishPrompt,
   resetToDefault
 }: PromptSettingsProps) => {
   return (
@@ -57,6 +61,14 @@ const PromptSettings = ({
         value={outlinePrompt}
         onChange={setOutlinePrompt}
         onReset={() => resetToDefault('outlinePrompt')}
+      />
+      
+      <PromptCard
+        title="润色 AI 提示词"
+        description="此提示词用于指导 AI 对文本进行润色和优化"
+        value={polishPrompt}
+        onChange={setPolishPrompt}
+        onReset={() => resetToDefault('polishPrompt')}
       />
     </div>
   );

@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { AISettings, defaultSettings } from '@/types/settings';
@@ -39,10 +38,15 @@ export function useSettingsDatabase(user: any | null) {
           writingPrompt: data.writing_prompt || defaultSettings.writingPrompt,
           summaryPrompt: data.summary_prompt || defaultSettings.summaryPrompt,
           outlinePrompt: data.outline_prompt || defaultSettings.outlinePrompt,
+          polishPrompt: data.polish_prompt || defaultSettings.polishPrompt,
           tagsContext: data.tags_context || defaultSettings.tagsContext,
           writingContext: data.writing_context || defaultSettings.writingContext,
           summaryContext: data.summary_context || defaultSettings.summaryContext,
           outlineContext: data.outline_context || defaultSettings.outlineContext,
+          polishContext: data.polish_context || defaultSettings.polishContext,
+          isDeveloperMode: data.is_developer_mode || defaultSettings.isDeveloperMode,
+          isDebugMode: data.is_debug_mode || defaultSettings.isDebugMode,
+          systemPrompts: data.system_prompts ? JSON.parse(data.system_prompts) : defaultSettings.systemPrompts,
         };
         
         return loadedSettings;
@@ -75,10 +79,15 @@ export function useSettingsDatabase(user: any | null) {
           writing_prompt: defaultSettings.writingPrompt,
           summary_prompt: defaultSettings.summaryPrompt,
           outline_prompt: defaultSettings.outlinePrompt,
+          polish_prompt: defaultSettings.polishPrompt,
           tags_context: defaultSettings.tagsContext,
           writing_context: defaultSettings.writingContext,
           summary_context: defaultSettings.summaryContext,
           outline_context: defaultSettings.outlineContext,
+          polish_context: defaultSettings.polishContext,
+          is_developer_mode: defaultSettings.isDeveloperMode,
+          is_debug_mode: defaultSettings.isDebugMode,
+          system_prompts: JSON.stringify(defaultSettings.systemPrompts),
         }, {
           onConflict: 'user_id'
         });
@@ -111,21 +120,28 @@ export function useSettingsDatabase(user: any | null) {
         .eq('user_id', user.id)
         .maybeSingle();
       
+      const settingsData = {
+        tags_prompt: settings.tagsPrompt,
+        writing_prompt: settings.writingPrompt,
+        summary_prompt: settings.summaryPrompt,
+        outline_prompt: settings.outlinePrompt,
+        polish_prompt: settings.polishPrompt,
+        tags_context: settings.tagsContext,
+        writing_context: settings.writingContext,
+        summary_context: settings.summaryContext,
+        outline_context: settings.outlineContext,
+        polish_context: settings.polishContext,
+        is_developer_mode: settings.isDeveloperMode,
+        is_debug_mode: settings.isDebugMode,
+        system_prompts: JSON.stringify(settings.systemPrompts),
+        updated_at: new Date().toISOString(),
+      };
+      
       if (existingData) {
         // Update existing record
         const { error } = await supabase
           .from('ai_settings')
-          .update({
-            tags_prompt: settings.tagsPrompt,
-            writing_prompt: settings.writingPrompt,
-            summary_prompt: settings.summaryPrompt,
-            outline_prompt: settings.outlinePrompt,
-            tags_context: settings.tagsContext,
-            writing_context: settings.writingContext,
-            summary_context: settings.summaryContext,
-            outline_context: settings.outlineContext,
-            updated_at: new Date().toISOString(),
-          })
+          .update(settingsData)
           .eq('user_id', user.id);
         
         if (error) throw error;
@@ -135,14 +151,7 @@ export function useSettingsDatabase(user: any | null) {
           .from('ai_settings')
           .insert({
             user_id: user.id,
-            tags_prompt: settings.tagsPrompt,
-            writing_prompt: settings.writingPrompt,
-            summary_prompt: settings.summaryPrompt,
-            outline_prompt: settings.outlinePrompt,
-            tags_context: settings.tagsContext,
-            writing_context: settings.writingContext,
-            summary_context: settings.summaryContext,
-            outline_context: settings.outlineContext,
+            ...settingsData,
           });
         
         if (error) throw error;

@@ -10,12 +10,14 @@ interface ContextSettingsProps {
   writingContext: string;
   summaryContext: string;
   outlineContext: string;
+  polishContext: string;
   setTagsContext: (value: string) => void;
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
   setOutlineContext: (value: string) => void;
+  setPolishContext: (value: string) => void;
   resetToDefault: (setting: string) => void;
-  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext') => void;
+  openImportDialog: (type: 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext' | 'polishContext') => void;
 }
 
 const ContextSettings = ({
@@ -23,10 +25,12 @@ const ContextSettings = ({
   writingContext,
   summaryContext,
   outlineContext,
+  polishContext,
   setTagsContext,
   setWritingContext,
   setSummaryContext,
   setOutlineContext,
+  setPolishContext,
   resetToDefault,
   openImportDialog
 }: ContextSettingsProps) => {
@@ -92,6 +96,15 @@ const ContextSettings = ({
         onChange={setOutlineContext}
         onReset={() => resetToDefault('outlineContext')}
         onImport={() => openImportDialog('outlineContext')}
+      />
+      
+      <ContextCard
+        title="润色 AI 上下文环境"
+        description="此上下文环境将作为润色 AI 的知识来源"
+        value={polishContext}
+        onChange={setPolishContext}
+        onReset={() => resetToDefault('polishContext')}
+        onImport={() => openImportDialog('polishContext')}
       />
     </div>
   );

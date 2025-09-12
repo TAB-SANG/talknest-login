@@ -66,10 +66,21 @@ export function useSettingsOperationsCore(
       writingPrompt: cloudSettings.writingPrompt || '',
       summaryPrompt: cloudSettings.summaryPrompt || '',
       outlinePrompt: cloudSettings.outlinePrompt || '',
+      polishPrompt: cloudSettings.polishPrompt || '',
       tagsContext: cloudSettings.tagsContext || '',
       writingContext: cloudSettings.writingContext || '',
       summaryContext: cloudSettings.summaryContext || '',
       outlineContext: cloudSettings.outlineContext || '',
+      polishContext: cloudSettings.polishContext || '',
+      isDeveloperMode: cloudSettings.isDeveloperMode || false,
+      isDebugMode: cloudSettings.isDebugMode || false,
+      systemPrompts: cloudSettings.systemPrompts || {
+        writing: '',
+        summary: '',
+        outline: '',
+        tags: '',
+        polish: ''
+      }
     };
     
     // 使用强制同步函数来加载云端设置
@@ -90,7 +101,7 @@ export function useSettingsOperationsCore(
     
     console.log('云端设置加载完成，合并后的设置:', {
       fields: Object.keys(mergedSettings).length,
-      hasContent: Object.values(mergedSettings).some(v => v.length > 0)
+      hasContent: Object.values(mergedSettings).some(v => typeof v === 'string' ? v.length > 0 : false)
     });
   };
 

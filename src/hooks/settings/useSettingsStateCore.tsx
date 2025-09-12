@@ -27,10 +27,21 @@ export function useSettingsStateCore() {
     writingPrompt: '',
     summaryPrompt: '',
     outlinePrompt: '',
+    polishPrompt: '',
     tagsContext: '',
     writingContext: '',
     summaryContext: '',
     outlineContext: '',
+    polishContext: '',
+    isDeveloperMode: false,
+    isDebugMode: false,
+    systemPrompts: {
+      writing: '',
+      summary: '',
+      outline: '',
+      tags: '',
+      polish: ''
+    }
   });
 
   // 强制同步函数 - 只在明确需要时调用（如从云端加载）
@@ -45,10 +56,21 @@ export function useSettingsStateCore() {
       writingPrompt: settingsData.writingPrompt || '',
       summaryPrompt: settingsData.summaryPrompt || '',
       outlinePrompt: settingsData.outlinePrompt || '',
+      polishPrompt: settingsData.polishPrompt || '',
       tagsContext: settingsData.tagsContext || '',
       writingContext: settingsData.writingContext || '',
       summaryContext: settingsData.summaryContext || '',
       outlineContext: settingsData.outlineContext || '',
+      polishContext: settingsData.polishContext || '',
+      isDeveloperMode: settingsData.isDeveloperMode || false,
+      isDebugMode: settingsData.isDebugMode || false,
+      systemPrompts: settingsData.systemPrompts || {
+        writing: '',
+        summary: '',
+        outline: '',
+        tags: '',
+        polish: ''
+      }
     };
     
     setLocalSettings(newLocalSettings);

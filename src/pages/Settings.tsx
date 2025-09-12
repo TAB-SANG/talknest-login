@@ -26,18 +26,24 @@ const Settings = () => {
     writingPrompt,
     summaryPrompt,
     outlinePrompt,
+    polishPrompt,
     tagsContext,
     writingContext,
     summaryContext,
     outlineContext,
+    polishContext,
+    localSettings,
     setTagsPrompt,
     setWritingPrompt,
     setSummaryPrompt,
     setOutlinePrompt,
+    setPolishPrompt,
     setTagsContext,
     setWritingContext,
     setSummaryContext,
     setOutlineContext,
+    setPolishContext,
+    updateField,
     handleSaveSettings,
     resetToDefault,
     loadFullSettingsFromCloud
@@ -91,16 +97,7 @@ const Settings = () => {
   };
 
   // 准备当前设置数据 - 现在总是返回完整设置
-  const currentSettings = {
-    tagsPrompt,
-    writingPrompt,
-    summaryPrompt,
-    outlinePrompt,
-    tagsContext,
-    writingContext,
-    summaryContext,
-    outlineContext,
-  };
+  const currentSettings = localSettings;
 
   return (
     <div className="min-h-screen bg-background">
@@ -124,18 +121,24 @@ const Settings = () => {
           writingPrompt={writingPrompt}
           summaryPrompt={summaryPrompt}
           outlinePrompt={outlinePrompt}
+          polishPrompt={polishPrompt}
           tagsContext={tagsContext}
           writingContext={writingContext}
           summaryContext={summaryContext}
           outlineContext={outlineContext}
+          polishContext={polishContext}
+          settings={localSettings}
           setTagsPrompt={setTagsPrompt}
           setWritingPrompt={setWritingPrompt}
           setSummaryPrompt={setSummaryPrompt}
           setOutlinePrompt={setOutlinePrompt}
+          setPolishPrompt={setPolishPrompt}
           setTagsContext={setTagsContext}
           setWritingContext={setWritingContext}
           setSummaryContext={setSummaryContext}
           setOutlineContext={setOutlineContext}
+          setPolishContext={setPolishContext}
+          updateField={updateField}
           resetToDefault={resetToDefault}
           openImportDialog={openImportDialog}
         />
@@ -157,6 +160,7 @@ const Settings = () => {
         setWritingContext={setWritingContext}
         setSummaryContext={setSummaryContext}
         setOutlineContext={setOutlineContext}
+        setPolishContext={setPolishContext}
       />
     </div>
   );
