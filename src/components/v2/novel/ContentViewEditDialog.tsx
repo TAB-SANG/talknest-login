@@ -1,0 +1,119 @@
+import React, { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Edit, Save, X, Eye } from 'lucide-react';
+import { toast } from 'sonner';
+
+interface ContentViewEditDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  content: string;
+  title: string;
+  libraryType: string;
+  onSave?: (content: string) => void;
+  readOnly?: boolean;
+}
+
+export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
+  open,
+  onOpenChange,
+  content,
+  title,
+  libraryType,
+  onSave,
+  readOnly = false
+}) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [editContent, setEditContent] = useState(content);
+
+  const handleEdit = () => {
+    setEditContent(content);
+    setIsEditing(true);
+  };
+
+  const handleSave = () => {
+    if (onSave) {
+      onSave(editContent);
+      toast.success('内容保存成功');
+    }
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setEditContent(content);
+    setIsEditing(false);
+  };
+
+  const getLibraryTitle = () => {
+    const titles = {
+      outline: '大纲',
+      detailed: '细纲',
+      chapter: '章纲',
+      material: '素材',
+      summary: '摘要',
+      imitation: '仿写'
+    };
+    return titles[libraryType] || '内容';
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[800px] max-h-[80vh]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center justify-between">
+            <span>{getLibraryTitle()} - {title}</span>
+            <div className="flex gap-2">
+              {!readOnly && !isEditing && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleEdit}
+                >
+                  <Edit className="w-3 h-3 mr-1" />
+                  编辑
+                </Button>
+              )}
+              {isEditing && (
+                <>
+                  <Button
+                    size="sm"
+                    onClick={handleSave}
+                  >
+                    <Save className="w-3 h-3 mr-1" />
+                    保存
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCancel}
+                  >
+                    <X className="w-3 h-3" />
+                  </Button>
+                </>
+              )}
+            </div>
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="flex flex-col gap-4 max-h-[60vh]">
+          {isEditing ? (
+            <Textarea
+              value={editContent}
+              onChange={(e) => setEditContent(e.target.value)}
+              className="min-h-[400px] resize-none"
+              placeholder="请输入内容..."
+            />
+          ) : (
+            <ScrollArea className="max-h-[400px]">
+              <div className="whitespace-pre-wrap p-4 border rounded-lg bg-muted/10">
+                {content || '暂无内容'}
+              </div>
+            </ScrollArea>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -806,7 +806,7 @@ const NovelDetail = () => {
           
           {/* 右侧面板 */}
           {!isFullscreen && (
-            <div className={`w-80 flex flex-col gap-2 py-4 px-2 h-full border-l ${
+            <div className={`w-16 flex flex-col gap-2 py-4 px-2 h-full border-l ${
               backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
             }`}>
               {/* 所有按钮合在一起 */}
