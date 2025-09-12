@@ -32,7 +32,7 @@ export const NovelSelector: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg border p-3 min-w-[140px]">
+    <div className="bg-white rounded-lg border p-3 w-full">
       <div className="mb-3">
         <label className="text-xs text-muted-foreground block mb-1">选择小说：</label>
         <Select

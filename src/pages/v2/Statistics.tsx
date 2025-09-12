@@ -83,20 +83,13 @@ const Statistics = () => {
             <WritingCalendar dailyData={dailyData} />
           </div>
 
-          {/* 右侧上部：小说选择器、时间选择器和写作趋势图表 */}
+          {/* 中间：时间选择器和写作趋势图表 */}
           <div className="col-span-5 space-y-4">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <TimePeriodSelector 
-                  currentPeriod={currentPeriod}
-                  periodStats={periodStats}
-                  onPeriodChange={setPeriod}
-                />
-              </div>
-              <div className="flex-shrink-0">
-                <NovelSelector />
-              </div>
-            </div>
+            <TimePeriodSelector 
+              currentPeriod={currentPeriod}
+              periodStats={periodStats}
+              onPeriodChange={setPeriod}
+            />
             <WritingTrendChart 
               dailyData={dailyData}
               periodStats={periodStats}
@@ -104,8 +97,9 @@ const Statistics = () => {
             />
           </div>
           
-          {/* 右侧下部：目标设定面板 */}
-          <div className="col-span-3 overflow-y-auto">
+          {/* 右侧：小说选择器和目标设定面板 */}
+          <div className="col-span-3 overflow-y-auto space-y-4">
+            <NovelSelector />
             <GoalSettingPanel 
               goals={goals}
               todayCharacters={todayStats.characters}
