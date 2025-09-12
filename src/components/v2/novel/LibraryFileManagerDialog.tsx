@@ -37,7 +37,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
 }) => {
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [loading, setLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<'list' | 'edit'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'edit' | 'import'>('list');
   const [selectedFile, setSelectedFile] = useState<LibraryFile | null>(null);
   const [editContent, setEditContent] = useState('');
 
@@ -205,14 +205,20 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
 
   // 导入新文件
   const handleImportNewFile = () => {
-    // 如果没有测试数据，先初始化
-    if (files.length === 0) {
-      LibraryTestDataService.initializeTestData().then(() => {
-        loadFiles();
-        toast.success('已添加测试文档');
-      });
+    setViewMode('import');
+  };
+
+  // 从导入模式选择文件
+  const handleSelectFromImport = (file: LibraryFile) => {
+    if (onImport) {
+      onImport(file.content);
+      toast.success('导入成功');
+      onOpenChange(false);
     } else {
-      toast.info('导入新文件功能开发中');
+      // 如果没有导入回调，则直接查看文件
+      setSelectedFile(file);
+      setEditContent(file.content);
+      setViewMode('edit');
     }
   };
   useEffect(() => {
@@ -243,7 +249,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
             <div className="flex justify-end mb-4">
               <Button onClick={handleImportNewFile} variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
-                导入新文件
+                选择文件导入
               </Button>
             </div>
 
@@ -301,6 +307,41 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
             </div>
             
             <Textarea value={editContent} onChange={e => setEditContent(e.target.value)} className="flex-1 min-h-[400px] resize-none" placeholder="编辑内容..." />
+          </>}
+
+        {/* 导入选择视图 */}
+        {viewMode === 'import' && <>
+            <div className="mb-4">
+              <p className="text-sm text-muted-foreground">请选择要导入的文件：</p>
+            </div>
+
+            <ScrollArea className="flex-1">
+              {loading ? <div className="text-center py-8 text-muted-foreground">加载中...</div> : files.length === 0 ? <div className="text-center py-8 text-muted-foreground">
+                  暂无文件
+                </div> : <div className="space-y-2">
+                  {files.map(file => <div key={file.id} className="border rounded-lg p-3 hover:bg-accent cursor-pointer transition-colors" onClick={() => handleSelectFromImport(file)}>
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="font-medium mb-1">{file.name}</h3>
+                          <p className="text-sm text-muted-foreground line-clamp-2">
+                            {file.content.substring(0, 100)}...
+                          </p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <Badge variant="secondary" className="text-xs">
+                              {getLibraryTitle().replace('库', '')}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {file.createdAt.toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="sm" className="ml-2">
+                          <Download className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>)}
+                </div>}
+            </ScrollArea>
           </>}
       </DialogContent>
     </Dialog>;
