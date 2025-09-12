@@ -39,36 +39,40 @@ export const StatisticsHeader: React.FC = () => {
           </div>
           
           <div className="text-right">
-            <div className="text-xs text-muted-foreground mb-1">作品</div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowNovelDialog(true)}
-              className="h-auto p-2 min-h-[60px] flex flex-col items-center gap-1"
-            >
-              {currentNovel ? (
-                <>
-                  <Book className="h-4 w-4" />
-                  <span className="text-xs max-w-[80px] truncate">{currentNovel.title}</span>
-                </>
-              ) : (
-                <>
-                  <Book className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">选择作品</span>
-                </>
-              )}
-              <ChevronDown className="h-3 w-3 text-muted-foreground" />
-            </Button>
-            {currentNovel && (
+            <div className="bg-white rounded-lg border p-3 min-w-[140px]">
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={handleViewNovel}
-                className="mt-1 text-xs h-6 px-2"
+                onClick={() => setShowNovelDialog(true)}
+                className="w-full h-auto p-1 flex items-center justify-between text-muted-foreground hover:text-foreground"
               >
-                查看详情
+                <span className="text-xs">书籍</span>
+                <span className="text-xs">{currentNovel ? currentNovel.title : '天下第一深客'}</span>
+                <ChevronDown className="h-3 w-3" />
               </Button>
-            )}
+              
+              <div className="mt-2 flex flex-col items-center">
+                <div className="w-16 h-20 bg-gradient-to-b from-blue-400 to-blue-600 rounded border overflow-hidden mb-2">
+                  {currentNovel ? (
+                    <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                      {currentNovel.title.slice(0, 2)}
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
+                      封面
+                    </div>
+                  )}
+                </div>
+                <div className="text-center">
+                  <div className="text-sm font-medium text-foreground">
+                    {currentNovel ? currentNovel.title : '天下第一深客'}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    三部作品
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
         
