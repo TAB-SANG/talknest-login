@@ -2,14 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
 import { 
   Bot, 
   User, 
@@ -17,7 +15,12 @@ import {
   Loader2, 
   Send, 
   Trash2,
-  Copy
+  Copy,
+  X,
+  Settings,
+  FileText,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -68,10 +71,13 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   
   const scrollRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 可用的上下文类型 - 参考大纲生成的类型
+  // 可用的上下文类型
   const availableContextTypes: LocalContextType[] = [
     'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation'
   ];
@@ -96,8 +102,8 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
 
   // 保存聊天历史
   const saveChatHistory = (history: ChatMessage[]) => {
-    // 最多保存20条对话
-    const limitedHistory = history.slice(-20);
+    // 最多保存50条对话
+    const limitedHistory = history.slice(-50);
     localStorage.setItem(getChatHistoryKey(novelId), JSON.stringify(limitedHistory));
     setChatHistory(limitedHistory);
   };
@@ -108,6 +114,15 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [chatHistory]);
+
+  // 自动聚焦输入框
+  useEffect(() => {
+    if (isOpen && textareaRef.current) {
+      setTimeout(() => {
+        textareaRef.current?.focus();
+      }, 100);
+    }
+  }, [isOpen]);
 
   // 获取系统提示词
   const getSystemPrompt = () => {
@@ -144,7 +159,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       return;
     }
 
-    if (checkLimit(2000)) { // 预估写作生成token消耗
+    if (checkLimit(2000)) {
       toast.error('您的Token配额即将耗尽，无法进行AI写作操作', {
         duration: 5000,
         action: {
@@ -180,15 +195,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       // 构建上下文内容
       const contextContent = buildContextContent();
 
-      console.log("调用AI写作函数，URL:", apiUrl);
-      console.log("请求负载:", {
-        promptLength: prompt.length,
-        promptPreview: prompt.substring(0, 50) + "...",
-        userId: user?.id || "未登录",
-        selectedContextsCount: selectedContexts.length,
-        contextContentLength: contextContent.length
-      });
-
       // 获取认证令牌
       let authToken = null;
       
@@ -209,7 +215,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         headers.append('Authorization', `Bearer ${authToken}`);
       }
 
-      // 发送请求到边缘函数 - 使用新的对话模式参数
+      // 发送请求到边缘函数
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -217,13 +223,11 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
           prompt: userMessage.content,
           userId: user?.id,
           systemPrompt: getSystemPrompt(),
-          contextType: 'writing', // 标识为写作模式
+          contextType: 'writing',
           contextContent: contextContent,
-          chatHistory: newHistory.slice(-10) // 发送最近10条历史记录
+          chatHistory: newHistory.slice(-10)
         })
       });
-
-      console.log("响应状态:", response.status, response.statusText);
       
       if (!response.ok) {
         let errorText;
@@ -232,8 +236,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         } catch (e) {
           errorText = '无法获取错误详情';
         }
-        
-        console.error("错误响应:", errorText);
         
         let errorMessage = 'AI写作失败';
         
@@ -244,7 +246,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
           errorMessage = errorText || errorMessage;
         }
         
-        // 提供更具体的错误信息
         if (response.status === 401 || response.status === 403) {
           errorMessage = "认证失败，请重新登录";
         } else if (response.status === 404) {
@@ -257,7 +258,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       }
 
       const data = await response.json();
-      console.log("AI写作成功，字符数:", data.content?.length || 0);
       
       const assistantMessage: ChatMessage = {
         id: (Date.now() + 1).toString(),
@@ -287,6 +287,18 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       setChatHistory(chatHistory);
     } finally {
       setIsGenerating(false);
+      // 重新聚焦输入框
+      setTimeout(() => {
+        textareaRef.current?.focus();
+      }, 100);
+    }
+  };
+
+  // 处理键盘事件
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleSendMessage();
     }
   };
 
@@ -310,155 +322,280 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
 
   // 格式化时间
   const formatTime = (date: Date) => {
-    return date.toLocaleString('zh-CN', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    const now = new Date();
+    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+    
+    if (diffInHours < 1) {
+      return '刚刚';
+    } else if (diffInHours < 24) {
+      return `${Math.floor(diffInHours)}小时前`;
+    } else {
+      return date.toLocaleDateString('zh-CN', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
   };
 
   // 重置状态
   const handleClose = () => {
     setPrompt('');
     setSelectedContexts([]);
+    setShowSettings(false);
+    setIsFullscreen(false);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Brain className="w-5 h-5" />
-            AI码字助手
-            <Badge variant="secondary" className="text-xs">
-              {totalTokens}/{tokenLimit} tokens
-            </Badge>
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="flex-1 flex flex-col space-y-4">
-          {/* 上下文选择器 */}
-          <div className="border rounded-lg p-4">
-            <UniversalContextSelector
-              onContextChange={setSelectedContexts}
-              selectedContexts={selectedContexts}
-              availableTypes={availableContextTypes}
-              libraryType="material" // 这个参数现在不重要，因为我们有多种类型
-            />
+      <DialogContent className={`${isFullscreen ? 'w-screen h-screen max-w-none max-h-none' : 'max-w-6xl max-h-[90vh]'} flex flex-col p-0 bg-gradient-to-br from-background to-muted/20`}>
+        {/* 顶部标题栏 */}
+        <div className="flex items-center justify-between p-4 border-b bg-background/80 backdrop-blur-sm">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                <Brain className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">AI码字助手</h2>
+                <p className="text-xs text-muted-foreground">智能创作，助力写作</p>
+              </div>
+            </div>
           </div>
+          
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="text-xs font-mono">
+              {totalTokens.toLocaleString()}/{tokenLimit.toLocaleString()} tokens
+            </Badge>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              className="h-8 w-8 p-0"
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowSettings(!showSettings)}
+              className="h-8 w-8 p-0"
+            >
+              <Settings className="w-4 h-4" />
+            </Button>
+            
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleClose}
+              className="h-8 w-8 p-0"
+            >
+              <X className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
 
-          {/* 聊天历史 */}
-          <ScrollArea className="flex-1 min-h-[300px] max-h-[400px] border rounded-lg p-4" ref={scrollRef}>
-            {chatHistory.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                <Bot className="w-8 h-8 mb-2" />
-                <p>开始您的AI写作对话吧！</p>
-                <p className="text-sm mt-1">选择上下文内容后，输入您的写作要求</p>
-              </div>
-            ) : (
+        <div className="flex-1 flex overflow-hidden">
+          {/* 左侧上下文设置面板 */}
+          {showSettings && (
+            <div className="w-80 border-r bg-muted/30 p-4 overflow-y-auto">
               <div className="space-y-4">
-                {chatHistory.map((message) => (
-                  <div key={message.id} className="flex gap-3">
-                    <div className="flex-shrink-0">
-                      {message.role === 'user' ? (
-                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                          <User className="w-4 h-4 text-primary-foreground" />
-                        </div>
-                      ) : (
-                        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                          <Bot className="w-4 h-4 text-secondary-foreground" />
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span>{message.role === 'user' ? '您' : 'AI助手'}</span>
-                        <span>{formatTime(message.timestamp)}</span>
-                        {message.selectedContexts && message.selectedContexts.length > 0 && (
-                          <Badge variant="outline" className="text-xs">
-                            {message.selectedContexts.length} 个上下文
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="bg-muted/50 rounded-lg p-3 relative group">
-                        <div className="whitespace-pre-wrap text-sm">{message.content}</div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
-                          onClick={() => handleCopyContent(message.content)}
-                        >
-                          <Copy className="w-3 h-3" />
-                        </Button>
-                      </div>
-                      {message.selectedContexts && message.selectedContexts.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1">
-                          {message.selectedContexts.map((ctx, index) => (
-                            <Badge key={index} variant="outline" className="text-xs">
-                              {ctx.name}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </ScrollArea>
-
-          {/* 输入区域 */}
-          <Card>
-            <CardContent className="p-4 space-y-4">
-              {/* 提示输入 */}
-              <div className="space-y-2">
-                <Textarea
-                  placeholder="请输入您的写作要求，比如：帮我写一段对话，描述主角的心理活动..."
-                  value={prompt}
-                  onChange={(e) => setPrompt(e.target.value)}
-                  disabled={isGenerating}
-                  className="min-h-[80px]"
+                <div className="flex items-center gap-2 mb-4">
+                  <FileText className="w-4 h-4" />
+                  <h3 className="font-medium">上下文设置</h3>
+                </div>
+                
+                <UniversalContextSelector
+                  onContextChange={setSelectedContexts}
+                  selectedContexts={selectedContexts}
+                  availableTypes={availableContextTypes}
+                  libraryType="material"
                 />
-                <div className="flex items-center justify-between">
-                  <div className="text-xs text-muted-foreground">
-                    选择的上下文: {selectedContexts.length} 个
-                    {selectedContexts.length > 0 && (
-                      <span className="ml-2">
-                        ({buildContextContent().length} 字符)
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {chatHistory.length > 0 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={handleClearHistory}
-                        disabled={isGenerating}
-                      >
-                        <Trash2 className="w-3 h-3 mr-1" />
-                        清空历史
-                      </Button>
-                    )}
+                
+                <Separator />
+                
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">快捷操作</p>
+                  {chatHistory.length > 0 && (
                     <Button
-                      onClick={handleSendMessage}
-                      disabled={isGenerating || !prompt.trim()}
+                      variant="outline"
                       size="sm"
+                      onClick={handleClearHistory}
+                      disabled={isGenerating}
+                      className="w-full"
                     >
-                      {isGenerating ? (
-                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                      ) : (
-                        <Send className="w-3 h-3 mr-1" />
-                      )}
-                      {isGenerating ? '生成中...' : '发送'}
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      清空对话历史
                     </Button>
-                  </div>
+                  )}
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          )}
+
+          {/* 主要聊天区域 */}
+          <div className="flex-1 flex flex-col">
+            {/* 聊天历史区域 */}
+            <ScrollArea className="flex-1 p-4" ref={scrollRef}>
+              {chatHistory.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center">
+                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500/10 to-purple-600/10 flex items-center justify-center mb-4">
+                    <Bot className="w-8 h-8 text-blue-500" />
+                  </div>
+                  <h3 className="text-xl font-semibold mb-2">开始您的AI写作之旅</h3>
+                  <p className="text-muted-foreground mb-4">输入您的写作要求，我将为您提供专业的创作帮助</p>
+                  <div className="flex flex-wrap gap-2 justify-center">
+                    <Badge variant="outline">情节构思</Badge>
+                    <Badge variant="outline">人物描写</Badge>
+                    <Badge variant="outline">对话创作</Badge>
+                    <Badge variant="outline">场景描述</Badge>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6 max-w-4xl mx-auto">
+                  {chatHistory.map((message, index) => (
+                    <div key={message.id} className={`flex gap-4 ${message.role === 'assistant' ? 'flex-row' : 'flex-row-reverse'}`}>
+                      {/* 头像 */}
+                      <div className="flex-shrink-0">
+                        {message.role === 'user' ? (
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
+                            <User className="w-5 h-5 text-white" />
+                          </div>
+                        ) : (
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                            <Bot className="w-5 h-5 text-white" />
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* 消息内容 */}
+                      <div className={`flex-1 max-w-3xl ${message.role === 'user' ? 'text-right' : 'text-left'}`}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm font-medium">
+                            {message.role === 'user' ? '您' : 'AI助手'}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatTime(message.timestamp)}
+                          </span>
+                          {message.selectedContexts && message.selectedContexts.length > 0 && (
+                            <Badge variant="outline" className="text-xs">
+                              {message.selectedContexts.length} 个上下文
+                            </Badge>
+                          )}
+                        </div>
+                        
+                        <div className={`relative rounded-2xl p-4 ${
+                          message.role === 'user' 
+                            ? 'bg-gradient-to-br from-green-500 to-emerald-600 text-white' 
+                            : 'bg-muted/50 border'
+                        } group`}>
+                          <div className="whitespace-pre-wrap leading-relaxed">
+                            {message.content}
+                          </div>
+                          
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={`absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0 ${
+                              message.role === 'user' ? 'text-white hover:bg-white/20' : 'hover:bg-muted'
+                            }`}
+                            onClick={() => handleCopyContent(message.content)}
+                          >
+                            <Copy className="w-3 h-3" />
+                          </Button>
+                        </div>
+                        
+                        {message.selectedContexts && message.selectedContexts.length > 0 && (
+                          <div className={`flex flex-wrap gap-1 mt-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            {message.selectedContexts.map((ctx, ctxIndex) => (
+                              <Badge key={ctxIndex} variant="secondary" className="text-xs">
+                                {ctx.name}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {/* 生成中的提示 */}
+                  {isGenerating && (
+                    <div className="flex gap-4">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                        <Bot className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm font-medium">AI助手</span>
+                          <span className="text-xs text-muted-foreground">正在思考中...</span>
+                        </div>
+                        <div className="bg-muted/50 border rounded-2xl p-4">
+                          <div className="flex items-center gap-2 text-muted-foreground">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span className="text-sm">正在为您生成内容...</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </ScrollArea>
+
+            {/* 底部输入区域 */}
+            <div className="border-t bg-background/80 backdrop-blur-sm p-4">
+              <div className="max-w-4xl mx-auto space-y-4">
+                {/* 上下文选择的快速显示 */}
+                {selectedContexts.length > 0 && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <span>已选择:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedContexts.map((ctx, index) => (
+                        <Badge key={index} variant="secondary" className="text-xs">
+                          {ctx.name}
+                        </Badge>
+                      ))}
+                    </div>
+                    <span>({buildContextContent().length} 字符)</span>
+                  </div>
+                )}
+                
+                {/* 输入框 */}
+                <div className="relative">
+                  <Textarea
+                    ref={textareaRef}
+                    placeholder="输入您的写作要求，比如：帮我写一段对话，描述主角的心理活动... (Ctrl+Enter 发送)"
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    disabled={isGenerating}
+                    className="min-h-[80px] pr-12 resize-none border-0 bg-muted/30 focus:bg-background transition-colors"
+                  />
+                  <Button
+                    onClick={handleSendMessage}
+                    disabled={isGenerating || !prompt.trim()}
+                    size="sm"
+                    className="absolute bottom-2 right-2 h-8 w-8 p-0 rounded-full"
+                  >
+                    {isGenerating ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+                
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>按 Ctrl+Enter 快速发送 | 按 ESC 关闭对话框</span>
+                  <span>{prompt.length} 字符</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
