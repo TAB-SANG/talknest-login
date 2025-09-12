@@ -83,8 +83,8 @@ const Statistics = () => {
             <WritingCalendar dailyData={dailyData} />
           </div>
 
-          {/* 中间：时间选择器和写作趋势图表 */}
-          <div className="col-span-5 space-y-4">
+          {/* 中间：时间选择器、写作趋势图表、小说选择器和目标设定面板 */}
+          <div className="col-span-8 space-y-4">
             <TimePeriodSelector 
               currentPeriod={currentPeriod}
               periodStats={periodStats}
@@ -95,10 +95,6 @@ const Statistics = () => {
               periodStats={periodStats}
               currentPeriod={currentPeriod}
             />
-          </div>
-          
-          {/* 右侧：小说选择器和目标设定面板 */}
-          <div className="col-span-3 overflow-y-auto space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <NovelSelector />
               <GoalSettingPanel 
