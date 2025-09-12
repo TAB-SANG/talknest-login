@@ -76,30 +76,39 @@ const Statistics = () => {
         </div>
 
         {/* 主要内容区域 */}
-        <div className="grid grid-cols-12 gap-6 h-[calc(100vh-200px)]">
-          {/* 左侧：今日详细统计和日历 */}
-          <div className="col-span-4 space-y-4 overflow-y-auto">
-            <TodayStatsCard todayStats={todayStats} />
-            <WritingCalendar dailyData={dailyData} />
-          </div>
+        <div className="space-y-6">
+          {/* 上半部分：左侧统计和日历，右侧趋势图表和小说选择器 */}
+          <div className="grid grid-cols-12 gap-6 h-[calc(50vh-100px)]">
+            {/* 左侧：今日详细统计和日历 */}
+            <div className="col-span-4 space-y-4 overflow-y-auto">
+              <TodayStatsCard todayStats={todayStats} />
+              <WritingCalendar dailyData={dailyData} />
+            </div>
 
-          {/* 中间：时间选择器和写作趋势图表以及小说选择器 */}
-          <div className="col-span-5 space-y-4">
-            <TimePeriodSelector 
-              currentPeriod={currentPeriod}
-              periodStats={periodStats}
-              onPeriodChange={setPeriod}
-            />
-            <WritingTrendChart 
-              dailyData={dailyData}
-              periodStats={periodStats}
-              currentPeriod={currentPeriod}
-            />
-            <NovelSelector />
+            {/* 右侧：时间选择器、写作趋势图表和小说选择器 */}
+            <div className="col-span-8 space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <TimePeriodSelector 
+                    currentPeriod={currentPeriod}
+                    periodStats={periodStats}
+                    onPeriodChange={setPeriod}
+                  />
+                </div>
+                <div className="flex-shrink-0">
+                  <NovelSelector />
+                </div>
+              </div>
+              <WritingTrendChart 
+                dailyData={dailyData}
+                periodStats={periodStats}
+                currentPeriod={currentPeriod}
+              />
+            </div>
           </div>
           
-          {/* 右侧：目标设定面板 */}
-          <div className="col-span-3 overflow-y-auto space-y-4">
+          {/* 下半部分：目标设定面板 */}
+          <div className="h-[calc(50vh-100px)] overflow-y-auto">
             <GoalSettingPanel 
               goals={goals}
               todayCharacters={todayStats.characters}
