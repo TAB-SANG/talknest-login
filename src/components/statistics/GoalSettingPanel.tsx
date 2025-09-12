@@ -7,7 +7,6 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Settings, TrendingUp, TrendingDown } from 'lucide-react';
 import { WritingGoals, PeriodStats } from '@/hooks/useWritingStatistics';
-
 interface GoalSettingPanelProps {
   goals: WritingGoals;
   todayCharacters: number;
@@ -15,7 +14,6 @@ interface GoalSettingPanelProps {
   monthlyStats: PeriodStats;
   onGoalsUpdate: (goals: Partial<WritingGoals>) => void;
 }
-
 export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
   goals,
   todayCharacters,
@@ -25,11 +23,9 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
 }) => {
   const [tempGoals, setTempGoals] = useState(goals);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const todayProgress = Math.min(100, (todayCharacters / goals.dailyTarget) * 100);
-  const weekProgress = Math.min(100, (weeklyStats.totalCharacters / goals.weeklyTarget) * 100);
-  const monthProgress = Math.min(100, (monthlyStats.totalCharacters / goals.monthlyTarget) * 100);
-
+  const todayProgress = Math.min(100, todayCharacters / goals.dailyTarget * 100);
+  const weekProgress = Math.min(100, weeklyStats.totalCharacters / goals.weeklyTarget * 100);
+  const monthProgress = Math.min(100, monthlyStats.totalCharacters / goals.monthlyTarget * 100);
   const handleSaveGoals = () => {
     onGoalsUpdate(tempGoals);
     setIsDialogOpen(false);
@@ -38,23 +34,9 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
   // 计算与上月的差异（这里简化处理，实际应该从数据库获取上月数据）
   const monthlyDifference = 3; // 示例数据
   const isIncrease = monthlyDifference > 0;
-
-  return (
-    <div className="space-y-3">
+  return <div className="space-y-3">
       {/* 小说信息 */}
-      <Card>
-        <CardContent className="pt-4">
-          <div className="text-center space-y-3">
-            <div className="w-12 h-14 mx-auto bg-gradient-to-br from-primary/20 to-primary/40 rounded border border-primary/30 flex items-center justify-center">
-              <span className="text-xs text-primary font-medium">封面</span>
-            </div>
-            <div>
-              <h3 className="font-medium text-xs">天下第一读者</h3>
-              <p className="text-xs text-muted-foreground">当前作品</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      
 
       {/* 月目标 */}
       <Card>
@@ -132,52 +114,33 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
               <div className="space-y-4">
                 <div>
                   <Label htmlFor="daily">每日目标（字）</Label>
-                  <Input
-                    id="daily"
-                    type="number"
-                    value={tempGoals.dailyTarget}
-                    onChange={(e) => setTempGoals(prev => ({ 
-                      ...prev, 
-                      dailyTarget: parseInt(e.target.value) || 0 
-                    }))}
-                  />
+                  <Input id="daily" type="number" value={tempGoals.dailyTarget} onChange={e => setTempGoals(prev => ({
+                  ...prev,
+                  dailyTarget: parseInt(e.target.value) || 0
+                }))} />
                 </div>
                 <div>
                   <Label htmlFor="weekly">每周目标（字）</Label>
-                  <Input
-                    id="weekly"
-                    type="number"
-                    value={tempGoals.weeklyTarget}
-                    onChange={(e) => setTempGoals(prev => ({ 
-                      ...prev, 
-                      weeklyTarget: parseInt(e.target.value) || 0 
-                    }))}
-                  />
+                  <Input id="weekly" type="number" value={tempGoals.weeklyTarget} onChange={e => setTempGoals(prev => ({
+                  ...prev,
+                  weeklyTarget: parseInt(e.target.value) || 0
+                }))} />
                 </div>
                 <div>
                   <Label htmlFor="monthly">每月目标（字）</Label>
-                  <Input
-                    id="monthly"
-                    type="number"
-                    value={tempGoals.monthlyTarget}
-                    onChange={(e) => setTempGoals(prev => ({ 
-                      ...prev, 
-                      monthlyTarget: parseInt(e.target.value) || 0 
-                    }))}
-                  />
+                  <Input id="monthly" type="number" value={tempGoals.monthlyTarget} onChange={e => setTempGoals(prev => ({
+                  ...prev,
+                  monthlyTarget: parseInt(e.target.value) || 0
+                }))} />
                 </div>
                 <div className="flex gap-2">
                   <Button onClick={handleSaveGoals} className="flex-1">
                     保存
                   </Button>
-                  <Button 
-                    variant="outline" 
-                    onClick={() => {
-                      setTempGoals(goals);
-                      setIsDialogOpen(false);
-                    }}
-                    className="flex-1"
-                  >
+                  <Button variant="outline" onClick={() => {
+                  setTempGoals(goals);
+                  setIsDialogOpen(false);
+                }} className="flex-1">
                     取消
                   </Button>
                 </div>
@@ -186,6 +149,5 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
           </Dialog>
         </CardContent>
       </Card>
-    </div>
-  );
+    </div>;
 };
