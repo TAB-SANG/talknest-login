@@ -549,7 +549,7 @@ const NovelDetail = () => {
             className="h-6 px-2 text-xs"
             onClick={() => setSearchReplaceOpen(true)}
             disabled={!editingChapterId}
-            title="查找替换 (Ctrl+H)"
+            title={editingChapterId ? "查找替换 (Ctrl+H)" : "请先选择章节开始编辑"}
           >
             <SearchIcon className="w-3 h-3 mr-1" />
             查找替换
