@@ -13,13 +13,15 @@ interface ImportPanelProps {
   setWritingContext: (value: string) => void;
   setSummaryContext: (value: string) => void;
   setOutlineContext: (value: string) => void;
+  setPolishContext: (value: string) => void;
 }
 
 const ImportPanel = ({ 
   setTagsContext,
   setWritingContext,
   setSummaryContext,
-  setOutlineContext
+  setOutlineContext,
+  setPolishContext
 }: ImportPanelProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -82,6 +84,9 @@ const ImportPanel = ({
           break;
         case 'outlineContext':
           setOutlineContext(formattedContent);
+          break;
+        case 'polishContext':
+          setPolishContext(formattedContent);
           break;
       }
       

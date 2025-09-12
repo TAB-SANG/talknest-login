@@ -32,21 +32,21 @@ export function useSettingsDatabase(user: any | null) {
       if (error) throw error;
       
       if (data) {
-        // Convert stored settings to application format
+        // Convert stored settings to application format with proper fallbacks
         const loadedSettings: AISettings = {
           tagsPrompt: data.tags_prompt || defaultSettings.tagsPrompt,
           writingPrompt: data.writing_prompt || defaultSettings.writingPrompt,
           summaryPrompt: data.summary_prompt || defaultSettings.summaryPrompt,
           outlinePrompt: data.outline_prompt || defaultSettings.outlinePrompt,
-          polishPrompt: data.polish_prompt || defaultSettings.polishPrompt,
+          polishPrompt: (data as any).polish_prompt || defaultSettings.polishPrompt,
           tagsContext: data.tags_context || defaultSettings.tagsContext,
           writingContext: data.writing_context || defaultSettings.writingContext,
           summaryContext: data.summary_context || defaultSettings.summaryContext,
           outlineContext: data.outline_context || defaultSettings.outlineContext,
-          polishContext: data.polish_context || defaultSettings.polishContext,
-          isDeveloperMode: data.is_developer_mode || defaultSettings.isDeveloperMode,
-          isDebugMode: data.is_debug_mode || defaultSettings.isDebugMode,
-          systemPrompts: data.system_prompts ? JSON.parse(data.system_prompts) : defaultSettings.systemPrompts,
+          polishContext: (data as any).polish_context || defaultSettings.polishContext,
+          isDeveloperMode: (data as any).is_developer_mode || defaultSettings.isDeveloperMode,
+          isDebugMode: (data as any).is_debug_mode || defaultSettings.isDebugMode,
+          systemPrompts: (data as any).system_prompts ? JSON.parse((data as any).system_prompts) : defaultSettings.systemPrompts,
         };
         
         return loadedSettings;

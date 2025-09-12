@@ -18,10 +18,15 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
+          is_debug_mode: boolean | null
+          is_developer_mode: boolean | null
           outline_context: string | null
           outline_prompt: string | null
+          polish_context: string | null
+          polish_prompt: string | null
           summary_context: string | null
           summary_prompt: string | null
+          system_prompts: Json | null
           tags_context: string | null
           tags_prompt: string | null
           updated_at: string | null
@@ -32,10 +37,15 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
+          is_debug_mode?: boolean | null
+          is_developer_mode?: boolean | null
           outline_context?: string | null
           outline_prompt?: string | null
+          polish_context?: string | null
+          polish_prompt?: string | null
           summary_context?: string | null
           summary_prompt?: string | null
+          system_prompts?: Json | null
           tags_context?: string | null
           tags_prompt?: string | null
           updated_at?: string | null
@@ -46,10 +56,15 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
+          is_debug_mode?: boolean | null
+          is_developer_mode?: boolean | null
           outline_context?: string | null
           outline_prompt?: string | null
+          polish_context?: string | null
+          polish_prompt?: string | null
           summary_context?: string | null
           summary_prompt?: string | null
+          system_prompts?: Json | null
           tags_context?: string | null
           tags_prompt?: string | null
           updated_at?: string | null

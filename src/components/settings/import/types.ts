@@ -1,5 +1,5 @@
 
-export type ImportContextType = 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext';
+export type ImportContextType = 'tagsContext' | 'writingContext' | 'summaryContext' | 'outlineContext' | 'polishContext';
 export type ImportDialogType = 'novel' | 'knowledgeBase' | 'tagFiles' | 'outlineFiles' | 'chapterOutlineFiles';
 
 export interface ImportedItem {
