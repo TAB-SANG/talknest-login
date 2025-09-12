@@ -23,6 +23,91 @@ function isChatMode(prompt: string): boolean {
   return chatKeywords.some(keyword => prompt.toLowerCase().includes(keyword.toLowerCase()));
 }
 
+// 新的AI对话生成函数
+async function generateChatContent(prompt: string, systemPrompt: string, contextContent: string, chatHistory: any[]): Promise<string> {
+  if (!DEEPSEEK_API_KEY) {
+    throw new Error('API密钥未配置');
+  }
+
+  // 构建消息历史
+  const messages = [
+    { role: 'system', content: systemPrompt }
+  ];
+
+  // 添加上下文内容
+  if (contextContent && contextContent.trim()) {
+    messages.push({
+      role: 'system',
+      content: `以下是相关的上下文信息，请在回答时参考：\n${contextContent}`
+    });
+  }
+
+  // 添加聊天历史（最近5轮对话）
+  const recentHistory = chatHistory.slice(-10);
+  for (const msg of recentHistory) {
+    if (msg.role === 'user' || msg.role === 'assistant') {
+      messages.push({
+        role: msg.role,
+        content: msg.content
+      });
+    }
+  }
+
+  // 添加当前用户请求
+  messages.push({
+    role: 'user',
+    content: prompt
+  });
+
+  console.log('开始调用DeepSeek API (对话模式)，消息数量:', messages.length);
+  
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 600000);
+  
+  const response = await fetch(API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${DEEPSEEK_API_KEY}`,
+    },
+    signal: controller.signal,
+    body: JSON.stringify({
+      model: 'deepseek-reasoner',
+      messages: messages,
+      temperature: 0.7,
+      max_tokens: 2000,
+      stream: false
+    }),
+  });
+  
+  clearTimeout(timeoutId);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`API错误 (${response.status}):`, errorText);
+    
+    if (response.status === 429) {
+      throw new Error('请求过于频繁，请稍后重试');
+    } else if (response.status === 503) {
+      throw new Error('服务暂时不可用，请稍后重试');
+    } else if (response.status === 401) {
+      throw new Error('API认证失败');
+    } else {
+      throw new Error(`API调用失败: ${response.status}`);
+    }
+  }
+
+  const data = await response.json();
+  const content = data.choices[0]?.message?.content || '';
+  
+  if (!content.trim()) {
+    throw new Error('AI返回了空内容');
+  }
+  
+  console.log(`对话内容生成成功，长度: ${content.length}字`);
+  return content;
+}
+
 // 生成AI内容
 async function generateContent(prompt: string, summary: string, lastChapter: string, writingPrompt?: string, writingContext?: string, additionalContext?: string): Promise<string> {
   if (!DEEPSEEK_API_KEY) {
@@ -123,7 +208,20 @@ serve(async (req) => {
       throw new Error('API密钥未配置');
     }
 
-    const { prompt, summary, lastChapter, userId, writingPrompt, writingContext, additionalContext } = await req.json();
+    const { 
+      prompt, 
+      summary, 
+      lastChapter, 
+      userId, 
+      writingPrompt, 
+      writingContext, 
+      additionalContext,
+      // 新的对话模式参数
+      systemPrompt,
+      contextType,
+      contextContent,
+      chatHistory
+    } = await req.json();
     
     if (!prompt) {
       throw new Error('请提供写作提示词');
@@ -165,15 +263,27 @@ serve(async (req) => {
     
     console.log(`用户token状态: ${currentTokens}/${tokenLimit}`);
     
-    // 生成内容
-    const content = await generateContent(
-      prompt, 
-      summary || '', 
-      lastChapter || '', 
-      writingPrompt, 
-      writingContext,
-      additionalContext
-    );
+    // 检查是否是新的对话模式
+    let content;
+    if (systemPrompt && contextType !== undefined) {
+      // 新的AI对话模式
+      content = await generateChatContent(
+        prompt,
+        systemPrompt,
+        contextContent || '',
+        chatHistory || []
+      );
+    } else {
+      // 原有的写作模式
+      content = await generateContent(
+        prompt, 
+        summary || '', 
+        lastChapter || '', 
+        writingPrompt, 
+        writingContext,
+        additionalContext
+      );
+    }
     
     // 计算token使用量
     const inputTokens = calculateTokens(prompt + (summary || '') + (lastChapter || ''));

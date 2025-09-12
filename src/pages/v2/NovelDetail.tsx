@@ -18,6 +18,7 @@ import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
 import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
+import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
 import {
   Search,
   Type,
@@ -61,6 +62,7 @@ const NovelDetail = () => {
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [searchReplaceOpen, setSearchReplaceOpen] = useState(false);
   const [proofreadingOpen, setProofreadingOpen] = useState(false);
+  const [aiWritingOpen, setAiWritingOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
@@ -464,6 +466,8 @@ const NovelDetail = () => {
       if (e.key === 'Escape') {
         if (isFullscreen) {
           setIsFullscreen(false);
+        } else if (aiWritingOpen) {
+          setAiWritingOpen(false);
         } else if (searchReplaceOpen) {
           setSearchReplaceOpen(false);
         } else if (proofreadingOpen) {
@@ -474,7 +478,7 @@ const NovelDetail = () => {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen]);
+  }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen, aiWritingOpen]);
 
   return (
     <div className="h-screen flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
@@ -540,6 +544,15 @@ const NovelDetail = () => {
             onFormat={handleFormatContent}
             disabled={!editingChapterId}
           />
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs"
+            onClick={() => setAiWritingOpen(true)}
+          >
+            <Brain className="w-3 h-3 mr-1" />
+            AI码字
+          </Button>
         </div>
         
         <div className="ml-auto flex items-center gap-3">
@@ -909,6 +922,19 @@ const NovelDetail = () => {
           setHistoryIndex(prev => prev + 1);
         }}
         disabled={!editingChapterId}
+      />
+
+      {/* AI写作对话框 */}
+      <AiWritingDialog
+        isOpen={aiWritingOpen}
+        onOpenChange={setAiWritingOpen}
+        novelId={novel.id}
+        outlineContent={''}
+        detailedOutlineContent={''}
+        chapterOutlineContent={''}
+        materialContent={''}
+        summaryContent={novel.summary || ''}
+        imitationContent={''}
       />
     </div>
   );
