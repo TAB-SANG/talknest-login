@@ -8,30 +8,25 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Separator } from '@/components/ui/separator';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent } from '@/components/ui/card';
 import { 
   Bot, 
   User, 
   Brain, 
   Loader2, 
   Send, 
-  Plus,
   Trash2,
-  FileText,
-  ScrollText,
-  Layers,
-  Database,
-  BookOpen,
   Copy
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
 import { toast } from 'sonner';
+import UniversalContextSelector from '@/components/common/UniversalContextSelector';
+
+// 定义本地的ContextType以匹配UniversalContextSelector的要求
+type LocalContextType = 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
 
 // 对话历史类型
 interface ChatMessage {
@@ -39,70 +34,23 @@ interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-  contextType?: string;
-  prompt?: string;
+  selectedContexts?: ContextItem[];
 }
 
 // 上下文类型
-interface ContextType {
-  value: string;
-  label: string;
-  icon: React.ReactNode;
-  description: string;
+interface ContextItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  content?: string;
 }
 
 interface AiWritingDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   novelId: string;
-  // 传入的各种内容
-  outlineContent?: string;
-  detailedOutlineContent?: string;
-  chapterOutlineContent?: string;
-  materialContent?: string;
-  summaryContent?: string;
-  imitationContent?: string;
 }
-
-// 默认上下文类型
-const contextTypes: ContextType[] = [
-  {
-    value: 'outline',
-    label: '大纲',
-    icon: <FileText className="w-4 h-4" />,
-    description: '使用小说总体大纲作为上下文'
-  },
-  {
-    value: 'detailed-outline',
-    label: '细纲',
-    icon: <ScrollText className="w-4 h-4" />,
-    description: '使用详细大纲作为上下文'
-  },
-  {
-    value: 'chapter-outline',
-    label: '章纲',
-    icon: <Layers className="w-4 h-4" />,
-    description: '使用章节大纲作为上下文'
-  },
-  {
-    value: 'material',
-    label: '素材',
-    icon: <Database className="w-4 h-4" />,
-    description: '使用写作素材作为上下文'
-  },
-  {
-    value: 'summary',
-    label: '摘要',
-    icon: <BookOpen className="w-4 h-4" />,
-    description: '使用小说摘要作为上下文'
-  },
-  {
-    value: 'imitation',
-    label: '仿写文件',
-    icon: <Copy className="w-4 h-4" />,
-    description: '使用仿写文件作为上下文'
-  }
-];
 
 // 获取存储键
 const getChatHistoryKey = (novelId: string) => `ai-chat-history-${novelId}`;
@@ -110,25 +58,23 @@ const getChatHistoryKey = (novelId: string) => `ai-chat-history-${novelId}`;
 export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
   isOpen,
   onOpenChange,
-  novelId,
-  outlineContent = '',
-  detailedOutlineContent = '',
-  chapterOutlineContent = '',
-  materialContent = '',
-  summaryContent = '',
-  imitationContent = ''
+  novelId
 }) => {
   const { user } = useAuth();
   const { settings } = useSettings();
   const { isLimitExceeded, checkLimit, totalTokens, tokenLimit } = useTokenCount();
   
   const [prompt, setPrompt] = useState('');
-  const [selectedContext, setSelectedContext] = useState<string>('outline');
   const [isGenerating, setIsGenerating] = useState(false);
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
-  const [activeTab, setActiveTab] = useState('chat');
+  const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
   
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // 可用的上下文类型 - 参考大纲生成的类型
+  const availableContextTypes: LocalContextType[] = [
+    'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation'
+  ];
 
   // 加载聊天历史
   useEffect(() => {
@@ -163,29 +109,18 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
     }
   }, [chatHistory]);
 
-  // 获取当前上下文内容
-  const getContextContent = () => {
-    switch (selectedContext) {
-      case 'outline':
-        return outlineContent;
-      case 'detailed-outline':
-        return detailedOutlineContent;
-      case 'chapter-outline':
-        return chapterOutlineContent;
-      case 'material':
-        return materialContent;
-      case 'summary':
-        return summaryContent;
-      case 'imitation':
-        return imitationContent;
-      default:
-        return '';
-    }
-  };
-
   // 获取系统提示词
   const getSystemPrompt = () => {
     return settings?.writingPrompt || '你是一个专业的小说写作助手，请根据用户的要求和提供的上下文内容，帮助用户进行创作。';
+  };
+
+  // 构建上下文内容
+  const buildContextContent = () => {
+    if (selectedContexts.length === 0) return '';
+    
+    return selectedContexts.map(ctx => 
+      `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+    ).join('\n');
   };
 
   // 发送消息
@@ -230,8 +165,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       role: 'user',
       content: prompt,
       timestamp: new Date(),
-      contextType: selectedContext,
-      prompt: prompt
+      selectedContexts: selectedContexts
     };
 
     const newHistory = [...chatHistory, userMessage];
@@ -244,16 +178,14 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
       const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
 
       // 构建上下文内容
-      const contextContent = getContextContent();
-      const contextLabel = contextTypes.find(c => c.value === selectedContext)?.label || '无';
+      const contextContent = buildContextContent();
 
       console.log("调用AI写作函数，URL:", apiUrl);
       console.log("请求负载:", {
         promptLength: prompt.length,
         promptPreview: prompt.substring(0, 50) + "...",
         userId: user?.id || "未登录",
-        contextType: selectedContext,
-        contextLabel,
+        selectedContextsCount: selectedContexts.length,
         contextContentLength: contextContent.length
       });
 
@@ -277,7 +209,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         headers.append('Authorization', `Bearer ${authToken}`);
       }
 
-      // 发送请求到边缘函数
+      // 发送请求到边缘函数 - 使用新的对话模式参数
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
@@ -285,7 +217,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
           prompt: userMessage.content,
           userId: user?.id,
           systemPrompt: getSystemPrompt(),
-          contextType: selectedContext,
+          contextType: 'writing', // 标识为写作模式
           contextContent: contextContent,
           chatHistory: newHistory.slice(-10) // 发送最近10条历史记录
         })
@@ -331,8 +263,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         id: (Date.now() + 1).toString(),
         role: 'assistant',
         content: data.content || '抱歉，生成内容为空',
-        timestamp: new Date(),
-        contextType: selectedContext
+        timestamp: new Date()
       };
 
       const finalHistory = [...newHistory, assistantMessage];
@@ -344,9 +275,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         // 触发token使用量更新
         const event = new CustomEvent('ai-operation-complete');
         window.dispatchEvent(event);
-        
-        // 自动切换到对话标签页
-        setActiveTab('chat');
       } else {
         toast.warning('AI写作完成，但内容为空');
       }
@@ -390,8 +318,15 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
     });
   };
 
+  // 重置状态
+  const handleClose = () => {
+    setPrompt('');
+    setSelectedContexts([]);
+    onOpenChange(false);
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -403,174 +338,128 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="chat">对话</TabsTrigger>
-            <TabsTrigger value="prompt">写作提示</TabsTrigger>
-          </TabsList>
+        <div className="flex-1 flex flex-col space-y-4">
+          {/* 上下文选择器 */}
+          <div className="border rounded-lg p-4">
+            <UniversalContextSelector
+              onContextChange={setSelectedContexts}
+              selectedContexts={selectedContexts}
+              availableTypes={availableContextTypes}
+              libraryType="material" // 这个参数现在不重要，因为我们有多种类型
+            />
+          </div>
 
-          <TabsContent value="chat" className="flex-1 flex flex-col space-y-4">
-            {/* 聊天历史 */}
-            <ScrollArea className="flex-1 min-h-[300px] max-h-[400px] border rounded-lg p-4" ref={scrollRef}>
-              {chatHistory.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
-                  <Bot className="w-8 h-8 mb-2" />
-                  <p>开始您的AI写作对话吧！</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {chatHistory.map((message) => (
-                    <div key={message.id} className="flex gap-3">
-                      <div className="flex-shrink-0">
-                        {message.role === 'user' ? (
-                          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                            <User className="w-4 h-4 text-primary-foreground" />
-                          </div>
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
-                            <Bot className="w-4 h-4 text-secondary-foreground" />
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span>{message.role === 'user' ? '您' : 'AI助手'}</span>
-                          <span>{formatTime(message.timestamp)}</span>
-                          {message.contextType && (
-                            <Badge variant="outline" className="text-xs">
-                              {contextTypes.find(c => c.value === message.contextType)?.label}
-                            </Badge>
-                          )}
+          {/* 聊天历史 */}
+          <ScrollArea className="flex-1 min-h-[300px] max-h-[400px] border rounded-lg p-4" ref={scrollRef}>
+            {chatHistory.length === 0 ? (
+              <div className="flex flex-col items-center justify-center h-32 text-muted-foreground">
+                <Bot className="w-8 h-8 mb-2" />
+                <p>开始您的AI写作对话吧！</p>
+                <p className="text-sm mt-1">选择上下文内容后，输入您的写作要求</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {chatHistory.map((message) => (
+                  <div key={message.id} className="flex gap-3">
+                    <div className="flex-shrink-0">
+                      {message.role === 'user' ? (
+                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
+                          <User className="w-4 h-4 text-primary-foreground" />
                         </div>
-                        <div className="bg-muted/50 rounded-lg p-3 relative group">
-                          <div className="whitespace-pre-wrap text-sm">{message.content}</div>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
-                            onClick={() => handleCopyContent(message.content)}
-                          >
-                            <Copy className="w-3 h-3" />
-                          </Button>
+                      ) : (
+                        <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center">
+                          <Bot className="w-4 h-4 text-secondary-foreground" />
                         </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
-
-            {/* 输入区域 */}
-            <Card>
-              <CardContent className="p-4 space-y-4">
-                {/* 上下文选择 */}
-                <div className="flex items-center gap-4">
-                  <label className="text-sm font-medium">上下文:</label>
-                  <Select value={selectedContext} onValueChange={setSelectedContext}>
-                    <SelectTrigger className="w-48">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {contextTypes.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          <div className="flex items-center gap-2">
-                            {type.icon}
-                            <span>{type.label}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <div className="text-xs text-muted-foreground">
-                    {contextTypes.find(c => c.value === selectedContext)?.description}
-                  </div>
-                </div>
-
-                {/* 提示输入 */}
-                <div className="space-y-2">
-                  <Textarea
-                    placeholder="请输入您的写作要求，比如：帮我写一段对话，描述主角的心理活动..."
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    disabled={isGenerating}
-                    className="min-h-[80px]"
-                  />
-                  <div className="flex items-center justify-between">
-                    <div className="text-xs text-muted-foreground">
-                      上下文内容长度: {getContextContent().length} 字符
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {chatHistory.length > 0 && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleClearHistory}
-                          disabled={isGenerating}
-                        >
-                          <Trash2 className="w-3 h-3 mr-1" />
-                          清空历史
-                        </Button>
                       )}
-                      <Button
-                        onClick={handleSendMessage}
-                        disabled={isGenerating || !prompt.trim()}
-                        size="sm"
-                      >
-                        {isGenerating ? (
-                          <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                        ) : (
-                          <Send className="w-3 h-3 mr-1" />
-                        )}
-                        {isGenerating ? '生成中...' : '发送'}
-                      </Button>
                     </div>
+                    <div className="flex-1 space-y-1">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>{message.role === 'user' ? '您' : 'AI助手'}</span>
+                        <span>{formatTime(message.timestamp)}</span>
+                        {message.selectedContexts && message.selectedContexts.length > 0 && (
+                          <Badge variant="outline" className="text-xs">
+                            {message.selectedContexts.length} 个上下文
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="bg-muted/50 rounded-lg p-3 relative group">
+                        <div className="whitespace-pre-wrap text-sm">{message.content}</div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 p-0"
+                          onClick={() => handleCopyContent(message.content)}
+                        >
+                          <Copy className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      {message.selectedContexts && message.selectedContexts.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {message.selectedContexts.map((ctx, index) => (
+                            <Badge key={index} variant="outline" className="text-xs">
+                              {ctx.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+
+          {/* 输入区域 */}
+          <Card>
+            <CardContent className="p-4 space-y-4">
+              {/* 提示输入 */}
+              <div className="space-y-2">
+                <Textarea
+                  placeholder="请输入您的写作要求，比如：帮我写一段对话，描述主角的心理活动..."
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  disabled={isGenerating}
+                  className="min-h-[80px]"
+                />
+                <div className="flex items-center justify-between">
+                  <div className="text-xs text-muted-foreground">
+                    选择的上下文: {selectedContexts.length} 个
+                    {selectedContexts.length > 0 && (
+                      <span className="ml-2">
+                        ({buildContextContent().length} 字符)
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {chatHistory.length > 0 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleClearHistory}
+                        disabled={isGenerating}
+                      >
+                        <Trash2 className="w-3 h-3 mr-1" />
+                        清空历史
+                      </Button>
+                    )}
+                    <Button
+                      onClick={handleSendMessage}
+                      disabled={isGenerating || !prompt.trim()}
+                      size="sm"
+                    >
+                      {isGenerating ? (
+                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                      ) : (
+                        <Send className="w-3 h-3 mr-1" />
+                      )}
+                      {isGenerating ? '生成中...' : '发送'}
+                    </Button>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="prompt" className="flex-1">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">写作提示词设置</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ScrollArea className="h-64">
-                  <div className="space-y-4">
-                    <div>
-                      <h4 className="font-medium mb-2">当前系统提示词:</h4>
-                      <div className="bg-muted p-3 rounded-lg text-sm">
-                        {getSystemPrompt()}
-                      </div>
-                    </div>
-                    
-                    <Separator />
-                    
-                    <div>
-                      <h4 className="font-medium mb-2">可用上下文类型:</h4>
-                      <div className="grid grid-cols-2 gap-2">
-                        {contextTypes.map((type) => (
-                          <div key={type.value} className="flex items-center gap-2 p-2 border rounded">
-                            {type.icon}
-                            <div className="flex-1">
-                              <div className="font-medium text-sm">{type.label}</div>
-                              <div className="text-xs text-muted-foreground">{type.description}</div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    
-                    <div className="text-sm text-muted-foreground">
-                      <p>💡 提示: 您可以在设置页面修改系统提示词来调整AI的写作风格。</p>
-                    </div>
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </DialogContent>
     </Dialog>
   );

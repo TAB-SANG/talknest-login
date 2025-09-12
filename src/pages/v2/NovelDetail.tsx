@@ -929,12 +929,6 @@ const NovelDetail = () => {
         isOpen={aiWritingOpen}
         onOpenChange={setAiWritingOpen}
         novelId={novel.id}
-        outlineContent={''}
-        detailedOutlineContent={''}
-        chapterOutlineContent={''}
-        materialContent={''}
-        summaryContent={novel.summary || ''}
-        imitationContent={''}
       />
     </div>
   );
