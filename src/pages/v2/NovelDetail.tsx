@@ -11,6 +11,10 @@ import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialo
 import FormatDialog from '@/components/novel/FormatDialog';
 import { SearchReplaceDialog } from '@/components/novel/SearchReplaceDialog';
 import { ProofreadingDialog } from '@/components/novel/ProofreadingDialog';
+import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
+import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
+import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
+import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import {
   Search,
   Type,
@@ -797,56 +801,75 @@ const NovelDetail = () => {
 
           </div>
           
-          {/* 右侧工具栏 */}
+          {/* 右侧面板 */}
           {!isFullscreen && (
-            <div className={`w-16 flex flex-col items-center py-4 gap-4 h-full border-l ${
+            <div className={`w-80 flex flex-col gap-2 py-4 px-2 h-full border-l ${
               backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
             }`}>
-              <div className="flex flex-col items-center gap-1">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                  title="智能校对 (Ctrl+J)"
-                  onClick={() => setProofreadingOpen(true)}
-                  disabled={!editingChapterId}
-                >
-                  <CheckCircle className="w-4 h-4" />
-                </Button>
-                <span className="text-xs text-muted-foreground">校对</span>
+              {/* 章纲工具栏 */}
+              <div className="flex justify-center gap-2 mb-2">
+                <div className="flex flex-col items-center gap-1">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0"
+                    title="智能校对 (Ctrl+J)"
+                    onClick={() => setProofreadingOpen(true)}
+                    disabled={!editingChapterId}
+                  >
+                    <CheckCircle className="w-4 h-4" />
+                  </Button>
+                  <span className="text-xs text-muted-foreground">校对</span>
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0"
+                    title="大纲"
+                  >
+                    <List className="w-4 h-4" />
+                  </Button>
+                  <span className="text-xs text-muted-foreground">大纲</span>
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0"
+                    title="细纲"
+                  >
+                    <ScrollText className="w-4 h-4" />
+                  </Button>
+                  <span className="text-xs text-muted-foreground">细纲</span>
+                </div>
+                <div className="flex flex-col items-center gap-1">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 w-8 p-0"
+                    title="章纲"
+                  >
+                    <Layers className="w-4 h-4" />
+                  </Button>
+                  <span className="text-xs text-muted-foreground">章纲</span>
+                </div>
               </div>
-              <div className="flex flex-col items-center gap-1">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                  title="大纲"
-                >
-                  <List className="w-4 h-4" />
-                </Button>
-                <span className="text-xs text-muted-foreground">大纲</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                  title="细纲"
-                >
-                  <ScrollText className="w-4 h-4" />
-                </Button>
-                <span className="text-xs text-muted-foreground">细纲</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="h-8 w-8 p-0"
-                  title="章纲"
-                >
-                  <Layers className="w-4 h-4" />
-                </Button>
-                <span className="text-xs text-muted-foreground">章纲</span>
+              
+              {/* 四个面板 */}
+              <div className="flex-1 grid grid-rows-4 gap-2">
+                <div className="h-full">
+                  <MaterialPanel novelId={novel.id} />
+                </div>
+                <div className="h-full">
+                  <SummaryPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
+                </div>
+                <div className="h-full">
+                  <ImitationPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
+                </div>
+                <div className="h-full">
+                  <PolishPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
+                </div>
               </div>
             </div>
           )}
