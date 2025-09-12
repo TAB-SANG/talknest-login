@@ -6,7 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Search, Plus, Eye, Edit3, Download, ArrowLeft, FileText, Save, X } from 'lucide-react';
+import { Plus, Eye, Download, ArrowLeft, FileText, Save, X } from 'lucide-react';
 import { SimpleRuleService } from '@/services/SimpleRuleService';
 import { OutlineFileService } from '@/services/OutlineFileService';
 import { ChapterOutlineService } from '@/services/ChapterOutlineService';
@@ -37,17 +37,9 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
 }) => {
   const [files, setFiles] = useState<LibraryFile[]>([]);
   const [loading, setLoading] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [viewMode, setViewMode] = useState<'list' | 'preview' | 'edit'>('list');
+  const [viewMode, setViewMode] = useState<'list' | 'edit'>('list');
   const [selectedFile, setSelectedFile] = useState<LibraryFile | null>(null);
   const [editContent, setEditContent] = useState('');
-  const [isEditing, setIsEditing] = useState(false);
-
-  // 过滤文件
-  const filteredFiles = files.filter(file => 
-    file.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    file.content.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   // 加载文件
   const loadFiles = async () => {
@@ -114,25 +106,16 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const handleFileSelect = (file: LibraryFile) => {
     setSelectedFile(file);
     setEditContent(file.content);
-    setViewMode('preview');
-    setIsEditing(false);
-  };
-
-  // 处理编辑
-  const handleEdit = () => {
-    setIsEditing(true);
     setViewMode('edit');
   };
 
   // 保存编辑
   const handleSaveEdit = async () => {
-    if (!selectedFile || !isEditing) return;
+    if (!selectedFile) return;
     
     try {
       // TODO: 实现保存逻辑
       setSelectedFile({ ...selectedFile, content: editContent });
-      setIsEditing(false);
-      setViewMode('preview');
       toast.success('保存成功');
     } catch (error) {
       console.error('保存失败:', error);
@@ -143,8 +126,6 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   // 取消编辑
   const handleCancelEdit = () => {
     setEditContent(selectedFile?.content || '');
-    setIsEditing(false);
-    setViewMode('preview');
   };
 
   // 导入文件
@@ -160,7 +141,6 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const handleBackToList = () => {
     setViewMode('list');
     setSelectedFile(null);
-    setIsEditing(false);
   };
 
   // 导入新文件
@@ -174,7 +154,6 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
       loadFiles();
       setViewMode('list');
       setSelectedFile(null);
-      setSearchTerm('');
     }
   }, [open, libraryType]);
 
@@ -207,16 +186,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
         {/* 文件列表视图 */}
         {viewMode === 'list' && (
           <>
-            <div className="flex gap-2 mb-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="搜索文件..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
+            <div className="flex justify-end mb-4">
               <Button onClick={handleImportNewFile} variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
                 导入新文件
@@ -226,13 +196,13 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
             <ScrollArea className="flex-1">
               {loading ? (
                 <div className="text-center py-8 text-muted-foreground">加载中...</div>
-              ) : filteredFiles.length === 0 ? (
+              ) : files.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
-                  {files.length === 0 ? '暂无文件' : '没有找到匹配的文件'}
+                  暂无文件
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {filteredFiles.map((file) => (
+                  {files.map((file) => (
                     <div
                       key={file.id}
                       className="border rounded-lg p-3 hover:bg-accent cursor-pointer transition-colors"
@@ -265,8 +235,8 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
           </>
         )}
 
-        {/* 预览视图 */}
-        {viewMode === 'preview' && selectedFile && (
+        {/* 编辑视图 */}
+        {viewMode === 'edit' && selectedFile && (
           <>
             <div className="flex justify-between items-center mb-4">
               <div className="flex items-center gap-2">
@@ -278,41 +248,17 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
                 </span>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={handleEdit}>
-                  <Edit3 className="w-4 h-4 mr-2" />
-                  编辑
+                <Button variant="outline" onClick={handleCancelEdit}>
+                  <X className="w-4 h-4 mr-2" />
+                  重置
+                </Button>
+                <Button variant="outline" onClick={handleSaveEdit}>
+                  <Save className="w-4 h-4 mr-2" />
+                  保存
                 </Button>
                 <Button onClick={handleImport}>
                   <Download className="w-4 h-4 mr-2" />
                   导入
-                </Button>
-              </div>
-            </div>
-            
-            <ScrollArea className="flex-1 border rounded-lg p-4">
-              <div className="whitespace-pre-wrap">{selectedFile.content}</div>
-            </ScrollArea>
-          </>
-        )}
-
-        {/* 编辑视图 */}
-        {viewMode === 'edit' && selectedFile && isEditing && (
-          <>
-            <div className="flex justify-between items-center mb-4">
-              <div className="flex items-center gap-2">
-                <Badge variant="secondary">编辑中</Badge>
-                <span className="text-sm text-muted-foreground">
-                  {selectedFile.name}
-                </span>
-              </div>
-              <div className="flex gap-2">
-                <Button variant="outline" onClick={handleCancelEdit}>
-                  <X className="w-4 h-4 mr-2" />
-                  取消
-                </Button>
-                <Button onClick={handleSaveEdit}>
-                  <Save className="w-4 h-4 mr-2" />
-                  保存
                 </Button>
               </div>
             </div>
