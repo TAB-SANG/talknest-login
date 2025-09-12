@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { Search, Replace, X } from 'lucide-react';
+import { Search, Replace, X, ArrowUp, ArrowDown } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Chapter {
@@ -44,6 +44,8 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
   const [currentIndex, setCurrentIndex] = useState(-1);
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [caseSensitive, setCaseSensitive] = useState(false);
+  const [useRegex, setUseRegex] = useState(false);
+  const [wholeWord, setWholeWord] = useState(false);
 
   // 搜索匹配项
   useEffect(() => {
@@ -54,57 +56,52 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
     }
 
     const results: SearchResult[] = [];
-    const searchValue = caseSensitive ? searchText : searchText.toLowerCase();
     
-    if (searchScope === 'current' && currentChapter) {
-      // 只搜索当前章节
-      const contentValue = caseSensitive ? currentChapter.content : currentChapter.content.toLowerCase();
-      let index = 0;
-      while (index < contentValue.length) {
-        const foundIndex = contentValue.indexOf(searchValue, index);
-        if (foundIndex === -1) break;
-        
-        // 获取上下文
-        const contextStart = Math.max(0, foundIndex - 10);
-        const contextEnd = Math.min(contentValue.length, foundIndex + searchText.length + 10);
-        const contextText = currentChapter.content.substring(contextStart, contextEnd);
-        
-        results.push({
-          chapterId: currentChapter.id,
-          chapterTitle: currentChapter.title,
-          index: foundIndex,
-          text: contextText
-        });
-        index = foundIndex + 1;
-      }
-    } else if (searchScope === 'all') {
-      // 搜索所有章节
-      allChapters.forEach(chapter => {
-        const contentValue = caseSensitive ? chapter.content : chapter.content.toLowerCase();
-        let index = 0;
-        while (index < contentValue.length) {
-          const foundIndex = contentValue.indexOf(searchValue, index);
-          if (foundIndex === -1) break;
-          
-          // 获取上下文
-          const contextStart = Math.max(0, foundIndex - 10);
-          const contextEnd = Math.min(contentValue.length, foundIndex + searchText.length + 10);
-          const contextText = chapter.content.substring(contextStart, contextEnd);
-          
-          results.push({
-            chapterId: chapter.id,
-            chapterTitle: chapter.title,
-            index: foundIndex,
-            text: contextText
-          });
-          index = foundIndex + 1;
+    try {
+      // 创建搜索模式
+      let searchPattern: RegExp;
+      if (useRegex) {
+        const flags = caseSensitive ? 'g' : 'gi';
+        searchPattern = new RegExp(searchText, flags);
+      } else {
+        let escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (wholeWord) {
+          escapedText = `\\b${escapedText}\\b`;
         }
+        const flags = caseSensitive ? 'g' : 'gi';
+        searchPattern = new RegExp(escapedText, flags);
+      }
+
+      const searchChapters = searchScope === 'current' && currentChapter ? [currentChapter] : allChapters;
+      
+      searchChapters.forEach(chapter => {
+        const matches = Array.from(chapter.content.matchAll(searchPattern));
+        matches.forEach(match => {
+          if (match.index !== undefined) {
+            // 获取上下文
+            const contextStart = Math.max(0, match.index - 20);
+            const contextEnd = Math.min(chapter.content.length, match.index + match[0].length + 20);
+            const contextText = chapter.content.substring(contextStart, contextEnd);
+            
+            results.push({
+              chapterId: chapter.id,
+              chapterTitle: chapter.title,
+              index: match.index,
+              text: contextText
+            });
+          }
+        });
       });
+      
+      setSearchResults(results);
+      setCurrentIndex(results.length > 0 ? 0 : -1);
+    } catch (error) {
+      // 正则表达式错误
+      console.error('搜索模式错误:', error);
+      setSearchResults([]);
+      setCurrentIndex(-1);
     }
-    
-    setSearchResults(results);
-    setCurrentIndex(results.length > 0 ? 0 : -1);
-  }, [searchText, searchScope, currentChapter, allChapters, caseSensitive]);
+  }, [searchText, searchScope, currentChapter, allChapters, caseSensitive, useRegex, wholeWord]);
 
   const handleNext = () => {
     if (searchResults.length === 0) return;
@@ -124,69 +121,73 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
     
     if (!chapter) return;
     
-    const newContent = 
-      chapter.content.substring(0, currentResult.index) +
-      replaceText +
-      chapter.content.substring(currentResult.index + searchText.length);
-    
-    onContentChange(chapter.id, newContent);
-    toast.success('替换成功');
+    try {
+      let newContent: string;
+      if (useRegex) {
+        // 正则替换
+        let searchPattern: RegExp;
+        const flags = caseSensitive ? 'g' : 'gi';
+        searchPattern = new RegExp(searchText, flags);
+        newContent = chapter.content.replace(searchPattern, replaceText);
+      } else {
+        // 普通替换
+        let escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (wholeWord) {
+          escapedText = `\\b${escapedText}\\b`;
+        }
+        const flags = caseSensitive ? 'g' : 'gi';
+        const searchPattern = new RegExp(escapedText, flags);
+        newContent = chapter.content.replace(searchPattern, replaceText);
+      }
+      
+      onContentChange(chapter.id, newContent);
+      toast.success('替换成功');
+    } catch (error) {
+      console.error('替换失败:', error);
+      toast.error('替换失败，请检查正则表达式');
+    }
   };
 
   const handleReplaceAll = () => {
     if (searchResults.length === 0 || !searchText) return;
     
     let replacedCount = 0;
-    const searchValue = caseSensitive ? searchText : searchText.toLowerCase();
     
-    if (searchScope === 'current' && currentChapter) {
-      // 只替换当前章节
-      const contentValue = caseSensitive ? currentChapter.content : currentChapter.content.toLowerCase();
-      let newContent = currentChapter.content;
-      
-      // 从后往前替换，避免索引变化问题
-      const currentChapterResults = searchResults.filter(r => r.chapterId === currentChapter.id);
-      for (let i = currentChapterResults.length - 1; i >= 0; i--) {
-        const result = currentChapterResults[i];
-        newContent = 
-          newContent.substring(0, result.index) +
-          replaceText +
-          newContent.substring(result.index + searchText.length);
-        replacedCount++;
+    try {
+      // 创建搜索模式
+      let searchPattern: RegExp;
+      if (useRegex) {
+        const flags = caseSensitive ? 'g' : 'gi';
+        searchPattern = new RegExp(searchText, flags);
+      } else {
+        let escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (wholeWord) {
+          escapedText = `\\b${escapedText}\\b`;
+        }
+        const flags = caseSensitive ? 'g' : 'gi';
+        searchPattern = new RegExp(escapedText, flags);
       }
+
+      const chaptersToReplace = searchScope === 'current' && currentChapter ? [currentChapter] : allChapters;
       
-      onContentChange(currentChapter.id, newContent);
-    } else if (searchScope === 'all') {
-      // 替换所有章节
-      const chapterGroups = new Map<string, SearchResult[]>();
-      searchResults.forEach(result => {
-        if (!chapterGroups.has(result.chapterId)) {
-          chapterGroups.set(result.chapterId, []);
+      chaptersToReplace.forEach(chapter => {
+        const originalContent = chapter.content;
+        const newContent = originalContent.replace(searchPattern, replaceText);
+        
+        if (newContent !== originalContent) {
+          // 计算替换次数
+          const beforeMatches = Array.from(originalContent.matchAll(searchPattern));
+          replacedCount += beforeMatches.length;
+          
+          onContentChange(chapter.id, newContent);
         }
-        chapterGroups.get(result.chapterId)!.push(result);
       });
       
-      chapterGroups.forEach((results, chapterId) => {
-        const chapter = allChapters.find(c => c.id === chapterId);
-        if (!chapter) return;
-        
-        let newContent = chapter.content;
-        
-        // 从后往前替换，避免索引变化问题
-        for (let i = results.length - 1; i >= 0; i--) {
-          const result = results[i];
-          newContent = 
-            newContent.substring(0, result.index) +
-            replaceText +
-            newContent.substring(result.index + searchText.length);
-          replacedCount++;
-        }
-        
-        onContentChange(chapterId, newContent);
-      });
+      toast.success(`已替换 ${replacedCount} 处`);
+    } catch (error) {
+      console.error('批量替换失败:', error);
+      toast.error('批量替换失败，请检查正则表达式');
     }
-    
-    toast.success(`已替换 ${replacedCount} 处`);
   };
 
   const getCurrentMatchText = () => {
@@ -199,6 +200,29 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
     if (currentIndex === -1 || searchResults.length === 0) return null;
     return searchResults[currentIndex];
   };
+
+  // 键盘快捷键处理
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!open) return;
+      
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          handlePrevious();
+        } else {
+          handleNext();
+        }
+      } else if (e.key === 'Escape') {
+        onOpenChange(false);
+      }
+    };
+
+    if (open) {
+      document.addEventListener('keydown', handleKeyDown);
+      return () => document.removeEventListener('keydown', handleKeyDown);
+    }
+  }, [open, searchResults.length]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -258,7 +282,7 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
           </div>
 
           {/* 选项 */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-4">
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -267,6 +291,25 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
                 className="rounded"
               />
               区分大小写
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={wholeWord}
+                onChange={(e) => setWholeWord(e.target.checked)}
+                className="rounded"
+                disabled={useRegex}
+              />
+              全词匹配
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={useRegex}
+                onChange={(e) => setUseRegex(e.target.checked)}
+                className="rounded"
+              />
+              正则表达式
             </label>
           </div>
 
@@ -278,6 +321,7 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
               onClick={handlePrevious}
               disabled={searchResults.length === 0 || disabled}
             >
+              <ArrowUp className="w-3 h-3 mr-1" />
               上一个
             </Button>
             <Button
@@ -286,6 +330,7 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
               onClick={handleNext}
               disabled={searchResults.length === 0 || disabled}
             >
+              <ArrowDown className="w-3 h-3 mr-1" />
               下一个
             </Button>
             <Button
@@ -319,15 +364,23 @@ export const SearchReplaceDialog: React.FC<SearchReplaceDialogProps> = ({
             </div>
           )}
 
-          {/* 统计信息 */}
-          {searchText && (
-            <div className="text-sm text-muted-foreground">
-              {searchResults.length > 0 
-                ? `找到 ${searchResults.length} 处匹配${searchScope === 'all' ? '（跨多个章节）' : ''}`
-                : '未找到匹配内容'
-              }
+          {/* 快捷键提示和统计信息 */}
+          <div className="space-y-2">
+            {searchText && (
+              <div className="text-sm text-muted-foreground">
+                {searchResults.length > 0 
+                  ? `找到 ${searchResults.length} 处匹配${searchScope === 'all' ? '（跨多个章节）' : ''}`
+                  : '未找到匹配内容'
+                }
+              </div>
+            )}
+            
+            <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
+              <div className="font-medium mb-1">快捷键：</div>
+              <div>Enter - 查找下一个 | Shift+Enter - 查找上一个</div>
+              <div>Ctrl+H - 打开查找替换 | Escape - 关闭对话框</div>
             </div>
-          )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

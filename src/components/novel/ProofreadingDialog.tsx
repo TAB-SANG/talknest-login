@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, AlertTriangle, Loader2 } from 'lucide-react';
+import { CheckCircle, AlertTriangle, Loader2, Zap, BookOpen } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 
 interface ProofreadingError {
@@ -33,31 +34,96 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errors, setErrors] = useState<ProofreadingError[]>([]);
   const [currentErrorIndex, setCurrentErrorIndex] = useState(-1);
+  const [useAiProofread, setUseAiProofread] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState(0);
 
   // 基础错别字检测规则
   const basicTypoRules = [
-    { wrong: '的地得', correct: '地', pattern: /([^的地得])的(是|在|有|会|能|可以|应该|必须|要|想|去|来|做|说|看|听|想|知道|觉得|认为)/, type: 'grammar' },
-    { wrong: '在', correct: '再', pattern: /(在)次/, type: 'typo' },
-    { wrong: '再', correct: '在', pattern: /(再)(这里|那里|家里|学校|公司)/, type: 'typo' },
-    { wrong: '做', correct: '作', pattern: /(做)(为|用|者|家|品|业|文)/, type: 'typo' },
-    { wrong: '作', correct: '做', pattern: /(作)(饭|菜|事|工|梦|客)/, type: 'typo' },
-    { wrong: '的', correct: '得', pattern: /(走|跑|说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行)(的)(很|非常|特别|相当|比较|最|更|太|挺|真|好|快|慢|多|少|高|低|大|小|远|近|早|晚|新|旧|美|丑|干净|脏|热|冷|甜|苦|酸|辣|香|臭)/, type: 'grammar' },
-    { wrong: '的', correct: '地', pattern: /(认真|仔细|快速|慢慢|悄悄|静静|默默|轻轻|重重|深深|浅浅|高高|低低|大大|小小|远远|近近|新新|旧旧|美美|丑丑|干干净净|脏脏|热热|冷冷|甜甜|苦苦|酸酸|辣辣|香香|臭臭)(的)(说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行|走|跑|飞|游|爬|跳跃)/, type: 'grammar' },
+    // 的地得用法
+    { wrong: '的', correct: '地', pattern: /(认真|仔细|快速|慢慢|悄悄|静静|默默|轻轻|重重|深深|浅浅|高高|低低|大大|小小|远远|近近|美美|丑丑|干干净净|热热|冷冷|甜甜|苦苦|酸酸|辣辣|香香|臭臭|安静|缓慢|迅速|温柔|粗暴|细心|马虎|专心|随意)(的)(说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行|走|跑|飞|游|爬|跳跃|思考|观察|表达|创作)/, type: 'grammar' },
+    { wrong: '的', correct: '得', pattern: /(走|跑|说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行|思考|观察|表达|创作|完成|开始|结束|继续|停止|进行)(的)(很|非常|特别|相当|比较|最|更|太|挺|真|好|快|慢|多|少|高|低|大|小|远|近|早|晚|新|旧|美|丑|干净|脏|热|冷|甜|苦|酸|辣|香|臭|不错|糟糕|完美|差劲)/, type: 'grammar' },
+    
+    // 在再用法
+    { wrong: '在', correct: '再', pattern: /(在)(次|来|去|见|说|做|想|试|等|看|听|考虑|商量|讨论|研究)/, type: 'typo' },
+    { wrong: '再', correct: '在', pattern: /(再)(这里|那里|家里|学校|公司|办公室|房间|外面|里面|上面|下面|前面|后面|左边|右边|中间|旁边)/, type: 'typo' },
+    
+    // 做作用法
+    { wrong: '做', correct: '作', pattern: /(做)(为|用|者|家|品|业|文|品|风|案|品|战|息|弊|假|梦|罢|乱|废|祟|恶|孽)/, type: 'typo' },
+    { wrong: '作', correct: '做', pattern: /(作)(饭|菜|事|工|梦|客|人|题|操|活|买卖|生意|决定|选择|准备|计划|安排|检查)/, type: 'typo' },
+    
+    // 标点符号错误
+    { wrong: '。', correct: '！', pattern: /[？！]{2,}/, type: 'style' },
+    { wrong: '，', correct: '，', pattern: /[，]{2,}/, type: 'style' },
+    
+    // 重复字词
+    { wrong: '的的', correct: '的', pattern: /(的){2,}/, type: 'typo' },
+    { wrong: '了了', correct: '了', pattern: /(了){2,}/, type: 'typo' },
+    { wrong: '是是', correct: '是', pattern: /(是){2,}/, type: 'typo' },
   ];
 
   // 常见错别字字典
   const commonTypos = [
+    // 音近字错误
     { wrong: '即然', correct: '既然' },
     { wrong: '因该', correct: '应该' },
-    { wrong: '不但', correct: '不但' },
-    { wrong: '不至', correct: '不止' },
+    { wrong: '不止', correct: '不只' },
     { wrong: '松懈', correct: '松懈' },
-    { wrong: '在做', correct: '再做' },
-    { wrong: '在说', correct: '再说' },
-    { wrong: '暂缓', correct: '暂缓' },
-    { wrong: '战胜', correct: '战胜' },
-    { wrong: '赶快', correct: '赶快' },
-    { wrong: '吃惊', correct: '吃惊' }
+    { wrong: '决对', correct: '绝对' },
+    { wrong: '暧昧', correct: '暧昧' },
+    { wrong: '暗然', correct: '黯然' },
+    { wrong: '按装', correct: '安装' },
+    { wrong: '板结', correct: '板结' },
+    { wrong: '报怨', correct: '抱怨' },
+    { wrong: '抱负', correct: '抱负' },
+    { wrong: '倍受', correct: '备受' },
+    { wrong: '必需', correct: '必须' },
+    { wrong: '辩护', correct: '辩护' },
+    { wrong: '变本加利', correct: '变本加厉' },
+    { wrong: '病入膏盲', correct: '病入膏肓' },
+    { wrong: '不径而走', correct: '不胫而走' },
+    { wrong: '不加思索', correct: '不假思索' },
+    { wrong: '不能自己', correct: '不能自已' },
+    { wrong: '不胜其烦', correct: '不胜其烦' },
+    { wrong: '曾今', correct: '曾经' },
+    { wrong: '常年累月', correct: '长年累月' },
+    { wrong: '承前起后', correct: '承前启后' },
+    { wrong: '重蹈复辙', correct: '重蹈覆辙' },
+    { wrong: '穿流不息', correct: '川流不息' },
+    { wrong: '床第之私', correct: '床笫之私' },
+    { wrong: '此地无银', correct: '此地无银' },
+    { wrong: '蹉商', correct: '磋商' },
+    { wrong: '大有稗益', correct: '大有裨益' },
+    { wrong: '带罪力功', correct: '戴罪立功' },
+    { wrong: '淡泊名利', correct: '淡泊名利' },
+    { wrong: '当常识', correct: '当常识' },
+    { wrong: '道歉', correct: '道歉' },
+    { wrong: '的确', correct: '的确' },
+    { wrong: '地杰人灵', correct: '地灵人杰' },
+    { wrong: '颠倒', correct: '颠倒' },
+    { wrong: '点缀', correct: '点缀' },
+    { wrong: '调皮', correct: '调皮' },
+    { wrong: '掉以轻心', correct: '掉以轻心' },
+    { wrong: '吊以轻心', correct: '掉以轻心' },
+    { wrong: '动辙得咎', correct: '动辄得咎' },
+    { wrong: '独当一面', correct: '独当一面' },
+    { wrong: '对答如流', correct: '对答如流' },
+    { wrong: '对薄公堂', correct: '对簿公堂' },
+    { wrong: '恶贯满盈', correct: '恶贯满盈' },
+    { wrong: '发奋图强', correct: '发愤图强' },
+    { wrong: '烦燥', correct: '烦躁' },
+    { wrong: '翻两面三刀', correct: '翻云覆雨' },
+    { wrong: '飞扬拔扈', correct: '飞扬跋扈' },
+    { wrong: '分道扬镖', correct: '分道扬镳' },
+    { wrong: '愤世疾俗', correct: '愤世嫉俗' },
+    { wrong: '锋芒毕露', correct: '锋芒毕露' },
+    { wrong: '甘败下风', correct: '甘拜下风' },
+    { wrong: '甘之如怡', correct: '甘之如饴' },
+    { wrong: '竿头直上', correct: '竿头直上' },
+    { wrong: '高屋建瓴', correct: '高屋建瓴' },
+    { wrong: '功亏一匮', correct: '功亏一篑' },
+    { wrong: '鬼域伎俩', correct: '鬼蜮伎俩' },
+    { wrong: '汗流夹背', correct: '汗流浃背' },
+    { wrong: '和霭可亲', correct: '和蔼可亲' }
   ];
 
   // 执行校对
@@ -67,39 +133,47 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     setIsAnalyzing(true);
     setErrors([]);
     setCurrentErrorIndex(-1);
+    setAnalysisProgress(0);
 
     try {
       const foundErrors: ProofreadingError[] = [];
+      let progress = 0;
 
       // 基础规则检测
+      setAnalysisProgress(20);
+      progress = 20;
+      
       basicTypoRules.forEach((rule, ruleIndex) => {
         const matches = Array.from(content.matchAll(new RegExp(rule.pattern, 'g')));
         matches.forEach((match) => {
           if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 10);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 10);
+            const contextStart = Math.max(0, match.index - 20);
+            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
             const context = content.substring(contextStart, contextEnd);
             
             foundErrors.push({
-              type: rule.type as 'typo' | 'grammar',
+              type: rule.type as 'typo' | 'grammar' | 'style',
               text: match[0],
-              suggestion: match[0].replace(match[1], rule.correct),
+              suggestion: match[0].replace(match[1] || match[0], rule.correct),
               position: match.index,
               context: context,
-              severity: 'medium'
+              severity: rule.type === 'style' ? 'low' : 'medium'
             });
           }
         });
+        progress = 20 + (ruleIndex / basicTypoRules.length) * 30;
+        setAnalysisProgress(progress);
       });
 
       // 常见错别字检测
-      commonTypos.forEach((typo) => {
+      setAnalysisProgress(50);
+      commonTypos.forEach((typo, typoIndex) => {
         const regex = new RegExp(typo.wrong, 'g');
         const matches = Array.from(content.matchAll(regex));
         matches.forEach((match) => {
           if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 10);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 10);
+            const contextStart = Math.max(0, match.index - 20);
+            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
             const context = content.substring(contextStart, contextEnd);
             
             foundErrors.push({
@@ -112,18 +186,74 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             });
           }
         });
+        progress = 50 + (typoIndex / commonTypos.length) * 30;
+        setAnalysisProgress(progress);
       });
 
-      // 按位置排序
-      foundErrors.sort((a, b) => a.position - b.position);
+      // 其他检测
+      setAnalysisProgress(80);
       
-      setErrors(foundErrors);
-      setCurrentErrorIndex(foundErrors.length > 0 ? 0 : -1);
+      // 检测重复标点
+      const punctuationPattern = /[。！？，；：""''（）【】《》〈〉「」『』]{2,}/g;
+      const punctuationMatches = Array.from(content.matchAll(punctuationPattern));
+      punctuationMatches.forEach((match) => {
+        if (match.index !== undefined) {
+          const contextStart = Math.max(0, match.index - 20);
+          const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+          const context = content.substring(contextStart, contextEnd);
+          
+          foundErrors.push({
+            type: 'style',
+            text: match[0],
+            suggestion: match[0].charAt(0),
+            position: match.index,
+            context: context,
+            severity: 'low'
+          });
+        }
+      });
+
+      // 检测空格问题（中文文本中的多余空格）
+      const spacePattern = /[\u4e00-\u9fff]\s+[\u4e00-\u9fff]/g;
+      const spaceMatches = Array.from(content.matchAll(spacePattern));
+      spaceMatches.forEach((match) => {
+        if (match.index !== undefined) {
+          const contextStart = Math.max(0, match.index - 20);
+          const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+          const context = content.substring(contextStart, contextEnd);
+          
+          foundErrors.push({
+            type: 'style',
+            text: match[0],
+            suggestion: match[0].replace(/\s+/g, ''),
+            position: match.index,
+            context: context,
+            severity: 'low'
+          });
+        }
+      });
+
+      setAnalysisProgress(100);
+
+      // 如果启用AI校对
+      if (useAiProofread && foundErrors.length === 0) {
+        // 这里可以集成AI校对功能
+        toast.info('AI校对功能开发中...');
+      }
+
+      // 按位置排序并去重
+      const uniqueErrors = foundErrors.filter((error, index, self) => 
+        index === self.findIndex(e => e.position === error.position && e.text === error.text)
+      );
+      uniqueErrors.sort((a, b) => a.position - b.position);
       
-      if (foundErrors.length === 0) {
-        toast.success('未发现错别字！');
+      setErrors(uniqueErrors);
+      setCurrentErrorIndex(uniqueErrors.length > 0 ? 0 : -1);
+      
+      if (uniqueErrors.length === 0) {
+        toast.success('恭喜！未发现明显错误');
       } else {
-        toast.info(`发现 ${foundErrors.length} 个可能的错误`);
+        toast.info(`发现 ${uniqueErrors.length} 个可能的问题`);
       }
       
     } catch (error) {
@@ -131,6 +261,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       toast.error('校对过程中出现错误');
     } finally {
       setIsAnalyzing(false);
+      setAnalysisProgress(0);
     }
   };
 
@@ -220,42 +351,88 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         </DialogHeader>
         
         <div className="space-y-4">
-          {/* 操作按钮 */}
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              onClick={performProofreading}
-              disabled={!content || disabled || isAnalyzing}
-            >
-              {isAnalyzing ? (
-                <>
-                  <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                  检测中...
-                </>
-              ) : (
-                '重新检测'
-              )}
-            </Button>
-            {errors.length > 0 && (
+          {/* 操作按钮和选项 */}
+          <div className="space-y-3">
+            <div className="flex gap-2">
               <Button
                 size="sm"
-                variant="secondary"
-                onClick={applyAllFixes}
-                disabled={disabled}
+                onClick={performProofreading}
+                disabled={!content || disabled || isAnalyzing}
               >
-                修复全部
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    检测中...
+                  </>
+                ) : (
+                  <>
+                    <BookOpen className="w-3 h-3 mr-1" />
+                    重新检测
+                  </>
+                )}
               </Button>
+              {errors.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={applyAllFixes}
+                  disabled={disabled}
+                >
+                  修复全部
+                </Button>
+              )}
+            </div>
+
+            {/* AI校对选项 */}
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={useAiProofread}
+                  onChange={(e) => setUseAiProofread(e.target.checked)}
+                  className="rounded"
+                />
+                <Zap className="w-3 h-3" />
+                启用AI智能校对（开发中）
+              </label>
+            </div>
+
+            {/* 进度条 */}
+            {isAnalyzing && (
+              <div className="space-y-1">
+                <Progress value={analysisProgress} className="h-2" />
+                <div className="text-xs text-muted-foreground">
+                  校对进度: {Math.round(analysisProgress)}%
+                </div>
+              </div>
             )}
           </div>
 
-          {/* 错误统计 */}
-          <div className="text-sm text-muted-foreground">
-            {isAnalyzing ? (
-              '正在检测错别字...'
-            ) : errors.length > 0 ? (
-              `发现 ${errors.length} 个可能的错误`
-            ) : (
-              '未发现错误'
+          {/* 错误统计和类型分布 */}
+          <div className="space-y-2">
+            <div className="text-sm text-muted-foreground">
+              {isAnalyzing ? (
+                '正在检测错别字和语法问题...'
+              ) : errors.length > 0 ? (
+                `发现 ${errors.length} 个可能的问题`
+              ) : (
+                '未发现问题'
+              )}
+            </div>
+
+            {/* 错误类型统计 */}
+            {errors.length > 0 && !isAnalyzing && (
+              <div className="flex gap-4 text-xs">
+                <span className="text-red-600">
+                  错别字: {errors.filter(e => e.type === 'typo').length}
+                </span>
+                <span className="text-yellow-600">
+                  语法: {errors.filter(e => e.type === 'grammar').length}
+                </span>
+                <span className="text-blue-600">
+                  格式: {errors.filter(e => e.type === 'style').length}
+                </span>
+              </div>
             )}
           </div>
 
@@ -306,7 +483,19 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
           {!isAnalyzing && errors.length === 0 && content && (
             <div className="text-center py-8 text-muted-foreground">
               <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-              <p>文本校对完成，未发现错误！</p>
+              <p className="text-lg font-medium text-green-600 mb-2">校对完成！</p>
+              <p>未发现明显的错别字或语法问题</p>
+              <div className="mt-4 text-xs bg-green-50 p-3 rounded-lg">
+                <p>已检查：基础语法规则、常见错别字、标点符号、格式问题</p>
+              </div>
+            </div>
+          )}
+
+          {/* 帮助信息 */}
+          {!isAnalyzing && errors.length === 0 && !content && (
+            <div className="text-center py-8 text-muted-foreground">
+              <BookOpen className="w-12 h-12 mx-auto mb-2" />
+              <p>请先选择章节内容进行校对</p>
             </div>
           )}
         </div>

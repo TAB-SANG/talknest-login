@@ -425,6 +425,7 @@ const NovelDetail = () => {
   // 键盘快捷键
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // 编辑模式下的快捷键
       if (editingChapterId && (e.ctrlKey || e.metaKey)) {
         if (e.key === 'z' && !e.shiftKey) {
           e.preventDefault();
@@ -432,18 +433,41 @@ const NovelDetail = () => {
         } else if ((e.key === 'y') || (e.key === 'z' && e.shiftKey)) {
           e.preventDefault();
           handleRedo();
+        } else if (e.key === 's') {
+          e.preventDefault();
+          handleSaveEdit();
+        } else if (e.key === 'h') {
+          e.preventDefault();
+          setSearchReplaceOpen(true);
+        } else if (e.key === 'j') {
+          e.preventDefault();
+          setProofreadingOpen(true);
         }
       }
       
-      // ESC key to exit fullscreen
-      if (e.key === 'Escape' && isFullscreen) {
-        setIsFullscreen(false);
+      // 全局快捷键
+      if (e.ctrlKey || e.metaKey) {
+        if (e.key === 'n' && !editingChapterId) {
+          e.preventDefault();
+          handleAddChapter();
+        }
+      }
+      
+      // ESC key to exit fullscreen or close dialogs
+      if (e.key === 'Escape') {
+        if (isFullscreen) {
+          setIsFullscreen(false);
+        } else if (searchReplaceOpen) {
+          setSearchReplaceOpen(false);
+        } else if (proofreadingOpen) {
+          setProofreadingOpen(false);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingChapterId, historyIndex, history, isFullscreen]);
+  }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen]);
 
   return (
     <div className="h-screen flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
@@ -518,6 +542,7 @@ const NovelDetail = () => {
             className="h-6 px-2 text-xs"
             onClick={() => setSearchReplaceOpen(true)}
             disabled={!editingChapterId}
+            title="查找替换 (Ctrl+H)"
           >
             <SearchIcon className="w-3 h-3 mr-1" />
             查找替换
@@ -782,7 +807,7 @@ const NovelDetail = () => {
                   variant="ghost" 
                   size="sm" 
                   className="h-8 w-8 p-0"
-                  title="校对"
+                  title="智能校对 (Ctrl+J)"
                   onClick={() => setProofreadingOpen(true)}
                   disabled={!editingChapterId}
                 >
@@ -830,13 +855,18 @@ const NovelDetail = () => {
 
       {/* 底部状态栏 - 固定在页面底部 */}
       {!isFullscreen && (
-        <div className={`fixed bottom-0 left-0 right-0 h-8 border-t flex items-center justify-center px-4 text-xs ${
+        <div className={`fixed bottom-0 left-0 right-0 h-8 border-t flex items-center justify-between px-4 text-xs ${
           backgroundSettings.darkMode ? 'bg-gray-700/80 border-gray-600 text-gray-300' : 'bg-gray-50/80 border-gray-200 text-gray-600'
         }`}>
           <div className="flex items-center gap-6">
             <span>计划：6400字</span>
             <span>已创作：<span className="font-medium">{wordCount}</span>字</span>
             <span>剩余：<span className="font-medium">{Math.max(0, 6400 - wordCount)}</span>字</span>
+          </div>
+          
+          {/* 快捷键提示 */}
+          <div className="text-xs text-muted-foreground">
+            快捷键: Ctrl+H 查找替换 | Ctrl+J 校对 | Ctrl+S 保存 | Ctrl+N 新建章节
           </div>
         </div>
       )}
