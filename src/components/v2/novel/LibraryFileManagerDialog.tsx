@@ -44,18 +44,29 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
       let loadedFiles: LibraryFile[] = [];
       switch (libraryType) {
         case 'outline':
-        case 'detailed':
-          const rules = await SimpleRuleService.getAllRules(libraryType);
-          loadedFiles = rules.map(rule => ({
+          // 从大纲库加载大纲文件
+          const outlineRules = await SimpleRuleService.getAllRules('outline');
+          loadedFiles = outlineRules.map(rule => ({
             id: rule.id,
             name: rule.name,
             content: rule.content,
             createdAt: new Date(rule.createdAt),
-            type: libraryType
+            type: 'outline'
           }));
           break;
-        case 'material':
+        case 'detailed':
+          // 从细纲库加载细纲文件
+          const detailedRules = await SimpleRuleService.getAllRules('detailed');
+          loadedFiles = detailedRules.map(rule => ({
+            id: rule.id,
+            name: rule.name,
+            content: rule.content,
+            createdAt: new Date(rule.createdAt),
+            type: 'detailed'
+          }));
+          break;
         case 'chapter':
+          // 从章纲库加载章纲文件
           const chapterOutlines = await ChapterOutlineService.getAllFiles();
           loadedFiles = chapterOutlines.map(outline => ({
             id: outline.id,
@@ -65,9 +76,26 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
             type: 'chapter'
           }));
           break;
+        case 'material':
+          // 从素材库加载素材文件（暂时使用章纲服务作为占位符）
+          // TODO: 创建专门的素材服务
+          const materialFiles = await ChapterOutlineService.getAllFiles();
+          loadedFiles = materialFiles.map(outline => ({
+            id: outline.id,
+            name: `[素材] ${outline.name}`,
+            content: outline.textContent || '',
+            createdAt: new Date(outline.createdAt),
+            type: 'material'
+          }));
+          break;
         case 'summary':
+          // 从摘要库加载摘要文件
+          // TODO: 实现摘要服务
+          loadedFiles = [];
+          break;
         case 'imitation':
-          // TODO: 实现摘要和仿写的数据加载
+          // 从仿写库加载仿写文件
+          // TODO: 实现仿写服务
           loadedFiles = [];
           break;
       }
