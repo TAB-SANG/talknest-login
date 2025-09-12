@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -6,6 +5,7 @@ import { useTokenCount } from '@/hooks/useTokenCount';
 import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
+import { formatPrompt } from '@/utils/promptFormatter';
 
 interface APIResponse {
   summary?: string;
@@ -92,6 +92,16 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     }
   };
 
+  // 发送调试事件
+  const sendDebugEvent = (type: 'request' | 'response', url: string, data: any, formattedPrompt?: any) => {
+    if (settings?.isDebugMode) {
+      const event = new CustomEvent('api-debug-log', {
+        detail: { type, url, data, formattedPrompt }
+      });
+      window.dispatchEvent(event);
+    }
+  };
+
   const generateSummary = async (novelId: string, contexts: any[] = []): Promise<string> => {
     if (!user) {
       toast.error('请先登录');
@@ -150,17 +160,38 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         ).join('\n');
       }
 
+      // 构建上下文数据
+      const contextData = {
+        '被摘要内容': allChaptersContent,
+        '小说内容': novel.summary || '',
+        ...(contextContent && { '额外上下文': contextContent })
+      };
+
+      // 格式化提示词
+      const formattedPrompt = formatPrompt(
+        'summary',
+        settings?.summaryPrompt || '',
+        contextData,
+        `请为以下小说内容生成摘要`
+      );
+
+      const requestData = {
+        content: allChaptersContent,
+        lastSummary: novel.summary || '',
+        userId: user.id,
+        summaryPrompt: settings?.summaryPrompt,
+        summaryContext: settings?.summaryContext,
+        additionalContext: contextContent,
+        formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
+      };
+
+      // 发送调试事件
+      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          content: allChaptersContent,
-          lastSummary: novel.summary || '',
-          userId: user.id,
-          summaryPrompt: settings?.summaryPrompt,
-          summaryContext: settings?.summaryContext,
-          additionalContext: contextContent
-        })
+        body: JSON.stringify(requestData)
       });
 
       console.log('摘要AI响应状态:', response.status, response.statusText);
@@ -187,6 +218,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
+      sendDebugEvent('response', apiUrl, data);
 
       if (data.summary) {
         // 使用传入的更新函数来更新摘要
@@ -272,18 +304,39 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         ).join('\n');
       }
 
+      // 构建上下文数据
+      const contextData = {
+        '小说内容': novel.summary || '',
+        '章纲': getLastChapterContent(novel),
+        ...(contextContent && { '额外上下文': contextContent })
+      };
+
+      // 格式化提示词
+      const formattedPrompt = formatPrompt(
+        'writing',
+        settings?.writingPrompt || '',
+        contextData,
+        prompt
+      );
+
+      const requestData = {
+        prompt,
+        summary: novel.summary,
+        lastChapter: getLastChapterContent(novel),
+        userId: user.id,
+        writingPrompt: settings?.writingPrompt,
+        writingContext: settings?.writingContext,
+        additionalContext: contextContent,
+        formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
+      };
+
+      // 发送调试事件
+      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          prompt,
-          summary: novel.summary,
-          lastChapter: getLastChapterContent(novel),
-          userId: user.id,
-          writingPrompt: settings?.writingPrompt,
-          writingContext: settings?.writingContext,
-          additionalContext: contextContent
-        })
+        body: JSON.stringify(requestData)
       });
 
       console.log('写作AI响应状态:', response.status);
@@ -304,6 +357,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
+      sendDebugEvent('response', apiUrl, data);
 
       if (data.content) {
         console.log('章节内容生成成功，字符数:', data.content.length);
@@ -379,16 +433,35 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         contextsCount: contexts?.length || 0
       });
 
+      // 构建上下文数据
+      const contextData = {
+        ...(contextContent && { '额外上下文': contextContent })
+      };
+
+      // 格式化提示词
+      const formattedPrompt = formatPrompt(
+        'tags',
+        settings?.tagsPrompt || '',
+        contextData,
+        prompt
+      );
+
+      const requestData = {
+        prompt,
+        userId: user.id,
+        tagsPrompt: settings?.tagsPrompt,
+        tagsContext: settings?.tagsContext,
+        additionalContext: contextContent,
+        formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
+      };
+
+      // 发送调试事件
+      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers,
-        body: JSON.stringify({
-          prompt,
-          userId: user.id,
-          tagsPrompt: settings?.tagsPrompt,
-          tagsContext: settings?.tagsContext,
-          additionalContext: contextContent
-        })
+        body: JSON.stringify(requestData)
       });
 
       console.log('标签AI响应状态:', response.status);
@@ -409,6 +482,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
+      sendDebugEvent('response', apiUrl, data);
 
       if (data.tags && Array.isArray(data.tags)) {
         console.log('标签维度生成成功，数量:', data.tags.length);

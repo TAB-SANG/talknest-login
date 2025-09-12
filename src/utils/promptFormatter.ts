@@ -1,6 +1,31 @@
 import { FormattedPrompt, ContextLabel, DebugInfo } from '@/types/settings';
 
 /**
+ * 格式化完整的提示词
+ */
+export function formatPrompt(
+  aiFunction: string,
+  systemPrompt: string,
+  contextData: Record<string, string>,
+  userPrompt: string
+): FormattedPrompt {
+  // 将contextData转换为标准格式
+  const contextSections = Object.entries(contextData)
+    .filter(([_, content]) => content && content.trim() !== '')
+    .map(([label, content], index) => ({
+      label: label as ContextLabel,
+      content,
+      priority: index + 1
+    }));
+
+  return {
+    systemMessage: systemPrompt,
+    contextSections,
+    userMessage: userPrompt
+  };
+}
+
+/**
  * 提示词格式化工具类
  */
 export class PromptFormatter {
@@ -115,18 +140,18 @@ export class PromptFormatter {
     // 系统消息部分
     if (formattedPrompt.systemMessage.trim()) {
       debugText += '🤖 系统消息 (System Message)\n';
-      debugText += '=' .repeat(50) + '\n';
+      debugText += '='.repeat(50) + '\n';
       debugText += formattedPrompt.systemMessage + '\n\n';
     }
 
     // 上下文部分
     if (formattedPrompt.contextSections.length > 0) {
       debugText += '📚 上下文环境 (Context Sections)\n';
-      debugText += '=' .repeat(50) + '\n';
+      debugText += '='.repeat(50) + '\n';
       
       formattedPrompt.contextSections.forEach((section, index) => {
         debugText += `${index + 1}. 【${section.label}】 (优先级: ${section.priority})\n`;
-        debugText += '-' .repeat(30) + '\n';
+        debugText += '-'.repeat(30) + '\n';
         debugText += section.content + '\n\n';
       });
     }
@@ -134,7 +159,7 @@ export class PromptFormatter {
     // 用户消息部分
     if (formattedPrompt.userMessage.trim()) {
       debugText += '👤 用户要求 (User Message) - ⭐ 最高优先级\n';
-      debugText += '=' .repeat(50) + '\n';
+      debugText += '='.repeat(50) + '\n';
       debugText += formattedPrompt.userMessage + '\n\n';
     }
 
