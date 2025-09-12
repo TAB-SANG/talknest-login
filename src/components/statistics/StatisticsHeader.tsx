@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Info, Book, ChevronDown } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useNovel } from '@/contexts/NovelContext';
 import { useNavigate } from 'react-router-dom';
-import NovelSelectionDialog from '@/components/dashboard/NovelSelectionDialog';
 
 export const StatisticsHeader: React.FC = () => {
   const currentTime = new Date().toLocaleTimeString('zh-CN', { 
@@ -14,17 +14,9 @@ export const StatisticsHeader: React.FC = () => {
   
   const { novels, currentNovel, selectNovel } = useNovel();
   const navigate = useNavigate();
-  const [showNovelDialog, setShowNovelDialog] = useState(false);
 
   const handleSelectNovel = (novelId: string) => {
     selectNovel(novelId);
-    setShowNovelDialog(false);
-  };
-
-  const handleViewNovel = () => {
-    if (currentNovel) {
-      navigate(`/novel/${currentNovel.id}`);
-    }
   };
 
   return (
@@ -40,18 +32,26 @@ export const StatisticsHeader: React.FC = () => {
           
           <div className="text-right">
             <div className="bg-white rounded-lg border p-3 min-w-[140px]">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowNovelDialog(true)}
-                className="w-full h-auto p-1 flex items-center justify-between text-muted-foreground hover:text-foreground"
-              >
-                <span className="text-xs">书籍</span>
-                <span className="text-xs">{currentNovel ? currentNovel.title : '天下第一深客'}</span>
-                <ChevronDown className="h-3 w-3" />
-              </Button>
+              <div className="mb-3">
+                <label className="text-xs text-muted-foreground block mb-1">选择小说：</label>
+                <Select
+                  value={currentNovel?.id || ''}
+                  onValueChange={handleSelectNovel}
+                >
+                  <SelectTrigger className="w-full h-8 text-xs">
+                    <SelectValue placeholder="选择小说" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {novels.map((novel) => (
+                      <SelectItem key={novel.id} value={novel.id} className="text-xs">
+                        {novel.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               
-              <div className="mt-2 flex flex-col items-center">
+              <div className="flex flex-col items-center">
                 <div className="w-16 h-20 bg-gradient-to-b from-blue-400 to-blue-600 rounded border overflow-hidden mb-2">
                   {currentNovel ? (
                     <div className="w-full h-full flex items-center justify-center text-white text-xs font-bold">
@@ -83,13 +83,6 @@ export const StatisticsHeader: React.FC = () => {
           </p>
         </div>
       </div>
-
-      <NovelSelectionDialog
-        isOpen={showNovelDialog}
-        onClose={() => setShowNovelDialog(false)}
-        novels={novels}
-        onSelectNovel={handleSelectNovel}
-      />
     </>
   );
 };
