@@ -39,7 +39,10 @@ export const GoalSettingPanel: React.FC<GoalSettingPanelProps> = ({
       
 
       {/* 月目标 */}
-      
+      <Card>
+        
+        
+      </Card>
 
       {/* 进度统计 */}
       <Card>
