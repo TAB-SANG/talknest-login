@@ -40,6 +40,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const [viewMode, setViewMode] = useState<'list' | 'edit' | 'import'>('list');
   const [selectedFile, setSelectedFile] = useState<LibraryFile | null>(null);
   const [editContent, setEditContent] = useState('');
+  const [importedFiles, setImportedFiles] = useState<string[]>([]); // 已导入文件的ID列表
 
   // 加载文件
   const loadFiles = async () => {
@@ -212,6 +213,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const handleSelectFromImport = (file: LibraryFile) => {
     if (onImport) {
       onImport(file.content);
+      setImportedFiles(prev => [...prev, file.id]); // 记录已导入文件
       toast.success('导入成功');
       onOpenChange(false);
     } else {
@@ -226,6 +228,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
       loadFiles();
       setViewMode('list');
       setSelectedFile(null);
+      setImportedFiles([]); // 重置已导入文件列表
     }
   }, [open, libraryType]);
   return <Dialog open={open} onOpenChange={onOpenChange}>
@@ -294,14 +297,9 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
                 </span>
               </div>
               <div className="flex gap-2">
-                
                 <Button variant="outline" onClick={handleSaveEdit}>
                   <Save className="w-4 h-4 mr-2" />
                   保存
-                </Button>
-                <Button onClick={handleImport}>
-                  <Download className="w-4 h-4 mr-2" />
-                  导入
                 </Button>
               </div>
             </div>
@@ -316,10 +314,10 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
             </div>
 
             <ScrollArea className="flex-1">
-              {loading ? <div className="text-center py-8 text-muted-foreground">加载中...</div> : files.length === 0 ? <div className="text-center py-8 text-muted-foreground">
-                  暂无文件
+              {loading ? <div className="text-center py-8 text-muted-foreground">加载中...</div> : files.filter(file => !importedFiles.includes(file.id)).length === 0 ? <div className="text-center py-8 text-muted-foreground">
+                  暂无可导入文件
                 </div> : <div className="space-y-2">
-                  {files.map(file => <div key={file.id} className="border rounded-lg p-3 hover:bg-accent cursor-pointer transition-colors" onClick={() => handleSelectFromImport(file)}>
+                  {files.filter(file => !importedFiles.includes(file.id)).map(file => <div key={file.id} className="border rounded-lg p-3 hover:bg-accent cursor-pointer transition-colors" onClick={() => handleSelectFromImport(file)}>
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <h3 className="font-medium mb-1">{file.name}</h3>
