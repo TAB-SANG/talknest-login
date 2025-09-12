@@ -214,8 +214,8 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
     if (onImport) {
       onImport(file.content);
       setImportedFiles(prev => [...prev, file.id]); // 记录已导入文件
-      toast.success('导入成功');
-      onOpenChange(false);
+      toast.success(`已导入：${file.name}`);
+      // 不关闭窗口，保持在导入模式继续选择
     } else {
       // 如果没有导入回调，则直接查看文件
       setSelectedFile(file);
@@ -310,7 +310,9 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
         {/* 导入选择视图 */}
         {viewMode === 'import' && <>
             <div className="mb-4">
-              <p className="text-sm text-muted-foreground">请选择要导入的文件：</p>
+              <p className="text-sm text-muted-foreground">
+                请选择要导入的文件 {importedFiles.length > 0 && `(已导入 ${importedFiles.length} 个文件)`}：
+              </p>
             </div>
 
             <ScrollArea className="flex-1">
