@@ -1,13 +1,16 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { V2Sidebar } from './V2Sidebar';
 import { V2Header } from './V2Header';
 import { Settings, Cloud } from 'lucide-react';
+import { DeveloperModePanel } from '@/components/debug/DeveloperModePanel';
 
 interface V2LayoutProps {
   children: React.ReactNode;
 }
 
 export const V2Layout: React.FC<V2LayoutProps> = ({ children }) => {
+  const [isDeveloperModeOpen, setIsDeveloperModeOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-background">
       <V2Header />
@@ -23,7 +26,10 @@ export const V2Layout: React.FC<V2LayoutProps> = ({ children }) => {
       {/* 固定在屏幕左下角的工具按钮 */}
       <div className="fixed bottom-0 left-0 p-4 z-50">
         <div className="flex flex-col-reverse gap-2">
-          <button className="px-3 py-2 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30">
+          <button 
+            onClick={() => setIsDeveloperModeOpen(true)}
+            className="px-3 py-2 text-xs text-muted-foreground/80 hover:text-muted-foreground rounded-md bg-muted/20 hover:bg-muted/40 transition-all duration-200 flex items-center gap-2 border border-border/30"
+          >
             <Settings className="w-3.5 h-3.5" />
             开发者模式
           </button>
@@ -33,6 +39,12 @@ export const V2Layout: React.FC<V2LayoutProps> = ({ children }) => {
           </button>
         </div>
       </div>
+
+      {/* 开发者模式面板 */}
+      <DeveloperModePanel 
+        isOpen={isDeveloperModeOpen}
+        onClose={() => setIsDeveloperModeOpen(false)}
+      />
     </div>
   );
 };

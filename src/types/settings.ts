@@ -65,7 +65,7 @@ export interface DebugInfo {
 /**
  * 默认系统提示词配置
  */
-const DEFAULT_SYSTEM_PROMPTS = {
+export const DEFAULT_SYSTEM_PROMPTS = {
   writing: `你是一个专业的小说写作助手。你的任务是根据提供的上下文和用户要求创作高质量的小说内容。请始终遵循用户的具体要求，保持故事的连贯性和角色的一致性。`,
   
   summary: `你是一个专业的小说摘要专家。你的任务是根据提供的小说内容生成准确、简洁且全面的摘要。摘要应该包含主要情节、关键人物和重要转折点。`,
