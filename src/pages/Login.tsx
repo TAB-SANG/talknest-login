@@ -47,7 +47,7 @@ const Login = () => {
 
   useEffect(() => {
     if (user) {
-      navigate('/dashboard', { replace: true });
+      navigate('/', { replace: true });
     }
   }, [user, navigate]);
 
@@ -65,7 +65,7 @@ const Login = () => {
     try {
       await login(email, password);
       toast.success('登录成功');
-      navigate('/dashboard', { replace: true });
+      navigate('/', { replace: true });
     } catch (error) {
       // 已在useAuth中处理
     } finally {
