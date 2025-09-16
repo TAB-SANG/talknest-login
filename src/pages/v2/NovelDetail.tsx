@@ -857,7 +857,26 @@ const NovelDetail = () => {
                 <MaterialPanel novelId={novel.id} />
                 <SummaryPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
                 <ImitationPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
-                <PolishPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
+                <PolishPanel 
+                  novelId={novel.id} 
+                  currentChapterId={selectedChapterId || editingChapterId || undefined}
+                  chapterContent={editingChapterId ? editingContent : selectedChapter?.content || ''}
+                  onUpdateContent={(newContent) => {
+                    if (editingChapterId) {
+                      setEditingContent(newContent);
+                      // 添加到历史记录
+                      if (history[historyIndex] !== newContent) {
+                        const newHistory = history.slice(0, historyIndex + 1);
+                        newHistory.push(newContent);
+                        setHistory(newHistory);
+                        setHistoryIndex(newHistory.length - 1);
+                      }
+                    } else if (selectedChapter) {
+                      // 如果是查看模式，直接更新章节内容
+                      updateChapter(novel.id, selectedChapter.id, selectedChapter.title, newContent);
+                    }
+                  }}
+                />
               </div>
             </div>
           )}
