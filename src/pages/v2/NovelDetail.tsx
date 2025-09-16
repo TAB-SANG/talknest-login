@@ -284,6 +284,16 @@ const NovelDetail = () => {
       setHistory(prev => [...prev.slice(0, historyIndex + 1), formattedContent]);
       setHistoryIndex(prev => prev + 1);
       toast.success('排版完成');
+    } else if (selectedChapter) {
+      // 如果是查看模式，应用格式后进入编辑模式
+      setEditingChapterId(selectedChapter.id);
+      setEditingTitle(selectedChapter.title);
+      setEditingContent(formattedContent);
+      setSelectedChapterId(null);
+      // 初始化历史记录
+      setHistory([formattedContent]);
+      setHistoryIndex(0);
+      toast.success('排版完成，已进入编辑模式');
     }
   };
 
@@ -708,14 +718,16 @@ const NovelDetail = () => {
 
             {/* 编辑内容区 */}
             <div 
-              className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : 'h-full'}`}
+              className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
               style={{
                 backgroundColor: getBackgroundColor()
               }}
             >
               {editingChapterId ? (
                 <div className="flex-1 overflow-auto" style={{ 
-                  padding: isFullscreen ? '60px 15%' : '20px 20px 100px 20px'
+                  padding: isFullscreen ? '60px 15%' : '20px 20px 100px 20px',
+                  maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
+                  margin: isFullscreen ? '0 auto' : '0 auto'
                 }}>
                   <Textarea
                     value={editingContent}
