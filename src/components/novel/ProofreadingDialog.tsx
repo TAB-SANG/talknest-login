@@ -61,6 +61,30 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     { wrong: '曾今', correct: '曾经' }
   ];
 
+  // 计算文本相似度
+  const calculateTextSimilarity = (text1: string, text2: string): number => {
+    if (text1 === text2) return 1;
+    
+    const len1 = text1.length;
+    const len2 = text2.length;
+    const maxLen = Math.max(len1, len2);
+    
+    if (maxLen === 0) return 1;
+    
+    // 简单的相似度计算：基于字符差异
+    let differences = 0;
+    const minLen = Math.min(len1, len2);
+    
+    for (let i = 0; i < minLen; i++) {
+      if (text1[i] !== text2[i]) {
+        differences++;
+      }
+    }
+    
+    differences += Math.abs(len1 - len2);
+    return 1 - (differences / maxLen);
+  };
+
   // AI校对功能
   const performAiProofreading = async (text: string) => {
     if (!user) {
@@ -72,9 +96,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       const { data, error } = await supabase.functions.invoke('jiaodui_ai', {
         body: {
           content: text,
-          proofreadingType: 'comprehensive',
+          proofreadingType: 'conservative',
           userId: user.id,
-          additionalRequirements: '请检查错别字、语法错误、标点符号使用和文本流畅性'
+          additionalRequirements: '请保守地校对，只修正明显的错别字和语法错误，保持原文风格和表达方式不变。如无明显错误请保持原文不变。'
         }
       });
 
@@ -112,8 +136,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       // 检测常见错别字 - 使用词边界确保准确匹配
       setAnalysisProgress(20);
       commonTypos.forEach((typo, typoIndex) => {
-        // 使用词边界模式，避免误匹配
-        const regex = new RegExp(`(?<![\\u4e00-\\u9fff])${typo.wrong}(?![\\u4e00-\\u9fff])`, 'g');
+        // 使用精确匹配，避免误匹配
+        const regex = new RegExp(typo.wrong, 'g');
         const matches = Array.from(content.matchAll(regex));
         matches.forEach((match) => {
           if (match.index !== undefined) {
@@ -131,46 +155,13 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             });
           }
         });
-        progress = 20 + (typoIndex / commonTypos.length) * 30;
+        progress = 20 + (typoIndex / commonTypos.length) * 50;
         setAnalysisProgress(progress);
       });
 
-      // 检测明显的重复字词 - 仅检测确实多余的重复
-      setAnalysisProgress(50);
-      const repeatPatterns = [
-        { pattern: /(的){3,}/g, replacement: '的' },
-        { pattern: /(了){3,}/g, replacement: '了' },
-        { pattern: /(是){3,}/g, replacement: '是' },
-        { pattern: /(在){3,}/g, replacement: '在' },
-        { pattern: /(和){2,}/g, replacement: '和' },
-        { pattern: /(或){2,}/g, replacement: '或' }
-      ];
-
-      repeatPatterns.forEach((rule, ruleIndex) => {
-        const matches = Array.from(content.matchAll(rule.pattern));
-        matches.forEach((match) => {
-          if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 15);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 15);
-            const context = content.substring(contextStart, contextEnd);
-            
-            foundErrors.push({
-              type: 'grammar',
-              text: match[0],
-              suggestion: rule.replacement,
-              position: match.index,
-              context: context,
-              severity: 'medium'
-            });
-          }
-        });
-        progress = 50 + (ruleIndex / repeatPatterns.length) * 15;
-        setAnalysisProgress(progress);
-      });
-
-      // 检测重复标点符号
-      setAnalysisProgress(65);
-      const punctuationPattern = /([。！？，；：])\1{2,}/g;
+      // 只检测明显的重复标点符号（3个或更多）
+      setAnalysisProgress(70);
+      const punctuationPattern = /([。！？，；：])\1{3,}/g;
       const punctuationMatches = Array.from(content.matchAll(punctuationPattern));
       punctuationMatches.forEach((match) => {
         if (match.index !== undefined) {
@@ -189,9 +180,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         }
       });
 
-      // 检测中文间不合理空格
-      setAnalysisProgress(75);
-      const spacePattern = /([\u4e00-\u9fff])\s{2,}([\u4e00-\u9fff])/g;
+      // 检测明显的多余空格（3个或更多空格）
+      setAnalysisProgress(80);
+      const spacePattern = /([\u4e00-\u9fff])\s{3,}([\u4e00-\u9fff])/g;
       const spaceMatches = Array.from(content.matchAll(spacePattern));
       spaceMatches.forEach((match) => {
         if (match.index !== undefined) {
@@ -216,19 +207,28 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       if (useAiProofread) {
         try {
           setAnalysisProgress(90);
-          toast.info('正在进行AI智能校对...');
+          toast.info('正在进行AI保守校对...');
           const aiResult = await performAiProofreading(content);
-          if (aiResult && aiResult.proofreadContent && aiResult.proofreadContent !== content) {
-            foundErrors.push({
-              type: 'style',
-              text: content,
-              suggestion: aiResult.proofreadContent,
-              position: 0,
-              context: 'AI智能校对建议',
-              severity: 'medium',
-              isAiSuggestion: true
-            });
-            toast.success('AI校对完成！');
+          if (aiResult && aiResult.proofreadContent) {
+            // 计算文本差异程度
+            const similarity = calculateTextSimilarity(content, aiResult.proofreadContent);
+            // 只有当差异较小且有实际改进时才建议
+            if (similarity > 0.95 && aiResult.proofreadContent !== content) {
+              foundErrors.push({
+                type: 'style',
+                text: content,
+                suggestion: aiResult.proofreadContent,
+                position: 0,
+                context: 'AI保守校对建议（仅修正明显错误）',
+                severity: 'medium',
+                isAiSuggestion: true
+              });
+              toast.success('AI校对完成！');
+            } else if (similarity <= 0.95) {
+              toast.info('AI检测到大幅修改，可能存在误判，已跳过此建议');
+            } else {
+              toast.success('AI校对完成，未发现需要修正的问题');
+            }
           }
         } catch (error) {
           console.error('AI校对失败:', error);
