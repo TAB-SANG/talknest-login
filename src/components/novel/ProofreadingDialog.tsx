@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertTriangle, Loader2, Zap, BookOpen, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
@@ -45,54 +45,28 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
   const [correctedContent, setCorrectedContent] = useState(content);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // 基础错别字检测规则
-  const basicTypoRules = [
-    // 的地得用法
-    { wrong: '的', correct: '地', pattern: /(认真|仔细|快速|慢慢|悄悄|静静|默默|轻轻|重重|深深|浅浅|高高|低低|大大|小小|远远|近近|美美|丑丑|干干净净|热热|冷冷|甜甜|苦苦|酸酸|辣辣|香香|臭臭|安静|缓慢|迅速|温柔|粗暴|细心|马虎|专心|随意)(的)(说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行|走|跑|飞|游|爬|跳跃|思考|观察|表达|创作)/, type: 'grammar' },
-    { wrong: '的', correct: '得', pattern: /(走|跑|说|做|看|听|想|笑|哭|唱|跳|写|读|画|玩|睡|吃|喝|穿|买|卖|学|教|工作|休息|运动|旅行|思考|观察|表达|创作|完成|开始|结束|继续|停止|进行)(的)(很|非常|特别|相当|比较|最|更|太|挺|真|好|快|慢|多|少|高|低|大|小|远|近|早|晚|新|旧|美|丑|干净|脏|热|冷|甜|苦|酸|辣|香|臭|不错|糟糕|完美|差劲)/, type: 'grammar' },
-    
-    // 在再用法
-    { wrong: '在', correct: '再', pattern: /(在)(次|来|去|见|说|做|想|试|等|看|听|考虑|商量|讨论|研究)/, type: 'typo' },
-    { wrong: '再', correct: '在', pattern: /(再)(这里|那里|家里|学校|公司|办公室|房间|外面|里面|上面|下面|前面|后面|左边|右边|中间|旁边)/, type: 'typo' },
-    
-    // 做作用法
-    { wrong: '做', correct: '作', pattern: /(做)(为|用|者|家|品|业|文|品|风|案|品|战|息|弊|假|梦|罢|乱|废|祟|恶|孽)/, type: 'typo' },
-    { wrong: '作', correct: '做', pattern: /(作)(饭|菜|事|工|梦|客|人|题|操|活|买卖|生意|决定|选择|准备|计划|安排|检查)/, type: 'typo' },
-    
-    // 标点符号错误
-    { wrong: '。', correct: '！', pattern: /[？！]{2,}/, type: 'style' },
-    { wrong: '，', correct: '，', pattern: /[，]{2,}/, type: 'style' },
-    
-    // 重复字词
-    { wrong: '的的', correct: '的', pattern: /(的){2,}/, type: 'typo' },
-    { wrong: '了了', correct: '了', pattern: /(了){2,}/, type: 'typo' },
-    { wrong: '是是', correct: '是', pattern: /(是){2,}/, type: 'typo' },
-  ];
-
   // 常见错别字字典
   const commonTypos = [
-    // 音近字错误
     { wrong: '即然', correct: '既然' },
     { wrong: '因该', correct: '应该' },
-    { wrong: '不止', correct: '不只' },
-    { wrong: '松懈', correct: '松懈' },
     { wrong: '决对', correct: '绝对' },
-    { wrong: '暧昧', correct: '暧昧' },
     { wrong: '暗然', correct: '黯然' },
     { wrong: '按装', correct: '安装' },
-    { wrong: '板结', correct: '板结' },
     { wrong: '报怨', correct: '抱怨' },
-    { wrong: '抱负', correct: '抱负' },
     { wrong: '倍受', correct: '备受' },
-    { wrong: '必需', correct: '必须' },
-    { wrong: '辩护', correct: '辩护' },
     { wrong: '变本加利', correct: '变本加厉' },
     { wrong: '病入膏盲', correct: '病入膏肓' },
     { wrong: '不径而走', correct: '不胫而走' },
     { wrong: '不加思索', correct: '不假思索' },
-    { wrong: '不能自己', correct: '不能自已' },
-    { wrong: '不胜其烦', correct: '不胜其烦' },
-    { wrong: '曾今', correct: '曾经' }
+    { wrong: '曾今', correct: '曾经' },
+    { wrong: '在次', correct: '再次' },
+    { wrong: '在见', correct: '再见' },
+    { wrong: '再这里', correct: '在这里' },
+    { wrong: '再家里', correct: '在家里' },
+    { wrong: '作饭', correct: '做饭' },
+    { wrong: '作菜', correct: '做菜' },
+    { wrong: '做为', correct: '作为' },
+    { wrong: '做者', correct: '作者' }
   ];
 
   // AI校对功能
@@ -143,34 +117,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       const foundErrors: ProofreadingError[] = [];
       let progress = 0;
 
-      // 基础规则检测
+      // 检测常见错别字
       setAnalysisProgress(20);
-      progress = 20;
-      
-      basicTypoRules.forEach((rule, ruleIndex) => {
-        const matches = Array.from(content.matchAll(new RegExp(rule.pattern, 'g')));
-        matches.forEach((match) => {
-          if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 20);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
-            const context = content.substring(contextStart, contextEnd);
-            
-            foundErrors.push({
-              type: rule.type as 'typo' | 'grammar' | 'style',
-              text: match[0],
-              suggestion: match[0].replace(match[1] || match[0], rule.correct),
-              position: match.index,
-              context: context,
-              severity: rule.type === 'style' ? 'low' : 'medium'
-            });
-          }
-        });
-        progress = 20 + (ruleIndex / basicTypoRules.length) * 30;
-        setAnalysisProgress(progress);
-      });
-
-      // 常见错别字检测
-      setAnalysisProgress(50);
       commonTypos.forEach((typo, typoIndex) => {
         const regex = new RegExp(typo.wrong, 'g');
         const matches = Array.from(content.matchAll(regex));
@@ -190,15 +138,44 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             });
           }
         });
-        progress = 50 + (typoIndex / commonTypos.length) * 30;
+        progress = 20 + (typoIndex / commonTypos.length) * 40;
         setAnalysisProgress(progress);
       });
 
-      // 其他检测
-      setAnalysisProgress(80);
-      
+      // 检测重复字词
+      setAnalysisProgress(60);
+      const repeatPatterns = [
+        { pattern: /(的){2,}/g, replacement: '的' },
+        { pattern: /(了){2,}/g, replacement: '了' },
+        { pattern: /(是){2,}/g, replacement: '是' },
+        { pattern: /(在){2,}/g, replacement: '在' }
+      ];
+
+      repeatPatterns.forEach((rule, ruleIndex) => {
+        const matches = Array.from(content.matchAll(rule.pattern));
+        matches.forEach((match) => {
+          if (match.index !== undefined) {
+            const contextStart = Math.max(0, match.index - 20);
+            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+            const context = content.substring(contextStart, contextEnd);
+            
+            foundErrors.push({
+              type: 'typo',
+              text: match[0],
+              suggestion: rule.replacement,
+              position: match.index,
+              context: context,
+              severity: 'medium'
+            });
+          }
+        });
+        progress = 60 + (ruleIndex / repeatPatterns.length) * 20;
+        setAnalysisProgress(progress);
+      });
+
       // 检测重复标点
-      const punctuationPattern = /[。！？，；：""''（）【】《》〈〉「」『』]{2,}/g;
+      setAnalysisProgress(80);
+      const punctuationPattern = /([。！？，；：])\1+/g;
       const punctuationMatches = Array.from(content.matchAll(punctuationPattern));
       punctuationMatches.forEach((match) => {
         if (match.index !== undefined) {
@@ -209,7 +186,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
           foundErrors.push({
             type: 'style',
             text: match[0],
-            suggestion: match[0].charAt(0),
+            suggestion: match[1],
             position: match.index,
             context: context,
             severity: 'low'
@@ -217,8 +194,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         }
       });
 
-      // 检测空格问题（中文文本中的多余空格）
-      const spacePattern = /[\u4e00-\u9fff]\s+[\u4e00-\u9fff]/g;
+      // 检测中文间多余空格
+      const spacePattern = /([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g;
       const spaceMatches = Array.from(content.matchAll(spacePattern));
       spaceMatches.forEach((match) => {
         if (match.index !== undefined) {
@@ -229,7 +206,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
           foundErrors.push({
             type: 'style',
             text: match[0],
-            suggestion: match[0].replace(/\s+/g, ''),
+            suggestion: match[1] + match[2],
             position: match.index,
             context: context,
             severity: 'low'
@@ -242,11 +219,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       // 如果启用AI校对，将AI结果作为额外的错误添加
       if (useAiProofread) {
         try {
-          setAnalysisProgress(90);
           toast.info('正在进行AI智能校对...');
           const aiResult = await performAiProofreading(content);
           if (aiResult && aiResult.proofreadContent && aiResult.proofreadContent !== content) {
-            // 将AI校对结果作为一个特殊的错误项添加
             foundErrors.push({
               type: 'style',
               text: content,
@@ -272,15 +247,15 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       
       setErrors(uniqueErrors);
       setCorrectedContent(content);
-      const firstUnprocessedIndex = findNextUnprocessedError(0);
-      setCurrentErrorIndex(firstUnprocessedIndex);
       
-      if (uniqueErrors.length === 0 && !useAiProofread) {
+      if (uniqueErrors.length === 0) {
         toast.success('恭喜！未发现明显错误');
-      } else if (uniqueErrors.length > 0) {
+      } else {
+        const firstErrorIndex = findNextUnprocessedError(0);
+        setCurrentErrorIndex(firstErrorIndex);
         toast.info(`发现 ${uniqueErrors.length} 个可能的问题，开始逐个检查`);
-        if (firstUnprocessedIndex !== -1) {
-          setTimeout(() => scrollToError(firstUnprocessedIndex), 100);
+        if (firstErrorIndex !== -1) {
+          setTimeout(() => scrollToError(firstErrorIndex), 100);
         }
       }
       
@@ -323,12 +298,15 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       }
     });
     
-    newContent = 
-      newContent.substring(0, actualPosition) +
-      error.suggestion +
-      newContent.substring(actualPosition + error.text.length);
-    
-    setCorrectedContent(newContent);
+    // 确保位置在有效范围内
+    if (actualPosition >= 0 && actualPosition + error.text.length <= newContent.length) {
+      newContent = 
+        newContent.substring(0, actualPosition) +
+        error.suggestion +
+        newContent.substring(actualPosition + error.text.length);
+      
+      setCorrectedContent(newContent);
+    }
     
     // 标记当前错误为已修复
     const newErrors = [...errors];
@@ -403,11 +381,18 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
 
   // 滚动到错误位置
   const scrollToError = (errorIndex: number) => {
-    if (contentRef.current && errors[errorIndex]) {
-      const errorElement = contentRef.current.querySelector(`[data-error-index="${errorIndex}"]`);
-      if (errorElement) {
-        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    if (contentRef.current && errors[errorIndex] && !errors[errorIndex].isAiSuggestion) {
+      setTimeout(() => {
+        const errorElement = contentRef.current?.querySelector(`[data-error-index="${errorIndex}"]`);
+        if (errorElement) {
+          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // 添加闪烁效果
+          errorElement.classList.add('animate-pulse');
+          setTimeout(() => {
+            errorElement.classList.remove('animate-pulse');
+          }, 1000);
+        }
+      }, 100);
     }
   };
 
@@ -429,7 +414,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       const appliedErrors = errors.slice(0, errorIndex);
       
       appliedErrors.forEach(appliedError => {
-        if (appliedError.position < error.position && appliedError.isFixed) {
+        if (appliedError.position < error.position && appliedError.isFixed && !appliedError.isAiSuggestion) {
           const lengthDiff = appliedError.suggestion.length - appliedError.text.length;
           actualPosition += lengthDiff;
         }
@@ -451,11 +436,11 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       // 添加高亮的错误文本
       const isCurrentError = errorIndex === currentErrorIndex;
       const errorClasses = `
-        ${error.isFixed ? 'bg-green-200 text-green-800' : 
-          error.isIgnored ? 'bg-gray-200 text-gray-600' :
-          isCurrentError ? 'bg-yellow-300 text-yellow-900 ring-2 ring-yellow-500' : 
-          'bg-red-200 text-red-800'}
-        px-1 rounded transition-all duration-200 cursor-pointer
+        ${error.isFixed ? 'bg-green-100 text-green-700 border border-green-300' : 
+          error.isIgnored ? 'bg-gray-100 text-gray-500 border border-gray-300' :
+          isCurrentError ? 'bg-yellow-100 text-yellow-800 border-2 border-yellow-400 shadow-md' : 
+          'bg-red-100 text-red-700 border border-red-300 hover:bg-red-200'}
+        px-1 py-0.5 rounded transition-all duration-200 cursor-pointer inline-block
       `;
       
       elements.push(
@@ -476,10 +461,10 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       lastIndex = actualPosition + textLength;
     });
 
-    // 添加最后一部分文本
+    // 添加剩余的文本
     if (lastIndex < correctedContent.length) {
       elements.push(
-        <span key={`text-final`}>
+        <span key={`text-end`}>
           {correctedContent.substring(lastIndex)}
         </span>
       );
@@ -488,62 +473,33 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     return <div className="whitespace-pre-wrap text-sm leading-relaxed">{elements}</div>;
   };
 
-  // 启动对话框时自动开始校对
-  useEffect(() => {
-    if (open && content) {
-      performProofreading();
-    }
-  }, [open]);
-
-  // 获取错误类型样式
-  const getErrorBadgeVariant = (type: string, severity: string) => {
-    if (type === 'typo') return 'destructive';
-    if (type === 'grammar') return 'secondary';
-    return 'outline';
-  };
-
-  // 获取当前错误
-  const currentError = currentErrorIndex >= 0 ? errors[currentErrorIndex] : null;
-  const unprocessedErrors = errors.filter(e => !e.isFixed && !e.isIgnored);
+  // 统计数据
+  const totalErrors = errors.length;
   const fixedErrors = errors.filter(e => e.isFixed);
   const ignoredErrors = errors.filter(e => e.isIgnored);
+  const unprocessedErrors = errors.filter(e => !e.isFixed && !e.isIgnored);
+
+  // 开始分析时重置内容
+  useEffect(() => {
+    if (open) {
+      setCorrectedContent(content);
+      setErrors([]);
+      setCurrentErrorIndex(-1);
+    }
+  }, [open, content]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4" />
-            智能文本校对
-            {isAnalyzing && <Loader2 className="w-4 h-4 animate-spin" />}
-          </DialogTitle>
-          <DialogDescription>
-            左侧查看正文，右侧处理修改建议
-          </DialogDescription>
-        </DialogHeader>
-        
-        <div className="flex-1 min-h-0 space-y-4">
-          {/* 操作栏 */}
-          <div className="flex items-center justify-between gap-4 p-3 bg-muted/50 rounded-lg">
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                onClick={performProofreading}
-                disabled={!content || disabled || isAnalyzing}
-              >
-                {isAnalyzing ? (
-                  <>
-                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-                    检测中...
-                  </>
-                ) : (
-                  <>
-                    <BookOpen className="w-3 h-3 mr-1" />
-                    重新检测
-                  </>
-                )}
-              </Button>
-              
+      <DialogContent className="max-w-7xl h-[80vh] p-0">
+        <DialogHeader className="px-6 py-4 border-b">
+          <div className="flex items-center justify-between">
+            <div>
+              <DialogTitle className="text-lg font-semibold">AI智能校对</DialogTitle>
+              <div className="text-sm text-muted-foreground">
+                检查错别字、语法错误和格式问题
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -551,175 +507,194 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                   onChange={(e) => setUseAiProofread(e.target.checked)}
                   className="rounded"
                 />
-                <Zap className="w-3 h-3" />
-                启用AI校对
+                启用AI深度校对
               </label>
-            </div>
-            
-            {/* 统计信息 */}
-            <div className="text-sm text-muted-foreground">
-              {isAnalyzing ? (
-                '正在检测...'
-              ) : errors.length > 0 ? (
-                `总计: ${errors.length} | 待处理: ${unprocessedErrors.length} | 已修复: ${fixedErrors.length} | 已忽略: ${ignoredErrors.length}`
-              ) : (
-                '未发现问题'
-              )}
+              <Button 
+                onClick={performProofreading} 
+                disabled={isAnalyzing || disabled}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                {isAnalyzing ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    分析中...
+                  </>
+                ) : (
+                  '开始校对'
+                )}
+              </Button>
             </div>
           </div>
-
-          {/* 进度条 */}
+          
           {isAnalyzing && (
-            <div className="space-y-1">
+            <div className="mt-3">
               <Progress value={analysisProgress} className="h-2" />
-              <div className="text-xs text-muted-foreground">
-                校对进度: {Math.round(analysisProgress)}%
+              <div className="text-xs text-muted-foreground mt-1">
+                正在分析文本... {Math.round(analysisProgress)}%
               </div>
             </div>
           )}
+        </DialogHeader>
 
-          {/* 主内容区域：左右分栏 */}
-          <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
-            {/* 左侧：正文预览 */}
-            <div className="flex flex-col min-h-0">
-              <div className="text-sm font-medium mb-2">正文</div>
-              <ScrollArea 
-                className="flex-1 border rounded-lg p-4 bg-white"
-                ref={contentRef}
-              >
-                {renderHighlightedContent()}
-              </ScrollArea>
-            </div>
-
-            {/* 右侧：修改建议 */}
-            <div className="flex flex-col min-h-0">
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-sm font-medium">修改建议</div>
-                {currentError && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                    <span>{currentErrorIndex + 1}/{errors.length}</span>
-                    <div className="flex gap-1">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={goToPrevError}
-                        disabled={findPrevUnprocessedError(currentErrorIndex - 1) === -1}
-                        className="h-6 w-6 p-0"
-                      >
-                        <ChevronLeft className="w-3 h-3" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={goToNextError}
-                        disabled={findNextUnprocessedError(currentErrorIndex + 1) === -1}
-                        className="h-6 w-6 p-0"
-                      >
-                        <ChevronRight className="w-3 h-3" />
-                      </Button>
-                    </div>
+        <div className="flex-1 flex">
+          {/* 左侧：正文显示 */}
+          <div className="flex-1 flex flex-col border-r">
+            <div className="px-4 py-2 border-b bg-gray-50">
+              <div className="flex items-center justify-between">
+                <div className="text-sm font-medium">正文内容</div>
+                {totalErrors > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={goToPrevError}
+                      disabled={currentErrorIndex <= 0 || findPrevUnprocessedError(currentErrorIndex - 1) === -1}
+                      className="h-7 w-7 p-0"
+                    >
+                      <ChevronLeft className="w-3 h-3" />
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      {currentErrorIndex >= 0 ? currentErrorIndex + 1 : 0} / {totalErrors}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={goToNextError}
+                      disabled={currentErrorIndex >= totalErrors - 1 || findNextUnprocessedError(currentErrorIndex + 1) === -1}
+                      className="h-7 w-7 p-0"
+                    >
+                      <ChevronRight className="w-3 h-3" />
+                    </Button>
                   </div>
                 )}
               </div>
-              
-              <ScrollArea className="flex-1 border rounded-lg">
-                <div className="p-4 space-y-3">
-                  {errors.length === 0 ? (
-                    <div className="text-center text-muted-foreground py-8">
-                      {isAnalyzing ? (
-                        <div className="flex items-center justify-center gap-2">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          正在检测错误...
-                        </div>
-                      ) : (
-                        <div>
-                          <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-                          <p className="font-medium text-green-600">未发现问题</p>
-                          <p className="text-sm">文本看起来很棒！</p>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      {errors.map((error, index) => (
-                        <div
-                          key={index}
-                          className={`border rounded-lg p-3 transition-all ${
-                            error.isFixed ? 'bg-green-50 border-green-200' :
-                            error.isIgnored ? 'bg-gray-50 border-gray-200' :
-                            index === currentErrorIndex ? 'bg-yellow-50 border-yellow-300 ring-1 ring-yellow-400' :
-                            'bg-white border-gray-200 hover:border-gray-300'
-                          }`}
-                          onClick={() => {
-                            if (!error.isFixed && !error.isIgnored) {
-                              setCurrentErrorIndex(index);
-                              scrollToError(index);
-                            }
-                          }}
-                        >
-                          <div className="space-y-3">
-                            {/* 错误类型和状态 */}
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                {error.isAiSuggestion ? (
-                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800">
-                                    <Zap className="w-3 h-3 mr-1" />
-                                    AI校对
-                                  </Badge>
-                                ) : (
-                                  <Badge variant={getErrorBadgeVariant(error.type, error.severity)}>
-                                    {error.type === 'typo' ? '错别字' : 
-                                     error.type === 'grammar' ? '语法' : '格式'}
-                                  </Badge>
-                                )}
-                                {error.isFixed && (
-                                  <Badge variant="secondary" className="bg-green-100 text-green-800">
-                                    <Check className="w-3 h-3 mr-1" />
-                                    已修正
-                                  </Badge>
-                                )}
-                                {error.isIgnored && (
-                                  <Badge variant="outline" className="bg-gray-100 text-gray-600">
-                                    <X className="w-3 h-3 mr-1" />
-                                    已忽略
-                                  </Badge>
-                                )}
+            </div>
+            <ScrollArea className="flex-1 p-4">
+              <div ref={contentRef}>
+                {renderHighlightedContent()}
+              </div>
+            </ScrollArea>
+          </div>
+
+          {/* 右侧：修改建议 */}
+          <div className="w-96 flex flex-col">
+            <div className="px-4 py-2 border-b bg-gray-50">
+              <div className="text-sm font-medium">修改建议</div>
+              {totalErrors > 0 && (
+                <div className="text-xs text-muted-foreground mt-1">
+                  共发现 {totalErrors} 个问题，已修复 {fixedErrors.length} 个，已忽略 {ignoredErrors.length} 个
+                </div>
+              )}
+            </div>
+            
+            <ScrollArea className="flex-1">
+              <div className="p-4">
+                {totalErrors === 0 && !isAnalyzing ? (
+                  <div className="text-center text-muted-foreground py-8">
+                    <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
+                    <div>暂无校对问题</div>
+                    <div className="text-xs mt-1">点击"开始校对"检查文本</div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {errors.map((error, index) => {
+                      if (error.isAiSuggestion) {
+                        return (
+                          <div
+                            key={index}
+                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                              index === currentErrorIndex
+                                ? 'border-blue-400 bg-blue-50'
+                                : 'border-gray-200 bg-white hover:border-gray-300'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between mb-2">
+                              <Badge variant="outline" className="bg-blue-100 text-blue-700 border-blue-300">
+                                <Zap className="w-3 h-3 mr-1" />
+                                AI智能建议
+                              </Badge>
+                              <div className="flex gap-1">
+                                <Button
+                                  size="sm"
+                                  onClick={() => {
+                                    setCurrentErrorIndex(index);
+                                    applyCurrentFix();
+                                  }}
+                                  className="h-6 px-2 text-xs bg-blue-600 hover:bg-blue-700"
+                                >
+                                  <Check className="w-3 h-3 mr-1" />
+                                  采用
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => {
+                                    setCurrentErrorIndex(index);
+                                    ignoreCurrentError();
+                                  }}
+                                  className="h-6 px-2 text-xs"
+                                >
+                                  <X className="w-3 h-3 mr-1" />
+                                  忽略
+                                </Button>
                               </div>
                             </div>
+                            <div className="text-sm text-gray-600">
+                              AI建议对全文进行优化，提升语言表达质量
+                            </div>
+                          </div>
+                        );
+                      }
 
-                            {/* 修改建议内容 */}
-                            {error.isAiSuggestion ? (
-                              <div className="text-sm">
-                                <div className="text-muted-foreground mb-1">AI优化建议：</div>
-                                <div className="bg-blue-50 p-2 rounded text-xs max-h-32 overflow-y-auto">
-                                  {error.suggestion.substring(0, 200)}...
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="space-y-2">
-                                <div className="text-sm">
-                                  <div className="flex items-center gap-2">
-                                    <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">
-                                      {error.text}
-                                    </span>
-                                    <span className="text-muted-foreground">→</span>
-                                    <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">
-                                      {error.suggestion}
-                                    </span>
-                                  </div>
-                                </div>
-                                
-                                {error.context && (
-                                  <div className="text-xs text-muted-foreground bg-gray-50 p-2 rounded">
-                                    上下文：{error.context}
-                                  </div>
-                                )}
-                              </div>
-                            )}
-
-                            {/* 操作按钮 */}
+                      return (
+                        <div
+                          key={index}
+                          className={`p-3 rounded-lg border transition-all duration-200 cursor-pointer ${
+                            index === currentErrorIndex
+                              ? 'border-red-400 bg-red-50 shadow-md'
+                              : error.isFixed
+                              ? 'border-green-300 bg-green-50'
+                              : error.isIgnored
+                              ? 'border-gray-300 bg-gray-50'
+                              : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}
+                          onClick={() => {
+                            setCurrentErrorIndex(index);
+                            setTimeout(() => scrollToError(index), 100);
+                          }}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <div className="flex items-center gap-2">
+                              <Badge 
+                                variant="outline" 
+                                className={
+                                  error.type === 'typo' 
+                                    ? 'bg-red-100 text-red-700 border-red-300' 
+                                    : error.type === 'grammar'
+                                    ? 'bg-orange-100 text-orange-700 border-orange-300'
+                                    : 'bg-blue-100 text-blue-700 border-blue-300'
+                                }
+                              >
+                                {error.type === 'typo' && <AlertTriangle className="w-3 h-3 mr-1" />}
+                                {error.type === 'grammar' && <BookOpen className="w-3 h-3 mr-1" />}
+                                {error.type === 'style' && <Zap className="w-3 h-3 mr-1" />}
+                                {error.type === 'typo' ? '错别字' : error.type === 'grammar' ? '语法' : '样式'}
+                              </Badge>
+                              {error.isFixed && (
+                                <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">
+                                  <CheckCircle className="w-3 h-3 mr-1" />
+                                  已修复
+                                </Badge>
+                              )}
+                              {error.isIgnored && (
+                                <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-300">
+                                  <X className="w-3 h-3 mr-1" />
+                                  已忽略
+                                </Badge>
+                              )}
+                            </div>
                             {!error.isFixed && !error.isIgnored && (
-                              <div className="flex items-center gap-2 pt-2 border-t">
+                              <div className="flex gap-1">
                                 <Button
                                   size="sm"
                                   onClick={(e) => {
@@ -727,13 +702,11 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                                     setCurrentErrorIndex(index);
                                     applyCurrentFix();
                                   }}
-                                  disabled={disabled}
-                                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-7"
+                                  className="h-6 px-2 text-xs bg-green-600 hover:bg-green-700"
                                 >
                                   <Check className="w-3 h-3 mr-1" />
                                   修正
                                 </Button>
-                                
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -742,7 +715,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                                     setCurrentErrorIndex(index);
                                     ignoreCurrentError();
                                   }}
-                                  className="text-xs h-7"
+                                  className="h-6 px-2 text-xs"
                                 >
                                   <X className="w-3 h-3 mr-1" />
                                   忽略
@@ -750,41 +723,51 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                               </div>
                             )}
                           </div>
+                          <div className="text-sm space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-red-600 font-medium">原文：</span>
+                              <span className="bg-red-100 px-2 py-1 rounded text-red-800">{error.text}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-green-600 font-medium">建议：</span>
+                              <span className="bg-green-100 px-2 py-1 rounded text-green-800">{error.suggestion}</span>
+                            </div>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </ScrollArea>
+          </div>
+        </div>
+
+        {/* 完成状态 */}
+        {errors.length > 0 && unprocessedErrors.length === 0 && (
+          <div className="border-t p-4 bg-gradient-to-r from-green-50 to-blue-50">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <CheckCircle className="w-4 h-4 text-green-600" />
+                  <span className="font-medium text-green-900">校对完成！</span>
                 </div>
-              </ScrollArea>
+                <div className="text-sm text-muted-foreground">
+                  共修复 {fixedErrors.length} 个错误，忽略 {ignoredErrors.length} 个问题
+                </div>
+              </div>
+              <Button
+                onClick={() => {
+                  onContentChange(correctedContent);
+                  onOpenChange(false);
+                }}
+                className="bg-green-600 hover:bg-green-700 text-white"
+              >
+                应用所有修改并关闭
+              </Button>
             </div>
           </div>
-
-          {/* 完成状态 */}
-          {errors.length > 0 && unprocessedErrors.length === 0 && (
-            <div className="border rounded-lg p-4 bg-gradient-to-r from-green-50 to-blue-50">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <CheckCircle className="w-4 h-4 text-green-600" />
-                    <span className="font-medium text-green-900">校对完成！</span>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    共修复 {fixedErrors.length} 个错误，忽略 {ignoredErrors.length} 个问题
-                  </div>
-                </div>
-                <Button
-                  onClick={() => {
-                    onContentChange(correctedContent);
-                    onOpenChange(false);
-                  }}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                >
-                  应用所有修改并关闭
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   );
