@@ -193,7 +193,7 @@ ${content}`;
             'User-Agent': 'Supabase-Functions/1.0'
           },
           body: JSON.stringify({
-            model: "deepseek-chat", // 使用标准的deepseek-chat模型
+            model: "deepseek-reasoner", // 升级到DeepSeek-R1-0528模型
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt }
