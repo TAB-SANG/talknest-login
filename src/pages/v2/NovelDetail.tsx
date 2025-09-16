@@ -561,8 +561,8 @@ const NovelDetail = () => {
             size="sm" 
             className="h-6 px-2 text-xs"
             onClick={() => setSearchReplaceOpen(true)}
-            disabled={!editingChapterId}
-            title={editingChapterId ? "查找替换 (Ctrl+H)" : "请先选择章节开始编辑"}
+            disabled={!selectedChapterId && !editingChapterId}
+            title={selectedChapterId || editingChapterId ? "查找替换 (Ctrl+H)" : "请先选择章节"}
           >
             <SearchIcon className="w-3 h-3 mr-1" />
             查找替换
@@ -830,7 +830,7 @@ const NovelDetail = () => {
                     onClick={() => setProofreadingOpen(true)}
                     className="h-8 w-8 p-0"
                     title="校对"
-                    disabled={!editingChapterId}
+                    disabled={!selectedChapterId && !editingChapterId}
                   >
                     <CheckCircle className="w-4 h-4" />
                   </Button>
@@ -889,6 +889,10 @@ const NovelDetail = () => {
           id: editingChapterId,
           title: editingTitle,
           content: editingContent
+        } : selectedChapter ? {
+          id: selectedChapter.id,
+          title: selectedChapter.title,
+          content: selectedChapter.content
         } : null}
         allChapters={novel.chapters.map(chapter => ({
           id: chapter.id,
@@ -907,21 +911,26 @@ const NovelDetail = () => {
             updateChapter(novel.id, chapterId, novel.chapters.find(c => c.id === chapterId)?.title || '', newContent);
           }
         }}
-        disabled={!editingChapterId && searchReplaceOpen}
+        disabled={!editingChapterId}
       />
 
       {/* 校对对话框 */}
       <ProofreadingDialog
         open={proofreadingOpen}
         onOpenChange={setProofreadingOpen}
-        content={editingContent}
+        content={editingChapterId ? editingContent : selectedChapter?.content || ''}
         onContentChange={(newContent) => {
-          setEditingContent(newContent);
-          // 添加到历史记录
-          setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
-          setHistoryIndex(prev => prev + 1);
+          if (editingChapterId) {
+            setEditingContent(newContent);
+            // 添加到历史记录
+            setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
+            setHistoryIndex(prev => prev + 1);
+          } else if (selectedChapter) {
+            // 如果是查看模式，直接更新章节内容
+            updateChapter(novel.id, selectedChapter.id, selectedChapter.title, newContent);
+          }
         }}
-        disabled={!editingChapterId}
+        disabled={!editingChapterId && !selectedChapter}
       />
 
       {/* AI写作对话框 */}
