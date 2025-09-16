@@ -539,10 +539,10 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
           )}
         </DialogHeader>
 
-        <div className="flex-1 flex">
+        <div className="flex-1 flex min-h-0">
           {/* 左侧：正文显示 */}
-          <div className="flex-1 flex flex-col border-r">
-            <div className="px-4 py-2 border-b bg-gray-50">
+          <div className="flex-1 flex flex-col border-r min-h-0">
+            <div className="px-4 py-2 border-b bg-gray-50 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="text-sm font-medium">正文内容</div>
                 {totalErrors > 0 && (
@@ -572,16 +572,18 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                 )}
               </div>
             </div>
-            <ScrollArea className="flex-1 h-0">
-              <div ref={contentRef} className="p-4">
-                {renderHighlightedContent()}
-              </div>
-            </ScrollArea>
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full">
+                <div ref={contentRef} className="p-4">
+                  {renderHighlightedContent()}
+                </div>
+              </ScrollArea>
+            </div>
           </div>
 
           {/* 右侧：修改建议 */}
-          <div className="w-96 flex flex-col">
-            <div className="px-4 py-2 border-b bg-gray-50">
+          <div className="w-96 flex flex-col min-h-0">
+            <div className="px-4 py-2 border-b bg-gray-50 shrink-0">
               <div className="text-sm font-medium">修改建议</div>
               {totalErrors > 0 && (
                 <div className="text-xs text-muted-foreground mt-1">
@@ -590,159 +592,161 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
               )}
             </div>
             
-            <ScrollArea className="flex-1 h-0">
-              <div className="p-4">
-                {totalErrors === 0 && !isAnalyzing ? (
-                  <div className="text-center text-muted-foreground py-8">
-                    <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-                    <div>暂无校对问题</div>
-                    <div className="text-xs mt-1">点击"开始校对"检查文本</div>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {errors.map((error, index) => {
-                      if (error.isAiSuggestion) {
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <ScrollArea className="h-full">
+                <div className="p-4">
+                  {totalErrors === 0 && !isAnalyzing ? (
+                    <div className="text-center text-muted-foreground py-8">
+                      <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
+                      <div>暂无校对问题</div>
+                      <div className="text-xs mt-1">点击"开始校对"检查文本</div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {errors.map((error, index) => {
+                        if (error.isAiSuggestion) {
+                          return (
+                            <div
+                              key={index}
+                              className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                                index === currentErrorIndex
+                                  ? 'border-blue-400 bg-blue-50'
+                                  : 'border-gray-200 bg-white hover:border-gray-300'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <Badge variant="outline" className="bg-blue-100 text-blue-700 border-blue-300">
+                                  <Zap className="w-3 h-3 mr-1" />
+                                  AI智能建议
+                                </Badge>
+                                <div className="flex gap-1">
+                                  <Button
+                                    size="sm"
+                                    onClick={() => {
+                                      setCurrentErrorIndex(index);
+                                      applyCurrentFix();
+                                    }}
+                                    className="h-6 px-2 text-xs bg-blue-600 hover:bg-blue-700"
+                                  >
+                                    <Check className="w-3 h-3 mr-1" />
+                                    采用
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      setCurrentErrorIndex(index);
+                                      ignoreCurrentError();
+                                    }}
+                                    className="h-6 px-2 text-xs"
+                                  >
+                                    <X className="w-3 h-3 mr-1" />
+                                    忽略
+                                  </Button>
+                                </div>
+                              </div>
+                              <div className="text-sm text-gray-600">
+                                AI建议对全文进行优化，提升语言表达质量
+                              </div>
+                            </div>
+                          );
+                        }
+
                         return (
                           <div
                             key={index}
-                            className={`p-3 rounded-lg border-2 transition-all duration-200 ${
+                            className={`p-3 rounded-lg border transition-all duration-200 cursor-pointer ${
                               index === currentErrorIndex
-                                ? 'border-blue-400 bg-blue-50'
+                                ? 'border-red-400 bg-red-50 shadow-md'
+                                : error.isFixed
+                                ? 'border-green-300 bg-green-50'
+                                : error.isIgnored
+                                ? 'border-gray-300 bg-gray-50'
                                 : 'border-gray-200 bg-white hover:border-gray-300'
                             }`}
+                            onClick={() => {
+                              setCurrentErrorIndex(index);
+                              setTimeout(() => scrollToError(index), 100);
+                            }}
                           >
                             <div className="flex items-center justify-between mb-2">
-                              <Badge variant="outline" className="bg-blue-100 text-blue-700 border-blue-300">
-                                <Zap className="w-3 h-3 mr-1" />
-                                AI智能建议
-                              </Badge>
-                              <div className="flex gap-1">
-                                <Button
-                                  size="sm"
-                                  onClick={() => {
-                                    setCurrentErrorIndex(index);
-                                    applyCurrentFix();
-                                  }}
-                                  className="h-6 px-2 text-xs bg-blue-600 hover:bg-blue-700"
+                              <div className="flex items-center gap-2">
+                                <Badge 
+                                  variant="outline" 
+                                  className={
+                                    error.type === 'typo' 
+                                      ? 'bg-red-100 text-red-700 border-red-300' 
+                                      : error.type === 'grammar'
+                                      ? 'bg-orange-100 text-orange-700 border-orange-300'
+                                      : 'bg-blue-100 text-blue-700 border-blue-300'
+                                  }
                                 >
-                                  <Check className="w-3 h-3 mr-1" />
-                                  采用
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => {
-                                    setCurrentErrorIndex(index);
-                                    ignoreCurrentError();
-                                  }}
-                                  className="h-6 px-2 text-xs"
-                                >
-                                  <X className="w-3 h-3 mr-1" />
-                                  忽略
-                                </Button>
+                                  {error.type === 'typo' && <AlertTriangle className="w-3 h-3 mr-1" />}
+                                  {error.type === 'grammar' && <BookOpen className="w-3 h-3 mr-1" />}
+                                  {error.type === 'style' && <Zap className="w-3 h-3 mr-1" />}
+                                  {error.type === 'typo' ? '错别字' : error.type === 'grammar' ? '语法' : '样式'}
+                                </Badge>
+                                {error.isFixed && (
+                                  <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    已修复
+                                  </Badge>
+                                )}
+                                {error.isIgnored && (
+                                  <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-300">
+                                    <X className="w-3 h-3 mr-1" />
+                                    已忽略
+                                  </Badge>
+                                )}
                               </div>
+                              {!error.isFixed && !error.isIgnored && (
+                                <div className="flex gap-1">
+                                  <Button
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setCurrentErrorIndex(index);
+                                      applyCurrentFix();
+                                    }}
+                                    className="h-6 px-2 text-xs bg-green-600 hover:bg-green-700"
+                                  >
+                                    <Check className="w-3 h-3 mr-1" />
+                                    修正
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setCurrentErrorIndex(index);
+                                      ignoreCurrentError();
+                                    }}
+                                    className="h-6 px-2 text-xs"
+                                  >
+                                    <X className="w-3 h-3 mr-1" />
+                                    忽略
+                                  </Button>
+                                </div>
+                              )}
                             </div>
-                            <div className="text-sm text-gray-600">
-                              AI建议对全文进行优化，提升语言表达质量
+                            <div className="text-sm space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-red-600 font-medium">原文：</span>
+                                <span className="bg-red-100 px-2 py-1 rounded text-red-800">{error.text}</span>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className="text-green-600 font-medium">建议：</span>
+                                <span className="bg-green-100 px-2 py-1 rounded text-green-800">{error.suggestion}</span>
+                              </div>
                             </div>
                           </div>
                         );
-                      }
-
-                      return (
-                        <div
-                          key={index}
-                          className={`p-3 rounded-lg border transition-all duration-200 cursor-pointer ${
-                            index === currentErrorIndex
-                              ? 'border-red-400 bg-red-50 shadow-md'
-                              : error.isFixed
-                              ? 'border-green-300 bg-green-50'
-                              : error.isIgnored
-                              ? 'border-gray-300 bg-gray-50'
-                              : 'border-gray-200 bg-white hover:border-gray-300'
-                          }`}
-                          onClick={() => {
-                            setCurrentErrorIndex(index);
-                            setTimeout(() => scrollToError(index), 100);
-                          }}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <div className="flex items-center gap-2">
-                              <Badge 
-                                variant="outline" 
-                                className={
-                                  error.type === 'typo' 
-                                    ? 'bg-red-100 text-red-700 border-red-300' 
-                                    : error.type === 'grammar'
-                                    ? 'bg-orange-100 text-orange-700 border-orange-300'
-                                    : 'bg-blue-100 text-blue-700 border-blue-300'
-                                }
-                              >
-                                {error.type === 'typo' && <AlertTriangle className="w-3 h-3 mr-1" />}
-                                {error.type === 'grammar' && <BookOpen className="w-3 h-3 mr-1" />}
-                                {error.type === 'style' && <Zap className="w-3 h-3 mr-1" />}
-                                {error.type === 'typo' ? '错别字' : error.type === 'grammar' ? '语法' : '样式'}
-                              </Badge>
-                              {error.isFixed && (
-                                <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">
-                                  <CheckCircle className="w-3 h-3 mr-1" />
-                                  已修复
-                                </Badge>
-                              )}
-                              {error.isIgnored && (
-                                <Badge variant="outline" className="bg-gray-100 text-gray-600 border-gray-300">
-                                  <X className="w-3 h-3 mr-1" />
-                                  已忽略
-                                </Badge>
-                              )}
-                            </div>
-                            {!error.isFixed && !error.isIgnored && (
-                              <div className="flex gap-1">
-                                <Button
-                                  size="sm"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCurrentErrorIndex(index);
-                                    applyCurrentFix();
-                                  }}
-                                  className="h-6 px-2 text-xs bg-green-600 hover:bg-green-700"
-                                >
-                                  <Check className="w-3 h-3 mr-1" />
-                                  修正
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCurrentErrorIndex(index);
-                                    ignoreCurrentError();
-                                  }}
-                                  className="h-6 px-2 text-xs"
-                                >
-                                  <X className="w-3 h-3 mr-1" />
-                                  忽略
-                                </Button>
-                              </div>
-                            )}
-                          </div>
-                          <div className="text-sm space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-red-600 font-medium">原文：</span>
-                              <span className="bg-red-100 px-2 py-1 rounded text-red-800">{error.text}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-green-600 font-medium">建议：</span>
-                              <span className="bg-green-100 px-2 py-1 rounded text-green-800">{error.suggestion}</span>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
+                      })}
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
           </div>
         </div>
 
