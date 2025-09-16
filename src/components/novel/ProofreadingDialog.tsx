@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertTriangle, Loader2, Zap, BookOpen } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 interface ProofreadingError {
   type: 'typo' | 'grammar' | 'style';
@@ -31,11 +33,13 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
   onContentChange,
   disabled = false
 }) => {
+  const { user } = useAuth();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errors, setErrors] = useState<ProofreadingError[]>([]);
   const [currentErrorIndex, setCurrentErrorIndex] = useState(-1);
   const [useAiProofread, setUseAiProofread] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
+  const [aiCorrectedText, setAiCorrectedText] = useState<string>('');
 
   // 基础错别字检测规则
   const basicTypoRules = [
@@ -84,46 +88,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     { wrong: '不加思索', correct: '不假思索' },
     { wrong: '不能自己', correct: '不能自已' },
     { wrong: '不胜其烦', correct: '不胜其烦' },
-    { wrong: '曾今', correct: '曾经' },
-    { wrong: '常年累月', correct: '长年累月' },
-    { wrong: '承前起后', correct: '承前启后' },
-    { wrong: '重蹈复辙', correct: '重蹈覆辙' },
-    { wrong: '穿流不息', correct: '川流不息' },
-    { wrong: '床第之私', correct: '床笫之私' },
-    { wrong: '此地无银', correct: '此地无银' },
-    { wrong: '蹉商', correct: '磋商' },
-    { wrong: '大有稗益', correct: '大有裨益' },
-    { wrong: '带罪力功', correct: '戴罪立功' },
-    { wrong: '淡泊名利', correct: '淡泊名利' },
-    { wrong: '当常识', correct: '当常识' },
-    { wrong: '道歉', correct: '道歉' },
-    { wrong: '的确', correct: '的确' },
-    { wrong: '地杰人灵', correct: '地灵人杰' },
-    { wrong: '颠倒', correct: '颠倒' },
-    { wrong: '点缀', correct: '点缀' },
-    { wrong: '调皮', correct: '调皮' },
-    { wrong: '掉以轻心', correct: '掉以轻心' },
-    { wrong: '吊以轻心', correct: '掉以轻心' },
-    { wrong: '动辙得咎', correct: '动辄得咎' },
-    { wrong: '独当一面', correct: '独当一面' },
-    { wrong: '对答如流', correct: '对答如流' },
-    { wrong: '对薄公堂', correct: '对簿公堂' },
-    { wrong: '恶贯满盈', correct: '恶贯满盈' },
-    { wrong: '发奋图强', correct: '发愤图强' },
-    { wrong: '烦燥', correct: '烦躁' },
-    { wrong: '翻两面三刀', correct: '翻云覆雨' },
-    { wrong: '飞扬拔扈', correct: '飞扬跋扈' },
-    { wrong: '分道扬镖', correct: '分道扬镳' },
-    { wrong: '愤世疾俗', correct: '愤世嫉俗' },
-    { wrong: '锋芒毕露', correct: '锋芒毕露' },
-    { wrong: '甘败下风', correct: '甘拜下风' },
-    { wrong: '甘之如怡', correct: '甘之如饴' },
-    { wrong: '竿头直上', correct: '竿头直上' },
-    { wrong: '高屋建瓴', correct: '高屋建瓴' },
-    { wrong: '功亏一匮', correct: '功亏一篑' },
-    { wrong: '鬼域伎俩', correct: '鬼蜮伎俩' },
-    { wrong: '汗流夹背', correct: '汗流浃背' },
-    { wrong: '和霭可亲', correct: '和蔼可亲' }
+    { wrong: '曾今', correct: '曾经' }
   ];
 
   // 执行校对
@@ -134,6 +99,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     setErrors([]);
     setCurrentErrorIndex(-1);
     setAnalysisProgress(0);
+    setAiCorrectedText('');
 
     try {
       const foundErrors: ProofreadingError[] = [];
@@ -236,9 +202,19 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       setAnalysisProgress(100);
 
       // 如果启用AI校对
-      if (useAiProofread && foundErrors.length === 0) {
-        // 这里可以集成AI校对功能
-        toast.info('AI校对功能开发中...');
+      if (useAiProofread) {
+        try {
+          setAnalysisProgress(90);
+          toast.info('正在进行AI智能校对...');
+          const aiResult = await performAiProofreading(content);
+          if (aiResult && aiResult.proofreadContent) {
+            setAiCorrectedText(aiResult.proofreadContent);
+            toast.success('AI校对完成！');
+          }
+        } catch (error) {
+          console.error('AI校对失败:', error);
+          toast.error('AI校对失败: ' + (error.message || '请稍后重试'));
+        }
       }
 
       // 按位置排序并去重
@@ -250,9 +226,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       setErrors(uniqueErrors);
       setCurrentErrorIndex(uniqueErrors.length > 0 ? 0 : -1);
       
-      if (uniqueErrors.length === 0) {
+      if (uniqueErrors.length === 0 && !useAiProofread) {
         toast.success('恭喜！未发现明显错误');
-      } else {
+      } else if (uniqueErrors.length > 0) {
         toast.info(`发现 ${uniqueErrors.length} 个可能的问题`);
       }
       
@@ -262,6 +238,41 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     } finally {
       setIsAnalyzing(false);
       setAnalysisProgress(0);
+    }
+  };
+
+  // AI校对功能
+  const performAiProofreading = async (text: string) => {
+    if (!user) {
+      toast.error('请先登录');
+      return null;
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke('proofreading-ai', {
+        body: {
+          content: text,
+          proofreadingType: 'comprehensive', // 综合校对
+          userId: user.id,
+          additionalRequirements: '请检查错别字、语法错误、标点符号使用和文本流畅性'
+        }
+      });
+
+      if (error) {
+        console.error('AI校对API调用失败:', error);
+        throw new Error(error.message || 'AI校对服务调用失败');
+      }
+
+      if (!data) {
+        throw new Error('AI校对服务返回空结果');
+      }
+
+      return {
+        proofreadContent: data.proofreadContent
+      };
+    } catch (error) {
+      console.error('AI校对失败:', error);
+      throw error;
     }
   };
 
@@ -315,6 +326,15 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     setErrors([]);
     setCurrentErrorIndex(-1);
     toast.success(`已修复所有 ${sortedErrors.length} 个错误！`);
+  };
+
+  // 应用AI校对结果
+  const applyAiCorrection = () => {
+    if (!aiCorrectedText) return;
+    
+    onContentChange(aiCorrectedText);
+    setAiCorrectedText('');
+    toast.success('已应用AI校对结果！');
   };
 
   // 跳转到错误位置
@@ -381,6 +401,18 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                   修复全部
                 </Button>
               )}
+              {aiCorrectedText && (
+                <Button
+                  size="sm"
+                  variant="default"
+                  onClick={applyAiCorrection}
+                  disabled={disabled}
+                  className="bg-gradient-to-r from-blue-500 to-purple-600 text-white"
+                >
+                  <Zap className="w-3 h-3 mr-1" />
+                  应用AI校对
+                </Button>
+              )}
             </div>
 
             {/* AI校对选项 */}
@@ -393,7 +425,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                   className="rounded"
                 />
                 <Zap className="w-3 h-3" />
-                启用AI智能校对（开发中）
+                启用AI智能校对
               </label>
             </div>
 
@@ -420,6 +452,31 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
               )}
             </div>
 
+            {/* AI校对结果显示 */}
+            {aiCorrectedText && (
+              <div className="border rounded-lg p-4 bg-gradient-to-r from-blue-50 to-purple-50">
+                <div className="flex items-center gap-2 mb-3">
+                  <Zap className="w-4 h-4 text-blue-600" />
+                  <h3 className="font-medium text-blue-900">AI智能校对结果</h3>
+                </div>
+                <ScrollArea className="h-[200px] border rounded-lg p-3 bg-white">
+                  <div className="whitespace-pre-wrap text-sm">
+                    {aiCorrectedText}
+                  </div>
+                </ScrollArea>
+                <div className="mt-3 flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={applyAiCorrection}
+                    disabled={disabled}
+                    className="bg-gradient-to-r from-blue-500 to-purple-600 text-white"
+                  >
+                    应用此校对结果
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* 错误类型统计 */}
             {errors.length > 0 && !isAnalyzing && (
               <div className="flex gap-4 text-xs">
@@ -434,70 +491,70 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                 </span>
               </div>
             )}
-          </div>
 
-          {/* 错误列表 */}
-          {errors.length > 0 && (
-            <ScrollArea className="h-[400px] border rounded-lg p-4">
-              <div className="space-y-3">
-                {errors.map((error, index) => (
-                  <div
-                    key={index}
-                    className={`p-3 border rounded-lg space-y-2 cursor-pointer transition-colors ${
-                      currentErrorIndex === index 
-                        ? 'border-primary bg-primary/5' 
-                        : 'hover:bg-muted/50'
-                    }`}
-                    onClick={() => goToError(index)}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Badge variant={getErrorBadgeVariant(error.type, error.severity)}>
-                          {error.type === 'typo' ? '错别字' : '语法'}
-                        </Badge>
-                        <span className="text-sm font-medium">{error.text}</span>
-                        <span className="text-sm text-muted-foreground">→</span>
-                        <span className="text-sm text-green-600 font-medium">{error.suggestion}</span>
+            {/* 错误列表 */}
+            {errors.length > 0 && (
+              <ScrollArea className="h-[400px] border rounded-lg p-4">
+                <div className="space-y-3">
+                  {errors.map((error, index) => (
+                    <div
+                      key={index}
+                      className={`p-3 border rounded-lg space-y-2 cursor-pointer transition-colors ${
+                        currentErrorIndex === index 
+                          ? 'border-primary bg-primary/5' 
+                          : 'hover:bg-muted/50'
+                      }`}
+                      onClick={() => goToError(index)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Badge variant={getErrorBadgeVariant(error.type, error.severity)}>
+                            {error.type === 'typo' ? '错别字' : error.type === 'grammar' ? '语法' : '格式'}
+                          </Badge>
+                          <span className="text-sm font-medium">{error.text}</span>
+                          <span className="text-sm text-muted-foreground">→</span>
+                          <span className="text-sm text-green-600 font-medium">{error.suggestion}</span>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            applyFix(index);
+                          }}
+                          disabled={disabled}
+                        >
+                          修复
+                        </Button>
                       </div>
-                      <Button
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          applyFix(index);
-                        }}
-                        disabled={disabled}
-                      >
-                        修复
-                      </Button>
+                      <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
+                        上下文：{error.context}
+                      </div>
                     </div>
-                    <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
-                      上下文：{error.context}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
+                  ))}
+                </div>
+              </ScrollArea>
+            )}
 
-          {/* 空状态 */}
-          {!isAnalyzing && errors.length === 0 && content && (
-            <div className="text-center py-8 text-muted-foreground">
-              <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
-              <p className="text-lg font-medium text-green-600 mb-2">校对完成！</p>
-              <p>未发现明显的错别字或语法问题</p>
-              <div className="mt-4 text-xs bg-green-50 p-3 rounded-lg">
-                <p>已检查：基础语法规则、常见错别字、标点符号、格式问题</p>
+            {/* 空状态 */}
+            {!isAnalyzing && errors.length === 0 && content && !aiCorrectedText && (
+              <div className="text-center py-8 text-muted-foreground">
+                <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
+                <p className="text-lg font-medium text-green-600 mb-2">校对完成！</p>
+                <p>未发现明显的错别字或语法问题</p>
+                <div className="mt-4 text-xs bg-green-50 p-3 rounded-lg">
+                  <p>已检查：基础语法规则、常见错别字、标点符号、格式问题</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* 帮助信息 */}
-          {!isAnalyzing && errors.length === 0 && !content && (
-            <div className="text-center py-8 text-muted-foreground">
-              <BookOpen className="w-12 h-12 mx-auto mb-2" />
-              <p>请先选择章节内容进行校对</p>
-            </div>
-          )}
+            {/* 帮助信息 */}
+            {!isAnalyzing && errors.length === 0 && !content && !aiCorrectedText && (
+              <div className="text-center py-8 text-muted-foreground">
+                <BookOpen className="w-12 h-12 mx-auto mb-2" />
+                <p>请先选择章节内容进行校对</p>
+              </div>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>
