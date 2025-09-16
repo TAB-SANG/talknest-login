@@ -720,14 +720,15 @@ const NovelDetail = () => {
             <div 
               className={`flex-1 flex justify-center ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
               style={{
-                backgroundColor: getBackgroundColor()
+                backgroundColor: getBackgroundColor(),
+                height: isFullscreen ? '100%' : 'calc(100% - 32px)' // 减去底部状态栏高度
               }}
             >
               {editingChapterId ? (
                 <div 
                   className="w-2/3 h-full overflow-auto"
                   style={{ 
-                    padding: isFullscreen ? '60px 40px' : '20px 40px 100px 40px'
+                    padding: isFullscreen ? '60px 40px' : '20px 40px 20px 40px' // 移除底部padding，因为现在高度已正确计算
                   }}
                 >
                   <Textarea
