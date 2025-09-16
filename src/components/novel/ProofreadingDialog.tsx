@@ -510,7 +510,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4" />
@@ -518,7 +518,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             {isAnalyzing && <Loader2 className="w-4 h-4 animate-spin" />}
           </DialogTitle>
           <DialogDescription>
-            像WPS一样逐个检查和修复文本中的错误
+            左侧查看正文，右侧处理修改建议
           </DialogDescription>
         </DialogHeader>
         
@@ -578,136 +578,210 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             </div>
           )}
 
-          {/* 当前错误处理面板 */}
-          {currentError && !currentError.isFixed && !currentError.isIgnored && (
-            <div className="border rounded-lg p-4 bg-gradient-to-r from-yellow-50 to-orange-50">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                  <span className="font-medium text-yellow-900">
-                    {currentError.isAiSuggestion ? 'AI智能校对建议' : `发现问题 (${currentErrorIndex + 1}/${errors.length})`}
-                  </span>
-                  {!currentError.isAiSuggestion && (
-                    <Badge variant={getErrorBadgeVariant(currentError.type, currentError.severity)}>
-                      {currentError.type === 'typo' ? '错别字' : 
-                       currentError.type === 'grammar' ? '语法' : '格式'}
-                    </Badge>
-                  )}
-                </div>
-                
-                {/* 导航按钮 */}
-                {!currentError.isAiSuggestion && (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={goToPrevError}
-                      disabled={findPrevUnprocessedError(currentErrorIndex - 1) === -1}
-                    >
-                      <ChevronLeft className="w-3 h-3" />
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={goToNextError}
-                      disabled={findNextUnprocessedError(currentErrorIndex + 1) === -1}
-                    >
-                      <ChevronRight className="w-3 h-3" />
-                    </Button>
+          {/* 主内容区域：左右分栏 */}
+          <div className="flex-1 min-h-0 grid grid-cols-2 gap-4">
+            {/* 左侧：正文预览 */}
+            <div className="flex flex-col min-h-0">
+              <div className="text-sm font-medium mb-2">正文</div>
+              <ScrollArea 
+                className="flex-1 border rounded-lg p-4 bg-white"
+                ref={contentRef}
+              >
+                {renderHighlightedContent()}
+              </ScrollArea>
+            </div>
+
+            {/* 右侧：修改建议 */}
+            <div className="flex flex-col min-h-0">
+              <div className="flex items-center justify-between mb-2">
+                <div className="text-sm font-medium">修改建议</div>
+                {currentError && (
+                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                    <span>{currentErrorIndex + 1}/{errors.length}</span>
+                    <div className="flex gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={goToPrevError}
+                        disabled={findPrevUnprocessedError(currentErrorIndex - 1) === -1}
+                        className="h-6 w-6 p-0"
+                      >
+                        <ChevronLeft className="w-3 h-3" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={goToNextError}
+                        disabled={findNextUnprocessedError(currentErrorIndex + 1) === -1}
+                        className="h-6 w-6 p-0"
+                      >
+                        <ChevronRight className="w-3 h-3" />
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
               
-              <div className="space-y-3">
-                {currentError.isAiSuggestion ? (
-                  <div>
-                    <div className="text-sm mb-2">AI校对后的完整文本：</div>
-                    <ScrollArea className="h-[200px] border rounded-lg p-3 bg-white">
-                      <div className="whitespace-pre-wrap text-sm">
-                        {currentError.suggestion}
-                      </div>
-                    </ScrollArea>
-                  </div>
-                ) : (
-                  <>
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">错误内容：</span>
-                      <span className="bg-red-100 text-red-800 px-2 py-1 rounded ml-2">
-                        {currentError.text}
-                      </span>
+              <ScrollArea className="flex-1 border rounded-lg">
+                <div className="p-4 space-y-3">
+                  {errors.length === 0 ? (
+                    <div className="text-center text-muted-foreground py-8">
+                      {isAnalyzing ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          正在检测错误...
+                        </div>
+                      ) : (
+                        <div>
+                          <CheckCircle className="w-12 h-12 mx-auto mb-2 text-green-500" />
+                          <p className="font-medium text-green-600">未发现问题</p>
+                          <p className="text-sm">文本看起来很棒！</p>
+                        </div>
+                      )}
                     </div>
-                    
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">建议修改：</span>
-                      <span className="bg-green-100 text-green-800 px-2 py-1 rounded ml-2">
-                        {currentError.suggestion}
-                      </span>
-                    </div>
-                    
-                    <div className="text-sm">
-                      <span className="text-muted-foreground">上下文：</span>
-                      <div className="bg-gray-50 p-2 rounded mt-1 text-xs font-mono">
-                        {currentError.context}
-                      </div>
-                    </div>
-                  </>
-                )}
-                
-                {/* 操作按钮 */}
-                <div className="flex items-center gap-2 pt-2">
-                  <Button
-                    size="sm"
-                    onClick={applyCurrentFix}
-                    disabled={disabled}
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    <Check className="w-3 h-3 mr-1" />
-                    {currentError.isAiSuggestion ? '应用AI校对' : '应用修改'}
-                  </Button>
-                  
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={ignoreCurrentError}
-                  >
-                    <X className="w-3 h-3 mr-1" />
-                    忽略
-                  </Button>
-                </div>
-              </div>
-            </div>
-          )}
+                  ) : (
+                    <div className="space-y-3">
+                      {errors.map((error, index) => (
+                        <div
+                          key={index}
+                          className={`border rounded-lg p-3 transition-all ${
+                            error.isFixed ? 'bg-green-50 border-green-200' :
+                            error.isIgnored ? 'bg-gray-50 border-gray-200' :
+                            index === currentErrorIndex ? 'bg-yellow-50 border-yellow-300 ring-1 ring-yellow-400' :
+                            'bg-white border-gray-200 hover:border-gray-300'
+                          }`}
+                          onClick={() => {
+                            if (!error.isFixed && !error.isIgnored) {
+                              setCurrentErrorIndex(index);
+                              scrollToError(index);
+                            }
+                          }}
+                        >
+                          <div className="space-y-3">
+                            {/* 错误类型和状态 */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                {error.isAiSuggestion ? (
+                                  <Badge variant="secondary" className="bg-blue-100 text-blue-800">
+                                    <Zap className="w-3 h-3 mr-1" />
+                                    AI校对
+                                  </Badge>
+                                ) : (
+                                  <Badge variant={getErrorBadgeVariant(error.type, error.severity)}>
+                                    {error.type === 'typo' ? '错别字' : 
+                                     error.type === 'grammar' ? '语法' : '格式'}
+                                  </Badge>
+                                )}
+                                {error.isFixed && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-800">
+                                    <Check className="w-3 h-3 mr-1" />
+                                    已修正
+                                  </Badge>
+                                )}
+                                {error.isIgnored && (
+                                  <Badge variant="outline" className="bg-gray-100 text-gray-600">
+                                    <X className="w-3 h-3 mr-1" />
+                                    已忽略
+                                  </Badge>
+                                )}
+                              </div>
+                            </div>
 
-          {/* 文本预览区域 */}
-          <div className="flex-1 min-h-0">
-            <div className="text-sm font-medium mb-2">文本预览</div>
-            <ScrollArea 
-              className="h-[300px] border rounded-lg p-4 bg-white"
-              ref={contentRef}
-            >
-              {renderHighlightedContent()}
-            </ScrollArea>
+                            {/* 修改建议内容 */}
+                            {error.isAiSuggestion ? (
+                              <div className="text-sm">
+                                <div className="text-muted-foreground mb-1">AI优化建议：</div>
+                                <div className="bg-blue-50 p-2 rounded text-xs max-h-32 overflow-y-auto">
+                                  {error.suggestion.substring(0, 200)}...
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                <div className="text-sm">
+                                  <div className="flex items-center gap-2">
+                                    <span className="bg-red-100 text-red-800 px-2 py-1 rounded text-xs">
+                                      {error.text}
+                                    </span>
+                                    <span className="text-muted-foreground">→</span>
+                                    <span className="bg-green-100 text-green-800 px-2 py-1 rounded text-xs">
+                                      {error.suggestion}
+                                    </span>
+                                  </div>
+                                </div>
+                                
+                                {error.context && (
+                                  <div className="text-xs text-muted-foreground bg-gray-50 p-2 rounded">
+                                    上下文：{error.context}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            {/* 操作按钮 */}
+                            {!error.isFixed && !error.isIgnored && (
+                              <div className="flex items-center gap-2 pt-2 border-t">
+                                <Button
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCurrentErrorIndex(index);
+                                    applyCurrentFix();
+                                  }}
+                                  disabled={disabled}
+                                  className="bg-blue-600 hover:bg-blue-700 text-white text-xs h-7"
+                                >
+                                  <Check className="w-3 h-3 mr-1" />
+                                  修正
+                                </Button>
+                                
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCurrentErrorIndex(index);
+                                    ignoreCurrentError();
+                                  }}
+                                  className="text-xs h-7"
+                                >
+                                  <X className="w-3 h-3 mr-1" />
+                                  忽略
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
           </div>
 
           {/* 完成状态 */}
           {errors.length > 0 && unprocessedErrors.length === 0 && (
             <div className="border rounded-lg p-4 bg-gradient-to-r from-green-50 to-blue-50">
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle className="w-4 h-4 text-green-600" />
-                <span className="font-medium text-green-900">校对完成！</span>
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <CheckCircle className="w-4 h-4 text-green-600" />
+                    <span className="font-medium text-green-900">校对完成！</span>
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    共修复 {fixedErrors.length} 个错误，忽略 {ignoredErrors.length} 个问题
+                  </div>
+                </div>
+                <Button
+                  onClick={() => {
+                    onContentChange(correctedContent);
+                    onOpenChange(false);
+                  }}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  应用所有修改并关闭
+                </Button>
               </div>
-              <div className="text-sm text-muted-foreground mb-3">
-                共修复 {fixedErrors.length} 个错误，忽略 {ignoredErrors.length} 个问题
-              </div>
-              <Button
-                onClick={() => {
-                  onContentChange(correctedContent);
-                  onOpenChange(false);
-                }}
-                className="bg-green-600 hover:bg-green-700 text-white"
-              >
-                应用所有修改并关闭
-              </Button>
             </div>
           )}
         </div>
