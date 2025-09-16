@@ -5,6 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { CheckCircle, AlertTriangle, Loader2, Zap, BookOpen, ChevronLeft, ChevronRight, X, Check } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,11 +46,10 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
   const [correctedContent, setCorrectedContent] = useState(content);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  // 常见错别字字典
+  // 优化的错别字检测字典 - 使用词边界匹配
   const commonTypos = [
     { wrong: '即然', correct: '既然' },
     { wrong: '因该', correct: '应该' },
-    { wrong: '决对', correct: '绝对' },
     { wrong: '暗然', correct: '黯然' },
     { wrong: '按装', correct: '安装' },
     { wrong: '报怨', correct: '抱怨' },
@@ -58,15 +58,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     { wrong: '病入膏盲', correct: '病入膏肓' },
     { wrong: '不径而走', correct: '不胫而走' },
     { wrong: '不加思索', correct: '不假思索' },
-    { wrong: '曾今', correct: '曾经' },
-    { wrong: '在次', correct: '再次' },
-    { wrong: '在见', correct: '再见' },
-    { wrong: '再这里', correct: '在这里' },
-    { wrong: '再家里', correct: '在家里' },
-    { wrong: '作饭', correct: '做饭' },
-    { wrong: '作菜', correct: '做菜' },
-    { wrong: '做为', correct: '作为' },
-    { wrong: '做者', correct: '作者' }
+    { wrong: '曾今', correct: '曾经' }
   ];
 
   // AI校对功能
@@ -117,15 +109,16 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       const foundErrors: ProofreadingError[] = [];
       let progress = 0;
 
-      // 检测常见错别字
+      // 检测常见错别字 - 使用词边界确保准确匹配
       setAnalysisProgress(20);
       commonTypos.forEach((typo, typoIndex) => {
-        const regex = new RegExp(typo.wrong, 'g');
+        // 使用词边界模式，避免误匹配
+        const regex = new RegExp(`(?<![\\u4e00-\\u9fff])${typo.wrong}(?![\\u4e00-\\u9fff])`, 'g');
         const matches = Array.from(content.matchAll(regex));
         matches.forEach((match) => {
           if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 20);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+            const contextStart = Math.max(0, match.index - 15);
+            const contextEnd = Math.min(content.length, match.index + match[0].length + 15);
             const context = content.substring(contextStart, contextEnd);
             
             foundErrors.push({
@@ -138,29 +131,31 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             });
           }
         });
-        progress = 20 + (typoIndex / commonTypos.length) * 40;
+        progress = 20 + (typoIndex / commonTypos.length) * 30;
         setAnalysisProgress(progress);
       });
 
-      // 检测重复字词
-      setAnalysisProgress(60);
+      // 检测明显的重复字词 - 仅检测确实多余的重复
+      setAnalysisProgress(50);
       const repeatPatterns = [
-        { pattern: /(的){2,}/g, replacement: '的' },
-        { pattern: /(了){2,}/g, replacement: '了' },
-        { pattern: /(是){2,}/g, replacement: '是' },
-        { pattern: /(在){2,}/g, replacement: '在' }
+        { pattern: /(的){3,}/g, replacement: '的' },
+        { pattern: /(了){3,}/g, replacement: '了' },
+        { pattern: /(是){3,}/g, replacement: '是' },
+        { pattern: /(在){3,}/g, replacement: '在' },
+        { pattern: /(和){2,}/g, replacement: '和' },
+        { pattern: /(或){2,}/g, replacement: '或' }
       ];
 
       repeatPatterns.forEach((rule, ruleIndex) => {
         const matches = Array.from(content.matchAll(rule.pattern));
         matches.forEach((match) => {
           if (match.index !== undefined) {
-            const contextStart = Math.max(0, match.index - 20);
-            const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+            const contextStart = Math.max(0, match.index - 15);
+            const contextEnd = Math.min(content.length, match.index + match[0].length + 15);
             const context = content.substring(contextStart, contextEnd);
             
             foundErrors.push({
-              type: 'typo',
+              type: 'grammar',
               text: match[0],
               suggestion: rule.replacement,
               position: match.index,
@@ -169,18 +164,18 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             });
           }
         });
-        progress = 60 + (ruleIndex / repeatPatterns.length) * 20;
+        progress = 50 + (ruleIndex / repeatPatterns.length) * 15;
         setAnalysisProgress(progress);
       });
 
-      // 检测重复标点
-      setAnalysisProgress(80);
-      const punctuationPattern = /([。！？，；：])\1+/g;
+      // 检测重复标点符号
+      setAnalysisProgress(65);
+      const punctuationPattern = /([。！？，；：])\1{2,}/g;
       const punctuationMatches = Array.from(content.matchAll(punctuationPattern));
       punctuationMatches.forEach((match) => {
         if (match.index !== undefined) {
-          const contextStart = Math.max(0, match.index - 20);
-          const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+          const contextStart = Math.max(0, match.index - 15);
+          const contextEnd = Math.min(content.length, match.index + match[0].length + 15);
           const context = content.substring(contextStart, contextEnd);
           
           foundErrors.push({
@@ -194,13 +189,14 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         }
       });
 
-      // 检测中文间多余空格
-      const spacePattern = /([\u4e00-\u9fff])\s+([\u4e00-\u9fff])/g;
+      // 检测中文间不合理空格
+      setAnalysisProgress(75);
+      const spacePattern = /([\u4e00-\u9fff])\s{2,}([\u4e00-\u9fff])/g;
       const spaceMatches = Array.from(content.matchAll(spacePattern));
       spaceMatches.forEach((match) => {
         if (match.index !== undefined) {
-          const contextStart = Math.max(0, match.index - 20);
-          const contextEnd = Math.min(content.length, match.index + match[0].length + 20);
+          const contextStart = Math.max(0, match.index - 15);
+          const contextEnd = Math.min(content.length, match.index + match[0].length + 15);
           const context = content.substring(contextStart, contextEnd);
           
           foundErrors.push({
@@ -214,11 +210,12 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         }
       });
 
-      setAnalysisProgress(100);
+      setAnalysisProgress(85);
 
       // 如果启用AI校对，将AI结果作为额外的错误添加
       if (useAiProofread) {
         try {
+          setAnalysisProgress(90);
           toast.info('正在进行AI智能校对...');
           const aiResult = await performAiProofreading(content);
           if (aiResult && aiResult.proofreadContent && aiResult.proofreadContent !== content) {
@@ -238,6 +235,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
           toast.error('AI校对失败: ' + (error.message || '请稍后重试'));
         }
       }
+
+      setAnalysisProgress(100);
 
       // 按位置排序并去重
       const uniqueErrors = foundErrors.filter((error, index, self) => 
@@ -385,14 +384,20 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       setTimeout(() => {
         const errorElement = contentRef.current?.querySelector(`[data-error-index="${errorIndex}"]`);
         if (errorElement) {
-          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          // 添加闪烁效果
-          errorElement.classList.add('animate-pulse');
+          // 滚动到错误位置
+          errorElement.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center', 
+            inline: 'nearest' 
+          });
+          
+          // 添加脉冲高亮效果
+          errorElement.classList.add('animate-pulse', 'ring-2', 'ring-yellow-400', 'ring-opacity-75');
           setTimeout(() => {
-            errorElement.classList.remove('animate-pulse');
-          }, 1000);
+            errorElement.classList.remove('animate-pulse', 'ring-2', 'ring-yellow-400', 'ring-opacity-75');
+          }, 1500);
         }
-      }, 100);
+      }, 200);
     }
   };
 
@@ -490,8 +495,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-7xl h-[80vh] p-0">
-        <DialogHeader className="px-6 py-4 border-b">
+      <DialogContent className="max-w-7xl h-[85vh] p-0">
+        <DialogHeader className="px-6 py-4 border-b shrink-0">
           <div className="flex items-center justify-between">
             <div>
               <DialogTitle className="text-lg font-semibold">AI智能校对</DialogTitle>
@@ -501,11 +506,9 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
             </div>
             <div className="flex items-center gap-3">
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Switch
                   checked={useAiProofread}
-                  onChange={(e) => setUseAiProofread(e.target.checked)}
-                  className="rounded"
+                  onCheckedChange={setUseAiProofread}
                 />
                 启用AI深度校对
               </label>
@@ -569,8 +572,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
                 )}
               </div>
             </div>
-            <ScrollArea className="flex-1 p-4">
-              <div ref={contentRef}>
+            <ScrollArea className="flex-1 h-0">
+              <div ref={contentRef} className="p-4">
                 {renderHighlightedContent()}
               </div>
             </ScrollArea>
@@ -587,7 +590,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
               )}
             </div>
             
-            <ScrollArea className="flex-1">
+            <ScrollArea className="flex-1 h-0">
               <div className="p-4">
                 {totalErrors === 0 && !isAnalyzing ? (
                   <div className="text-center text-muted-foreground py-8">
