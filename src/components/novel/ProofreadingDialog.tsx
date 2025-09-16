@@ -249,7 +249,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
     }
 
     try {
-      const { data, error } = await supabase.functions.invoke('proofreading-ai', {
+      const { data, error } = await supabase.functions.invoke('jiaodui_ai', {
         body: {
           content: text,
           proofreadingType: 'comprehensive', // 综合校对

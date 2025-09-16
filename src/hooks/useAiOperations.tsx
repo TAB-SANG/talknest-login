@@ -137,7 +137,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/summary-ai`;
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/zhaiyao_ai`;
 
       // 创建请求头，参考其他成功的AI调用方式
       const headers = new Headers();

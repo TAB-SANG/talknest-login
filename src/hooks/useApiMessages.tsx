@@ -266,7 +266,7 @@ export function useApiMessages() {
       try {
         const { supabase } = await import('@/integrations/supabase/client');
         const invokeStart = Date.now();
-        const { data: invokeData, error: invokeError } = await supabase.functions.invoke('writing-ai', {
+        const { data: invokeData, error: invokeError } = await supabase.functions.invoke('xiaoshuochuangzuo_ai', {
           body: requestBody,
           headers: { 'x-client-info': 'web-client' }
         });

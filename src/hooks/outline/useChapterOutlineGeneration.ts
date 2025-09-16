@@ -95,7 +95,7 @@ export const useChapterOutlineGeneration = () => {
       
       // 使用正确的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/outline-ai`;
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/zhanggang_ai`;
       
       console.log("调用章纲生成AI函数，URL:", apiUrl);
       console.log("请求负载:", {

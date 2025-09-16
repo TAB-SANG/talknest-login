@@ -125,7 +125,7 @@ const PolishChat = () => {
         userId: user.id
       });
 
-      const { data, error } = await supabase.functions.invoke('polish-ai', {
+      const { data, error } = await supabase.functions.invoke('runse_ai', {
         body: {
           prompt: actualPrompt,
           originalContent,
