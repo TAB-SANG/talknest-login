@@ -193,12 +193,12 @@ ${content}`;
             'User-Agent': 'Supabase-Functions/1.0'
           },
           body: JSON.stringify({
-            model: "deepseek-reasoner", // 升级到DeepSeek-R1-0528模型
+            model: "deepseek-chat", // 使用标准的deepseek-chat模型
             messages: [
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt }
             ],
-            temperature: 0.3, // 较低的温度以确保准确性
+            temperature: 0.3,
             max_tokens: 4000
           }),
           signal: controller.signal
