@@ -718,17 +718,18 @@ const NovelDetail = () => {
 
             {/* 编辑内容区 */}
             <div 
-              className={`flex-1 flex flex-col ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
+              className={`flex-1 flex justify-center ${isFullscreen ? 'fixed inset-0 z-50' : ''}`}
               style={{
                 backgroundColor: getBackgroundColor()
               }}
             >
               {editingChapterId ? (
-                <div className="flex-1 overflow-auto" style={{ 
-                  padding: isFullscreen ? '60px 15%' : '20px 20px 100px 20px',
-                  maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
-                  margin: isFullscreen ? '0 auto' : '0 auto'
-                }}>
+                <div 
+                  className="w-2/3 h-full overflow-auto"
+                  style={{ 
+                    padding: isFullscreen ? '60px 40px' : '20px 40px 100px 40px'
+                  }}
+                >
                   <Textarea
                     value={editingContent}
                     onChange={handleContentChange}
