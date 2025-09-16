@@ -224,7 +224,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         toast.error('网络连接不可用，无法登录');
         throw new Error('No network connection');
       }
+      
+      console.log('开始登录...');
       await authService.login(email, password);
+      
+      // 等待用户状态更新完成
+      console.log('等待用户状态更新...');
+      return new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          reject(new Error('登录超时，请重试'));
+        }, 5000);
+        
+        const checkUser = () => {
+          if (user) {
+            console.log('用户状态已更新:', user);
+            clearTimeout(timeout);
+            resolve();
+          } else {
+            setTimeout(checkUser, 100);
+          }
+        };
+        checkUser();
+      });
     } catch (error) {
       throw error;
     } finally {

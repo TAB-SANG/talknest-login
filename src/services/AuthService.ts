@@ -63,6 +63,7 @@ export class AuthService {
       throw new Error('No network connection');
     }
 
+    console.log('AuthService: 开始登录认证...');
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -83,7 +84,8 @@ export class AuthService {
     }
 
     if (data?.user) {
-      toast.success('登录成功');
+      console.log('AuthService: 登录认证成功，用户数据:', data.user.email);
+      // 移除这里的成功提示，在Context中统一处理
     }
   }
 

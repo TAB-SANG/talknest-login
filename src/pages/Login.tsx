@@ -47,25 +47,30 @@ const Login = () => {
 
   useEffect(() => {
     if (user) {
+      console.log('检测到用户登录，准备跳转到首页...');
       navigate('/', { replace: true });
     }
   }, [user, navigate]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!networkStatus) {
-      toast.error('网络连接不可用，请检查您的网络设置');
-      return;
-    }
+    
     if (!email || !password) {
-      toast.error('请输入邮箱和密码');
+      toast.error('请填写邮箱和密码');
       return;
     }
+
+    if (!networkStatus) {
+      toast.error('网络连接不可用，请检查网络设置');
+      return;
+    }
+
     setIsProcessing(true);
     try {
+      console.log('提交登录表单...');
       await login(email, password);
-      toast.success('登录成功');
-      navigate('/', { replace: true });
+      console.log('登录完成，用户状态应该已更新');
+      // 移除手动跳转，让useEffect处理
     } catch (error) {
       // 已在useAuth中处理
     } finally {
