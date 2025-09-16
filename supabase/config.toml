@@ -1,23 +1,35 @@
-
 # Supabase Edge Functions 配置
 project_id = "fsbrmyqvzfbndwtkiugd"
 
-# 为每个函数启用JWT验证
-[functions.summary-ai]
+# AI 功能函数配置
+[functions.dagang_ai]
 verify_jwt = true
 
-[functions.writing-ai]
+[functions.xiaoshuochuangzuo_ai]
 verify_jwt = true
 
-[functions.tags-ai]
+[functions.xigang_ai]
 verify_jwt = true
 
-[functions.outline-ai]
+[functions.zhanggang_ai]
 verify_jwt = true
 
-[functions.polish-ai]
+[functions.jiaodui_ai]
 verify_jwt = true
 
+[functions.zhaiyao_ai]
+verify_jwt = true
+
+[functions.runse_ai]
+verify_jwt = true
+
+[functions.fangxie_ai]
+verify_jwt = true
+
+[functions.sucai_ai]
+verify_jwt = true
+
+# 微信支付相关函数
 [functions.wechat-pay]
 verify_jwt = true
 
