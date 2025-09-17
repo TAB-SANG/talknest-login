@@ -41,6 +41,8 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
         id: data.id,
         title: data.title,
         content: data.content,
+        position: data.position,
+        volume_id: data.volume_id,
         createdAt: new Date(data.created_at),
         updatedAt: new Date(data.updated_at),
       };

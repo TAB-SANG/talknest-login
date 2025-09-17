@@ -127,6 +127,8 @@ export class NovelSyncService {
             id: chapter.id,
             title: chapter.title,
             content: chapter.content || '',
+            position: chapter.position,
+            volume_id: chapter.volume_id,
             createdAt: new Date(chapter.created_at),
             updatedAt: new Date(chapter.updated_at),
           }));

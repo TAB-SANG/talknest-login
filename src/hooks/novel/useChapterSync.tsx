@@ -28,6 +28,8 @@ export function useChapterSync(
           id: dbChapter.id,
           title: dbChapter.title,
           content: dbChapter.content || '',
+          position: dbChapter.position,
+          volume_id: dbChapter.volume_id,
           createdAt: new Date(dbChapter.created_at),
           updatedAt: new Date(dbChapter.updated_at)
         }));

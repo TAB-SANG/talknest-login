@@ -148,10 +148,96 @@ export function useVolumeOperations(novelId: string) {
     }
   };
 
+  const moveVolumeUp = async (volumeId: string): Promise<void> => {
+    try {
+      // 获取当前卷的位置
+      const { data: currentVolume } = await supabase
+        .from('novel_volumes')
+        .select('position')
+        .eq('id', volumeId)
+        .single();
+
+      if (!currentVolume || currentVolume.position <= 1) {
+        throw new Error('已经是第一卷');
+      }
+
+      // 获取前一卷
+      const { data: prevVolume } = await supabase
+        .from('novel_volumes')
+        .select('id, position')
+        .eq('novel_id', novelId)
+        .eq('position', currentVolume.position - 1)
+        .single();
+
+      if (!prevVolume) {
+        throw new Error('未找到前一卷');
+      }
+
+      // 交换位置
+      await supabase
+        .from('novel_volumes')
+        .update({ position: prevVolume.position })
+        .eq('id', volumeId);
+
+      await supabase
+        .from('novel_volumes')
+        .update({ position: currentVolume.position })
+        .eq('id', prevVolume.id);
+
+    } catch (error) {
+      console.error('上移卷失败:', error);
+      throw error;
+    }
+  };
+
+  const moveVolumeDown = async (volumeId: string): Promise<void> => {
+    try {
+      // 获取当前卷的位置
+      const { data: currentVolume } = await supabase
+        .from('novel_volumes')
+        .select('position')
+        .eq('id', volumeId)
+        .single();
+
+      if (!currentVolume) {
+        throw new Error('卷不存在');
+      }
+
+      // 获取下一卷
+      const { data: nextVolume } = await supabase
+        .from('novel_volumes')
+        .select('id, position')
+        .eq('novel_id', novelId)
+        .eq('position', currentVolume.position + 1)
+        .single();
+
+      if (!nextVolume) {
+        throw new Error('已经是最后一卷');
+      }
+
+      // 交换位置
+      await supabase
+        .from('novel_volumes')
+        .update({ position: nextVolume.position })
+        .eq('id', volumeId);
+
+      await supabase
+        .from('novel_volumes')
+        .update({ position: currentVolume.position })
+        .eq('id', nextVolume.id);
+
+    } catch (error) {
+      console.error('下移卷失败:', error);
+      throw error;
+    }
+  };
+
   return {
     createVolume,
     updateVolumeTitle,
     deleteVolume,
-    getVolumes
+    getVolumes,
+    moveVolumeUp,
+    moveVolumeDown
   };
 }

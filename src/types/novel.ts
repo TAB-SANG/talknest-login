@@ -3,6 +3,8 @@ export type NovelChapter = {
   id: string;
   title: string;
   content: string;
+  position: number;
+  volume_id?: string;
   createdAt: Date;
   updatedAt: Date;
 };
