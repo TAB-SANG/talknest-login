@@ -4,6 +4,110 @@ import { Novel, NovelChapter } from '@/types/novel';
 import { supabase } from '@/integrations/supabase/client';
 
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
+  const createChapter = async (novelId: string, title: string, volumeId?: string): Promise<NovelChapter> => {
+    try {
+      console.log('创建章节:', { title, volumeId, novelId });
+      
+      // 先检查小说是否存在
+      const { data: novelCheck, error: novelCheckError } = await supabase
+        .from('novels')
+        .select('id, user_id')
+        .eq('id', novelId)
+        .single();
+
+      if (novelCheckError || !novelCheck) {
+        console.error('小说不存在或无权限:', novelCheckError);
+        toast.error('小说不存在或无权限访问');
+        throw new Error('小说不存在或无权限访问');
+      }
+
+      // 如果指定了卷，检查卷是否存在
+      if (volumeId) {
+        const { data: volumeCheck, error: volumeCheckError } = await supabase
+          .from('novel_volumes')
+          .select('id')
+          .eq('id', volumeId)
+          .eq('novel_id', novelId)
+          .single();
+
+        if (volumeCheckError || !volumeCheck) {
+          console.error('指定的卷不存在:', volumeCheckError);
+          toast.error('指定的卷不存在');
+          throw new Error('指定的卷不存在');
+        }
+      }
+      
+      // 计算新章节的位置
+      let position = 1;
+      
+      if (volumeId) {
+        // 如果指定了卷，获取该卷下章节的最大位置
+        const { data: volumeChapters } = await supabase
+          .from('novel_chapters')
+          .select('position')
+          .eq('novel_id', novelId)
+          .eq('volume_id', volumeId)
+          .order('position', { ascending: false })
+          .limit(1);
+        
+        if (volumeChapters && volumeChapters.length > 0) {
+          position = volumeChapters[0].position + 1;
+        }
+      } else {
+        // 如果没有指定卷，获取小说中所有章节的最大位置
+        const { data: allChapters } = await supabase
+          .from('novel_chapters')
+          .select('position')
+          .eq('novel_id', novelId)
+          .order('position', { ascending: false })
+          .limit(1);
+        
+        if (allChapters && allChapters.length > 0) {
+          position = allChapters[0].position + 1;
+        }
+      }
+
+      const chapterTitle = `第${position}章 ${title}`;
+      
+      const { data, error } = await supabase
+        .from('novel_chapters')
+        .insert({
+          novel_id: novelId,
+          volume_id: volumeId,
+          title: chapterTitle,
+          content: '',
+          position
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('创建章节失败:', error);
+        if (error.code === '42501') {
+          toast.error('没有权限创建章节，请检查登录状态');
+        } else {
+          toast.error('创建章节失败');
+        }
+        throw new Error('创建章节失败');
+      }
+
+      const newChapter: NovelChapter = {
+        id: data.id,
+        title: data.title,
+        content: data.content || '',
+        position: data.position,
+        volume_id: data.volume_id,
+        createdAt: new Date(data.created_at),
+        updatedAt: new Date(data.updated_at),
+      };
+
+      toast.success(`创建章节成功: ${chapterTitle}`);
+      return newChapter;
+    } catch (error) {
+      console.error('创建章节失败:', error);
+      throw error;
+    }
+  };
   const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
     try {
       // 获取当前小说的最大章节位置
@@ -222,5 +326,5 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
     }
   };
 
-  return { addChapter, updateChapter, deleteChapter, updateChapterTitle };
+  return { addChapter, updateChapter, deleteChapter, updateChapterTitle, createChapter };
 }

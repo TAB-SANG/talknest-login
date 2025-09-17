@@ -13,6 +13,19 @@ export interface NovelVolume {
 export function useVolumeOperations(novelId: string) {
   const createVolume = async (title: string): Promise<NovelVolume> => {
     try {
+      // 先检查小说是否存在
+      const { data: novelCheck, error: novelCheckError } = await supabase
+        .from('novels')
+        .select('id, user_id')
+        .eq('id', novelId)
+        .single();
+
+      if (novelCheckError || !novelCheck) {
+        console.error('小说不存在或无权限:', novelCheckError);
+        toast.error('小说不存在或无权限访问');
+        throw new Error('小说不存在或无权限访问');
+      }
+
       // 获取当前卷的数量来设置位置
       const { data: existingVolumes } = await supabase
         .from('novel_volumes')
@@ -25,11 +38,13 @@ export function useVolumeOperations(novelId: string) {
         ? existingVolumes[0].position + 1 
         : 1;
 
+      const fullTitle = `第${position}卷 ${title}`;
+
       const { data, error } = await supabase
         .from('novel_volumes')
         .insert({
           novel_id: novelId,
-          title,
+          title: fullTitle,
           position
         })
         .select()
@@ -37,9 +52,15 @@ export function useVolumeOperations(novelId: string) {
 
       if (error) {
         console.error('创建卷失败:', error);
+        if (error.code === '42501') {
+          toast.error('没有权限创建卷，请检查登录状态');
+        } else {
+          toast.error('创建卷失败');
+        }
         throw new Error('创建卷失败');
       }
 
+      toast.success(`创建卷成功: ${fullTitle}`);
       return data;
     } catch (error) {
       console.error('创建卷失败:', error);

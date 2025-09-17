@@ -48,6 +48,7 @@ import { useVolumeOperations, NovelVolume } from '@/hooks/novel/useVolumeOperati
 import { useChapterSync } from '@/hooks/novel/useChapterSync';
 import { useVolumeSync } from '@/hooks/novel/useVolumeSync';
 import VolumeChapterTree from '@/components/novel/VolumeChapterTree';
+import { useNovelSync } from '@/hooks/novel/useNovelSync';
 import { supabase } from '@/integrations/supabase/client';
 
 const NovelDetail = () => {
@@ -56,6 +57,7 @@ const NovelDetail = () => {
   const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle, setNovels } = useNovel();
   const { user } = useAuth();
   const volumeOps = useVolumeOperations(id || '');
+  const { syncNovelToSupabase, syncing } = useNovelSync();
   
   // 卷状态管理
   const [volumes, setVolumes] = useState<NovelVolume[]>([]);
@@ -119,6 +121,7 @@ const NovelDetail = () => {
   const handleBackToNovels = () => {
     navigate('/v2/novels');
   };
+
 
   // 如果小说不存在，显示错误信息
   if (!novel) {
@@ -686,6 +689,20 @@ const NovelDetail = () => {
           >
             <ArrowLeft className="w-3 h-3" />
           </Button>
+          
+          {/* 同步按钮 */}
+          {user && (
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="h-6 px-2 text-xs"
+              onClick={() => syncNovelToSupabase(novel)}
+              disabled={syncing}
+            >
+              <Save className="w-3 h-3 mr-1" />
+              {syncing ? '同步中...' : '同步云端'}
+            </Button>
+          )}
           <Button 
             variant="ghost" 
             size="sm" 
