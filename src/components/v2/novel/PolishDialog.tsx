@@ -257,7 +257,7 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                               message.role === 'user' ? 'justify-end' : 'justify-start'
                             }`}
                           >
-                            <div className={`max-w-[80%] ${
+                            <div className={`w-full ${
                               message.role === 'user' ? 'order-2' : 'order-1'
                             }`}>
                               <div className={`rounded-lg p-4 ${
