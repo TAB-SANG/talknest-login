@@ -244,10 +244,10 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 </div>
               </TabsContent>
 
-              <TabsContent value="result" className="flex-1 min-h-0 p-0">
+              <TabsContent value="result" className="flex-1 min-h-0 p-0 h-full">
                 {/* 润色对话区域 - 占满整个空间 */}
-                <ScrollArea className="h-full">
-                  <div className="space-y-3 p-3">
+                <ScrollArea className="h-full p-0">
+                  <div className="space-y-3 p-3 h-full">
                     {messages.map((message) => (
                       <div
                         key={message.id}
