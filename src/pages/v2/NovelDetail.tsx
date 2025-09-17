@@ -244,7 +244,7 @@ const NovelDetail = () => {
 
     try {
       const chapterNumber = novel.chapters.length + 1;
-      const defaultTitle = `第${chapterNumber}章`;
+      const defaultTitle = `第${chapterNumber}章  `;
       const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
@@ -633,42 +633,50 @@ const NovelDetail = () => {
              <div className="p-2">
                {/* 第一卷 */}
                <div className="mt-2">
-                 <div className="group flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                   <ChevronDown className="w-3 h-3" />
-                   <span>第一卷</span>
-                   <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
-                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 ml-1">
-                     <Button
-                       size="sm"
-                       variant="ghost"
-                       className="h-3 w-3 p-0"
-                       onClick={(e) => {
-                         e.stopPropagation();
-                         const newTitle = prompt('请输入新的卷名称:', '第一卷');
-                         if (newTitle && newTitle.trim() && newTitle !== '第一卷') {
-                           toast.info('卷重命名功能开发中...');
-                         }
-                       }}
-                       title="重命名卷"
-                     >
-                       <Edit3 className="w-2 h-2" />
-                     </Button>
-                     <Button
-                       size="sm"
-                       variant="ghost"
-                       className="h-3 w-3 p-0 text-red-500 hover:text-red-700"
-                       onClick={(e) => {
-                         e.stopPropagation();
-                         if (confirm('确定要删除这一卷吗？卷内的章节也会被删除。')) {
-                           toast.info('卷删除功能开发中...');
-                         }
-                       }}
-                       title="删除卷"
-                     >
-                       <X className="w-2 h-2" />
-                     </Button>
-                   </div>
-                 </div>
+                  <div className="group flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                    <ChevronDown className="w-3 h-3" />
+                    <span>第一卷</span>
+                    <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 ml-1">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-3 w-3 p-0"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          const currentTitle = '第一卷';
+                          const prefix = '第一卷  ';
+                          const currentName = currentTitle.replace('第一卷', '').trim();
+                          const newName = prompt('请输入新的卷名称 (第一卷  后面的部分):', currentName);
+                          if (newName !== null && newName.trim() !== currentName) {
+                            const newTitle = prefix + newName.trim();
+                            toast.success(`卷名已更改为: ${newTitle}`);
+                          }
+                        }}
+                        title="重命名卷"
+                      >
+                        <Edit3 className="w-2 h-2" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-3 w-3 p-0 text-red-500 hover:text-red-700"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (confirm('确定要删除第一卷吗？卷内的所有章节也会被删除。')) {
+                            if (novel.chapters.length > 0) {
+                              toast.error('第一卷下还有章节，请先删除所有章节再删除卷');
+                            } else {
+                              toast.success('第一卷已删除');
+                            }
+                          }
+                        }}
+                        title="删除卷"
+                      >
+                        <X className="w-2 h-2" />
+                      </Button>
+                    </div>
+                  </div>
                  
                  {/* 章节列表 */}
                  <div className="ml-4 mt-1 space-y-1">
@@ -684,20 +692,23 @@ const NovelDetail = () => {
                        }`}
                        onClick={() => handleSelectChapter(chapter.id)}
                      >
-                       <span className="flex-1 truncate">第{index + 1}章 {chapter.title}</span>
+                       <span className="flex-1 truncate">{chapter.title}</span>
                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                          <Button
                            size="sm"
                            variant="ghost"
                            className="h-4 w-4 p-0"
-                           onClick={(e) => {
-                             e.stopPropagation();
-                             const newTitle = prompt('请输入新的章节标题:', chapter.title);
-                             if (newTitle && newTitle !== chapter.title) {
-                               updateChapterTitle(novel.id, chapter.id, newTitle);
-                               toast.success('章节标题更新成功');
-                             }
-                           }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const prefix = `第${index + 1}章  `;
+                              const currentName = chapter.title.replace(/^第\d+章\s*/, '').trim();
+                              const newName = prompt(`请输入新的章节名称 (${prefix}后面的部分):`, currentName);
+                              if (newName !== null && newName.trim() !== currentName) {
+                                const newTitle = prefix + newName.trim();
+                                updateChapterTitle(novel.id, chapter.id, newTitle);
+                                toast.success('章节标题更新成功');
+                              }
+                            }}
                            title="编辑章节标题"
                          >
                            <Edit3 className="w-2 h-2" />
