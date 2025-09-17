@@ -230,10 +230,10 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 {/* 原文预览 */}
                 <div className="flex-1 min-h-0">
                   <label className="text-sm font-medium">原文内容</label>
-                  <Card className="mt-2 h-full">
+                  <Card className="mt-2 flex-1 min-h-0">
                     <CardContent className="p-4 h-full">
-                      <ScrollArea className="h-full">
-                        <div className="text-sm text-gray-700 whitespace-pre-wrap">
+                      <ScrollArea className="h-[300px]">
+                        <div className="text-sm text-gray-700 whitespace-pre-wrap pr-4">
                           {originalContent}
                         </div>
                       </ScrollArea>
@@ -243,74 +243,96 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
               </TabsContent>
 
               <TabsContent value="result" className="flex-1 flex flex-col p-6">
-                <ScrollArea className="flex-1">
-                  <div className="space-y-4">
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex gap-3 ${
-                          message.role === 'user' ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <div className={`max-w-[80%] ${
-                          message.role === 'user' ? 'order-2' : 'order-1'
-                        }`}>
-                          <div className={`rounded-lg p-4 ${
-                            message.role === 'user'
-                              ? 'bg-purple-600 text-white ml-auto'
-                              : message.isLoading
-                              ? 'bg-gray-100 border border-gray-200 animate-pulse'
-                              : 'bg-gray-100 border border-gray-200'
+                <div className="flex-1 min-h-0 space-y-4">
+                  <ScrollArea className="h-[500px]">
+                    <div className="space-y-4 pr-4">
+                      {messages.map((message) => (
+                        <div
+                          key={message.id}
+                          className={`flex gap-3 ${
+                            message.role === 'user' ? 'justify-end' : 'justify-start'
+                          }`}
+                        >
+                          <div className={`max-w-[85%] ${
+                            message.role === 'user' ? 'order-2' : 'order-1'
                           }`}>
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-2">
-                                  {message.role === 'user' ? (
-                                    <User className="h-4 w-4" />
-                                  ) : (
-                                    <Bot className="h-4 w-4" />
-                                  )}
-                                  <span className="text-xs opacity-70">
-                                    {formatTime(message.timestamp)}
-                                  </span>
+                            <div className={`rounded-lg p-4 ${
+                              message.role === 'user'
+                                ? 'bg-purple-600 text-white'
+                                : message.isLoading
+                                ? 'bg-gray-100 border border-gray-200 animate-pulse'
+                                : 'bg-gray-100 border border-gray-200'
+                            }`}>
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    {message.role === 'user' ? (
+                                      <User className="h-4 w-4" />
+                                    ) : (
+                                      <Bot className="h-4 w-4" />
+                                    )}
+                                    <span className="text-xs opacity-70">
+                                      {formatTime(message.timestamp)}
+                                    </span>
+                                  </div>
+                                  <div className={`text-sm whitespace-pre-wrap break-words ${
+                                    message.role === 'user' ? 'text-white' : 'text-gray-900'
+                                  }`}>
+                                    {message.content}
+                                  </div>
                                 </div>
-                                <div className={`text-sm whitespace-pre-wrap ${
-                                  message.role === 'user' ? 'text-white' : 'text-gray-900'
-                                }`}>
-                                  {message.content}
-                                </div>
+                                {message.role === 'assistant' && !message.isLoading && (
+                                  <div className="flex gap-1 ml-2 flex-shrink-0">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0"
+                                      onClick={() => copyToClipboard(message.content, message.id)}
+                                      title="复制内容"
+                                    >
+                                      <Copy className={`h-3 w-3 ${
+                                        copiedId === message.id ? 'text-green-600' : 'text-gray-500'
+                                      }`} />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-8 w-8 p-0"
+                                      onClick={() => handleSaveContent(message.content)}
+                                      title="保存到本章"
+                                    >
+                                      <Save className="h-3 w-3 text-blue-600" />
+                                    </Button>
+                                  </div>
+                                )}
                               </div>
-                              {message.role === 'assistant' && !message.isLoading && (
-                                <div className="flex gap-1 ml-2">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => copyToClipboard(message.content, message.id)}
-                                    title="复制内容"
-                                  >
-                                    <Copy className={`h-3 w-3 ${
-                                      copiedId === message.id ? 'text-green-600' : 'text-gray-500'
-                                    }`} />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => handleSaveContent(message.content)}
-                                    title="保存为章节内容"
-                                  >
-                                    <Save className="h-3 w-3 text-gray-500" />
-                                  </Button>
-                                </div>
-                              )}
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
+                      ))}
+                    </div>
+                  </ScrollArea>
+                  
+                  {/* 底部操作按钮 */}
+                  {messages.some(msg => msg.role === 'assistant' && !msg.isLoading) && (
+                    <div className="flex gap-2 pt-4 border-t">
+                      <Button
+                        onClick={() => {
+                          const lastAssistantMessage = messages
+                            .filter(msg => msg.role === 'assistant' && !msg.isLoading)
+                            .pop();
+                          if (lastAssistantMessage) {
+                            handleSaveContent(lastAssistantMessage.content);
+                          }
+                        }}
+                        className="flex-1"
+                      >
+                        <Save className="h-4 w-4 mr-2" />
+                        保存到本章
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </TabsContent>
             </Tabs>
           </div>
