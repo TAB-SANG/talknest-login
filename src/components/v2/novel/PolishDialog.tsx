@@ -244,84 +244,76 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 </div>
               </TabsContent>
 
-              <TabsContent value="result" className="flex-1 min-h-0 p-0 h-full">
+              <TabsContent value="result" className="flex-1 min-h-0 p-0">
                 {/* 润色对话区域 - 占满整个空间 */}
-                <ScrollArea className="h-full p-0">
-                  <div className="space-y-3 p-3 h-full min-h-screen">
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex gap-3 ${
-                          message.role === 'user' ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <div className={`w-full ${
-                          message.role === 'user' ? 'order-2' : 'order-1'
-                        }`}>
-                          <div className={`rounded-lg p-4 min-h-[80vh] ${
-                            message.role === 'user'
-                              ? 'bg-purple-600 text-white w-full'
-                              : message.isLoading
-                              ? 'bg-gray-100 border border-gray-200 animate-pulse'
-                              : 'bg-gray-100 border border-gray-200'
-                          }`}>
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-2">
-                                  {message.role === 'user' ? (
-                                    <User className="h-4 w-4" />
-                                  ) : (
-                                    <Bot className="h-4 w-4" />
-                                  )}
-                                  <span className="text-xs opacity-70">
-                                    {formatTime(message.timestamp)}
-                                  </span>
-                                </div>
-                                <div className={`text-sm whitespace-pre-wrap break-words ${
-                                  message.role === 'user' ? 'text-white' : 'text-gray-900'
-                                }`}>
-                                  {message.content}
-                                </div>
+                <div className="h-full flex flex-col">
+                  <ScrollArea className="flex-1">
+                    <div className="p-6 space-y-4">
+                      {messages.map((message) => (
+                        message.role === 'assistant' && !message.isLoading && (
+                          <div key={message.id} className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                              <Bot className="h-4 w-4" />
+                              润色后：
+                              <span className="text-xs opacity-70">
+                                {formatTime(message.timestamp)}
+                              </span>
+                            </div>
+                            <div className="bg-purple-600 text-white rounded-lg p-6 w-full relative">
+                              <div className="text-sm whitespace-pre-wrap break-words leading-relaxed">
+                                {message.content}
                               </div>
-                              {message.role === 'assistant' && !message.isLoading && (
-                                <div className="flex gap-1 ml-2 flex-shrink-0">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => copyToClipboard(message.content, message.id)}
-                                    title="复制内容"
-                                  >
-                                    <Copy className={`h-3 w-3 ${
-                                      copiedId === message.id ? 'text-green-600' : 'text-gray-500'
-                                    }`} />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => handleSaveContent(message.content)}
-                                    title="保存到本章"
-                                  >
-                                    <Save className="h-3 w-3 text-blue-600" />
-                                  </Button>
-                                </div>
-                              )}
+                              <div className="absolute top-4 right-4 flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 hover:bg-purple-500"
+                                  onClick={() => copyToClipboard(message.content, message.id)}
+                                  title="复制内容"
+                                >
+                                  <Copy className={`h-3 w-3 ${
+                                    copiedId === message.id ? 'text-green-300' : 'text-white/70'
+                                  }`} />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 hover:bg-purple-500"
+                                  onClick={() => handleSaveContent(message.content)}
+                                  title="保存到本章"
+                                >
+                                  <Save className="h-3 w-3 text-white/70" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      ))}
+                      
+                      {messages.some(msg => msg.isLoading) && (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                            <Bot className="h-4 w-4" />
+                            润色后：
+                          </div>
+                          <div className="bg-gray-100 border border-gray-200 rounded-lg p-6 w-full animate-pulse">
+                            <div className="text-sm text-gray-600">
+                              正在润色中...
                             </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
-                    
-                    {/* 无内容时的提示 */}
-                    {messages.length === 0 && (
-                      <div className="text-center text-muted-foreground py-12">
-                        <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p>开始润色后，结果将在这里显示</p>
-                      </div>
-                    )}
-                  </div>
-                </ScrollArea>
+                      )}
+                      
+                      {/* 无内容时的提示 */}
+                      {messages.length === 0 && (
+                        <div className="text-center text-muted-foreground py-12">
+                          <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                          <p>开始润色后，结果将在这里显示</p>
+                        </div>
+                      )}
+                    </div>
+                  </ScrollArea>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
