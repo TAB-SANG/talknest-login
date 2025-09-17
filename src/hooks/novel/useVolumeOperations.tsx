@@ -76,15 +76,52 @@ export function useVolumeOperations(novelId: string) {
         throw new Error('该卷下还有章节，请先删除或移动章节');
       }
 
-      const { error } = await supabase
+      // 获取要删除卷的位置
+      const { data: volumeToDelete } = await supabase
+        .from('novel_volumes')
+        .select('position')
+        .eq('id', volumeId)
+        .single();
+
+      if (!volumeToDelete) {
+        throw new Error('卷不存在');
+      }
+
+      const deletedPosition = volumeToDelete.position;
+
+      // 删除卷
+      const { error: deleteError } = await supabase
         .from('novel_volumes')
         .delete()
         .eq('id', volumeId);
 
-      if (error) {
-        console.error('删除卷失败:', error);
+      if (deleteError) {
+        console.error('删除卷失败:', deleteError);
         throw new Error('删除卷失败');
       }
+
+      // 重新排序后续卷的位置 - 先获取后续卷，然后逐个更新
+      const { data: volumesToUpdate } = await supabase
+        .from('novel_volumes')
+        .select('id, position')
+        .eq('novel_id', novelId)
+        .gt('position', deletedPosition)
+        .order('position', { ascending: true });
+
+      if (volumesToUpdate && volumesToUpdate.length > 0) {
+        for (const volume of volumesToUpdate) {
+          const { error: updateError } = await supabase
+            .from('novel_volumes')
+            .update({ position: volume.position - 1 })
+            .eq('id', volume.id);
+
+          if (updateError) {
+            console.error('重新排序卷失败:', updateError);
+            throw new Error('重新排序卷失败');
+          }
+        }
+      }
+
     } catch (error) {
       console.error('删除卷失败:', error);
       throw error;

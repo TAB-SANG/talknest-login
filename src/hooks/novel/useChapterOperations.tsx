@@ -104,16 +104,52 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
   const deleteChapter = async (novelId: string, chapterId: string): Promise<void> => {
     try {
+      // 获取要删除章节的位置
+      const { data: chapterToDelete } = await supabase
+        .from('novel_chapters')
+        .select('position')
+        .eq('id', chapterId)
+        .single();
+
+      if (!chapterToDelete) {
+        throw new Error('章节不存在');
+      }
+
+      const deletedPosition = chapterToDelete.position;
+
       // 先从数据库删除
-      const { error } = await supabase
+      const { error: deleteError } = await supabase
         .from('novel_chapters')
         .delete()
         .eq('id', chapterId);
 
-      if (error) {
-        console.error('数据库删除章节失败:', error);
+      if (deleteError) {
+        console.error('数据库删除章节失败:', deleteError);
         throw new Error('从数据库删除章节失败');
       }
+
+      // 重新排序后续章节位置 - 先获取后续章节，然后逐个更新
+      const { data: chaptersToUpdate } = await supabase
+        .from('novel_chapters')
+        .select('id, position')
+        .eq('novel_id', novelId)
+        .gt('position', deletedPosition)
+        .order('position', { ascending: true });
+
+      if (chaptersToUpdate && chaptersToUpdate.length > 0) {
+        for (const chapter of chaptersToUpdate) {
+          const { error: updateError } = await supabase
+            .from('novel_chapters')
+            .update({ position: chapter.position - 1 })
+            .eq('id', chapter.id);
+
+          if (updateError) {
+            console.error('重新排序章节失败:', updateError);
+            throw new Error('重新排序章节失败');
+          }
+        }
+      }
+
 
       const updatedNovels = novels.map(novel => 
         novel.id === novelId 
