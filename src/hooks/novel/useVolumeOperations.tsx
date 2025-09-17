@@ -26,18 +26,13 @@ export function useVolumeOperations(novelId: string) {
         throw new Error('小说不存在或无权限访问');
       }
 
-      // 获取当前卷的数量来设置位置
-      const { data: existingVolumes } = await supabase
+      // 获取当前卷的数量来设置位置，优化性能
+      const { count } = await supabase
         .from('novel_volumes')
-        .select('position')
-        .eq('novel_id', novelId)
-        .order('position', { ascending: false })
-        .limit(1);
+        .select('*', { count: 'exact', head: true })
+        .eq('novel_id', novelId);
 
-      const position = existingVolumes && existingVolumes.length > 0 
-        ? existingVolumes[0].position + 1 
-        : 1;
-
+      const position = (count || 0) + 1;
       const fullTitle = `第${position}卷 ${title}`;
 
       const { data, error } = await supabase

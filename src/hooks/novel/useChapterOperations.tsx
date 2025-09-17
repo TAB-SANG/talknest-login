@@ -41,7 +41,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
       let position = 1;
       
       if (volumeId) {
-        // 如果指定了卷，获取该卷下章节的最大位置
+        // 获取该卷下章节的最大位置，每个卷内章节独立编号
         const { data: volumeChapters } = await supabase
           .from('novel_chapters')
           .select('position')
@@ -54,17 +54,8 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
           position = volumeChapters[0].position + 1;
         }
       } else {
-        // 如果没有指定卷，获取小说中所有章节的最大位置
-        const { data: allChapters } = await supabase
-          .from('novel_chapters')
-          .select('position')
-          .eq('novel_id', novelId)
-          .order('position', { ascending: false })
-          .limit(1);
-        
-        if (allChapters && allChapters.length > 0) {
-          position = allChapters[0].position + 1;
-        }
+        // 如果没有指定卷，必须指定卷，不允许创建独立章节
+        throw new Error('必须指定卷，不允许创建独立章节');
       }
 
       const chapterTitle = `第${position}章 ${title}`;
@@ -108,20 +99,27 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
       throw error;
     }
   };
-  const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
+  const addChapter = async (novelId: string, title: string, content: string, volumeId?: string): Promise<NovelChapter> => {
     try {
-      // 获取当前小说的最大章节位置
-      const { data: maxPositionData } = await supabase
-        .from('novel_chapters')
-        .select('position')
-        .eq('novel_id', novelId)
-        .order('position', { ascending: false })
-        .limit(1);
-
-      // 计算新章节的位置，确保从1开始连续
-      const position = maxPositionData && maxPositionData.length > 0 
-        ? maxPositionData[0].position + 1 
-        : 1;
+      let position = 1;
+      
+      if (volumeId) {
+        // 如果指定了卷，获取该卷下章节的最大位置
+        const { data: volumeChapters } = await supabase
+          .from('novel_chapters')
+          .select('position')
+          .eq('novel_id', novelId)
+          .eq('volume_id', volumeId)
+          .order('position', { ascending: false })
+          .limit(1);
+        
+        if (volumeChapters && volumeChapters.length > 0) {
+          position = volumeChapters[0].position + 1;
+        }
+      } else {
+        // 如果没有指定卷，则不允许创建独立章节
+        throw new Error('必须指定卷，不允许创建独立章节');
+      }
 
       // 先保存到数据库
       const { data, error } = await supabase
@@ -130,7 +128,8 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
           novel_id: novelId,
           title,
           content,
-          position
+          position,
+          volume_id: volumeId
         })
         .select()
         .single();

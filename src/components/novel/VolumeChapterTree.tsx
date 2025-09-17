@@ -111,24 +111,16 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
     return chapters.filter(ch => ch.volume_id === volumeId).sort((a, b) => a.position - b.position);
   };
 
-  const getIndependentChapters = () => {
-    return chapters.filter(ch => !ch.volume_id).sort((a, b) => a.position - b.position);
-  };
+  // 删除独立章节功能，所有章节必须属于某个卷
 
   return (
     <div className="w-80 border-r bg-muted/10 flex flex-col">
       {/* 顶部操作栏 */}
       <div className="p-4 border-b">
-        <div className="flex gap-2">
-          <Button size="sm" onClick={onCreateVolume} className="flex-1">
-            <Plus className="w-4 h-4 mr-1" />
-            新建卷
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => onCreateChapter()} className="flex-1">
-            <Plus className="w-4 h-4 mr-1" />
-            新建章节
-          </Button>
-        </div>
+        <Button size="sm" onClick={onCreateVolume} className="w-full">
+          <Plus className="w-4 h-4 mr-1" />
+          新建卷
+        </Button>
       </div>
 
       {/* 卷章节树 */}
@@ -250,7 +242,7 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
                         >
                           {isChapterEditing ? (
                             <div className="flex items-center gap-1 flex-1">
-                          <span>第{chapter.position}章</span>
+                          <span>第{chapterIndex + 1}章</span>
                               <Input
                                 value={editingTitle}
                                 onChange={(e) => setEditingTitle(e.target.value)}
@@ -274,7 +266,7 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
                           ) : (
                             <>
                           <span className="flex-1" onClick={() => onSelectChapter(chapter.id)}>
-                            第{chapter.position}章 {chapter.title.replace(/^第\d+章\s*/, '')}
+                            第{chapterIndex + 1}章 {chapter.title.replace(/^第\d+章\s*/, '')}
                           </span>
                               <div className="flex gap-1">
                                 {chapterIndex > 0 && (
@@ -325,95 +317,7 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
             );
           })}
 
-          {/* 独立章节（不属于任何卷） */}
-          {getIndependentChapters().length > 0 && (
-            <>
-              {volumes.length > 0 && <Separator className="my-3" />}
-              <div className="space-y-1">
-                <div className="text-sm font-medium text-muted-foreground mb-2">独立章节</div>
-                {getIndependentChapters().map((chapter, chapterIndex) => {
-                  const isChapterEditing = editingChapterId === chapter.id;
-                  return (
-                    <div
-                      key={chapter.id}
-                      className={`flex items-center gap-1 p-1 rounded text-sm cursor-pointer hover:bg-accent/20 ${
-                        selectedChapterId === chapter.id ? 'bg-accent' : ''
-                      }`}
-                    >
-                      {isChapterEditing ? (
-                        <div className="flex items-center gap-1 flex-1">
-                          <span>第{chapter.position}章</span>
-                          <Input
-                            value={editingTitle}
-                            onChange={(e) => setEditingTitle(e.target.value)}
-                            className="h-6 text-sm flex-1"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                saveChapterTitle();
-                              } else if (e.key === 'Escape') {
-                                cancelEditing();
-                              }
-                            }}
-                            autoFocus
-                          />
-                          <Button variant="ghost" size="sm" className="p-0 w-4 h-4" onClick={saveChapterTitle}>
-                            <Save className="w-3 h-3" />
-                          </Button>
-                          <Button variant="ghost" size="sm" className="p-0 w-4 h-4" onClick={cancelEditing}>
-                            <X className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      ) : (
-                        <>
-                          <span className="flex-1" onClick={() => onSelectChapter(chapter.id)}>
-                            第{chapter.position}章 {chapter.title.replace(/^第\d+章\s*/, '')}
-                          </span>
-                          <div className="flex gap-1">
-                            {chapterIndex > 0 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="p-0 w-4 h-4"
-                                onClick={() => onMoveChapterUp(chapter.id)}
-                              >
-                                <ChevronUp className="w-3 h-3" />
-                              </Button>
-                            )}
-                            {chapterIndex < getIndependentChapters().length - 1 && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="p-0 w-4 h-4"
-                                onClick={() => onMoveChapterDown(chapter.id)}
-                              >
-                                <ChevronUp className="w-3 h-3 rotate-180" />
-                              </Button>
-                            )}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-0 w-4 h-4"
-                              onClick={() => startEditingChapter(chapter)}
-                            >
-                              <Edit3 className="w-3 h-3" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="p-0 w-4 h-4"
-                              onClick={() => onDeleteChapter(chapter.id)}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </Button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
+          {/* 删除独立章节功能 - 所有章节必须属于某个卷 */}
         </div>
       </ScrollArea>
     </div>
