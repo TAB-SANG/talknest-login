@@ -6,13 +6,18 @@ import { supabase } from '@/integrations/supabase/client';
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
     try {
-      const novel = novels.find(n => n.id === novelId);
-      if (!novel) {
-        throw new Error('小说不存在');
-      }
+      // 获取当前小说的最大章节位置
+      const { data: maxPositionData } = await supabase
+        .from('novel_chapters')
+        .select('position')
+        .eq('novel_id', novelId)
+        .order('position', { ascending: false })
+        .limit(1);
 
-      // 计算新章节的位置
-      const position = novel.chapters.length + 1;
+      // 计算新章节的位置，确保从1开始连续
+      const position = maxPositionData && maxPositionData.length > 0 
+        ? maxPositionData[0].position + 1 
+        : 1;
 
       // 先保存到数据库
       const { data, error } = await supabase

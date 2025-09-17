@@ -45,13 +45,18 @@ import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useVolumeOperations } from '@/hooks/novel/useVolumeOperations';
+import { useChapterSync } from '@/hooks/novel/useChapterSync';
+import { supabase } from '@/integrations/supabase/client';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle, setNovels } = useNovel();
   const { user } = useAuth();
   const volumeOps = useVolumeOperations(id || '');
+  
+  // 同步章节数据
+  useChapterSync(id, novels, setNovels);
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
@@ -243,8 +248,19 @@ const NovelDetail = () => {
     }
 
     try {
-      const chapterNumber = novel.chapters.length + 1;
-      const defaultTitle = `第${chapterNumber}章  `;
+      // 从数据库获取当前最大章节位置来确定新章节编号
+      const { data: maxPositionData } = await supabase
+        .from('novel_chapters')
+        .select('position')
+        .eq('novel_id', novel.id)
+        .order('position', { ascending: false })
+        .limit(1);
+
+      const nextPosition = maxPositionData && maxPositionData.length > 0 
+        ? maxPositionData[0].position + 1 
+        : 1;
+
+      const defaultTitle = `第${nextPosition}章  `;
       const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
