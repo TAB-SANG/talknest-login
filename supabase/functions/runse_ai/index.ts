@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { content, requirements = [], userId } = await req.json();
+    const { content, requirements, userId } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -58,7 +58,7 @@ serve(async (req) => {
       const currentTokens = tokenData?.total_tokens || 0;
       const tokenLimit = profileData?.words_quota || 500000;
       
-      const inputTokens = calculateTokens(content + JSON.stringify(requirements));
+      const inputTokens = calculateTokens(content + (requirements || ''));
       const estimatedOutputTokens = Math.min(inputTokens * 1.5, 5000);
       const totalEstimatedTokens = currentTokens + inputTokens + estimatedOutputTokens;
 
@@ -90,10 +90,8 @@ serve(async (req) => {
     // 构建用户提示
     let userPrompt = `请润色以下文本：\n\n${content}`;
     
-    if (requirements && requirements.length > 0) {
-      userPrompt += '\n\n润色要求：\n' + requirements.map((req: any, index: number) => 
-        `${index + 1}. ${req.description || req}`
-      ).join('\n');
+    if (requirements && typeof requirements === 'string' && requirements.trim()) {
+      userPrompt += '\n\n润色要求：\n' + requirements;
     }
 
     const inputTokens = calculateTokens(systemPrompt + userPrompt);
@@ -161,7 +159,7 @@ serve(async (req) => {
         }
 
         return new Response(
-          JSON.stringify({ content: polishedContent }),
+          JSON.stringify({ polishedContent }),
           {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           }
