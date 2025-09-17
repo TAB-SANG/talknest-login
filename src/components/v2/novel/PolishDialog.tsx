@@ -195,46 +195,48 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 <TabsTrigger value="result">润色结果</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="prompt" className="flex-1 flex flex-col p-6 space-y-4">
-                {/* 润色要求输入 */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">润色要求</label>
-                  <Textarea
-                    placeholder="请输入润色要求，例如：提升文学性、去AI化、增强情感表达等..."
-                    value={polishRequirement}
-                    onChange={(e) => setPolishRequirement(e.target.value)}
-                    rows={4}
-                    className="resize-none"
-                  />
+              <TabsContent value="prompt" className="flex-1 flex flex-col p-6 min-h-0">
+                {/* 润色要求输入 - 固定区域 */}
+                <div className="space-y-4 flex-shrink-0">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">润色要求</label>
+                    <Textarea
+                      placeholder="请输入润色要求，例如：提升文学性、去AI化、增强情感表达等..."
+                      value={polishRequirement}
+                      onChange={(e) => setPolishRequirement(e.target.value)}
+                      rows={4}
+                      className="resize-none"
+                    />
+                  </div>
+
+                  {/* 操作按钮 */}
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handlePolish}
+                      disabled={isProcessing || (!polishRequirement.trim() && requirements.filter(req => req.isActive).length === 0)}
+                      className="flex-1"
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      {isProcessing ? '润色中...' : '开始润色'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowRequirementManager(!showRequirementManager)}
+                      className={showRequirementManager ? 'bg-purple-50 border-purple-200' : ''}
+                    >
+                      需求管理 ({getRequirementStats().active})
+                    </Button>
+                  </div>
                 </div>
 
-                {/* 操作按钮 */}
-                <div className="flex gap-2">
-                  <Button
-                    onClick={handlePolish}
-                    disabled={isProcessing || (!polishRequirement.trim() && requirements.filter(req => req.isActive).length === 0)}
-                    className="flex-1"
-                  >
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    {isProcessing ? '润色中...' : '开始润色'}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setShowRequirementManager(!showRequirementManager)}
-                    className={showRequirementManager ? 'bg-purple-50 border-purple-200' : ''}
-                  >
-                    需求管理 ({getRequirementStats().active})
-                  </Button>
-                </div>
-
-                {/* 原文预览 */}
-                <div className="flex-1 min-h-0">
-                  <label className="text-sm font-medium">原文内容</label>
-                  <Card className="mt-2 flex-1 min-h-0">
+                {/* 原文预览 - 占满剩余空间 */}
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <label className="text-sm font-medium mb-2 flex-shrink-0">原文内容</label>
+                  <Card className="flex-1 min-h-0">
                     <CardContent className="p-4 h-full">
-                      <ScrollArea className="h-[300px]">
+                      <ScrollArea className="h-full">
                         <div className="text-sm text-gray-700 whitespace-pre-wrap pr-4">
-                          {originalContent}
+                          {originalContent || '暂无内容'}
                         </div>
                       </ScrollArea>
                     </CardContent>
@@ -242,97 +244,83 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 </div>
               </TabsContent>
 
-              <TabsContent value="result" className="flex-1 flex flex-col p-6">
-                <div className="flex-1 min-h-0 space-y-4">
-                  <ScrollArea className="h-[500px]">
-                    <div className="space-y-4 pr-4">
-                      {messages.map((message) => (
-                        <div
-                          key={message.id}
-                          className={`flex gap-3 ${
-                            message.role === 'user' ? 'justify-end' : 'justify-start'
-                          }`}
-                        >
-                          <div className={`max-w-[85%] ${
-                            message.role === 'user' ? 'order-2' : 'order-1'
+              <TabsContent value="result" className="flex-1 min-h-0 p-6">
+                <ScrollArea className="h-full">
+                  <div className="space-y-4 pr-4">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex gap-3 ${
+                          message.role === 'user' ? 'justify-end' : 'justify-start'
+                        }`}
+                      >
+                        <div className={`max-w-[80%] ${
+                          message.role === 'user' ? 'order-2' : 'order-1'
+                        }`}>
+                          <div className={`rounded-lg p-4 ${
+                            message.role === 'user'
+                              ? 'bg-purple-600 text-white'
+                              : message.isLoading
+                              ? 'bg-gray-100 border border-gray-200 animate-pulse'
+                              : 'bg-gray-100 border border-gray-200'
                           }`}>
-                            <div className={`rounded-lg p-4 ${
-                              message.role === 'user'
-                                ? 'bg-purple-600 text-white'
-                                : message.isLoading
-                                ? 'bg-gray-100 border border-gray-200 animate-pulse'
-                                : 'bg-gray-100 border border-gray-200'
-                            }`}>
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-2">
-                                    {message.role === 'user' ? (
-                                      <User className="h-4 w-4" />
-                                    ) : (
-                                      <Bot className="h-4 w-4" />
-                                    )}
-                                    <span className="text-xs opacity-70">
-                                      {formatTime(message.timestamp)}
-                                    </span>
-                                  </div>
-                                  <div className={`text-sm whitespace-pre-wrap break-words ${
-                                    message.role === 'user' ? 'text-white' : 'text-gray-900'
-                                  }`}>
-                                    {message.content}
-                                  </div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-2">
+                                  {message.role === 'user' ? (
+                                    <User className="h-4 w-4" />
+                                  ) : (
+                                    <Bot className="h-4 w-4" />
+                                  )}
+                                  <span className="text-xs opacity-70">
+                                    {formatTime(message.timestamp)}
+                                  </span>
                                 </div>
-                                {message.role === 'assistant' && !message.isLoading && (
-                                  <div className="flex gap-1 ml-2 flex-shrink-0">
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="h-8 w-8 p-0"
-                                      onClick={() => copyToClipboard(message.content, message.id)}
-                                      title="复制内容"
-                                    >
-                                      <Copy className={`h-3 w-3 ${
-                                        copiedId === message.id ? 'text-green-600' : 'text-gray-500'
-                                      }`} />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      className="h-8 w-8 p-0"
-                                      onClick={() => handleSaveContent(message.content)}
-                                      title="保存到本章"
-                                    >
-                                      <Save className="h-3 w-3 text-blue-600" />
-                                    </Button>
-                                  </div>
-                                )}
+                                <div className={`text-sm whitespace-pre-wrap break-words ${
+                                  message.role === 'user' ? 'text-white' : 'text-gray-900'
+                                }`}>
+                                  {message.content}
+                                </div>
                               </div>
+                              {message.role === 'assistant' && !message.isLoading && (
+                                <div className="flex gap-1 ml-2 flex-shrink-0">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0"
+                                    onClick={() => copyToClipboard(message.content, message.id)}
+                                    title="复制内容"
+                                  >
+                                    <Copy className={`h-3 w-3 ${
+                                      copiedId === message.id ? 'text-green-600' : 'text-gray-500'
+                                    }`} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0"
+                                    onClick={() => handleSaveContent(message.content)}
+                                    title="保存到本章"
+                                  >
+                                    <Save className="h-3 w-3 text-blue-600" />
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  </ScrollArea>
-                  
-                  {/* 底部操作按钮 */}
-                  {messages.some(msg => msg.role === 'assistant' && !msg.isLoading) && (
-                    <div className="flex gap-2 pt-4 border-t">
-                      <Button
-                        onClick={() => {
-                          const lastAssistantMessage = messages
-                            .filter(msg => msg.role === 'assistant' && !msg.isLoading)
-                            .pop();
-                          if (lastAssistantMessage) {
-                            handleSaveContent(lastAssistantMessage.content);
-                          }
-                        }}
-                        className="flex-1"
-                      >
-                        <Save className="h-4 w-4 mr-2" />
-                        保存到本章
-                      </Button>
-                    </div>
-                  )}
-                </div>
+                      </div>
+                    ))}
+                    
+                    {/* 无内容时的提示 */}
+                    {messages.length === 0 && (
+                      <div className="text-center text-muted-foreground py-12">
+                        <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p>开始润色后，结果将在这里显示</p>
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
               </TabsContent>
             </Tabs>
           </div>
