@@ -19,36 +19,39 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import {
-  Search,
-  Type,
-  Brain,
-  Undo2,
-  Redo2,
-  Wand2,
-  Plus,
-  Search as SearchIcon,
-  Settings,
-  FileText,
-  Send,
-  ChevronDown,
-  Edit3,
-  Save,
-  X,
-  CheckCircle,
-  List,
-  ScrollText,
-  Layers,
-  ArrowLeft
-} from 'lucide-react';
+  import {
+    Search,
+    Type,
+    Brain,
+    Undo2,
+    Redo2,
+    Wand2,
+    Plus,
+    Search as SearchIcon,
+    Settings,
+    FileText,
+    Send,
+    ChevronDown,
+    ChevronUp,
+    Edit3,
+    Save,
+    X,
+    CheckCircle,
+    List,
+    ScrollText,
+    Layers,
+    ArrowLeft
+  } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useVolumeOperations } from '@/hooks/novel/useVolumeOperations';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle } = useNovel();
   const { user } = useAuth();
+  const volumeOps = useVolumeOperations(id || '');
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
@@ -151,11 +154,8 @@ const NovelDetail = () => {
       // 保存时格式化内容
       const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
-      // 保存后切换到查看模式
-      setSelectedChapterId(editingChapterId);
-      setEditingChapterId(null);
-      setEditingTitle('');
-      setEditingContent('');
+      
+      // 保存后继续编辑模式，不切换到查看模式
       toast.success('章节保存成功');
     } catch (error) {
       console.error('保存章节失败:', error);
@@ -610,108 +610,144 @@ const NovelDetail = () => {
                 variant="outline" 
                 size="sm" 
                 className="h-7 text-xs flex-1"
-                onClick={() => {
-                  const volumeTitle = prompt('请输入卷名称:');
-                  if (volumeTitle) {
-                    // 这里先简单提示，后续可以实现卷功能
-                    toast.info('卷功能开发中...');
-                  }
-                }}
+                 onClick={async () => {
+                   const volumeTitle = prompt('请输入卷名称:');
+                   if (volumeTitle && volumeTitle.trim()) {
+                     try {
+                       await volumeOps.createVolume(volumeTitle.trim());
+                       toast.success('卷创建成功');
+                     } catch (error) {
+                       console.error('创建卷失败:', error);
+                       toast.error('创建卷失败');
+                     }
+                   }
+                 }}
               >
                 新建卷
               </Button>
             </div>
           </div>
 
-          {/* 章节树 */}
-          <ScrollArea className="flex-1">
-            <div className="p-2">
-              {/* 智囊 */}
-              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                <Brain className="w-3 h-3" />
-                <span>智囊</span>
-                <ChevronDown className="w-3 h-3 ml-auto" />
-              </div>
-
-              {/* 已定稿 */}
-              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                <FileText className="w-3 h-3" />
-                <span>已定稿</span>
-                <ChevronDown className="w-3 h-3 ml-auto" />
-              </div>
-
-              {/* 作品相关 */}
-              <div className="mt-2">
-                <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                  <ChevronDown className="w-3 h-3" />
-                  <span>作品相关</span>
-                  <span className="text-gray-400 text-xs ml-auto">1章节</span>
-                </div>
-                
-                {/* 章节列表 */}
-                <div className="ml-4 mt-1">
-                  <div className="py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">第1章</div>
-                  
-                  {/* 第二卷 收缩记忆 */}
-                  <div className="mt-2">
-                    <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                      <ChevronDown className="w-3 h-3" />
-                      <span>第二卷 收缩记忆</span>
-                      <span className="text-gray-400 text-xs ml-auto">1章节</span>
-                    </div>
-                    <div className="ml-4 space-y-1">
-                      {novel.chapters.map((chapter, index) => (
-                        <div
-                          key={chapter.id}
-                          className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
-                            selectedChapterId === chapter.id
-                              ? 'bg-blue-100 text-blue-800'
-                              : editingChapterId === chapter.id
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'text-gray-600 hover:bg-gray-100'
-                          }`}
-                          onClick={() => handleSelectChapter(chapter.id)}
-                        >
-                          <span className="flex-1 truncate">{chapter.title}</span>
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-4 w-4 p-0"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const newTitle = prompt('请输入新的章节标题:', chapter.title);
-                                if (newTitle && newTitle !== chapter.title) {
-                                  updateChapterTitle(novel.id, chapter.id, newTitle);
-                                  toast.success('章节标题更新成功');
-                                }
-                              }}
-                              title="编辑章节标题"
-                            >
-                              <Edit3 className="w-2 h-2" />
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              className="h-4 w-4 p-0 text-red-500 hover:text-red-700"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleDeleteChapter(chapter.id);
-                              }}
-                              title="删除章节"
-                            >
-                              <X className="w-2 h-2" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                      {novel.chapters.length === 0 && (
-                        <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
+           {/* 章节树 */}
+           <ScrollArea className="flex-1">
+             <div className="p-2">
+               {/* 第一卷 */}
+               <div className="mt-2">
+                 <div className="group flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                   <ChevronDown className="w-3 h-3" />
+                   <span>第一卷</span>
+                   <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
+                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 ml-1">
+                     <Button
+                       size="sm"
+                       variant="ghost"
+                       className="h-3 w-3 p-0"
+                       onClick={(e) => {
+                         e.stopPropagation();
+                         const newTitle = prompt('请输入新的卷名称:', '第一卷');
+                         if (newTitle && newTitle.trim() && newTitle !== '第一卷') {
+                           toast.info('卷重命名功能开发中...');
+                         }
+                       }}
+                       title="重命名卷"
+                     >
+                       <Edit3 className="w-2 h-2" />
+                     </Button>
+                     <Button
+                       size="sm"
+                       variant="ghost"
+                       className="h-3 w-3 p-0 text-red-500 hover:text-red-700"
+                       onClick={(e) => {
+                         e.stopPropagation();
+                         if (confirm('确定要删除这一卷吗？卷内的章节也会被删除。')) {
+                           toast.info('卷删除功能开发中...');
+                         }
+                       }}
+                       title="删除卷"
+                     >
+                       <X className="w-2 h-2" />
+                     </Button>
+                   </div>
+                 </div>
+                 
+                 {/* 章节列表 */}
+                 <div className="ml-4 mt-1 space-y-1">
+                   {novel.chapters.map((chapter, index) => (
+                     <div
+                       key={chapter.id}
+                       className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
+                         selectedChapterId === chapter.id
+                           ? 'bg-blue-100 text-blue-800'
+                           : editingChapterId === chapter.id
+                           ? 'bg-yellow-100 text-yellow-800'
+                           : 'text-gray-600 hover:bg-gray-100'
+                       }`}
+                       onClick={() => handleSelectChapter(chapter.id)}
+                     >
+                       <span className="flex-1 truncate">第{index + 1}章 {chapter.title}</span>
+                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                         <Button
+                           size="sm"
+                           variant="ghost"
+                           className="h-4 w-4 p-0"
+                           onClick={(e) => {
+                             e.stopPropagation();
+                             const newTitle = prompt('请输入新的章节标题:', chapter.title);
+                             if (newTitle && newTitle !== chapter.title) {
+                               updateChapterTitle(novel.id, chapter.id, newTitle);
+                               toast.success('章节标题更新成功');
+                             }
+                           }}
+                           title="编辑章节标题"
+                         >
+                           <Edit3 className="w-2 h-2" />
+                         </Button>
+                         <Button
+                           size="sm"
+                           variant="ghost"
+                           className="h-4 w-4 p-0 text-red-500 hover:text-red-700"
+                           onClick={(e) => {
+                             e.stopPropagation();
+                             handleDeleteChapter(chapter.id);
+                           }}
+                           title="删除章节"
+                         >
+                           <X className="w-2 h-2" />
+                         </Button>
+                         <Button
+                           size="sm"
+                           variant="ghost"
+                           className="h-4 w-4 p-0"
+                           onClick={(e) => {
+                             e.stopPropagation();
+                             handleMoveChapterUp(chapter.id);
+                           }}
+                           disabled={index === 0}
+                           title="上移章节"
+                         >
+                           <ChevronUp className="w-2 h-2" />
+                         </Button>
+                         <Button
+                           size="sm"
+                           variant="ghost"
+                           className="h-4 w-4 p-0"
+                           onClick={(e) => {
+                             e.stopPropagation();
+                             handleMoveChapterDown(chapter.id);
+                           }}
+                           disabled={index === novel.chapters.length - 1}
+                           title="下移章节"
+                         >
+                           <ChevronDown className="w-2 h-2" />
+                         </Button>
+                       </div>
+                     </div>
+                   ))}
+                   {novel.chapters.length === 0 && (
+                     <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
+                   )}
+                 </div>
+               </div>
             </div>
           </ScrollArea>
           </div>
