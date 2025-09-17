@@ -54,18 +54,12 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     getRequirementStats
   } = usePolishRequirements();
 
-  // 初始化时显示原文
+  // 初始化设置
   useEffect(() => {
-    if (open && originalContent) {
-      setMessages([{
-        id: 'original',
-        role: 'user',
-        content: `原文：\n${originalContent}`,
-        timestamp: new Date().toISOString()
-      }]);
+    if (open) {
       setActiveTab('prompt');
     }
-  }, [open, originalContent]);
+  }, [open]);
 
   // 格式化时间
   const formatTime = (timestamp: string) => {
@@ -305,10 +299,11 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                       )}
                       
                       {/* 无内容时的提示 */}
-                      {messages.length === 0 && (
+                      {messages.filter(msg => msg.role === 'assistant' && !msg.isLoading).length === 0 && (
                         <div className="text-center text-muted-foreground py-12">
                           <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
                           <p>开始润色后，结果将在这里显示</p>
+                          <p className="text-sm mt-2">请在"润色设置"中配置要求并开始润色</p>
                         </div>
                       )}
                     </div>
