@@ -245,10 +245,48 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
               </TabsContent>
 
               <TabsContent value="result" className="flex-1 min-h-0 p-0">
-                <div className="flex h-full">
-                  {/* 左侧润色对话区域 */}
-                  <div className="flex-1 flex flex-col p-3">
-                    <ScrollArea className="flex-1">
+                <div className="flex flex-col h-full">
+                  {/* 顶部辅助工具栏 */}
+                  <div className="border-b bg-gray-50/50 flex-shrink-0">
+                    <div className="p-3">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-medium">辅助工具</h3>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={() => setShowRequirementManager(!showRequirementManager)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+
+                      <div className="flex gap-4">
+                        {/* 快捷操作面板 */}
+                        <div className="flex-1">
+                          <QuickActionPanel onSelectAction={handleQuickAction} />
+                        </div>
+
+                        {/* 需求管理器 */}
+                        {showRequirementManager && (
+                          <div className="flex-1">
+                            <RequirementManager
+                              requirements={requirements}
+                              onAddRequirement={addRequirement}
+                              onRemoveRequirement={removeRequirement}
+                              onToggleRequirement={toggleRequirement}
+                              onClearAll={clearAllRequirements}
+                              stats={getRequirementStats()}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 润色对话区域 - 占满剩余空间 */}
+                  <div className="flex-1 min-h-0 p-3">
+                    <ScrollArea className="h-full">
                       <div className="space-y-3 pr-2">
                         {messages.map((message) => (
                           <div
@@ -321,44 +359,6 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                             <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
                             <p>开始润色后，结果将在这里显示</p>
                           </div>
-                        )}
-                      </div>
-                    </ScrollArea>
-                  </div>
-
-                  {/* 右侧辅助工具栏 */}
-                  <div className="w-80 border-l bg-gray-50/50 flex flex-col">
-                    <div className="p-4 border-b">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-medium">辅助工具</h3>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
-                          onClick={() => setShowRequirementManager(!showRequirementManager)}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <ScrollArea className="flex-1">
-                      <div className="p-4 space-y-4">
-                        {/* 快捷操作面板 */}
-                        <QuickActionPanel onSelectAction={handleQuickAction} />
-
-                        <Separator />
-
-                        {/* 需求管理器 */}
-                        {showRequirementManager && (
-                          <RequirementManager
-                            requirements={requirements}
-                            onAddRequirement={addRequirement}
-                            onRemoveRequirement={removeRequirement}
-                            onToggleRequirement={toggleRequirement}
-                            onClearAll={clearAllRequirements}
-                            stats={getRequirementStats()}
-                          />
                         )}
                       </div>
                     </ScrollArea>
