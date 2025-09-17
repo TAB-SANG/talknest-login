@@ -54,19 +54,28 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
 
   const getPriorityColor = (priority: number) => {
     switch (priority) {
-      case 1: return 'bg-red-100 text-red-800 border-red-200';
-      case 2: return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-      case 3: return 'bg-green-100 text-green-800 border-green-200';
-      default: return 'bg-gray-100 text-gray-800 border-gray-200';
+      case 1: return 'bg-red-500 text-white border-red-500 shadow-sm';
+      case 2: return 'bg-orange-500 text-white border-orange-500 shadow-sm';
+      case 3: return 'bg-blue-500 text-white border-blue-500 shadow-sm';
+      default: return 'bg-gray-400 text-white border-gray-400';
     }
   };
 
   const getPriorityLabel = (priority: number) => {
     switch (priority) {
-      case 1: return '高';
-      case 2: return '中';
-      case 3: return '低';
-      default: return '未知';
+      case 1: return '🔥 高';
+      case 2: return '⚡ 中';
+      case 3: return '📌 低';
+      default: return '❓ 未知';
+    }
+  };
+
+  const getPriorityIcon = (priority: number) => {
+    switch (priority) {
+      case 1: return <AlertTriangle className="h-3 w-3" />;
+      case 2: return <Target className="h-3 w-3" />;
+      case 3: return <Clock className="h-3 w-3" />;
+      default: return null;
     }
   };
 
@@ -88,11 +97,18 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
     ? requirements 
     : requirements.filter(req => req.isActive);
 
+  // 优先级排序：高优先级在前，然后按激活状态，最后按时间
   const sortedRequirements = [...filteredRequirements].sort((a, b) => {
+    // 首先按优先级排序（1=高优先级在前）
+    if (a.priority !== b.priority) {
+      return a.priority - b.priority;
+    }
+    // 优先级相同时，激活的在前
     if (a.isActive !== b.isActive) {
       return a.isActive ? -1 : 1;
     }
-    return a.priority - b.priority;
+    // 最后按时间倒序（新的在前）
+    return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
   });
 
   return (
@@ -182,23 +198,26 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
                 sortedRequirements.map((req) => (
                   <Card 
                     key={req.id} 
-                    className={`p-3 ${req.isActive ? 'border-purple-200 bg-purple-50/30' : 'border-gray-200 bg-gray-50/50'}`}
+                    className={`p-3 border-l-4 ${
+                      req.priority === 1 ? 'border-l-red-500' : 
+                      req.priority === 2 ? 'border-l-orange-500' : 'border-l-blue-500'
+                    } ${req.isActive ? 'border-purple-200 bg-purple-50/30' : 'border-gray-200 bg-gray-50/50'}`}
                   >
                     <div className="space-y-2">
-                      {/* 头部：类别、优先级、操作 */}
+                      {/* 头部：优先级、类别、操作 */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Badge 
-                            variant="outline" 
-                            className={getCategoryColor(req.category)}
+                            className={`${getPriorityColor(req.priority)} font-medium flex items-center gap-1`}
                           >
-                            {req.category}
+                            {getPriorityIcon(req.priority)}
+                            {getPriorityLabel(req.priority)}
                           </Badge>
                           <Badge 
-                            variant="outline"
-                            className={getPriorityColor(req.priority)}
+                            variant="outline" 
+                            className={`${getCategoryColor(req.category)} text-xs`}
                           >
-                            {getPriorityLabel(req.priority)}优先级
+                            {req.category}
                           </Badge>
                         </div>
                         <div className="flex items-center gap-1">
