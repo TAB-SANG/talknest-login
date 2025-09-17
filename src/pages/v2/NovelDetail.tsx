@@ -811,21 +811,13 @@ const NovelDetail = () => {
                   </div>
                 </div>
               ) : (
-                <div className="h-full w-full flex items-start justify-start pt-4" style={{
-                  padding: isFullscreen ? '60px 15%' : '20px'
-                }}>
-                  <div 
-                    className="text-lg cursor-text p-4 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400 transition-colors"
-                    style={{
-                      fontFamily: fontSettings.fontFamily,
-                      fontSize: `${fontSettings.fontSize}px`,
-                      color: fontSettings.textColor
-                    }}
-                    onClick={handleAddChapter}
-                  >
-                    点击创建第一个章节开始写作
-                  </div>
-                </div>
+                <div 
+                  className="h-full w-full cursor-text"
+                  style={{
+                    padding: isFullscreen ? '60px 15%' : '20px'
+                  }}
+                  onClick={handleAddChapter}
+                />
               )}
             </div>
 
