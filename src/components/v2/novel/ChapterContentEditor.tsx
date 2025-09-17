@@ -64,6 +64,20 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
     }).join('\n');
   };
 
+  // 获取背景颜色
+  const getBackgroundColor = () => {
+    if (backgroundSettings.darkMode) {
+      return '#1a1a1a';
+    } else if (backgroundSettings.theme === '护眼绿') {
+      return '#c7edcc';
+    } else if (backgroundSettings.theme === '海蓝灰') {
+      return '#f0f8ff';
+    } else if (backgroundSettings.theme === '羊皮纸') {
+      return '#fdf6e3';
+    }
+    return '#ffffff';
+  };
+
   // 应用字体和背景设置的样式
   const getContentStyle = () => {
     const baseStyle = {
@@ -78,24 +92,10 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
       whiteSpace: 'pre-wrap' as const,
       wordBreak: 'break-word' as const,
       minHeight: '200px',
-      cursor: isEditing ? 'text' : 'pointer'
+      cursor: isEditing ? 'text' : 'pointer',
+      backgroundColor: getBackgroundColor()
     };
-
-    // 背景主题
-    let backgroundColor = '#ffffff';
-    if (backgroundSettings.darkMode) {
-      backgroundColor = '#1a1a1a';
-    } else if (backgroundSettings.theme === '护眼绿') {
-      backgroundColor = '#c7edcc';
-    } else if (backgroundSettings.theme === '海蓝灰') {
-      backgroundColor = '#f0f8ff';
-    } else if (backgroundSettings.theme === '羊皮纸') {
-      backgroundColor = '#fdf6e3';
-    }
-    return {
-      ...baseStyle,
-      backgroundColor
-    };
+    return baseStyle;
   };
   const handleBeforeUnload = (e: BeforeUnloadEvent) => {
     if (hasUnsavedChanges) {
@@ -121,7 +121,7 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
             value={editingContent} 
             onChange={e => onContentChange(e.target.value)} 
             placeholder="请输入章节正文..." 
-            className="h-full w-full resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent"
+            className="h-full w-full resize-none border-0 shadow-none focus-visible:ring-0"
             style={{
               fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
               fontSize: `${fontSettings.fontSize}px`,
@@ -130,12 +130,13 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
               margin: '0 auto',
               fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
               color: backgroundSettings.darkMode ? '#e5e5e5' : fontSettings.textColor || '#000000',
-              padding: '2rem'
+              padding: '2rem',
+              backgroundColor: getBackgroundColor(),
+              outline: 'none'
             }}
           />
         ) : (
           <div 
-            style={getContentStyle()} 
             onClick={onStartEdit}
             className="h-full overflow-auto"
           >
