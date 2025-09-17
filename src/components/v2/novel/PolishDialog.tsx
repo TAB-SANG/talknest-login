@@ -244,124 +244,169 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 </div>
               </TabsContent>
 
-              <TabsContent value="result" className="flex-1 min-h-0 p-6">
-                <ScrollArea className="h-full">
-                  <div className="space-y-4 pr-4">
-                    {messages.map((message) => (
-                      <div
-                        key={message.id}
-                        className={`flex gap-3 ${
-                          message.role === 'user' ? 'justify-end' : 'justify-start'
-                        }`}
-                      >
-                        <div className={`max-w-[80%] ${
-                          message.role === 'user' ? 'order-2' : 'order-1'
-                        }`}>
-                          <div className={`rounded-lg p-4 ${
-                            message.role === 'user'
-                              ? 'bg-purple-600 text-white'
-                              : message.isLoading
-                              ? 'bg-gray-100 border border-gray-200 animate-pulse'
-                              : 'bg-gray-100 border border-gray-200'
-                          }`}>
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-2">
-                                  {message.role === 'user' ? (
-                                    <User className="h-4 w-4" />
-                                  ) : (
-                                    <Bot className="h-4 w-4" />
+              <TabsContent value="result" className="flex-1 min-h-0 p-0">
+                <div className="flex h-full">
+                  {/* 左侧润色对话区域 */}
+                  <div className="flex-1 flex flex-col p-6">
+                    <ScrollArea className="flex-1">
+                      <div className="space-y-4 pr-4">
+                        {messages.map((message) => (
+                          <div
+                            key={message.id}
+                            className={`flex gap-3 ${
+                              message.role === 'user' ? 'justify-end' : 'justify-start'
+                            }`}
+                          >
+                            <div className={`max-w-[80%] ${
+                              message.role === 'user' ? 'order-2' : 'order-1'
+                            }`}>
+                              <div className={`rounded-lg p-4 ${
+                                message.role === 'user'
+                                  ? 'bg-purple-600 text-white'
+                                  : message.isLoading
+                                  ? 'bg-gray-100 border border-gray-200 animate-pulse'
+                                  : 'bg-gray-100 border border-gray-200'
+                              }`}>
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      {message.role === 'user' ? (
+                                        <User className="h-4 w-4" />
+                                      ) : (
+                                        <Bot className="h-4 w-4" />
+                                      )}
+                                      <span className="text-xs opacity-70">
+                                        {formatTime(message.timestamp)}
+                                      </span>
+                                    </div>
+                                    <div className={`text-sm whitespace-pre-wrap break-words ${
+                                      message.role === 'user' ? 'text-white' : 'text-gray-900'
+                                    }`}>
+                                      {message.content}
+                                    </div>
+                                  </div>
+                                  {message.role === 'assistant' && !message.isLoading && (
+                                    <div className="flex gap-1 ml-2 flex-shrink-0">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() => copyToClipboard(message.content, message.id)}
+                                        title="复制内容"
+                                      >
+                                        <Copy className={`h-3 w-3 ${
+                                          copiedId === message.id ? 'text-green-600' : 'text-gray-500'
+                                        }`} />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="h-8 w-8 p-0"
+                                        onClick={() => handleSaveContent(message.content)}
+                                        title="保存到本章"
+                                      >
+                                        <Save className="h-3 w-3 text-blue-600" />
+                                      </Button>
+                                    </div>
                                   )}
-                                  <span className="text-xs opacity-70">
-                                    {formatTime(message.timestamp)}
-                                  </span>
-                                </div>
-                                <div className={`text-sm whitespace-pre-wrap break-words ${
-                                  message.role === 'user' ? 'text-white' : 'text-gray-900'
-                                }`}>
-                                  {message.content}
                                 </div>
                               </div>
-                              {message.role === 'assistant' && !message.isLoading && (
-                                <div className="flex gap-1 ml-2 flex-shrink-0">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => copyToClipboard(message.content, message.id)}
-                                    title="复制内容"
-                                  >
-                                    <Copy className={`h-3 w-3 ${
-                                      copiedId === message.id ? 'text-green-600' : 'text-gray-500'
-                                    }`} />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-8 w-8 p-0"
-                                    onClick={() => handleSaveContent(message.content)}
-                                    title="保存到本章"
-                                  >
-                                    <Save className="h-3 w-3 text-blue-600" />
-                                  </Button>
-                                </div>
-                              )}
                             </div>
                           </div>
-                        </div>
+                        ))}
+                        
+                        {/* 无内容时的提示 */}
+                        {messages.length === 0 && (
+                          <div className="text-center text-muted-foreground py-12">
+                            <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                            <p>开始润色后，结果将在这里显示</p>
+                          </div>
+                        )}
                       </div>
-                    ))}
-                    
-                    {/* 无内容时的提示 */}
-                    {messages.length === 0 && (
-                      <div className="text-center text-muted-foreground py-12">
-                        <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p>开始润色后，结果将在这里显示</p>
-                      </div>
-                    )}
+                    </ScrollArea>
                   </div>
-                </ScrollArea>
+
+                  {/* 右侧辅助工具栏 */}
+                  <div className="w-80 border-l bg-gray-50/50 flex flex-col">
+                    <div className="p-4 border-b">
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-medium">辅助工具</h3>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 w-6 p-0"
+                          onClick={() => setShowRequirementManager(!showRequirementManager)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    <ScrollArea className="flex-1">
+                      <div className="p-4 space-y-4">
+                        {/* 快捷操作面板 */}
+                        <QuickActionPanel onSelectAction={handleQuickAction} />
+
+                        <Separator />
+
+                        {/* 需求管理器 */}
+                        {showRequirementManager && (
+                          <RequirementManager
+                            requirements={requirements}
+                            onAddRequirement={addRequirement}
+                            onRemoveRequirement={removeRequirement}
+                            onToggleRequirement={toggleRequirement}
+                            onClearAll={clearAllRequirements}
+                            stats={getRequirementStats()}
+                          />
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
+                </div>
               </TabsContent>
             </Tabs>
           </div>
 
-          {/* 右侧边栏 */}
-          <div className="w-80 border-l bg-gray-50/50 flex flex-col">
-            <div className="p-4 border-b">
-              <div className="flex items-center justify-between">
-                <h3 className="font-medium">辅助工具</h3>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0"
-                  onClick={() => setShowRequirementManager(!showRequirementManager)}
-                >
-                  <X className="h-3 w-3" />
-                </Button>
+          {/* 右侧边栏 - 仅在润色设置界面显示 */}
+          {activeTab === 'prompt' && (
+            <div className="w-80 border-l bg-gray-50/50 flex flex-col">
+              <div className="p-4 border-b">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-medium">辅助工具</h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0"
+                    onClick={() => setShowRequirementManager(!showRequirementManager)}
+                  >
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
               </div>
+
+              <ScrollArea className="flex-1">
+                <div className="p-4 space-y-4">
+                  {/* 快捷操作面板 */}
+                  <QuickActionPanel onSelectAction={handleQuickAction} />
+
+                  <Separator />
+
+                  {/* 需求管理器 */}
+                  {showRequirementManager && (
+                    <RequirementManager
+                      requirements={requirements}
+                      onAddRequirement={addRequirement}
+                      onRemoveRequirement={removeRequirement}
+                      onToggleRequirement={toggleRequirement}
+                      onClearAll={clearAllRequirements}
+                      stats={getRequirementStats()}
+                    />
+                  )}
+                </div>
+              </ScrollArea>
             </div>
-
-            <ScrollArea className="flex-1">
-              <div className="p-4 space-y-4">
-                {/* 快捷操作面板 */}
-                <QuickActionPanel onSelectAction={handleQuickAction} />
-
-                <Separator />
-
-                {/* 需求管理器 */}
-                {showRequirementManager && (
-                  <RequirementManager
-                    requirements={requirements}
-                    onAddRequirement={addRequirement}
-                    onRemoveRequirement={removeRequirement}
-                    onToggleRequirement={toggleRequirement}
-                    onClearAll={clearAllRequirements}
-                    stats={getRequirementStats()}
-                  />
-                )}
-              </div>
-            </ScrollArea>
-          </div>
+          )}
         </div>
       </DialogContent>
     </Dialog>
