@@ -70,13 +70,15 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
       fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
       fontSize: `${fontSettings.fontSize}px`,
       lineHeight: fontSettings.lineHeight,
-      maxWidth: `${fontSettings.lineWidth}px`,
+      maxWidth: `${fontSettings.lineWidth * 1.5}px`,
       color: backgroundSettings.darkMode ? '#e5e5e5' : fontSettings.textColor || '#000000',
       fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
       margin: '0 auto',
       padding: '2rem',
       whiteSpace: 'pre-wrap' as const,
-      wordBreak: 'break-word' as const
+      wordBreak: 'break-word' as const,
+      minHeight: '200px',
+      cursor: isEditing ? 'text' : 'pointer'
     };
 
     // 背景主题
@@ -112,21 +114,34 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
       
 
       {/* 内容区域 */}
-      <div className="flex-1 overflow-hidden">
-        {isEditing ? <div className="h-full p-4">
-            <Textarea ref={textareaRef} value={editingContent} onChange={e => onContentChange(e.target.value)} placeholder="请输入章节正文..." className="h-full resize-none border-0 shadow-none focus-visible:ring-0 p-0" style={{
-          fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
-          fontSize: `${fontSettings.fontSize}px`,
-          lineHeight: fontSettings.lineHeight,
-          maxWidth: `${fontSettings.lineWidth}px`,
-          margin: '0 auto',
-          fontWeight: fontSettings.fontWeight ? 'bold' : 'normal'
-        }} />
-          </div> : <ScrollArea className="h-full">
-            <div style={getContentStyle()}>
-              {formatContentForDisplay(chapter.content)}
-            </div>
-          </ScrollArea>}
+      <div className="flex-1 overflow-hidden" style={getContentStyle()}>
+        {isEditing ? (
+          <Textarea 
+            ref={textareaRef} 
+            value={editingContent} 
+            onChange={e => onContentChange(e.target.value)} 
+            placeholder="请输入章节正文..." 
+            className="h-full w-full resize-none border-0 shadow-none focus-visible:ring-0 bg-transparent"
+            style={{
+              fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
+              fontSize: `${fontSettings.fontSize}px`,
+              lineHeight: fontSettings.lineHeight,
+              maxWidth: `${fontSettings.lineWidth * 1.5}px`,
+              margin: '0 auto',
+              fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
+              color: backgroundSettings.darkMode ? '#e5e5e5' : fontSettings.textColor || '#000000',
+              padding: '2rem'
+            }}
+          />
+        ) : (
+          <div 
+            style={getContentStyle()} 
+            onClick={onStartEdit}
+            className="h-full overflow-auto"
+          >
+            {formatContentForDisplay(chapter.content)}
+          </div>
+        )}
       </div>
 
       {/* 字数统计 */}
