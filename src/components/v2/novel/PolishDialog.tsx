@@ -35,6 +35,7 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     requirements,
     addRequirement,
     removeRequirement,
+    moveRequirement,
     toggleRequirement,
     clearAllRequirements,
     buildCombinedPrompt,
@@ -228,7 +229,14 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                   <Separator />
 
                   {/* 需求管理器 */}
-                  {showRequirementManager && <RequirementManager requirements={requirements} onAddRequirement={addRequirement} onRemoveRequirement={removeRequirement} onToggleRequirement={toggleRequirement} onClearAll={clearAllRequirements} stats={getRequirementStats()} />}
+                  <RequirementManager 
+                    requirements={requirements} 
+                    onAddRequirement={addRequirement} 
+                    onRemoveRequirement={removeRequirement}
+                    onMoveRequirement={moveRequirement}
+                    onToggleRequirement={toggleRequirement} 
+                    onClearAll={clearAllRequirements}
+                  />
                 </div>
               </ScrollArea>
             </div>}

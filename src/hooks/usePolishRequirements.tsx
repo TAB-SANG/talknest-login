@@ -148,6 +148,23 @@ export const usePolishRequirements = () => {
     toast.success('需求已移除');
   }, []);
 
+  // 移动需求位置
+  const moveRequirement = useCallback((id: string, direction: 'up' | 'down') => {
+    setRequirements(prev => {
+      const currentIndex = prev.findIndex(req => req.id === id);
+      if (currentIndex === -1) return prev;
+      
+      const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+      if (newIndex < 0 || newIndex >= prev.length) return prev;
+      
+      const newRequirements = [...prev];
+      [newRequirements[currentIndex], newRequirements[newIndex]] = 
+        [newRequirements[newIndex], newRequirements[currentIndex]];
+      
+      return newRequirements;
+    });
+  }, []);
+
   // 切换需求激活状态
   const toggleRequirement = useCallback((id: string) => {
     setRequirements(prev => prev.map(req => 
@@ -215,6 +232,7 @@ export const usePolishRequirements = () => {
     requirements,
     addRequirement,
     removeRequirement,
+    moveRequirement,
     toggleRequirement,
     clearAllRequirements,
     buildCombinedPrompt,

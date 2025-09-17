@@ -12,10 +12,9 @@ import {
   Trash2, 
   Eye, 
   EyeOff, 
-  AlertTriangle,
-  CheckCircle,
   Target,
-  Clock
+  ChevronUp,
+  ChevronDown
 } from 'lucide-react';
 import { PolishRequirement } from '@/types/polish';
 
@@ -23,25 +22,20 @@ interface RequirementManagerProps {
   requirements: PolishRequirement[];
   onAddRequirement: (content: string) => boolean;
   onRemoveRequirement: (id: string) => void;
+  onMoveRequirement: (id: string, direction: 'up' | 'down') => void;
   onToggleRequirement: (id: string) => void;
   onClearAll: () => void;
-  stats: {
-    active: number;
-    total: number;
-    categories: number;
-  };
 }
 
 const RequirementManager: React.FC<RequirementManagerProps> = ({
   requirements,
   onAddRequirement,
   onRemoveRequirement,
+  onMoveRequirement,
   onToggleRequirement,
-  onClearAll,
-  stats
+  onClearAll
 }) => {
   const [newRequirement, setNewRequirement] = useState('');
-  const [showInactive, setShowInactive] = useState(false);
 
   const handleAddRequirement = () => {
     if (newRequirement.trim()) {
@@ -49,33 +43,6 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
       if (success) {
         setNewRequirement('');
       }
-    }
-  };
-
-  const getPriorityColor = (priority: number) => {
-    switch (priority) {
-      case 1: return 'bg-red-500 text-white border-red-500 shadow-sm';
-      case 2: return 'bg-orange-500 text-white border-orange-500 shadow-sm';
-      case 3: return 'bg-blue-500 text-white border-blue-500 shadow-sm';
-      default: return 'bg-gray-400 text-white border-gray-400';
-    }
-  };
-
-  const getPriorityLabel = (priority: number) => {
-    switch (priority) {
-      case 1: return '🔥 高';
-      case 2: return '⚡ 中';
-      case 3: return '📌 低';
-      default: return '❓ 未知';
-    }
-  };
-
-  const getPriorityIcon = (priority: number) => {
-    switch (priority) {
-      case 1: return <AlertTriangle className="h-3 w-3" />;
-      case 2: return <Target className="h-3 w-3" />;
-      case 3: return <Clock className="h-3 w-3" />;
-      default: return null;
     }
   };
 
@@ -93,23 +60,7 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
     return colors[category] || colors['其他要求'];
   };
 
-  const filteredRequirements = showInactive 
-    ? requirements 
-    : requirements.filter(req => req.isActive);
-
-  // 优先级排序：高优先级在前，然后按激活状态，最后按时间
-  const sortedRequirements = [...filteredRequirements].sort((a, b) => {
-    // 首先按优先级排序（1=高优先级在前）
-    if (a.priority !== b.priority) {
-      return a.priority - b.priority;
-    }
-    // 优先级相同时，激活的在前
-    if (a.isActive !== b.isActive) {
-      return a.isActive ? -1 : 1;
-    }
-    // 最后按时间倒序（新的在前）
-    return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-  });
+  const activeRequirements = requirements.filter(req => req.isActive);
 
   return (
     <Card className="h-full flex flex-col">
@@ -118,22 +69,6 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
           <Target className="h-5 w-5 text-purple-600" />
           需求管理器
         </CardTitle>
-        
-        {/* 统计信息 */}
-        <div className="flex items-center gap-4 text-sm text-gray-600">
-          <div className="flex items-center gap-1">
-            <CheckCircle className="h-4 w-4 text-green-500" />
-            <span>{stats.active} 个生效</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Clock className="h-4 w-4 text-gray-400" />
-            <span>{stats.total} 个总计</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <AlertTriangle className="h-4 w-4 text-orange-500" />
-            <span>{stats.categories} 个类别</span>
-          </div>
-        </div>
       </CardHeader>
 
       <CardContent className="flex flex-col flex-1 space-y-4 p-4 pt-0">
@@ -172,55 +107,64 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
 
         <Separator />
 
-        {/* 显示设置 */}
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-medium">显示设置</span>
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600">显示已停用</label>
-            <Switch
-              checked={showInactive}
-              onCheckedChange={setShowInactive}
-            />
-          </div>
+        {/* 排序说明 */}
+        <div className="text-sm text-gray-600">
+          <span>💡 使用上下箭头调整顺序，越靠上优先级越高</span>
         </div>
 
         {/* 需求列表 */}
         <div className="flex-1 min-h-0">
           <ScrollArea className="h-full">
             <div className="space-y-2 pr-2">
-              {sortedRequirements.length === 0 ? (
+              {requirements.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <Target className="h-8 w-8 mx-auto mb-2 opacity-50" />
                   <p>暂无润色需求</p>
                   <p className="text-xs mt-1">添加需求后可累积多个要求一起润色</p>
                 </div>
               ) : (
-                sortedRequirements.map((req) => (
+                requirements.map((req, index) => (
                   <Card 
                     key={req.id} 
-                    className={`p-3 border-l-4 ${
-                      req.priority === 1 ? 'border-l-red-500' : 
-                      req.priority === 2 ? 'border-l-orange-500' : 'border-l-blue-500'
-                    } ${req.isActive ? 'border-purple-200 bg-purple-50/30' : 'border-gray-200 bg-gray-50/50'}`}
+                    className={`p-3 border-l-4 border-l-purple-500 ${
+                      req.isActive ? 'border-purple-200 bg-purple-50/30' : 'border-gray-200 bg-gray-50/50'
+                    }`}
                   >
                     <div className="space-y-2">
-                      {/* 头部：优先级、类别、操作 */}
+                      {/* 头部：类别、排序按钮、操作 */}
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <Badge 
-                            className={`${getPriorityColor(req.priority)} font-medium flex items-center gap-1`}
-                          >
-                            {getPriorityIcon(req.priority)}
-                            {getPriorityLabel(req.priority)}
-                          </Badge>
                           <Badge 
                             variant="outline" 
                             className={`${getCategoryColor(req.category)} text-xs`}
                           >
                             {req.category}
                           </Badge>
+                          <span className="text-xs text-gray-500">#{index + 1}</span>
                         </div>
                         <div className="flex items-center gap-1">
+                          {/* 排序按钮 */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => onMoveRequirement(req.id, 'up')}
+                            disabled={index === 0}
+                            title="向上移动"
+                          >
+                            <ChevronUp className="h-3 w-3" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => onMoveRequirement(req.id, 'down')}
+                            disabled={index === requirements.length - 1}
+                            title="向下移动"
+                          >
+                            <ChevronDown className="h-3 w-3" />
+                          </Button>
+                          {/* 启用/停用 */}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -234,6 +178,7 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
                               <EyeOff className="h-3 w-3 text-gray-400" />
                             )}
                           </Button>
+                          {/* 删除 */}
                           <Button
                             variant="ghost"
                             size="sm"
@@ -264,9 +209,9 @@ const RequirementManager: React.FC<RequirementManagerProps> = ({
         </div>
 
         {/* 提示信息 */}
-        {stats.active > 0 && (
+        {activeRequirements.length > 0 && (
           <div className="text-xs text-purple-600 bg-purple-50 p-2 rounded">
-            💡 AI 将同时考虑所有生效的需求进行润色，确保结果符合您的全部要求
+            💡 AI 将按顺序考虑所有生效的需求进行润色，共 {activeRequirements.length} 个需求生效
           </div>
         )}
       </CardContent>
