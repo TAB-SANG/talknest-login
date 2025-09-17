@@ -246,9 +246,9 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
 
               <TabsContent value="result" className="flex-1 min-h-0 p-0">
                 {/* 润色对话区域 - 占满整个空间 */}
-                <div className="h-full flex flex-col">
+                <div className="h-full flex flex-col" style={{ marginTop: '5mm' }}>
                   <ScrollArea className="flex-1">
-                    <div className="p-6 space-y-4">
+                    <div className="px-6 pb-6 space-y-4">
                       {messages.map((message) => (
                         message.role === 'assistant' && !message.isLoading && (
                           <div key={message.id} className="space-y-3">
