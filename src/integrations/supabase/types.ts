@@ -206,6 +206,7 @@ export type Database = {
           position: number
           title: string
           updated_at: string | null
+          volume_id: string | null
         }
         Insert: {
           content?: string | null
@@ -215,6 +216,7 @@ export type Database = {
           position: number
           title: string
           updated_at?: string | null
+          volume_id?: string | null
         }
         Update: {
           content?: string | null
@@ -224,6 +226,7 @@ export type Database = {
           position?: number
           title?: string
           updated_at?: string | null
+          volume_id?: string | null
         }
         Relationships: [
           {
@@ -234,6 +237,33 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      novel_volumes: {
+        Row: {
+          created_at: string | null
+          id: string
+          novel_id: string
+          position: number
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          novel_id: string
+          position?: number
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          novel_id?: string
+          position?: number
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       novels: {
         Row: {

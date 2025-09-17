@@ -47,7 +47,7 @@ import { useAuth } from '@/hooks/useAuth';
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -606,14 +606,25 @@ const NovelDetail = () => {
               >
                 新建章
               </Button>
-              <Button variant="outline" size="sm" className="h-7 text-xs flex-1">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-7 text-xs flex-1"
+                onClick={() => {
+                  const volumeTitle = prompt('请输入卷名称:');
+                  if (volumeTitle) {
+                    // 这里先简单提示，后续可以实现卷功能
+                    toast.info('卷功能开发中...');
+                  }
+                }}
+              >
                 新建卷
               </Button>
             </div>
           </div>
 
           {/* 章节树 */}
-          <div className="flex-1 overflow-hidden">
+          <ScrollArea className="flex-1">
             <div className="p-2">
               {/* 智囊 */}
               <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
@@ -652,7 +663,7 @@ const NovelDetail = () => {
                       {novel.chapters.map((chapter, index) => (
                         <div
                           key={chapter.id}
-                          className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
+                          className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
                             selectedChapterId === chapter.id
                               ? 'bg-blue-100 text-blue-800'
                               : editingChapterId === chapter.id
@@ -661,7 +672,7 @@ const NovelDetail = () => {
                           }`}
                           onClick={() => handleSelectChapter(chapter.id)}
                         >
-                          <span>{chapter.title}</span>
+                          <span className="flex-1 truncate">{chapter.title}</span>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                             <Button
                               size="sm"
@@ -669,10 +680,27 @@ const NovelDetail = () => {
                               className="h-4 w-4 p-0"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleEditChapter(chapter.id, chapter.title, chapter.content);
+                                const newTitle = prompt('请输入新的章节标题:', chapter.title);
+                                if (newTitle && newTitle !== chapter.title) {
+                                  updateChapterTitle(novel.id, chapter.id, newTitle);
+                                  toast.success('章节标题更新成功');
+                                }
                               }}
+                              title="编辑章节标题"
                             >
                               <Edit3 className="w-2 h-2" />
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-4 w-4 p-0 text-red-500 hover:text-red-700"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteChapter(chapter.id);
+                              }}
+                              title="删除章节"
+                            >
+                              <X className="w-2 h-2" />
                             </Button>
                           </div>
                         </div>
@@ -685,7 +713,7 @@ const NovelDetail = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollArea>
           </div>
         )}
 

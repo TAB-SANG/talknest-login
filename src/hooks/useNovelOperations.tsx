@@ -6,7 +6,7 @@ import { useChapterOrder } from './novel/useChapterOrder';
 
 export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const { createNovel, deleteNovel } = useNovelCreate(novels, setNovels);
-  const { addChapter, updateChapter, deleteChapter } = useChapterOperations(novels, setNovels);
+  const { addChapter, updateChapter, deleteChapter, updateChapterTitle } = useChapterOperations(novels, setNovels);
   const { moveChapterUp, moveChapterDown } = useChapterOrder(novels, setNovels);
 
   const updateNovelTitle = async (novelId: string, title: string) => {
@@ -36,6 +36,7 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
     addChapter,
     updateChapter,
     deleteChapter,
+    updateChapterTitle,
     moveChapterUp,
     moveChapterDown,
     deleteNovel,

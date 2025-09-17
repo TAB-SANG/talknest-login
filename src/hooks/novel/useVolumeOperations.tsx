@@ -1,0 +1,120 @@
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+
+export interface NovelVolume {
+  id: string;
+  novel_id: string;
+  title: string;
+  position: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export function useVolumeOperations(novelId: string) {
+  const createVolume = async (title: string): Promise<NovelVolume> => {
+    try {
+      // 获取当前卷的数量来设置位置
+      const { data: existingVolumes } = await supabase
+        .from('novel_volumes')
+        .select('position')
+        .eq('novel_id', novelId)
+        .order('position', { ascending: false })
+        .limit(1);
+
+      const position = existingVolumes && existingVolumes.length > 0 
+        ? existingVolumes[0].position + 1 
+        : 1;
+
+      const { data, error } = await supabase
+        .from('novel_volumes')
+        .insert({
+          novel_id: novelId,
+          title,
+          position
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('创建卷失败:', error);
+        throw new Error('创建卷失败');
+      }
+
+      return data;
+    } catch (error) {
+      console.error('创建卷失败:', error);
+      throw error;
+    }
+  };
+
+  const updateVolumeTitle = async (volumeId: string, title: string): Promise<void> => {
+    try {
+      const { error } = await supabase
+        .from('novel_volumes')
+        .update({ title })
+        .eq('id', volumeId);
+
+      if (error) {
+        console.error('更新卷标题失败:', error);
+        throw new Error('更新卷标题失败');
+      }
+    } catch (error) {
+      console.error('更新卷标题失败:', error);
+      throw error;
+    }
+  };
+
+  const deleteVolume = async (volumeId: string): Promise<void> => {
+    try {
+      // 检查是否有章节属于这个卷
+      const { data: chapters } = await supabase
+        .from('novel_chapters')
+        .select('id')
+        .eq('volume_id', volumeId);
+
+      if (chapters && chapters.length > 0) {
+        throw new Error('该卷下还有章节，请先删除或移动章节');
+      }
+
+      const { error } = await supabase
+        .from('novel_volumes')
+        .delete()
+        .eq('id', volumeId);
+
+      if (error) {
+        console.error('删除卷失败:', error);
+        throw new Error('删除卷失败');
+      }
+    } catch (error) {
+      console.error('删除卷失败:', error);
+      throw error;
+    }
+  };
+
+  const getVolumes = async (): Promise<NovelVolume[]> => {
+    try {
+      const { data, error } = await supabase
+        .from('novel_volumes')
+        .select('*')
+        .eq('novel_id', novelId)
+        .order('position', { ascending: true });
+
+      if (error) {
+        console.error('获取卷列表失败:', error);
+        throw new Error('获取卷列表失败');
+      }
+
+      return data || [];
+    } catch (error) {
+      console.error('获取卷列表失败:', error);
+      throw error;
+    }
+  };
+
+  return {
+    createVolume,
+    updateVolumeTitle,
+    deleteVolume,
+    getVolumes
+  };
+}

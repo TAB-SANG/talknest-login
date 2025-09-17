@@ -21,6 +21,7 @@ export function NovelProvider({ children }: { children: React.ReactNode }) {
         selectNovel: novelState.selectNovel,
         addChapter: novelOperations.addChapter,
         updateChapter: novelOperations.updateChapter,
+        updateChapterTitle: novelOperations.updateChapterTitle,
         deleteChapter: novelOperations.deleteChapter,
         moveChapterUp: novelOperations.moveChapterUp,
         moveChapterDown: novelOperations.moveChapterDown,

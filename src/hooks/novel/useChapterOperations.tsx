@@ -1,6 +1,7 @@
 
 import { toast } from 'sonner';
 import { Novel, NovelChapter } from '@/types/novel';
+import { supabase } from '@/integrations/supabase/client';
 
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
@@ -10,13 +11,33 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
         throw new Error('小说不存在');
       }
 
-      // 使用crypto.randomUUID()生成标准UUID
+      // 计算新章节的位置
+      const position = novel.chapters.length + 1;
+
+      // 先保存到数据库
+      const { data, error } = await supabase
+        .from('novel_chapters')
+        .insert({
+          novel_id: novelId,
+          title,
+          content,
+          position
+        })
+        .select()
+        .single();
+
+      if (error) {
+        console.error('数据库保存章节失败:', error);
+        throw new Error('保存章节到数据库失败');
+      }
+
+      // 创建本地章节对象
       const newChapter: NovelChapter = {
-        id: crypto.randomUUID(), // 生成标准UUID格式
-        title,
-        content,
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        id: data.id,
+        title: data.title,
+        content: data.content,
+        createdAt: new Date(data.created_at),
+        updatedAt: new Date(data.updated_at),
       };
 
       const updatedNovels = novels.map(n => 
@@ -40,6 +61,21 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
   const updateChapter = async (novelId: string, chapterId: string, title: string, content: string): Promise<void> => {
     try {
+      // 先更新数据库
+      const { error } = await supabase
+        .from('novel_chapters')
+        .update({
+          title,
+          content,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', chapterId);
+
+      if (error) {
+        console.error('数据库更新章节失败:', error);
+        throw new Error('更新章节到数据库失败');
+      }
+
       const updatedNovels = novels.map(novel => 
         novel.id === novelId 
           ? {
@@ -68,6 +104,17 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
   const deleteChapter = async (novelId: string, chapterId: string): Promise<void> => {
     try {
+      // 先从数据库删除
+      const { error } = await supabase
+        .from('novel_chapters')
+        .delete()
+        .eq('id', chapterId);
+
+      if (error) {
+        console.error('数据库删除章节失败:', error);
+        throw new Error('从数据库删除章节失败');
+      }
+
       const updatedNovels = novels.map(novel => 
         novel.id === novelId 
           ? {
@@ -90,5 +137,47 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
     }
   };
 
-  return { addChapter, updateChapter, deleteChapter };
+  const updateChapterTitle = async (novelId: string, chapterId: string, title: string): Promise<void> => {
+    try {
+      // 先更新数据库
+      const { error } = await supabase
+        .from('novel_chapters')
+        .update({
+          title,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', chapterId);
+
+      if (error) {
+        console.error('数据库更新章节标题失败:', error);
+        throw new Error('更新章节标题到数据库失败');
+      }
+
+      const updatedNovels = novels.map(novel => 
+        novel.id === novelId 
+          ? {
+              ...novel,
+              chapters: novel.chapters.map(chapter =>
+                chapter.id === chapterId
+                  ? { ...chapter, title, updatedAt: new Date() }
+                  : chapter
+              ),
+              updatedAt: new Date()
+            }
+          : novel
+      );
+
+      setNovels(updatedNovels);
+      
+      // 保存到localStorage
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      console.info('章节标题更新成功:', { novelId, chapterId, title });
+    } catch (error) {
+      console.error('更新章节标题失败:', error);
+      throw error;
+    }
+  };
+
+  return { addChapter, updateChapter, deleteChapter, updateChapterTitle };
 }
