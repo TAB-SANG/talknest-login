@@ -245,125 +245,83 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
               </TabsContent>
 
               <TabsContent value="result" className="flex-1 min-h-0 p-0">
-                <div className="flex flex-col h-full">
-                  {/* 顶部辅助工具栏 */}
-                  <div className="border-b bg-gray-50/50 flex-shrink-0">
-                    <div className="p-3">
-                      <div className="flex items-center justify-between mb-3">
-                        <h3 className="font-medium">辅助工具</h3>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-6 w-6 p-0"
-                          onClick={() => setShowRequirementManager(!showRequirementManager)}
-                        >
-                          <X className="h-3 w-3" />
-                        </Button>
-                      </div>
-
-                      <div className="flex gap-4">
-                        {/* 快捷操作面板 */}
-                        <div className="flex-1">
-                          <QuickActionPanel onSelectAction={handleQuickAction} />
-                        </div>
-
-                        {/* 需求管理器 */}
-                        {showRequirementManager && (
-                          <div className="flex-1">
-                            <RequirementManager
-                              requirements={requirements}
-                              onAddRequirement={addRequirement}
-                              onRemoveRequirement={removeRequirement}
-                              onToggleRequirement={toggleRequirement}
-                              onClearAll={clearAllRequirements}
-                              stats={getRequirementStats()}
-                            />
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 润色对话区域 - 占满剩余空间 */}
-                  <div className="flex-1 min-h-0 p-3">
-                    <ScrollArea className="h-full">
-                      <div className="space-y-3 pr-2">
-                        {messages.map((message) => (
-                          <div
-                            key={message.id}
-                            className={`flex gap-3 ${
-                              message.role === 'user' ? 'justify-end' : 'justify-start'
-                            }`}
-                          >
-                            <div className={`w-full ${
-                              message.role === 'user' ? 'order-2' : 'order-1'
-                            }`}>
-                              <div className={`rounded-lg p-4 ${
-                                message.role === 'user'
-                                  ? 'bg-purple-600 text-white'
-                                  : message.isLoading
-                                  ? 'bg-gray-100 border border-gray-200 animate-pulse'
-                                  : 'bg-gray-100 border border-gray-200'
-                              }`}>
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex-1 min-w-0">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      {message.role === 'user' ? (
-                                        <User className="h-4 w-4" />
-                                      ) : (
-                                        <Bot className="h-4 w-4" />
-                                      )}
-                                      <span className="text-xs opacity-70">
-                                        {formatTime(message.timestamp)}
-                                      </span>
-                                    </div>
-                                    <div className={`text-sm whitespace-pre-wrap break-words ${
-                                      message.role === 'user' ? 'text-white' : 'text-gray-900'
-                                    }`}>
-                                      {message.content}
-                                    </div>
-                                  </div>
-                                  {message.role === 'assistant' && !message.isLoading && (
-                                    <div className="flex gap-1 ml-2 flex-shrink-0">
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 w-8 p-0"
-                                        onClick={() => copyToClipboard(message.content, message.id)}
-                                        title="复制内容"
-                                      >
-                                        <Copy className={`h-3 w-3 ${
-                                          copiedId === message.id ? 'text-green-600' : 'text-gray-500'
-                                        }`} />
-                                      </Button>
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 w-8 p-0"
-                                        onClick={() => handleSaveContent(message.content)}
-                                        title="保存到本章"
-                                      >
-                                        <Save className="h-3 w-3 text-blue-600" />
-                                      </Button>
-                                    </div>
+                {/* 润色对话区域 - 占满整个空间 */}
+                <ScrollArea className="h-full">
+                  <div className="space-y-3 p-3">
+                    {messages.map((message) => (
+                      <div
+                        key={message.id}
+                        className={`flex gap-3 ${
+                          message.role === 'user' ? 'justify-end' : 'justify-start'
+                        }`}
+                      >
+                        <div className={`w-full ${
+                          message.role === 'user' ? 'order-2' : 'order-1'
+                        }`}>
+                          <div className={`rounded-lg p-4 ${
+                            message.role === 'user'
+                              ? 'bg-purple-600 text-white'
+                              : message.isLoading
+                              ? 'bg-gray-100 border border-gray-200 animate-pulse'
+                              : 'bg-gray-100 border border-gray-200'
+                          }`}>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-2">
+                                  {message.role === 'user' ? (
+                                    <User className="h-4 w-4" />
+                                  ) : (
+                                    <Bot className="h-4 w-4" />
                                   )}
+                                  <span className="text-xs opacity-70">
+                                    {formatTime(message.timestamp)}
+                                  </span>
+                                </div>
+                                <div className={`text-sm whitespace-pre-wrap break-words ${
+                                  message.role === 'user' ? 'text-white' : 'text-gray-900'
+                                }`}>
+                                  {message.content}
                                 </div>
                               </div>
+                              {message.role === 'assistant' && !message.isLoading && (
+                                <div className="flex gap-1 ml-2 flex-shrink-0">
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0"
+                                    onClick={() => copyToClipboard(message.content, message.id)}
+                                    title="复制内容"
+                                  >
+                                    <Copy className={`h-3 w-3 ${
+                                      copiedId === message.id ? 'text-green-600' : 'text-gray-500'
+                                    }`} />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-8 w-8 p-0"
+                                    onClick={() => handleSaveContent(message.content)}
+                                    title="保存到本章"
+                                  >
+                                    <Save className="h-3 w-3 text-blue-600" />
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                           </div>
-                        ))}
-                        
-                        {/* 无内容时的提示 */}
-                        {messages.length === 0 && (
-                          <div className="text-center text-muted-foreground py-12">
-                            <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                            <p>开始润色后，结果将在这里显示</p>
-                          </div>
-                        )}
+                        </div>
                       </div>
-                    </ScrollArea>
+                    ))}
+                    
+                    {/* 无内容时的提示 */}
+                    {messages.length === 0 && (
+                      <div className="text-center text-muted-foreground py-12">
+                        <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <p>开始润色后，结果将在这里显示</p>
+                      </div>
+                    )}
                   </div>
-                </div>
+                </ScrollArea>
               </TabsContent>
             </Tabs>
           </div>
