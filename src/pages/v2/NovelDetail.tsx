@@ -19,7 +19,7 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import ChapterContentEditor from '@/components/v2/novel/ChapterContentEditor';
+import WritingWorkspace from '@/components/v2/novel/WritingWorkspace';
   import {
     Search,
     Type,
@@ -117,7 +117,9 @@ const NovelDetail = () => {
       theme: '海蓝灰'
     };
   });
+  
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [formatOpen, setFormatOpen] = useState(false);
   
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -176,6 +178,23 @@ const NovelDetail = () => {
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
       
       setHasUnsavedChanges(false);
+      
+      // 保存成功后，刷新本地小说数据
+      const updatedNovels = novels.map(n => 
+        n.id === novel.id 
+          ? {
+              ...n,
+              chapters: n.chapters.map(c =>
+                c.id === editingChapterId
+                  ? { ...c, title: editingTitle, content: formattedContent, updatedAt: new Date() }
+                  : c
+              ),
+              updatedAt: new Date()
+            }
+          : n
+      );
+      
+      setNovels(updatedNovels);
       toast.success('章节保存成功');
     } catch (error) {
       console.error('保存章节失败:', error);
@@ -463,8 +482,8 @@ const NovelDetail = () => {
     setFontSettings(newSettings);
     // 当字体设置变化时，如果正在编辑，重新格式化内容
     if (editingChapterId && editingContent) {
-      const formattedContent = formatEditingContent(editingContent);
-      setEditingContent(formattedContent);
+      // 格式化内容的调用移除，避免循环依赖
+      setEditingContent(editingContent);
     }
   };
 
@@ -498,13 +517,9 @@ const NovelDetail = () => {
   const handleChapterContentChange = (content: string) => {
     setEditingContent(content);
     setHasUnsavedChanges(true);
-    
-    // 记录到历史记录
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push(content);
-    setHistory(newHistory);
-    setHistoryIndex(newHistory.length - 1);
   };
+
+  // 处理撤销和重做功能在后面定义，避免重复
 
   // 格式化内容显示，为每个段落添加缩进和空行
   const formatContentForDisplay = (content: string) => {
@@ -533,19 +548,6 @@ const NovelDetail = () => {
     return formattedContent;
   };
 
-  // 格式化编辑内容，确保段落缩进
-  const formatEditingContent = (content: string) => {
-    if (!content) return content;
-    
-    const lines = content.split('\n');
-    return lines.map(line => {
-      // 如果行不为空且不是以全角空格开头，则添加缩进
-      if (line.trim() && !line.startsWith('　　')) {
-        return '　　' + line.trim();
-      }
-      return line;
-    }).join('\n');
-  };
 
   // 获取当前显示的内容
   const getCurrentDisplayContent = () => {
@@ -626,6 +628,7 @@ const NovelDetail = () => {
       const newIndex = historyIndex - 1;
       setHistoryIndex(newIndex);
       setEditingContent(history[newIndex]);
+      setHasUnsavedChanges(true);
     }
   };
 
@@ -635,8 +638,12 @@ const NovelDetail = () => {
       const newIndex = historyIndex + 1;
       setHistoryIndex(newIndex);
       setEditingContent(history[newIndex]);
+      setHasUnsavedChanges(true);
     }
   };
+
+  const canUndo = historyIndex > 0;
+  const canRedo = historyIndex < history.length - 1;
 
   // 键盘快捷键
   useEffect(() => {
@@ -851,7 +858,7 @@ const NovelDetail = () => {
             >
               {editingChapterId ? (
                 /* 使用新的章节内容编辑器 */
-                <ChapterContentEditor
+                <WritingWorkspace
                   chapter={selectedChapter || novels.find(n => n.id === novel.id)?.chapters.find(c => c.id === editingChapterId) || {
                     id: editingChapterId || '',
                     title: editingTitle,
@@ -872,8 +879,8 @@ const NovelDetail = () => {
                   backgroundSettings={backgroundSettings}
                 />
               ) : selectedChapter ? (
-                /* 使用新的章节内容编辑器用于查看模式 */
-                <ChapterContentEditor
+                /* 使用新的写作工作台用于查看模式 */
+                <WritingWorkspace
                   chapter={selectedChapter}
                   isEditing={false}
                   editingContent={selectedChapter.content}

@@ -94,7 +94,13 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
       const updatedNovels = [...novels, newNovel];
       setNovels(updatedNovels);
       
+      // 立即保存到 localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      // 触发自定义事件通知其他组件数据已更新
+      window.dispatchEvent(new CustomEvent('novelsUpdated', { 
+        detail: { novels: updatedNovels } 
+      }));
       
       console.info('新小说创建成功:', { id: newNovel.id, title: newNovel.title });
       toast.success('小说创建成功，已包含默认第一卷和第一章');

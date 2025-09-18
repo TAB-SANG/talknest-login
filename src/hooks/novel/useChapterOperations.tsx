@@ -202,8 +202,13 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
       setNovels(updatedNovels);
       
-      // 保存到localStorage
+      // 立即保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      // 触发自定义事件通知其他组件数据已更新
+      window.dispatchEvent(new CustomEvent('novelsUpdated', { 
+        detail: { novels: updatedNovels } 
+      }));
       
       console.info('章节更新成功:', { novelId, chapterId, title });
     } catch (error) {

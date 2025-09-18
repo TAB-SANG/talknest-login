@@ -11,11 +11,11 @@ const SystemSelect = () => {
   const { logout } = useAuth();
 
   const handleSelectSystemV1 = () => {
-    navigate('/system-v1');
+    navigate('/dashboard');
   };
 
   const handleSelectSystemV2 = () => {
-    navigate('/system-v2');
+    navigate('/v2/novels');
   };
 
   const handleLogout = async () => {
