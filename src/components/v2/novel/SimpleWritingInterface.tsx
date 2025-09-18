@@ -47,11 +47,6 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
   onCancel,
   onTitleChange,
   onContentChange,
-  onUndo,
-  onRedo,
-  onFormat,
-  canUndo,
-  canRedo
 }) => {
   const [titleEditing, setTitleEditing] = useState(false);
   const [contentEditing, setContentEditing] = useState(false);
@@ -114,122 +109,86 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
     }
   };
 
-  // 键盘快捷键
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setTitleEditing(false);
-        setContentEditing(false);
-        if (hasUnsavedChanges) {
-          onSave();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [hasUnsavedChanges, onSave]);
-
-  // 编辑器样式
-  const getEditorStyle = () => ({
-    fontFamily: fontSettings.fontFamily,
-    fontSize: `${fontSettings.fontSize}px`,
-    lineHeight: fontSettings.lineHeight,
-    color: getTextColor(),
-    backgroundColor: getBackgroundColor(),
-    maxWidth: `${fontSettings.lineWidth}px`,
-    margin: '0 auto',
-    padding: '20px',
-  });
-
-  if (!chapter && !isEditing) {
-    return (
-      <div 
-        className="flex-1 flex items-center justify-center"
-        style={{ backgroundColor: getBackgroundColor() }}
-      >
-        <div className="text-center" style={{ color: getTextColor() }}>
-          <p className="text-lg">请选择一个章节开始写作</p>
-          <p className="text-sm mt-2">在左侧选择或创建新的章节</p>
-        </div>
-      </div>
-    );
-  }
-
   const displayTitle = isEditing ? editingTitle : (chapter?.title || '');
   const displayContent = isEditing ? editingContent : (chapter?.content || '');
 
   return (
     <div 
-      className="flex-1 h-full overflow-hidden cursor-text"
+      className="flex-1 h-full p-8 cursor-text overflow-auto"
       style={{ 
         backgroundColor: getBackgroundColor(),
-        ...getEditorStyle()
+        fontFamily: fontSettings.fontFamily,
+        fontSize: `${fontSettings.fontSize}px`,
+        lineHeight: fontSettings.lineHeight,
+        color: getTextColor(),
+        maxWidth: `${fontSettings.lineWidth}px`,
+        margin: '0 auto',
       }}
       onClick={handleContentClick}
     >
       {/* 标题区域 */}
-      <div className="mb-4">
-        {titleEditing ? (
-          <input
-            ref={titleRef}
-            value={displayTitle}
-            onChange={(e) => onTitleChange(e.target.value)}
-            onBlur={handleTitleBlur}
-            className="w-full bg-transparent border-none outline-none text-xl font-bold"
-            style={{ 
-              color: getTextColor(),
-              backgroundColor: 'transparent'
-            }}
-            placeholder="输入章节标题..."
-          />
-        ) : (
-          <h1 
-            className="text-xl font-bold cursor-text"
-            style={{ color: getTextColor() }}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleTitleClick();
-            }}
-          >
-            {displayTitle || '点击输入章节标题...'}
-          </h1>
-        )}
-      </div>
+      {titleEditing ? (
+        <input
+          ref={titleRef}
+          value={displayTitle}
+          onChange={(e) => onTitleChange(e.target.value)}
+          onBlur={handleTitleBlur}
+          className="w-full mb-6 bg-transparent border-none outline-none text-xl font-bold"
+          style={{ 
+            color: getTextColor(),
+            backgroundColor: getBackgroundColor(),
+            fontFamily: fontSettings.fontFamily,
+          }}
+          placeholder="第2章"
+        />
+      ) : (
+        <h1 
+          className="text-xl font-bold mb-6 cursor-text"
+          style={{ 
+            color: getTextColor(),
+            fontFamily: fontSettings.fontFamily,
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleTitleClick();
+          }}
+        >
+          {displayTitle || '第2章'}
+        </h1>
+      )}
 
       {/* 内容区域 */}
-      <div className="flex-1">
-        {contentEditing ? (
-          <Textarea
-            ref={textareaRef}
-            value={displayContent}
-            onChange={(e) => onContentChange(e.target.value)}
-            onBlur={handleContentBlur}
-            className="w-full h-full min-h-[500px] border-none resize-none bg-transparent outline-none"
-            style={{
-              color: getTextColor(),
-              backgroundColor: 'transparent',
-              fontFamily: fontSettings.fontFamily,
-              fontSize: `${fontSettings.fontSize}px`,
-              lineHeight: fontSettings.lineHeight,
-            }}
-            placeholder="开始写作..."
-          />
-        ) : (
-          <div 
-            className="whitespace-pre-wrap cursor-text min-h-[500px]"
-            style={{ 
-              color: getTextColor(),
-              fontFamily: fontSettings.fontFamily,
-              fontSize: `${fontSettings.fontSize}px`,
-              lineHeight: fontSettings.lineHeight,
-            }}
-            onClick={handleContentClick}
-          >
-            {displayContent || '点击开始写作...'}
-          </div>
-        )}
-      </div>
+      {contentEditing ? (
+        <Textarea
+          ref={textareaRef}
+          value={displayContent}
+          onChange={(e) => onContentChange(e.target.value)}
+          onBlur={handleContentBlur}
+          className="w-full min-h-[400px] border-none resize-none outline-none focus:ring-0 focus:ring-offset-0"
+          style={{
+            color: getTextColor(),
+            backgroundColor: getBackgroundColor(),
+            fontFamily: fontSettings.fontFamily,
+            fontSize: `${fontSettings.fontSize}px`,
+            lineHeight: fontSettings.lineHeight,
+            boxShadow: 'none',
+          }}
+          placeholder="点击开始写作..."
+        />
+      ) : (
+        <div 
+          className="whitespace-pre-wrap cursor-text min-h-[400px]"
+          style={{ 
+            color: getTextColor(),
+            fontFamily: fontSettings.fontFamily,
+            fontSize: `${fontSettings.fontSize}px`,
+            lineHeight: fontSettings.lineHeight,
+          }}
+          onClick={handleContentClick}
+        >
+          {displayContent || ''}
+        </div>
+      )}
     </div>
   );
 };
