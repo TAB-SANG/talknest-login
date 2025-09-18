@@ -114,15 +114,13 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
 
   return (
     <div 
-      className="flex-1 h-full p-8 cursor-text overflow-auto"
+      className="absolute inset-0 cursor-text overflow-auto"
       style={{ 
         backgroundColor: getBackgroundColor(),
         fontFamily: fontSettings.fontFamily,
         fontSize: `${fontSettings.fontSize}px`,
         lineHeight: fontSettings.lineHeight,
         color: getTextColor(),
-        maxWidth: `${fontSettings.lineWidth}px`,
-        margin: '0 auto',
       }}
       onClick={handleContentClick}
     >
@@ -133,20 +131,29 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
           value={displayTitle}
           onChange={(e) => onTitleChange(e.target.value)}
           onBlur={handleTitleBlur}
-          className="w-full mb-6 bg-transparent border-none outline-none text-xl font-bold"
+          className="w-full bg-transparent border-none outline-none text-xl font-bold p-0 m-0"
           style={{ 
             color: getTextColor(),
-            backgroundColor: getBackgroundColor(),
+            backgroundColor: 'transparent',
             fontFamily: fontSettings.fontFamily,
+            fontSize: `${fontSettings.fontSize * 1.2}px`,
+            lineHeight: fontSettings.lineHeight,
+            boxShadow: 'none',
+            border: 'none',
+            padding: '20px 20px 10px 20px',
           }}
           placeholder="第2章"
         />
       ) : (
         <h1 
-          className="text-xl font-bold mb-6 cursor-text"
+          className="text-xl font-bold cursor-text"
           style={{ 
             color: getTextColor(),
             fontFamily: fontSettings.fontFamily,
+            fontSize: `${fontSettings.fontSize * 1.2}px`,
+            lineHeight: fontSettings.lineHeight,
+            padding: '20px 20px 10px 20px',
+            margin: 0,
           }}
           onClick={(e) => {
             e.stopPropagation();
@@ -164,26 +171,33 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
           value={displayContent}
           onChange={(e) => onContentChange(e.target.value)}
           onBlur={handleContentBlur}
-          className="w-full min-h-[400px] border-none resize-none outline-none focus:outline-none focus:ring-0 focus:ring-offset-0 bg-transparent p-0 m-0"
+          className="w-full resize-none outline-none focus:outline-none"
           style={{
             color: getTextColor(),
-            backgroundColor: getBackgroundColor(),
+            backgroundColor: 'transparent',
             fontFamily: fontSettings.fontFamily,
             fontSize: `${fontSettings.fontSize}px`,
             lineHeight: fontSettings.lineHeight,
-            boxShadow: 'none',
             border: 'none',
+            boxShadow: 'none',
+            padding: '10px 20px 20px 20px',
+            margin: 0,
+            minHeight: 'calc(100vh - 100px)',
+            height: 'calc(100vh - 100px)',
           }}
           placeholder="点击开始写作..."
         />
       ) : (
         <div 
-          className="whitespace-pre-wrap cursor-text min-h-[400px]"
+          className="whitespace-pre-wrap cursor-text"
           style={{ 
             color: getTextColor(),
             fontFamily: fontSettings.fontFamily,
             fontSize: `${fontSettings.fontSize}px`,
             lineHeight: fontSettings.lineHeight,
+            padding: '10px 20px 20px 20px',
+            margin: 0,
+            minHeight: 'calc(100vh - 100px)',
           }}
           onClick={handleContentClick}
         >
