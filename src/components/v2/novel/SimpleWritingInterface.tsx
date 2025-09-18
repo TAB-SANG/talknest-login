@@ -114,7 +114,7 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
 
   return (
     <div 
-      className="absolute inset-0 cursor-text overflow-auto"
+      className="w-full h-full cursor-text overflow-auto"
       style={{ 
         backgroundColor: getBackgroundColor(),
         fontFamily: fontSettings.fontFamily,
