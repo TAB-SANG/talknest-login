@@ -67,13 +67,13 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
 
   const startEditingVolume = (volume: NovelVolume) => {
     setEditingVolumeId(volume.id);
-    const titleWithoutPrefix = volume.title.replace(/^第\d+卷\s*/, '');
+    const titleWithoutPrefix = volume.title.replace(/^第\d+卷\s+/, '');
     setEditingTitle(titleWithoutPrefix);
   };
 
   const startEditingChapter = (chapter: NovelChapter) => {
     setEditingChapterId(chapter.id);
-    const titleWithoutPrefix = chapter.title.replace(/^第\d+章\s*/, '');
+    const titleWithoutPrefix = chapter.title.replace(/^第\d+章\s+/, '');
     setEditingTitle(titleWithoutPrefix);
   };
 
@@ -175,7 +175,7 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
                   ) : (
                     <>
                       <span className="text-sm font-medium flex-1 cursor-pointer" onClick={() => toggleVolumeExpansion(volume.id)}>
-                        第{volume.position}卷 {volume.title.replace(/^第\d+卷\s*/, '')}
+                        {volume.title}
                         <span className="text-xs text-muted-foreground ml-1">({volumeChapters.length}章)</span>
                       </span>
                       <div className="flex gap-1">
@@ -266,7 +266,7 @@ const VolumeChapterTree: React.FC<VolumeChapterTreeProps> = ({
                           ) : (
                             <>
                           <span className="flex-1" onClick={() => onSelectChapter(chapter.id)}>
-                            第{chapterIndex + 1}章 {chapter.title.replace(/^第\d+章\s*/, '')}
+                            第{chapterIndex + 1}章  {chapter.title.replace(/^第\d+章\s+/, '')}
                           </span>
                               <div className="flex gap-1">
                                 {chapterIndex > 0 && (

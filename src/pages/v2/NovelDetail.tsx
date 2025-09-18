@@ -19,7 +19,7 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import WritingWorkspace from '@/components/v2/novel/WritingWorkspace';
+import SimpleWritingInterface from '@/components/v2/novel/SimpleWritingInterface';
   import {
     Search,
     Type,
@@ -378,7 +378,7 @@ const NovelDetail = () => {
         ? volumeChapters[0].position + 1 
         : 1;
 
-      const defaultTitle = `第${nextPosition}章 新章节`;
+      const defaultTitle = `第${nextPosition}章  新章节`;
       
       const { data, error } = await supabase
         .from('novel_chapters')
@@ -858,39 +858,49 @@ const NovelDetail = () => {
             >
               {editingChapterId ? (
                 /* 使用新的章节内容编辑器 */
-                <WritingWorkspace
-                  chapter={selectedChapter || novels.find(n => n.id === novel.id)?.chapters.find(c => c.id === editingChapterId) || {
+                <SimpleWritingInterface
+                  chapter={novels.find(n => n.id === novel.id)?.chapters.find(c => c.id === editingChapterId) || {
                     id: editingChapterId || '',
                     title: editingTitle,
-                    content: editingContent,
-                    position: 1,
-                    volume_id: null,
-                    createdAt: new Date(),
-                    updatedAt: new Date()
+                    content: editingContent
                   }}
                   isEditing={true}
+                  editingTitle={editingTitle}
                   editingContent={editingContent}
-                  onContentChange={handleChapterContentChange}
-                  onSave={handleSaveEdit}
-                  onStartEdit={handleStartEditChapter}
-                  onCancelEdit={handleCancelEdit}
                   hasUnsavedChanges={hasUnsavedChanges}
-                  fontSettings={fontSettings}
                   backgroundSettings={backgroundSettings}
+                  fontSettings={fontSettings}
+                  onStartEdit={handleStartEditChapter}
+                  onSave={handleSaveEdit}
+                  onCancel={handleCancelEdit}
+                  onTitleChange={setEditingTitle}
+                  onContentChange={handleChapterContentChange}
+                  onUndo={handleUndo}
+                  onRedo={handleRedo}
+                  onFormat={() => setFormatOpen(true)}
+                  canUndo={historyIndex > 0}
+                  canRedo={historyIndex < history.length - 1}
                 />
               ) : selectedChapter ? (
                 /* 使用新的写作工作台用于查看模式 */
-                <WritingWorkspace
+                <SimpleWritingInterface
                   chapter={selectedChapter}
                   isEditing={false}
-                  editingContent={selectedChapter.content}
-                  onContentChange={handleChapterContentChange}
-                  onSave={handleSaveEdit}
-                  onStartEdit={handleStartEditChapter}
-                  onCancelEdit={handleCancelEdit}
-                  hasUnsavedChanges={hasUnsavedChanges}
-                  fontSettings={fontSettings}
+                  editingTitle={''}
+                  editingContent={''}
+                  hasUnsavedChanges={false}
                   backgroundSettings={backgroundSettings}
+                  fontSettings={fontSettings}
+                  onStartEdit={handleStartEditChapter}
+                  onSave={handleSaveEdit}
+                  onCancel={handleCancelEdit}
+                  onTitleChange={() => {}}
+                  onContentChange={() => {}}
+                  onUndo={() => {}}
+                  onRedo={() => {}}
+                  onFormat={() => {}}
+                  canUndo={false}
+                  canRedo={false}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full">

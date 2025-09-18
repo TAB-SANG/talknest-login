@@ -58,7 +58,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
         throw new Error('必须指定卷，不允许创建独立章节');
       }
 
-      const chapterTitle = `第${position}章 ${title}`;
+      const chapterTitle = `第${position}章  ${title}`;
       
       const { data, error } = await supabase
         .from('novel_chapters')
@@ -290,11 +290,33 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
   const updateChapterTitle = async (novelId: string, chapterId: string, title: string): Promise<void> => {
     try {
+      // 获取章节信息以构建完整标题
+      const { data: chapter } = await supabase
+        .from('novel_chapters')
+        .select('position, volume_id')
+        .eq('id', chapterId)
+        .single();
+
+      if (!chapter) {
+        throw new Error('章节不存在');
+      }
+
+      // 计算该卷内的章节序号
+      const { data: volumeChapters } = await supabase
+        .from('novel_chapters')
+        .select('id, position')
+        .eq('novel_id', novelId)
+        .eq('volume_id', chapter.volume_id)
+        .order('position', { ascending: true });
+
+      const chapterIndex = volumeChapters?.findIndex(c => c.id === chapterId) || 0;
+      const fullTitle = `第${chapterIndex + 1}章  ${title}`;
+
       // 先更新数据库
       const { error } = await supabase
         .from('novel_chapters')
         .update({
-          title,
+          title: fullTitle,
           updated_at: new Date().toISOString()
         })
         .eq('id', chapterId);
@@ -310,7 +332,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
               ...novel,
               chapters: novel.chapters.map(chapter =>
                 chapter.id === chapterId
-                  ? { ...chapter, title, updatedAt: new Date() }
+                  ? { ...chapter, title: fullTitle, updatedAt: new Date() }
                   : chapter
               ),
               updatedAt: new Date()
@@ -323,7 +345,7 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
       // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
       
-      console.info('章节标题更新成功:', { novelId, chapterId, title });
+      console.info('章节标题更新成功:', { novelId, chapterId, title: fullTitle });
     } catch (error) {
       console.error('更新章节标题失败:', error);
       throw error;

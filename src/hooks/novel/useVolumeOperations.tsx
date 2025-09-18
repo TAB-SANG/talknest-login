@@ -33,7 +33,7 @@ export function useVolumeOperations(novelId: string) {
         .eq('novel_id', novelId);
 
       const position = (count || 0) + 1;
-      const fullTitle = `第${position}卷 ${title}`;
+      const fullTitle = `第${position}卷  ${title}`;
 
       const { data, error } = await supabase
         .from('novel_volumes')
@@ -65,9 +65,22 @@ export function useVolumeOperations(novelId: string) {
 
   const updateVolumeTitle = async (volumeId: string, title: string): Promise<void> => {
     try {
+      // 获取卷的位置信息以构建完整标题
+      const { data: volume } = await supabase
+        .from('novel_volumes')
+        .select('position')
+        .eq('id', volumeId)
+        .single();
+
+      if (!volume) {
+        throw new Error('卷不存在');
+      }
+
+      const fullTitle = `第${volume.position}卷  ${title}`;
+      
       const { error } = await supabase
         .from('novel_volumes')
-        .update({ title })
+        .update({ title: fullTitle })
         .eq('id', volumeId);
 
       if (error) {
