@@ -1,10 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Save, Edit3, X, Undo2, Redo2, Type } from 'lucide-react';
-import { toast } from 'sonner';
 
 interface SimpleWritingInterfaceProps {
   chapter: {
@@ -58,50 +53,12 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
   canUndo,
   canRedo
 }) => {
-  const [wordCount, setWordCount] = useState(0);
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [contentEditing, setContentEditing] = useState(false);
+  const titleRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // 计算字数
-  useEffect(() => {
-    const content = isEditing ? editingContent : (chapter?.content || '');
-    setWordCount(content.replace(/\s/g, '').length);
-  }, [editingContent, chapter?.content, isEditing]);
-
-  // 键盘快捷键
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (isEditing) {
-        if (e.ctrlKey && e.key === 's') {
-          e.preventDefault();
-          onSave();
-        } else if (e.ctrlKey && e.key === 'z' && !e.shiftKey) {
-          e.preventDefault();
-          if (canUndo) onUndo();
-        } else if ((e.ctrlKey && e.shiftKey && e.key === 'Z') || (e.ctrlKey && e.key === 'y')) {
-          e.preventDefault();
-          if (canRedo) onRedo();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isEditing, onSave, onUndo, onRedo, canUndo, canRedo]);
-
-  // 退出提醒
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (isEditing && hasUnsavedChanges) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isEditing, hasUnsavedChanges]);
-
-  // 获取背景颜色 - 确保与工具栏选择的背景色一致
+  // 获取背景颜色
   const getBackgroundColor = () => {
     if (backgroundSettings.darkMode) {
       return 'hsl(var(--background))';
@@ -123,18 +80,55 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
     return backgroundSettings.darkMode ? 'hsl(var(--foreground))' : fontSettings.textColor;
   };
 
-  // 格式化显示内容
-  const formatContentForDisplay = (content: string) => {
-    if (!content) return '';
-    
-    return content.split('\n').map(line => {
-      if (line.trim() === '') return '';
-      if (!line.startsWith('　　')) {
-        return `　　${line}`;
-      }
-      return line;
-    }).join('\n');
+  // 处理标题点击
+  const handleTitleClick = () => {
+    if (!isEditing) {
+      onStartEdit();
+    }
+    setTitleEditing(true);
+    setTimeout(() => titleRef.current?.focus(), 0);
   };
+
+  // 处理内容点击
+  const handleContentClick = () => {
+    if (!isEditing) {
+      onStartEdit();
+    }
+    setContentEditing(true);
+    setTimeout(() => textareaRef.current?.focus(), 0);
+  };
+
+  // 处理标题失焦
+  const handleTitleBlur = () => {
+    setTitleEditing(false);
+    if (hasUnsavedChanges) {
+      onSave();
+    }
+  };
+
+  // 处理内容失焦
+  const handleContentBlur = () => {
+    setContentEditing(false);
+    if (hasUnsavedChanges) {
+      onSave();
+    }
+  };
+
+  // 键盘快捷键
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTitleEditing(false);
+        setContentEditing(false);
+        if (hasUnsavedChanges) {
+          onSave();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [hasUnsavedChanges, onSave]);
 
   // 编辑器样式
   const getEditorStyle = () => ({
@@ -150,8 +144,11 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
 
   if (!chapter && !isEditing) {
     return (
-      <div className="flex-1 flex items-center justify-center">
-        <div className="text-center text-muted-foreground">
+      <div 
+        className="flex-1 flex items-center justify-center"
+        style={{ backgroundColor: getBackgroundColor() }}
+      >
+        <div className="text-center" style={{ color: getTextColor() }}>
           <p className="text-lg">请选择一个章节开始写作</p>
           <p className="text-sm mt-2">在左侧选择或创建新的章节</p>
         </div>
@@ -159,120 +156,79 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
     );
   }
 
-  return (
-    <div className="flex-1 flex flex-col h-full">
-      {/* 工具栏 */}
-      <Card className="mx-4 mt-4 p-3 border-none shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h2 className="text-lg font-medium">
-              {isEditing 
-                ? `编辑：${editingTitle.replace(/^第\d+章\s+/, '') || '未命名章节'}` 
-                : `${chapter?.title || ''}` 
-              }
-            </h2>
-            <span className="text-sm text-muted-foreground">
-              {wordCount} 字
-            </span>
-            {hasUnsavedChanges && (
-              <span className="text-sm text-orange-500">● 未保存</span>
-            )}
-          </div>
-          
-          <div className="flex items-center gap-2">
-            {isEditing ? (
-              <>
-                <Button size="sm" onClick={onSave} disabled={!hasUnsavedChanges}>
-                  <Save className="w-4 h-4 mr-1" />
-                  保存
-                </Button>
-                <Button size="sm" variant="outline" onClick={onCancel}>
-                  <X className="w-4 h-4 mr-1" />
-                  取消
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  onClick={onUndo} 
-                  disabled={!canUndo}
-                >
-                  <Undo2 className="w-4 h-4" />
-                </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
-                  onClick={onRedo} 
-                  disabled={!canRedo}
-                >
-                  <Redo2 className="w-4 h-4" />
-                </Button>
-                <Button size="sm" variant="outline" onClick={onFormat}>
-                  <Type className="w-4 h-4 mr-1" />
-                  格式
-                </Button>
-              </>
-            ) : (
-              <Button size="sm" onClick={onStartEdit}>
-                <Edit3 className="w-4 h-4 mr-1" />
-                编辑
-              </Button>
-            )}
-          </div>
-        </div>
-      </Card>
+  const displayTitle = isEditing ? editingTitle : (chapter?.title || '');
+  const displayContent = isEditing ? editingContent : (chapter?.content || '');
 
-      {/* 写作区域 - 使用选择的背景色 */}
-      <div 
-        className="flex-1 mx-4 my-4 overflow-hidden rounded-lg border"
-        style={{ backgroundColor: getBackgroundColor() }}
-      >
-        <Card className="h-full border-none shadow-none" style={{ backgroundColor: 'transparent' }}>
-        {isEditing ? (
-          <div className="h-full flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
-            {/* 标题编辑 */}
-            <div className="p-4 border-b" style={{ backgroundColor: getBackgroundColor() }}>
-              <Input
-                value={editingTitle}
-                onChange={(e) => onTitleChange(e.target.value)}
-                placeholder="输入章节标题..."
-                className="text-lg font-medium border-none shadow-none bg-transparent"
-                style={{ 
-                  backgroundColor: getBackgroundColor(),
-                  color: getTextColor()
-                }}
-              />
-            </div>
-            
-            {/* 内容编辑 - 确保背景色正确应用 */}
-            <Textarea
-              ref={textareaRef}
-              value={editingContent}
-              onChange={(e) => onContentChange(e.target.value)}
-              placeholder="开始写作..."
-              className="flex-1 border-none resize-none focus:ring-0 focus:border-none"
-              style={{
-                ...getEditorStyle(),
-                backgroundColor: getBackgroundColor()
-              }}
-            />
-          </div>
+  return (
+    <div 
+      className="flex-1 h-full overflow-hidden cursor-text"
+      style={{ 
+        backgroundColor: getBackgroundColor(),
+        ...getEditorStyle()
+      }}
+      onClick={handleContentClick}
+    >
+      {/* 标题区域 */}
+      <div className="mb-4">
+        {titleEditing ? (
+          <input
+            ref={titleRef}
+            value={displayTitle}
+            onChange={(e) => onTitleChange(e.target.value)}
+            onBlur={handleTitleBlur}
+            className="w-full bg-transparent border-none outline-none text-xl font-bold"
+            style={{ 
+              color: getTextColor(),
+              backgroundColor: 'transparent'
+            }}
+            placeholder="输入章节标题..."
+          />
         ) : (
-          <div 
-            className="h-full overflow-auto p-6"
-            style={{
-              ...getEditorStyle(),
-              backgroundColor: getBackgroundColor()
+          <h1 
+            className="text-xl font-bold cursor-text"
+            style={{ color: getTextColor() }}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleTitleClick();
             }}
           >
-            <h1 className="text-xl font-bold mb-6 text-center" style={{ color: getTextColor() }}>
-              {chapter?.title}
-            </h1>
-            <div className="whitespace-pre-wrap leading-relaxed" style={{ color: getTextColor() }}>
-              {formatContentForDisplay(chapter?.content || '')}
-            </div>
+            {displayTitle || '点击输入章节标题...'}
+          </h1>
+        )}
+      </div>
+
+      {/* 内容区域 */}
+      <div className="flex-1">
+        {contentEditing ? (
+          <Textarea
+            ref={textareaRef}
+            value={displayContent}
+            onChange={(e) => onContentChange(e.target.value)}
+            onBlur={handleContentBlur}
+            className="w-full h-full min-h-[500px] border-none resize-none bg-transparent outline-none"
+            style={{
+              color: getTextColor(),
+              backgroundColor: 'transparent',
+              fontFamily: fontSettings.fontFamily,
+              fontSize: `${fontSettings.fontSize}px`,
+              lineHeight: fontSettings.lineHeight,
+            }}
+            placeholder="开始写作..."
+          />
+        ) : (
+          <div 
+            className="whitespace-pre-wrap cursor-text min-h-[500px]"
+            style={{ 
+              color: getTextColor(),
+              fontFamily: fontSettings.fontFamily,
+              fontSize: `${fontSettings.fontSize}px`,
+              lineHeight: fontSettings.lineHeight,
+            }}
+            onClick={handleContentClick}
+          >
+            {displayContent || '点击开始写作...'}
           </div>
         )}
-        </Card>
       </div>
     </div>
   );
