@@ -84,7 +84,7 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
       fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
       fontSize: `${fontSettings.fontSize}px`,
       lineHeight: fontSettings.lineHeight,
-      maxWidth: `${fontSettings.lineWidth * 1.5}px`,
+      maxWidth: `${fontSettings.lineWidth * 2}px`,
       color: backgroundSettings.darkMode ? '#e5e5e5' : fontSettings.textColor || '#000000',
       fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
       margin: '0 auto',
@@ -126,7 +126,7 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
               fontFamily: fontSettings.fontFamily === 'FangSong' ? "'FangSong', serif" : fontSettings.fontFamily === 'SimSun' ? "'SimSun', serif" : fontSettings.fontFamily === 'Microsoft YaHei' ? "'Microsoft YaHei', sans-serif" : "'Source Han Serif CN', serif",
               fontSize: `${fontSettings.fontSize}px`,
               lineHeight: fontSettings.lineHeight,
-              maxWidth: `${fontSettings.lineWidth * 1.5}px`,
+              maxWidth: `${fontSettings.lineWidth * 2}px`,
               margin: '0 auto',
               fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
               color: backgroundSettings.darkMode ? '#e5e5e5' : fontSettings.textColor || '#000000',
@@ -139,6 +139,7 @@ const ChapterContentEditor: React.FC<ChapterContentEditorProps> = ({
           <div 
             onClick={onStartEdit}
             className="h-full overflow-auto"
+            style={getContentStyle()}
           >
             {formatContentForDisplay(chapter.content)}
           </div>
