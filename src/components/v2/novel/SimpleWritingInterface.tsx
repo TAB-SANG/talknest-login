@@ -159,12 +159,12 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
 
       {/* 内容区域 */}
       {contentEditing ? (
-        <Textarea
+        <textarea
           ref={textareaRef}
           value={displayContent}
           onChange={(e) => onContentChange(e.target.value)}
           onBlur={handleContentBlur}
-          className="w-full min-h-[400px] border-none resize-none outline-none focus:ring-0 focus:ring-offset-0"
+          className="w-full min-h-[400px] border-none resize-none outline-none focus:outline-none focus:ring-0 focus:ring-offset-0 bg-transparent p-0 m-0"
           style={{
             color: getTextColor(),
             backgroundColor: getBackgroundColor(),
@@ -172,6 +172,7 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
             fontSize: `${fontSettings.fontSize}px`,
             lineHeight: fontSettings.lineHeight,
             boxShadow: 'none',
+            border: 'none',
           }}
           placeholder="点击开始写作..."
         />
