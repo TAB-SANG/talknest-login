@@ -11,13 +11,7 @@ import BackgroundSettingsDialog from '@/components/novel/BackgroundSettingsDialo
 import FormatDialog from '@/components/novel/FormatDialog';
 import { SearchReplaceDialog } from '@/components/novel/SearchReplaceDialog';
 import { ProofreadingDialog } from '@/components/novel/ProofreadingDialog';
-import { OutlinePanel } from '@/components/v2/novel/OutlinePanel';
-import { DetailedOutlinePanel } from '@/components/v2/novel/DetailedOutlinePanel';
-import { ChapterOutlinePanel } from '@/components/v2/novel/ChapterOutlinePanel';
-import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
-import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
-import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
-import { PolishPanel } from '@/components/v2/novel/PolishPanel';
+import { VolumeChaptersList } from '@/components/novel/VolumeChaptersList';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
 import {
   Search,
@@ -47,7 +41,19 @@ import { useAuth } from '@/hooks/useAuth';
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
+  const { 
+    novels, 
+    updateChapter, 
+    deleteChapter, 
+    moveChapterUp, 
+    moveChapterDown, 
+    addChapter,
+    addVolume,
+    updateVolume,
+    deleteVolume,
+    moveVolumeUp,
+    moveVolumeDown
+  } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -121,7 +127,9 @@ const NovelDetail = () => {
     );
   }
 
-  const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
+  // 从所有卷中查找选中的章节
+  const selectedChapter = selectedChapterId ? 
+    novel.volumes.flatMap(v => v.chapters).find(c => c.id === selectedChapterId) : null;
 
   const handleSelectChapter = (chapterId: string) => {
     if (editingChapterId) {
@@ -236,16 +244,22 @@ const NovelDetail = () => {
     }
   };
 
-  const handleAddChapter = async () => {
+  const handleAddChapter = async (volumeId: string) => {
     if (!user) {
       toast.error('请先登录');
       return;
     }
 
     try {
-      const chapterNumber = novel.chapters.length + 1;
+      const volume = novel.volumes.find(v => v.id === volumeId);
+      if (!volume) {
+        toast.error('卷不存在');
+        return;
+      }
+      
+      const chapterNumber = volume.chapters.length + 1;
       const defaultTitle = `第${chapterNumber}章`;
-      const newChapter = await addChapter(novel.id, defaultTitle, '');
+      const newChapter = await addChapter(novel.id, volumeId, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
       setEditingChapterId(newChapter.id);
@@ -258,6 +272,61 @@ const NovelDetail = () => {
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
+    }
+  };
+
+  const handleAddVolume = async () => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
+
+    try {
+      const volumeNumber = novel.volumes.length + 1;
+      const defaultTitle = `第${volumeNumber}卷`;
+      await addVolume(novel.id, defaultTitle);
+      toast.success('卷创建成功');
+    } catch (error) {
+      console.error('创建卷失败:', error);
+      toast.error('创建卷失败');
+    }
+  };
+
+  const handleUpdateVolume = async (volumeId: string, title: string) => {
+    try {
+      await updateVolume(novel.id, volumeId, title);
+    } catch (error) {
+      console.error('更新卷失败:', error);
+      throw error;
+    }
+  };
+
+  const handleDeleteVolume = async (volumeId: string) => {
+    try {
+      await deleteVolume(novel.id, volumeId);
+    } catch (error) {
+      console.error('删除卷失败:', error);
+      throw error;
+    }
+  };
+
+  const handleMoveVolumeUp = async (volumeId: string) => {
+    try {
+      await moveVolumeUp(novel.id, volumeId);
+      toast.success('卷上移成功');
+    } catch (error) {
+      console.error('上移卷失败:', error);
+      toast.error('上移卷失败');
+    }
+  };
+
+  const handleMoveVolumeDown = async (volumeId: string) => {
+    try {
+      await moveVolumeDown(novel.id, volumeId);
+      toast.success('卷下移成功');
+    } catch (error) {
+      console.error('下移卷失败:', error);
+      toast.error('下移卷失败');
     }
   };
 
@@ -919,7 +988,7 @@ const NovelDetail = () => {
           title: selectedChapter.title,
           content: selectedChapter.content
         } : null}
-        allChapters={novel.chapters.map(chapter => ({
+        allChapters={novel.volumes.flatMap(v => v.chapters).map(chapter => ({
           id: chapter.id,
           title: chapter.title,
           content: chapter.content
@@ -933,7 +1002,8 @@ const NovelDetail = () => {
             setHistoryIndex(prev => prev + 1);
           } else {
             // 如果是其他章节，直接更新章节内容
-            updateChapter(novel.id, chapterId, novel.chapters.find(c => c.id === chapterId)?.title || '', newContent);
+            const chapter = novel.volumes.flatMap(v => v.chapters).find(c => c.id === chapterId);
+            updateChapter(novel.id, chapterId, chapter?.title || '', newContent);
           }
         }}
         disabled={!editingChapterId}

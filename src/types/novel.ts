@@ -3,6 +3,15 @@ export type NovelChapter = {
   id: string;
   title: string;
   content: string;
+  volumeId: string; // 章节属于哪一卷
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export type NovelVolume = {
+  id: string;
+  title: string;
+  chapters: NovelChapter[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -11,7 +20,7 @@ export type Novel = {
   id: string;
   title: string;
   description: string;
-  chapters: NovelChapter[];
+  volumes: NovelVolume[]; // 改为卷数组
   summary: string;
   tags: string[];
   cover?: string; // 添加封面字段
@@ -28,8 +37,15 @@ export type NovelContextType = {
   updateNovelTitle: (novelId: string, title: string) => Promise<void>;
   setNovels: React.Dispatch<React.SetStateAction<Novel[]>>;
   
+  // Volume operations
+  addVolume: (novelId: string, title: string) => Promise<NovelVolume>;
+  updateVolume: (novelId: string, volumeId: string, title: string) => Promise<void>;
+  deleteVolume: (novelId: string, volumeId: string) => Promise<void>;
+  moveVolumeUp: (novelId: string, volumeId: string) => Promise<void>;
+  moveVolumeDown: (novelId: string, volumeId: string) => Promise<void>;
+  
   // Chapter operations
-  addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
+  addChapter: (novelId: string, volumeId: string, title: string, content: string) => Promise<NovelChapter>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;

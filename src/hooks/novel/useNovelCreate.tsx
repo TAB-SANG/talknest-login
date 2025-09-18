@@ -5,11 +5,20 @@ import { Novel } from '@/types/novel';
 export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const createNovel = async (title: string, description: string): Promise<Novel> => {
     try {
+      // 创建默认第一卷
+      const defaultVolume = {
+        id: crypto.randomUUID(),
+        title: '第一卷',
+        chapters: [],
+        createdAt: new Date(),
+        updatedAt: new Date()
+      };
+
       const newNovel: Novel = {
         id: crypto.randomUUID(),
         title,
         description,
-        chapters: [],
+        volumes: [defaultVolume],
         summary: '',
         tags: [],
         createdAt: new Date(),
