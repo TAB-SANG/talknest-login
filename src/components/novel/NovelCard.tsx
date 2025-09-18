@@ -157,7 +157,7 @@ const NovelCard = ({
         </div>
         <div className="flex items-center justify-between">
           <span className="text-xs text-muted-foreground font-medium bg-muted/50 px-2 py-1 rounded-full">
-            共 {novel.chapters?.length || 0} 章
+            共 {novel.volumes?.flatMap(v => v.chapters).length || 0} 章
           </span>
           <div className="w-2 h-2 bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse"></div>
         </div>

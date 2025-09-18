@@ -41,7 +41,7 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
           id: novel.id,
           title: novel.title,
           description: novel.description,
-          chaptersCount: novel.chapters?.length || 0,
+          chaptersCount: novel.volumes?.flatMap(v => v.chapters).length || 0,
           createdAt: novel.createdAt,
           updatedAt: novel.updatedAt
         });
@@ -106,7 +106,7 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
           id: selectedNovel.id,
           title: selectedNovel.title,
           description: selectedNovel.description,
-          chaptersCount: selectedNovel.chapters?.length || 0
+          chaptersCount: selectedNovel.volumes?.flatMap(v => v.chapters).length || 0
         });
         onSelectNovel(selectedNovelId);
         onClose();
@@ -199,7 +199,7 @@ const NovelSelectionDialog: React.FC<NovelSelectionDialogProps> = ({
                     </p>
                   )}
                   <p className="text-xs text-purple-500 mt-1">
-                    章节数量: {selectedNovel.chapters?.length || 0}
+                    章节数量: {selectedNovel.volumes?.flatMap(v => v.chapters).length || 0}
                   </p>
                 </div>
               )}

@@ -61,7 +61,7 @@ export const NovelSelector: React.FC = () => {
             {currentNovel ? currentNovel.title : '天下第一深客'}
           </div>
           <div className="text-xs text-muted-foreground">
-            {currentNovel ? `${currentNovel.chapters.length}个章节` : '三部作品'}
+            {currentNovel ? `${currentNovel.volumes?.flatMap(v => v.chapters).length || 0}个章节` : '三部作品'}
           </div>
         </div>
       </div>

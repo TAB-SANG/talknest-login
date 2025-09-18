@@ -537,7 +537,10 @@ const NovelDetail = () => {
       if (e.ctrlKey || e.metaKey) {
         if (e.key === 'n' && !editingChapterId) {
           e.preventDefault();
-          handleAddChapter();
+          // 需要传入 volumeId，暂时移除此快捷键或使用默认第一卷
+          if (novel.volumes.length > 0) {
+            handleAddChapter(novel.volumes[0].id);
+          }
         }
       }
       
@@ -718,7 +721,7 @@ const NovelDetail = () => {
                       <span className="text-gray-400 text-xs ml-auto">1章节</span>
                     </div>
                     <div className="ml-4 space-y-1">
-                      {novel.chapters.map((chapter, index) => (
+                      {novel.volumes.flatMap(v => v.chapters).map((chapter, index) => (
                         <div
                           key={chapter.id}
                           className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
@@ -746,7 +749,7 @@ const NovelDetail = () => {
                           </div>
                         </div>
                       ))}
-                      {novel.chapters.length === 0 && (
+                      {novel.volumes.flatMap(v => v.chapters).length === 0 && (
                         <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
                       )}
                     </div>
