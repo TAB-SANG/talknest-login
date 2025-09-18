@@ -9,6 +9,7 @@ import LoginLogo from '@/components/login/LoginLogo';
 import LoginCard from '@/components/login/LoginCard';
 import ResetPasswordBlock from '@/components/login/ResetPasswordBlock';
 import LoginTabs from '@/components/login/LoginTabs';
+import TestLoginHelper from '@/components/debug/TestLoginHelper';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -47,10 +48,12 @@ const Login = () => {
 
   useEffect(() => {
     if (user) {
-      console.log('检测到用户登录，准备跳转到首页...');
-      navigate('/', { replace: true });
+      console.log('检测到用户登录，准备跳转...');
+      console.log('用户信息:', user);
+      console.log('跳转目标:', from);
+      navigate(from, { replace: true });
     }
-  }, [user, navigate]);
+  }, [user, navigate, from]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -204,6 +207,7 @@ const Login = () => {
           )}
         </LoginCard>
       </div>
+      <TestLoginHelper />
       <div className="h-8" />
       <div className="text-xs text-[#c7bfff] mt-6 text-center select-none">© {new Date().getFullYear()} 神作助手 - AI 小说创作</div>
     </div>

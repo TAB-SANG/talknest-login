@@ -225,28 +225,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('No network connection');
       }
       
-      console.log('开始登录...');
-      await authService.login(email, password);
+      console.log('AuthContext: 开始登录流程...');
+      const result = await authService.login(email, password);
+      console.log('AuthContext: 登录服务调用完成');
       
-      // 等待用户状态更新完成
-      console.log('等待用户状态更新...');
-      return new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          reject(new Error('登录超时，请重试'));
-        }, 5000);
-        
-        const checkUser = () => {
-          if (user) {
-            console.log('用户状态已更新:', user);
-            clearTimeout(timeout);
-            resolve();
-          } else {
-            setTimeout(checkUser, 100);
-          }
-        };
-        checkUser();
-      });
+      // 直接检查当前session，不需要等待状态更新
+      const { data: { session } } = await supabase.auth.getSession();
+      console.log('AuthContext: 获取session:', !!session);
+      
+      if (session?.user) {
+        console.log('AuthContext: 立即设置用户数据');
+        await setUserData(session.user);
+        toast.success('登录成功！');
+      } else {
+        throw new Error('登录失败：无法获取用户会话');
+      }
     } catch (error) {
+      console.error('AuthContext: 登录失败:', error);
       throw error;
     } finally {
       setIsLoading(false);
