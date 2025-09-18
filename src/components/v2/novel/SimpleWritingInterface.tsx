@@ -101,18 +101,19 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isEditing, hasUnsavedChanges]);
 
-  // 获取背景颜色
+  // 获取背景颜色 - 确保与工具栏选择的背景色一致
   const getBackgroundColor = () => {
     if (backgroundSettings.darkMode) {
       return 'hsl(var(--background))';
     }
     
     switch (backgroundSettings.theme) {
-      case '海蓝灰': return '#f8fafc';
-      case '护眼绿': return '#f0f9ff';
-      case '米黄色': return '#fffef7';
+      case '海蓝灰': return '#e0f2fe';
+      case '护眼绿': return '#f0fdf4';
+      case '米黄色': return '#fefce8';
       case '浅粉色': return '#fdf2f8';
       case '淡紫色': return '#faf5ff';
+      case '纯白色': return '#ffffff';
       default: return '#ffffff';
     }
   };
@@ -220,51 +221,59 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
         </div>
       </Card>
 
-      {/* 写作区域 */}
-      <Card 
-        className="flex-1 mx-4 my-4 overflow-hidden border-none shadow-sm"
+      {/* 写作区域 - 使用选择的背景色 */}
+      <div 
+        className="flex-1 mx-4 my-4 overflow-hidden rounded-lg border"
         style={{ backgroundColor: getBackgroundColor() }}
       >
+        <Card className="h-full border-none shadow-none" style={{ backgroundColor: 'transparent' }}>
         {isEditing ? (
-          <div className="h-full flex flex-col">
+          <div className="h-full flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
             {/* 标题编辑 */}
             <div className="p-4 border-b" style={{ backgroundColor: getBackgroundColor() }}>
               <Input
                 value={editingTitle}
                 onChange={(e) => onTitleChange(e.target.value)}
                 placeholder="输入章节标题..."
-                className="text-lg font-medium border-none shadow-none"
+                className="text-lg font-medium border-none shadow-none bg-transparent"
                 style={{ 
-                  backgroundColor: 'transparent',
+                  backgroundColor: getBackgroundColor(),
                   color: getTextColor()
                 }}
               />
             </div>
             
-            {/* 内容编辑 */}
+            {/* 内容编辑 - 确保背景色正确应用 */}
             <Textarea
               ref={textareaRef}
               value={editingContent}
               onChange={(e) => onContentChange(e.target.value)}
               placeholder="开始写作..."
               className="flex-1 border-none resize-none focus:ring-0 focus:border-none"
-              style={getEditorStyle()}
+              style={{
+                ...getEditorStyle(),
+                backgroundColor: getBackgroundColor()
+              }}
             />
           </div>
         ) : (
           <div 
             className="h-full overflow-auto p-6"
-            style={getEditorStyle()}
+            style={{
+              ...getEditorStyle(),
+              backgroundColor: getBackgroundColor()
+            }}
           >
-            <h1 className="text-xl font-bold mb-6 text-center">
+            <h1 className="text-xl font-bold mb-6 text-center" style={{ color: getTextColor() }}>
               {chapter?.title}
             </h1>
-            <div className="whitespace-pre-wrap leading-relaxed">
+            <div className="whitespace-pre-wrap leading-relaxed" style={{ color: getTextColor() }}>
               {formatContentForDisplay(chapter?.content || '')}
             </div>
           </div>
         )}
-      </Card>
+        </Card>
+      </div>
     </div>
   );
 };
