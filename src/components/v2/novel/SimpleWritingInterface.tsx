@@ -226,7 +226,7 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
         className="flex-1 mx-4 my-4 overflow-hidden rounded-lg border"
         style={{ backgroundColor: getBackgroundColor() }}
       >
-        <Card className="h-full border-none shadow-none" style={{ backgroundColor: 'transparent' }}>
+        <Card className="h-full border-none shadow-none" style={{ backgroundColor: getBackgroundColor() }}>
         {isEditing ? (
           <div className="h-full flex flex-col" style={{ backgroundColor: getBackgroundColor() }}>
             {/* 标题编辑 */}
