@@ -11,23 +11,17 @@ export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React
       setNovels(prev => prev.map(novel => {
         if (novel.id !== novelId) return novel;
         
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index <= 0) return novel; // 如果是第一章，无法上移
+        
+        // 交换位置
+        [chapters[index], chapters[index - 1]] = [chapters[index - 1], chapters[index]];
+        
         return {
           ...novel,
-          volumes: novel.volumes.map(volume => {
-            const chapters = [...volume.chapters];
-            const index = chapters.findIndex(chapter => chapter.id === chapterId);
-            
-            if (index <= 0) return volume; // 如果是第一章，无法上移
-            
-            // 交换位置
-            [chapters[index], chapters[index - 1]] = [chapters[index - 1], chapters[index]];
-            
-            return {
-              ...volume,
-              chapters,
-              updatedAt: new Date()
-            };
-          }),
+          chapters,
           updatedAt: new Date()
         };
       }));
@@ -49,23 +43,17 @@ export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React
       setNovels(prev => prev.map(novel => {
         if (novel.id !== novelId) return novel;
         
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index < 0 || index >= chapters.length - 1) return novel; // 如果是最后一章，无法下移
+        
+        // 交换位置
+        [chapters[index], chapters[index + 1]] = [chapters[index + 1], chapters[index]];
+        
         return {
           ...novel,
-          volumes: novel.volumes.map(volume => {
-            const chapters = [...volume.chapters];
-            const index = chapters.findIndex(chapter => chapter.id === chapterId);
-            
-            if (index < 0 || index >= chapters.length - 1) return volume; // 如果是最后一章，无法下移
-            
-            // 交换位置
-            [chapters[index], chapters[index + 1]] = [chapters[index + 1], chapters[index]];
-            
-            return {
-              ...volume,
-              chapters,
-              updatedAt: new Date()
-            };
-          }),
+          chapters,
           updatedAt: new Date()
         };
       }));

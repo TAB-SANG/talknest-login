@@ -9,13 +9,13 @@ interface NovelStatsProps {
 
 const NovelStats: React.FC<NovelStatsProps> = ({ novel }) => {
   const getChapterCount = () => {
-    if (!novel.volumes) return 0;
-    return novel.volumes.flatMap(v => v.chapters).length;
+    if (!novel.chapters) return 0;
+    return novel.chapters.length;
   };
 
   const getTotalWordCount = () => {
-    if (!novel.volumes) return 0;
-    return novel.volumes.flatMap(v => v.chapters).reduce((total, chapter) => {
+    if (!novel.chapters) return 0;
+    return novel.chapters.reduce((total, chapter) => {
       return total + (chapter.content?.length || 0);
     }, 0);
   };
