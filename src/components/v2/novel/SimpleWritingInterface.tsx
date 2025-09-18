@@ -131,16 +131,23 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
           value={displayTitle}
           onChange={(e) => onTitleChange(e.target.value)}
           onBlur={handleTitleBlur}
-          className="w-full bg-transparent border-none outline-none text-xl font-bold p-0 m-0"
           style={{ 
+            width: '100%',
+            background: 'transparent !important',
+            backgroundColor: 'transparent !important',
+            border: 'none !important',
+            outline: 'none !important',
+            boxShadow: 'none !important',
+            appearance: 'none',
+            WebkitAppearance: 'none',
+            MozAppearance: 'textfield',
             color: getTextColor(),
-            backgroundColor: 'transparent',
             fontFamily: fontSettings.fontFamily,
             fontSize: `${fontSettings.fontSize * 1.2}px`,
             lineHeight: fontSettings.lineHeight,
-            boxShadow: 'none',
-            border: 'none',
+            fontWeight: 'bold',
             padding: '20px 20px 10px 20px',
+            margin: '0',
           }}
           placeholder="第2章"
         />
@@ -171,17 +178,23 @@ const SimpleWritingInterface: React.FC<SimpleWritingInterfaceProps> = ({
           value={displayContent}
           onChange={(e) => onContentChange(e.target.value)}
           onBlur={handleContentBlur}
-          className="w-full resize-none outline-none focus:outline-none"
           style={{
+            width: '100%',
+            background: 'transparent !important',
+            backgroundColor: 'transparent !important',
+            border: 'none !important',
+            outline: 'none !important',
+            boxShadow: 'none !important',
+            resize: 'none',
+            appearance: 'none',
+            WebkitAppearance: 'none',
+            MozAppearance: 'textfield',
             color: getTextColor(),
-            backgroundColor: 'transparent',
             fontFamily: fontSettings.fontFamily,
             fontSize: `${fontSettings.fontSize}px`,
             lineHeight: fontSettings.lineHeight,
-            border: 'none',
-            boxShadow: 'none',
             padding: '10px 20px 20px 20px',
-            margin: 0,
+            margin: '0',
             minHeight: 'calc(100vh - 100px)',
             height: 'calc(100vh - 100px)',
           }}
