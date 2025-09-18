@@ -19,61 +19,41 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import SimpleWritingInterface from '@/components/v2/novel/SimpleWritingInterface';
-  import {
-    Search,
-    Type,
-    Brain,
-    Undo2,
-    Redo2,
-    Wand2,
-    Plus,
-    Search as SearchIcon,
-    Settings,
-    FileText,
-    Send,
-    ChevronDown,
-    ChevronUp,
-    Edit3,
-    Save,
-    X,
-    CheckCircle,
-    List,
-    ScrollText,
-    Layers,
-    ArrowLeft
-  } from 'lucide-react';
+import {
+  Search,
+  Type,
+  Brain,
+  Undo2,
+  Redo2,
+  Wand2,
+  Plus,
+  Search as SearchIcon,
+  Settings,
+  FileText,
+  Send,
+  ChevronDown,
+  Edit3,
+  Save,
+  X,
+  CheckCircle,
+  List,
+  ScrollText,
+  Layers,
+  ArrowLeft
+} from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
-import { useVolumeOperations, NovelVolume } from '@/hooks/novel/useVolumeOperations';
-import { useChapterSync } from '@/hooks/novel/useChapterSync';
-import { useVolumeSync } from '@/hooks/novel/useVolumeSync';
-import { useChapterMovement } from '@/hooks/novel/useChapterMovement';
-import VolumeChapterTree from '@/components/novel/VolumeChapterTree';
-import { useNovelSync } from '@/hooks/novel/useNovelSync';
-import { supabase } from '@/integrations/supabase/client';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, updateChapterTitle, setNovels } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
   const { user } = useAuth();
-  const volumeOps = useVolumeOperations(id || '');
-  const { syncNovelToSupabase, syncing } = useNovelSync();
-  const chapterMovement = useChapterMovement(id || '');
-  
-  // 卷状态管理
-  const [volumes, setVolumes] = useState<NovelVolume[]>([]);
-  
-  // 同步章节和卷数据
-  useChapterSync(id, novels, setNovels);
-  useVolumeSync(id, setVolumes);
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
   // 历史记录管理
   const [history, setHistory] = useState<string[]>([]);
@@ -117,9 +97,7 @@ const NovelDetail = () => {
       theme: '海蓝灰'
     };
   });
-  
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [formatOpen, setFormatOpen] = useState(false);
   
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -127,7 +105,6 @@ const NovelDetail = () => {
   const handleBackToNovels = () => {
     navigate('/v2/novels');
   };
-
 
   // 如果小说不存在，显示错误信息
   if (!novel) {
@@ -147,54 +124,38 @@ const NovelDetail = () => {
   const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
 
   const handleSelectChapter = (chapterId: string) => {
-    if (editingChapterId && hasUnsavedChanges) {
-      const confirmed = confirm('当前有未保存的更改，确定要离开吗？');
-      if (!confirmed) return;
+    if (editingChapterId) {
+      toast.error('请先保存当前编辑的章节');
+      return;
     }
     setSelectedChapterId(chapterId);
-    setEditingChapterId(null);
-    setHasUnsavedChanges(false);
   };
 
-  const handleStartEditChapter = () => {
-    if (selectedChapter) {
-      setEditingChapterId(selectedChapter.id);
-      setEditingTitle(selectedChapter.title);
-      setEditingContent(selectedChapter.content);
-      setSelectedChapterId(null);
-      setHasUnsavedChanges(false);
-      // 初始化历史记录
-      setHistory([selectedChapter.content]);
-      setHistoryIndex(0);
-    }
+  const handleEditChapter = (chapterId: string, title: string, content: string) => {
+    setEditingChapterId(chapterId);
+    setEditingTitle(title);
+    setEditingContent(content);
+    setSelectedChapterId(null);
+    // 初始化历史记录
+    setHistory([content]);
+    setHistoryIndex(0);
   };
 
   const handleSaveEdit = async () => {
-    if (!editingChapterId) return;
+    if (!editingChapterId || !editingTitle.trim()) {
+      toast.error('章节标题不能为空');
+      return;
+    }
 
     try {
       // 保存时格式化内容
       const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
-      
-      setHasUnsavedChanges(false);
-      
-      // 保存成功后，刷新本地小说数据
-      const updatedNovels = novels.map(n => 
-        n.id === novel.id 
-          ? {
-              ...n,
-              chapters: n.chapters.map(c =>
-                c.id === editingChapterId
-                  ? { ...c, title: editingTitle, content: formattedContent, updatedAt: new Date() }
-                  : c
-              ),
-              updatedAt: new Date()
-            }
-          : n
-      );
-      
-      setNovels(updatedNovels);
+      // 保存后切换到查看模式
+      setSelectedChapterId(editingChapterId);
+      setEditingChapterId(null);
+      setEditingTitle('');
+      setEditingContent('');
       toast.success('章节保存成功');
     } catch (error) {
       console.error('保存章节失败:', error);
@@ -230,21 +191,9 @@ const NovelDetail = () => {
   };
 
   const handleCancelEdit = () => {
-    if (hasUnsavedChanges) {
-      const confirmed = confirm('当前有未保存的更改，确定要取消吗？');
-      if (!confirmed) return;
-    }
-    
-    // 返回查看模式
-    const currentChapter = novels.find(n => n.id === novel?.id)?.chapters.find(c => c.id === editingChapterId);
-    if (currentChapter) {
-      setSelectedChapterId(currentChapter.id);
-    }
-    
     setEditingChapterId(null);
     setEditingTitle('');
     setEditingContent('');
-    setHasUnsavedChanges(false);
     setHistory([]);
     setHistoryIndex(-1);
   };
@@ -269,31 +218,21 @@ const NovelDetail = () => {
 
   const handleMoveChapterUp = async (chapterId: string) => {
     try {
-      const chapter = novel.chapters.find(c => c.id === chapterId);
-      if (!chapter?.volume_id) {
-        toast.error('章节必须属于某个卷才能移动');
-        return;
-      }
-      await chapterMovement.moveChapterUpInVolume(chapterId, chapter.volume_id);
+      await moveChapterUp(novel.id, chapterId);
       toast.success('章节上移成功');
     } catch (error) {
       console.error('上移章节失败:', error);
-      toast.error(error instanceof Error ? error.message : '上移章节失败');
+      toast.error('上移章节失败');
     }
   };
 
   const handleMoveChapterDown = async (chapterId: string) => {
     try {
-      const chapter = novel.chapters.find(c => c.id === chapterId);
-      if (!chapter?.volume_id) {
-        toast.error('章节必须属于某个卷才能移动');
-        return;
-      }
-      await chapterMovement.moveChapterDownInVolume(chapterId, chapter.volume_id);
+      await moveChapterDown(novel.id, chapterId);
       toast.success('章节下移成功');
     } catch (error) {
       console.error('下移章节失败:', error);
-      toast.error(error instanceof Error ? error.message : '下移章节失败');
+      toast.error('下移章节失败');
     }
   };
 
@@ -304,19 +243,8 @@ const NovelDetail = () => {
     }
 
     try {
-      // 从数据库获取当前最大章节位置来确定新章节编号
-      const { data: maxPositionData } = await supabase
-        .from('novel_chapters')
-        .select('position')
-        .eq('novel_id', novel.id)
-        .order('position', { ascending: false })
-        .limit(1);
-
-      const nextPosition = maxPositionData && maxPositionData.length > 0 
-        ? maxPositionData[0].position + 1 
-        : 1;
-
-      const defaultTitle = `第${nextPosition}章  `;
+      const chapterNumber = novel.chapters.length + 1;
+      const defaultTitle = `第${chapterNumber}章`;
       const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
@@ -333,157 +261,13 @@ const NovelDetail = () => {
     }
   };
 
-  // 卷和章节管理函数
-  const handleCreateVolume = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    const volumeTitle = prompt('请输入卷名称:');
-    if (volumeTitle && volumeTitle.trim()) {
-      try {
-        // 优化：直接创建，减少数据库查询
-        await volumeOps.createVolume(volumeTitle.trim());
-        toast.success('卷创建成功');
-      } catch (error) {
-        console.error('创建卷失败:', error);
-        toast.error('创建卷失败');
-      }
-    }
-  };
-
-  const handleCreateChapter = async (volumeId?: string) => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    if (!volumeId) {
-      toast.error('必须指定卷，不允许创建独立章节');
-      return;
-    }
-
-    try {
-      // 获取该卷下章节的最大位置，实现卷内独立编号
-      const { data: volumeChapters } = await supabase
-        .from('novel_chapters')
-        .select('position')
-        .eq('novel_id', novel.id)
-        .eq('volume_id', volumeId)
-        .order('position', { ascending: false })
-        .limit(1);
-
-      const nextPosition = volumeChapters && volumeChapters.length > 0 
-        ? volumeChapters[0].position + 1 
-        : 1;
-
-      const defaultTitle = `第${nextPosition}章  新章节`;
-      
-      const { data, error } = await supabase
-        .from('novel_chapters')
-        .insert({
-          novel_id: novel.id,
-          title: defaultTitle,
-          content: '',
-          position: nextPosition,
-          volume_id: volumeId
-        })
-        .select()
-        .single();
-
-      if (error) {
-        throw new Error('创建章节失败');
-      }
-
-      toast.success('章节创建成功');
-      
-      // 自动进入编辑模式
-      setEditingChapterId(data.id);
-      setEditingTitle(data.title);
-      setEditingContent('');
-      setSelectedChapterId(null);
-      setHasUnsavedChanges(false);
-      setHistory(['']);
-      setHistoryIndex(0);
-    } catch (error) {
-      console.error('创建章节失败:', error);
-      toast.error('创建章节失败');
-    }
-  };
-
-  const handleUpdateVolumeTitle = async (volumeId: string, title: string) => {
-    try {
-      await volumeOps.updateVolumeTitle(volumeId, title);
-      toast.success('卷标题更新成功');
-      // 刷新卷列表
-      const updatedVolumes = await volumeOps.getVolumes();
-      setVolumes(updatedVolumes);
-    } catch (error) {
-      console.error('更新卷标题失败:', error);
-      toast.error('更新卷标题失败');
-    }
-  };
-
-  const handleUpdateChapterTitle = async (chapterId: string, title: string) => {
-    try {
-      await updateChapterTitle(novel.id, chapterId, title);
-      toast.success('章节标题更新成功');
-    } catch (error) {
-      console.error('更新章节标题失败:', error);
-      toast.error('更新章节标题失败');
-    }
-  };
-
-  const handleDeleteVolume = async (volumeId: string) => {
-    if (confirm('确定要删除这个卷吗？卷下的章节会被删除或移动到独立章节。')) {
-      try {
-        await volumeOps.deleteVolume(volumeId);
-        toast.success('卷删除成功');
-        // 刷新卷列表
-        const updatedVolumes = await volumeOps.getVolumes();
-        setVolumes(updatedVolumes);
-      } catch (error) {
-        console.error('删除卷失败:', error);
-        toast.error(error instanceof Error ? error.message : '删除卷失败');
-      }
-    }
-  };
-
-  const handleMoveVolumeUp = async (volumeId: string) => {
-    try {
-      await volumeOps.moveVolumeUp(volumeId);
-      toast.success('卷上移成功');
-      // 刷新卷列表
-      const updatedVolumes = await volumeOps.getVolumes();
-      setVolumes(updatedVolumes);
-    } catch (error) {
-      console.error('上移卷失败:', error);
-      toast.error(error instanceof Error ? error.message : '上移卷失败');
-    }
-  };
-
-  const handleMoveVolumeDown = async (volumeId: string) => {
-    try {
-      await volumeOps.moveVolumeDown(volumeId);
-      toast.success('卷下移成功');
-      // 刷新卷列表
-      const updatedVolumes = await volumeOps.getVolumes();
-      setVolumes(updatedVolumes);
-    } catch (error) {
-      console.error('下移卷失败:', error);
-      toast.error(error instanceof Error ? error.message : '下移卷失败');
-    }
-  };
-
-
   // 处理字体设置变化
   const handleFontSettingsChange = (newSettings: any) => {
     setFontSettings(newSettings);
     // 当字体设置变化时，如果正在编辑，重新格式化内容
     if (editingChapterId && editingContent) {
-      // 格式化内容的调用移除，避免循环依赖
-      setEditingContent(editingContent);
+      const formattedContent = formatEditingContent(editingContent);
+      setEditingContent(formattedContent);
     }
   };
 
@@ -513,13 +297,17 @@ const NovelDetail = () => {
     }
   };
 
-  // 处理内容变化
-  const handleChapterContentChange = (content: string) => {
-    setEditingContent(content);
-    setHasUnsavedChanges(true);
+  // 处理内容变化，自动添加段落缩进
+  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    let value = e.target.value;
+    setEditingContent(value);
+    
+    // 记录到历史记录
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(value);
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
   };
-
-  // 处理撤销和重做功能在后面定义，避免重复
 
   // 格式化内容显示，为每个段落添加缩进和空行
   const formatContentForDisplay = (content: string) => {
@@ -548,6 +336,19 @@ const NovelDetail = () => {
     return formattedContent;
   };
 
+  // 格式化编辑内容，确保段落缩进
+  const formatEditingContent = (content: string) => {
+    if (!content) return content;
+    
+    const lines = content.split('\n');
+    return lines.map(line => {
+      // 如果行不为空且不是以全角空格开头，则添加缩进
+      if (line.trim() && !line.startsWith('　　')) {
+        return '　　' + line.trim();
+      }
+      return line;
+    }).join('\n');
+  };
 
   // 获取当前显示的内容
   const getCurrentDisplayContent = () => {
@@ -628,7 +429,6 @@ const NovelDetail = () => {
       const newIndex = historyIndex - 1;
       setHistoryIndex(newIndex);
       setEditingContent(history[newIndex]);
-      setHasUnsavedChanges(true);
     }
   };
 
@@ -638,12 +438,8 @@ const NovelDetail = () => {
       const newIndex = historyIndex + 1;
       setHistoryIndex(newIndex);
       setEditingContent(history[newIndex]);
-      setHasUnsavedChanges(true);
     }
   };
-
-  const canUndo = historyIndex > 0;
-  const canRedo = historyIndex < history.length - 1;
 
   // 键盘快捷键
   useEffect(() => {
@@ -711,20 +507,6 @@ const NovelDetail = () => {
           >
             <ArrowLeft className="w-3 h-3" />
           </Button>
-          
-          {/* 同步按钮 */}
-          {user && (
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              className="h-6 px-2 text-xs"
-              onClick={() => syncNovelToSupabase(novel)}
-              disabled={syncing}
-            >
-              <Save className="w-3 h-3 mr-1" />
-              {syncing ? '同步中...' : '同步云端'}
-            </Button>
-          )}
           <Button 
             variant="ghost" 
             size="sm" 
@@ -801,24 +583,110 @@ const NovelDetail = () => {
 
       {/* 主要内容区域 */}
       <div className="flex-1 flex overflow-hidden">
-        {/* 左侧卷章节树 - 在全屏模式下隐藏 */}
+        {/* 左侧边栏 - 在全屏模式下隐藏 */}
         {!isFullscreen && (
-          <VolumeChapterTree
-            volumes={volumes}
-            chapters={novel.chapters}
-            selectedChapterId={selectedChapterId}
-            onSelectChapter={handleSelectChapter}
-            onCreateVolume={handleCreateVolume}
-            onCreateChapter={handleCreateChapter}
-            onUpdateVolumeTitle={handleUpdateVolumeTitle}
-            onUpdateChapterTitle={handleUpdateChapterTitle}
-            onDeleteVolume={handleDeleteVolume}
-            onDeleteChapter={handleDeleteChapter}
-            onMoveVolumeUp={handleMoveVolumeUp}
-            onMoveVolumeDown={handleMoveVolumeDown}
-            onMoveChapterUp={handleMoveChapterUp}
-            onMoveChapterDown={handleMoveChapterDown}
-          />
+          <div className={`w-64 border-r flex flex-col h-full ${
+            backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
+          }`}>
+          {/* 搜索和按钮区 */}
+          <div className="p-3 border-b space-y-2">
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400" />
+              <Input 
+                placeholder="全书" 
+                className="h-7 pl-7 text-xs bg-white"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-7 text-xs flex-1"
+                onClick={handleAddChapter}
+              >
+                新建章
+              </Button>
+              <Button variant="outline" size="sm" className="h-7 text-xs flex-1">
+                新建卷
+              </Button>
+            </div>
+          </div>
+
+          {/* 章节树 */}
+          <div className="flex-1 overflow-hidden">
+            <div className="p-2">
+              {/* 智囊 */}
+              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                <Brain className="w-3 h-3" />
+                <span>智囊</span>
+                <ChevronDown className="w-3 h-3 ml-auto" />
+              </div>
+
+              {/* 已定稿 */}
+              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                <FileText className="w-3 h-3" />
+                <span>已定稿</span>
+                <ChevronDown className="w-3 h-3 ml-auto" />
+              </div>
+
+              {/* 作品相关 */}
+              <div className="mt-2">
+                <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                  <ChevronDown className="w-3 h-3" />
+                  <span>作品相关</span>
+                  <span className="text-gray-400 text-xs ml-auto">1章节</span>
+                </div>
+                
+                {/* 章节列表 */}
+                <div className="ml-4 mt-1">
+                  <div className="py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">第1章</div>
+                  
+                  {/* 第二卷 收缩记忆 */}
+                  <div className="mt-2">
+                    <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                      <ChevronDown className="w-3 h-3" />
+                      <span>第二卷 收缩记忆</span>
+                      <span className="text-gray-400 text-xs ml-auto">1章节</span>
+                    </div>
+                    <div className="ml-4 space-y-1">
+                      {novel.chapters.map((chapter, index) => (
+                        <div
+                          key={chapter.id}
+                          className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
+                            selectedChapterId === chapter.id
+                              ? 'bg-blue-100 text-blue-800'
+                              : editingChapterId === chapter.id
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'text-gray-600 hover:bg-gray-100'
+                          }`}
+                          onClick={() => handleSelectChapter(chapter.id)}
+                        >
+                          <span>{chapter.title}</span>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-4 w-4 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditChapter(chapter.id, chapter.title, chapter.content);
+                              }}
+                            >
+                              <Edit3 className="w-2 h-2" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                      {novel.chapters.length === 0 && (
+                        <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
         )}
 
         {/* 中间编辑区域 */}
@@ -857,58 +725,99 @@ const NovelDetail = () => {
               }}
             >
               {editingChapterId ? (
-                /* 使用新的章节内容编辑器 */
-                <SimpleWritingInterface
-                  chapter={novels.find(n => n.id === novel.id)?.chapters.find(c => c.id === editingChapterId) || {
-                    id: editingChapterId || '',
-                    title: editingTitle,
-                    content: editingContent
+                <div 
+                  className="w-2/3 h-full overflow-auto"
+                  style={{ 
+                    padding: isFullscreen ? '60px 40px' : '20px 40px 20px 40px' // 移除底部padding，因为现在高度已正确计算
                   }}
-                  isEditing={true}
-                  editingTitle={editingTitle}
-                  editingContent={editingContent}
-                  hasUnsavedChanges={hasUnsavedChanges}
-                  backgroundSettings={backgroundSettings}
-                  fontSettings={fontSettings}
-                  onStartEdit={handleStartEditChapter}
-                  onSave={handleSaveEdit}
-                  onCancel={handleCancelEdit}
-                  onTitleChange={setEditingTitle}
-                  onContentChange={handleChapterContentChange}
-                  onUndo={handleUndo}
-                  onRedo={handleRedo}
-                  onFormat={() => setFormatOpen(true)}
-                  canUndo={historyIndex > 0}
-                  canRedo={historyIndex < history.length - 1}
-                />
+                >
+                  <Textarea
+                    value={editingContent}
+                    onChange={handleContentChange}
+                    placeholder="　　请输入正文"
+                    className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent"
+                    style={{
+                      fontFamily: fontSettings.fontFamily,
+                      fontSize: `${fontSettings.fontSize}px`,
+                      lineHeight: fontSettings.lineHeight,
+                      fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
+                      color: fontSettings.textColor,
+                      whiteSpace: 'pre-wrap',
+                      minHeight: '100%',
+                      outline: 'none'
+                    }}
+                    onKeyDown={(e) => {
+                      // 当按下回车时，自动添加段落缩进
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const textarea = e.target as HTMLTextAreaElement;
+                        const start = textarea.selectionStart;
+                        const end = textarea.selectionEnd;
+                        const newValue = editingContent.substring(0, start) + 
+                          (fontSettings.autoSpacing ? '\n\n　　' : '\n　　') + 
+                          editingContent.substring(end);
+                        setEditingContent(newValue);
+                        // 设置光标位置
+                        setTimeout(() => {
+                          textarea.setSelectionRange(
+                            start + (fontSettings.autoSpacing ? 4 : 3), 
+                            start + (fontSettings.autoSpacing ? 4 : 3)
+                          );
+                        }, 0);
+                      }
+                    }}
+                  />
+                  {/* 全屏模式下的浮动工具栏 */}
+                  {isFullscreen && (
+                    <div className="fixed top-4 right-4 bg-white/90 backdrop-blur-sm rounded-lg shadow-lg p-2 flex gap-2">
+                      <Button 
+                        size="sm" 
+                        onClick={handleSaveEdit}
+                        className="text-xs"
+                      >
+                        <Save className="w-3 h-3 mr-1" />
+                        保存
+                      </Button>
+                      <Button 
+                        size="sm" 
+                        variant="ghost" 
+                        onClick={() => setIsFullscreen(false)}
+                        className="text-xs"
+                      >
+                        <X className="w-3 h-3" />
+                        退出全屏
+                      </Button>
+                    </div>
+                  )}
+                </div>
               ) : selectedChapter ? (
-                /* 使用新的写作工作台用于查看模式 */
-                <SimpleWritingInterface
-                  chapter={selectedChapter}
-                  isEditing={false}
-                  editingTitle={''}
-                  editingContent={''}
-                  hasUnsavedChanges={false}
-                  backgroundSettings={backgroundSettings}
-                  fontSettings={fontSettings}
-                  onStartEdit={handleStartEditChapter}
-                  onSave={handleSaveEdit}
-                  onCancel={handleCancelEdit}
-                  onTitleChange={() => {}}
-                  onContentChange={() => {}}
-                  onUndo={() => {}}
-                  onRedo={() => {}}
-                  onFormat={() => {}}
-                  canUndo={false}
-                  canRedo={false}
-                />
-              ) : (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center text-muted-foreground">
-                    <FileText className="w-12 h-12 mx-auto mb-4" />
-                    <p>请从左侧选择一个章节开始编辑</p>
+                <div className="h-full w-full" style={{ 
+                  maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
+                  margin: isFullscreen ? '0 auto' : '0',
+                  padding: isFullscreen ? '60px 15%' : '20px'
+                }}>
+                  <div 
+                    className="whitespace-pre-wrap cursor-text min-h-full"
+                    style={{
+                      fontFamily: fontSettings.fontFamily,
+                      fontSize: `${fontSettings.fontSize}px`,
+                      lineHeight: fontSettings.lineHeight,
+                      fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
+                      color: fontSettings.textColor
+                    }}
+                    
+                  >
+                    {getCurrentDisplayContent()}
                   </div>
                 </div>
+              ) : (
+                <div 
+                  className="h-full w-full cursor-text"
+                  style={{
+                    padding: isFullscreen ? '60px 15%' : '20px'
+                  }}
+                  onClick={handleAddChapter}
+                />
               )}
             </div>
 

@@ -3,8 +3,6 @@ export type NovelChapter = {
   id: string;
   title: string;
   content: string;
-  position: number;
-  volume_id?: string;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -33,7 +31,6 @@ export type NovelContextType = {
   // Chapter operations
   addChapter: (novelId: string, title: string, content: string) => Promise<NovelChapter>;
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
-  updateChapterTitle: (novelId: string, chapterId: string, title: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterUp: (novelId: string, chapterId: string) => Promise<void>;
   moveChapterDown: (novelId: string, chapterId: string) => Promise<void>;

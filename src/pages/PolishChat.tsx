@@ -37,7 +37,6 @@ const PolishChat = () => {
     requirements,
     addRequirement,
     removeRequirement,
-    moveRequirement,
     toggleRequirement,
     clearAllRequirements,
     buildCombinedPrompt,
@@ -448,9 +447,9 @@ const PolishChat = () => {
                   requirements={requirements}
                   onAddRequirement={addRequirement}
                   onRemoveRequirement={removeRequirement}
-                  onMoveRequirement={moveRequirement}
                   onToggleRequirement={toggleRequirement}
                   onClearAll={clearAllRequirements}
+                  stats={requirementStats}
                 />
               </div>
             )}

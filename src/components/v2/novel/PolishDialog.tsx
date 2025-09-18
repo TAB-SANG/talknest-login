@@ -1,32 +1,45 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Sparkles, Copy, Save, Bot, X } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Sparkles, Send, Copy, Save, Clock, User, Bot, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import QuickActionPanel from '@/components/polish/QuickActionPanel';
 import RequirementManager from '@/components/polish/RequirementManager';
 import { usePolishRequirements } from '@/hooks/usePolishRequirements';
+
 interface PolishDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   originalContent: string;
   onSaveContent: (content: string) => void;
 }
+
+interface PolishMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: string;
+  isLoading?: boolean;
+}
+
 export const PolishDialog: React.FC<PolishDialogProps> = ({
   open,
   onOpenChange,
   originalContent,
   onSaveContent
 }) => {
+  const [messages, setMessages] = useState<PolishMessage[]>([]);
   const [polishRequirement, setPolishRequirement] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [polishedContent, setPolishedContent] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('prompt');
   const [showRequirementManager, setShowRequirementManager] = useState(false);
   
@@ -35,12 +48,33 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     requirements,
     addRequirement,
     removeRequirement,
-    moveRequirement,
     toggleRequirement,
     clearAllRequirements,
     buildCombinedPrompt,
     getRequirementStats
   } = usePolishRequirements();
+
+  // 初始化时显示原文
+  useEffect(() => {
+    if (open && originalContent) {
+      setMessages([{
+        id: 'original',
+        role: 'user',
+        content: `原文：\n${originalContent}`,
+        timestamp: new Date().toISOString()
+      }]);
+      setActiveTab('prompt');
+    }
+  }, [open, originalContent]);
+
+  // 格式化时间
+  const formatTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString('zh-CN', { 
+      hour: '2-digit', 
+      minute: '2-digit' 
+    });
+  };
 
   // 润色处理
   const handlePolish = async () => {
@@ -48,15 +82,36 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
       toast.error('请输入润色要求或添加需求');
       return;
     }
+
     if (!user?.id) {
       toast.error('请先登录');
       return;
     }
+
     setIsProcessing(true);
-    setActiveTab('result');
 
     // 构建最终提示词
     const finalPrompt = buildCombinedPrompt(polishRequirement);
+    
+    // 添加用户消息
+    const userMessage: PolishMessage = {
+      id: 'user-' + Date.now(),
+      role: 'user',
+      content: polishRequirement || '使用以上需求进行润色',
+      timestamp: new Date().toISOString()
+    };
+
+    // 添加loading消息
+    const loadingMessage: PolishMessage = {
+      id: 'loading-' + Date.now(),
+      role: 'assistant',
+      content: '正在润色中...',
+      timestamp: new Date().toISOString(),
+      isLoading: true
+    };
+
+    setMessages(prev => [...prev, userMessage, loadingMessage]);
+    setActiveTab('result');
 
     try {
       const { data, error } = await supabase.functions.invoke('runse_ai', {
@@ -66,20 +121,29 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
           userId: user.id
         }
       });
-      
+
       if (error) {
         throw new Error(error.message);
       }
 
+      // 替换loading消息为实际结果
+      const assistantMessage: PolishMessage = {
+        id: 'assistant-' + Date.now(),
+        role: 'assistant',
+        content: data.polishedContent || '润色失败，请重试',
+        timestamp: new Date().toISOString()
+      };
+
+      setMessages(prev => prev.filter(msg => msg.id !== loadingMessage.id).concat(assistantMessage));
+      
       if (data.polishedContent) {
-        setPolishedContent(data.polishedContent);
         toast.success('润色完成');
         setPolishRequirement('');
-      } else {
-        throw new Error('润色结果为空');
       }
+
     } catch (error) {
       console.error('润色失败:', error);
+      setMessages(prev => prev.filter(msg => msg.id !== loadingMessage.id));
       toast.error('润色失败: ' + (error as Error).message);
     } finally {
       setIsProcessing(false);
@@ -87,10 +151,12 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
   };
 
   // 复制内容
-  const copyToClipboard = async (content: string) => {
+  const copyToClipboard = async (content: string, messageId: string) => {
     try {
       await navigator.clipboard.writeText(content);
+      setCopiedId(messageId);
       toast.success('已复制到剪贴板');
+      setTimeout(() => setCopiedId(null), 2000);
     } catch (error) {
       toast.error('复制失败');
     }
@@ -109,7 +175,9 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     // 将隐藏的提示词添加到需求管理器
     addRequirement(hiddenPrompt);
   };
-  return <Dialog open={open} onOpenChange={onOpenChange}>
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-7xl h-[90vh] flex flex-col p-0">
         <DialogHeader className="px-6 py-4 border-b">
           <DialogTitle className="flex items-center gap-2">
@@ -127,32 +195,102 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 <TabsTrigger value="result">润色结果</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="prompt" className="flex-1 min-h-0 p-6">
-                <div className="space-y-4">
-                  <Textarea
-                    placeholder="输入你的润色要求..."
-                    value={polishRequirement}
-                    onChange={(e) => setPolishRequirement(e.target.value)}
-                    className="min-h-[100px]"
-                  />
-                  <Button 
-                    onClick={handlePolish} 
-                    disabled={isProcessing}
-                    className="w-full"
-                  >
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    {isProcessing ? '润色中...' : '开始润色'}
-                  </Button>
+              <TabsContent value="prompt" className="flex-1 flex flex-col p-6 min-h-0">
+                {/* 润色要求输入 - 固定区域 */}
+                <div className="space-y-4 flex-shrink-0">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">润色要求</label>
+                    <Textarea
+                      placeholder="请输入润色要求，例如：提升文学性、去AI化、增强情感表达等..."
+                      value={polishRequirement}
+                      onChange={(e) => setPolishRequirement(e.target.value)}
+                      rows={4}
+                      className="resize-none"
+                    />
+                  </div>
+
+                  {/* 操作按钮 */}
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={handlePolish}
+                      disabled={isProcessing || (!polishRequirement.trim() && requirements.filter(req => req.isActive).length === 0)}
+                      className="flex-1"
+                    >
+                      <Sparkles className="h-4 w-4 mr-2" />
+                      {isProcessing ? '润色中...' : '开始润色'}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => setShowRequirementManager(!showRequirementManager)}
+                      className={showRequirementManager ? 'bg-purple-50 border-purple-200' : ''}
+                    >
+                      需求管理 ({getRequirementStats().active})
+                    </Button>
+                  </div>
+                </div>
+
+                {/* 原文预览 - 占满剩余空间 */}
+                <div className="flex-1 min-h-0 flex flex-col">
+                  <label className="text-sm font-medium mb-2 flex-shrink-0">原文内容</label>
+                  <Card className="flex-1 min-h-0">
+                    <CardContent className="p-4 h-full">
+                      <ScrollArea className="h-full">
+                        <div className="text-sm text-gray-700 whitespace-pre-wrap pr-4">
+                          {originalContent || '暂无内容'}
+                        </div>
+                      </ScrollArea>
+                    </CardContent>
+                  </Card>
                 </div>
               </TabsContent>
 
-              
-
               <TabsContent value="result" className="flex-1 min-h-0 p-0">
-                <div className="h-full flex flex-col">
+                {/* 润色对话区域 - 占满整个空间 */}
+                <div className="h-full flex flex-col" style={{ marginTop: '5mm' }}>
                   <ScrollArea className="flex-1">
-                    <div className="pt-4 px-6 pb-6">
-                      {isProcessing ? (
+                    <div className="px-6 pb-6 space-y-4">
+                      {messages.map((message) => (
+                        message.role === 'assistant' && !message.isLoading && (
+                          <div key={message.id} className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                              <Bot className="h-4 w-4" />
+                              润色后：
+                              <span className="text-xs opacity-70">
+                                {formatTime(message.timestamp)}
+                              </span>
+                            </div>
+                            <div className="bg-purple-600 text-white rounded-lg p-6 w-full relative">
+                              <div className="text-sm whitespace-pre-wrap break-words leading-relaxed">
+                                {message.content}
+                              </div>
+                              <div className="absolute top-4 right-4 flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 hover:bg-purple-500"
+                                  onClick={() => copyToClipboard(message.content, message.id)}
+                                  title="复制内容"
+                                >
+                                  <Copy className={`h-3 w-3 ${
+                                    copiedId === message.id ? 'text-green-300' : 'text-white/70'
+                                  }`} />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-8 w-8 p-0 hover:bg-purple-500"
+                                  onClick={() => handleSaveContent(message.content)}
+                                  title="保存到本章"
+                                >
+                                  <Save className="h-3 w-3 text-white/70" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      ))}
+                      
+                      {messages.some(msg => msg.isLoading) && (
                         <div className="space-y-3">
                           <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
                             <Bot className="h-4 w-4" />
@@ -164,43 +302,13 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                             </div>
                           </div>
                         </div>
-                      ) : polishedContent ? (
-                        <div className="space-y-3">
-                          <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
-                            <Bot className="h-4 w-4" />
-                            润色后：
-                          </div>
-                          <div className="bg-purple-600 text-white rounded-lg p-6 w-full relative">
-                            <div className="text-sm whitespace-pre-wrap break-words leading-relaxed">
-                              {polishedContent}
-                            </div>
-                            <div className="absolute top-4 right-4 flex gap-1">
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="h-8 w-8 p-0 hover:bg-purple-500" 
-                                onClick={() => copyToClipboard(polishedContent)} 
-                                title="复制内容"
-                              >
-                                <Copy className="h-3 w-3 text-white/70" />
-                              </Button>
-                              <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="h-8 w-8 p-0 hover:bg-purple-500" 
-                                onClick={() => handleSaveContent(polishedContent)} 
-                                title="保存到本章"
-                              >
-                                <Save className="h-3 w-3 text-white/70" />
-                              </Button>
-                            </div>
-                          </div>
-                        </div>
-                      ) : (
+                      )}
+                      
+                      {/* 无内容时的提示 */}
+                      {messages.length === 0 && (
                         <div className="text-center text-muted-foreground py-12">
                           <Bot className="h-12 w-12 mx-auto mb-4 opacity-50" />
                           <p>开始润色后，结果将在这里显示</p>
-                          <p className="text-sm mt-2">请在"润色设置"中配置要求并开始润色</p>
                         </div>
                       )}
                     </div>
@@ -211,11 +319,17 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
           </div>
 
           {/* 右侧边栏 - 仅在润色设置界面显示 */}
-          {activeTab === 'prompt' && <div className="w-80 border-l bg-gray-50/50 flex flex-col">
+          {activeTab === 'prompt' && (
+            <div className="w-80 border-l bg-gray-50/50 flex flex-col">
               <div className="p-4 border-b">
                 <div className="flex items-center justify-between">
                   <h3 className="font-medium">辅助工具</h3>
-                  <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={() => setShowRequirementManager(!showRequirementManager)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 w-6 p-0"
+                    onClick={() => setShowRequirementManager(!showRequirementManager)}
+                  >
                     <X className="h-3 w-3" />
                   </Button>
                 </div>
@@ -229,18 +343,22 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                   <Separator />
 
                   {/* 需求管理器 */}
-                  <RequirementManager 
-                    requirements={requirements} 
-                    onAddRequirement={addRequirement} 
-                    onRemoveRequirement={removeRequirement}
-                    onMoveRequirement={moveRequirement}
-                    onToggleRequirement={toggleRequirement} 
-                    onClearAll={clearAllRequirements}
-                  />
+                  {showRequirementManager && (
+                    <RequirementManager
+                      requirements={requirements}
+                      onAddRequirement={addRequirement}
+                      onRemoveRequirement={removeRequirement}
+                      onToggleRequirement={toggleRequirement}
+                      onClearAll={clearAllRequirements}
+                      stats={getRequirementStats()}
+                    />
+                  )}
                 </div>
               </ScrollArea>
-            </div>}
+            </div>
+          )}
         </div>
       </DialogContent>
-    </Dialog>;
+    </Dialog>
+  );
 };
