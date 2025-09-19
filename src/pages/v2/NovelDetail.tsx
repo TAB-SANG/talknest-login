@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -91,6 +91,7 @@ const NovelDetail = () => {
     };
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [autoSaveTimeoutId, setAutoSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -130,30 +131,9 @@ const NovelDetail = () => {
     setHistory([content]);
     setHistoryIndex(0);
   };
-  const handleSaveEdit = async () => {
-    if (!editingChapterId || !editingTitle.trim()) {
-      toast.error('章节标题不能为空');
-      return;
-    }
-    try {
-      // 保存时格式化内容
-      const formattedContent = formatContentForSave(editingContent);
-      await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
-      // 保存后保持选中状态，退出编辑模式
-      const currentChapterId = editingChapterId;
-      setEditingChapterId(null);
-      setEditingTitle('');
-      setEditingContent('');
-      setSelectedChapterId(currentChapterId);
-      toast.success('章节保存成功');
-    } catch (error) {
-      console.error('保存章节失败:', error);
-      toast.error('保存章节失败');
-    }
-  };
 
   // 格式化保存内容
-  const formatContentForSave = (content: string) => {
+  const formatContentForSave = useCallback((content: string) => {
     if (!content) return content;
     let formattedContent = content;
 
@@ -174,13 +154,88 @@ const NovelDetail = () => {
       formattedContent = paragraphs.join('\n\n');
     }
     return formattedContent;
+  }, [fontSettings.autoSpacing]);
+
+  // 自动保存函数
+  const performAutoSave = useCallback(async () => {
+    if (!editingChapterId || !editingTitle.trim()) {
+      return;
+    }
+
+    try {
+      const formattedContent = formatContentForSave(editingContent);
+      await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
+      console.info('自动保存成功:', { chapterId: editingChapterId });
+    } catch (error) {
+      console.error('自动保存失败:', error);
+    }
+  }, [editingChapterId, editingTitle, editingContent, novel.id, updateChapter, formatContentForSave]);
+
+  // 监听编辑内容变化，实现自动保存
+  useEffect(() => {
+    if (!editingChapterId) return;
+
+    // 清除之前的定时器
+    if (autoSaveTimeoutId) {
+      clearTimeout(autoSaveTimeoutId);
+    }
+
+    // 设置新的自动保存定时器（防抖处理，1秒后保存）
+    const timeoutId = setTimeout(() => {
+      performAutoSave();
+    }, 1000);
+
+    setAutoSaveTimeoutId(timeoutId);
+
+    // 清理函数
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [editingTitle, editingContent, editingChapterId, performAutoSave]);
+
+  const handleSaveEdit = async () => {
+    if (!editingChapterId || !editingTitle.trim()) {
+      toast.error('章节标题不能为空');
+      return;
+    }
+    try {
+      // 保存时格式化内容
+      const formattedContent = formatContentForSave(editingContent);
+      await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
+      // 保存后保持选中状态，退出编辑模式
+      const currentChapterId = editingChapterId;
+      setEditingChapterId(null);
+      setEditingTitle('');
+      setEditingContent('');
+      setSelectedChapterId(currentChapterId);
+      
+      // 清除自动保存定时器
+      if (autoSaveTimeoutId) {
+        clearTimeout(autoSaveTimeoutId);
+        setAutoSaveTimeoutId(null);
+      }
+      
+      toast.success('章节保存成功');
+    } catch (error) {
+      console.error('保存章节失败:', error);
+      toast.error('保存章节失败');
+    }
   };
+
   const handleCancelEdit = () => {
     setEditingChapterId(null);
     setEditingTitle('');
     setEditingContent('');
     setHistory([]);
     setHistoryIndex(-1);
+    
+    // 清除自动保存定时器
+    if (autoSaveTimeoutId) {
+      clearTimeout(autoSaveTimeoutId);
+      setAutoSaveTimeoutId(null);
+    }
   };
   const handleDeleteChapter = async (chapterId: string) => {
     if (!confirm('确定要删除这个章节吗？')) return;
