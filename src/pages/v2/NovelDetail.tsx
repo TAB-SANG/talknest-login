@@ -112,7 +112,10 @@ const NovelDetail = () => {
       toast.error('请先保存当前编辑的章节');
       return;
     }
-    setSelectedChapterId(chapterId);
+    const chapter = novel.chapters.find(c => c.id === chapterId);
+    if (chapter) {
+      handleEditChapter(chapterId, chapter.title, chapter.content);
+    }
   };
   const handleEditChapter = (chapterId: string, title: string, content: string) => {
     setEditingChapterId(chapterId);
@@ -533,14 +536,6 @@ const NovelDetail = () => {
                     <div className="ml-4 space-y-1">
                       {novel.chapters.map((chapter, index) => <div key={chapter.id} className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`} onClick={() => handleSelectChapter(chapter.id)}>
                           <span>{chapter.title}</span>
-                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                            <Button size="sm" variant="ghost" className="h-4 w-4 p-0" onClick={e => {
-                          e.stopPropagation();
-                          handleEditChapter(chapter.id, chapter.title, chapter.content);
-                        }}>
-                              <Edit3 className="w-2 h-2" />
-                            </Button>
-                          </div>
                         </div>)}
                       {novel.chapters.length === 0 && <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>}
                     </div>
