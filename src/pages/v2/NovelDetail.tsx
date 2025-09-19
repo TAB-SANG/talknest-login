@@ -22,6 +22,7 @@ import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
 import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
+import { Novel } from '@/types/novel';
 const NovelDetail = () => {
   const {
     id
@@ -183,31 +184,46 @@ const NovelDetail = () => {
   const handleDeleteChapter = async (chapterId: string) => {
     if (!confirm('确定要删除这个章节吗？')) return;
     try {
+      // 先删除章节
       await deleteChapter(novel.id, chapterId);
       
-      // 重新编号剩余章节
-      const updatedNovel = novels.find(n => n.id === novel.id);
-      if (updatedNovel) {
-        for (let i = 0; i < updatedNovel.chapters.length; i++) {
-          const chapter = updatedNovel.chapters[i];
-          const currentTitle = chapter.title;
-          // 提取用户自定义标题部分
-          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
-          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
-          const newTitle = `第${i + 1}章  ${customTitle}`;
-          
-          if (chapter.title !== newTitle) {
-            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
-          }
-        }
-      }
-      
+      // 清除选中状态
       if (selectedChapterId === chapterId) {
         setSelectedChapterId(null);
       }
       if (editingChapterId === chapterId) {
         handleCancelEdit();
       }
+      
+      // 延迟一下再重新编号，确保删除操作完成
+      setTimeout(async () => {
+        try {
+          // 获取最新的小说数据
+          const updatedNovels = JSON.parse(localStorage.getItem('novels') || '[]') as Novel[];
+          const updatedNovel = updatedNovels.find(n => n.id === novel.id);
+          
+          if (updatedNovel && updatedNovel.chapters.length > 0) {
+            // 重新编号所有章节
+            for (let i = 0; i < updatedNovel.chapters.length; i++) {
+              const chapter = updatedNovel.chapters[i];
+              const currentTitle = chapter.title;
+              
+              // 提取用户自定义标题部分
+              const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+              const customTitle = customTitleMatch ? customTitleMatch[1] : currentTitle;
+              const newTitle = `第${i + 1}章  ${customTitle}`;
+              
+              // 只在标题确实需要更新时才更新
+              if (chapter.title !== newTitle) {
+                await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
+              }
+            }
+          }
+        } catch (error) {
+          console.error('重新编号章节失败:', error);
+        }
+      }, 100);
+      
       toast.success('章节删除成功');
     } catch (error) {
       console.error('删除章节失败:', error);
