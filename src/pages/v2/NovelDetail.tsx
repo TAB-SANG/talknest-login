@@ -46,6 +46,8 @@ const NovelDetail = () => {
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
+  const [originalTitle, setOriginalTitle] = useState('');
+  const [originalContent, setOriginalContent] = useState('');
   const [editingChapterTitleId, setEditingChapterTitleId] = useState<string | null>(null);
   const [tempChapterTitle, setTempChapterTitle] = useState('');
 
@@ -149,6 +151,8 @@ const NovelDetail = () => {
     setEditingChapterId(chapterId);
     setEditingTitle(title);
     setEditingContent(content);
+    setOriginalTitle(title);
+    setOriginalContent(content);
     setSelectedChapterId(chapterId); // 保持选中状态
     // 初始化历史记录
     setHistory([content]);
@@ -185,11 +189,27 @@ const NovelDetail = () => {
       return;
     }
 
+    // 检查是否有实际变更
+    const formattedContent = formatContentForSave(editingContent);
+    const formattedOriginalContent = formatContentForSave(originalContent);
+    
+    if (editingTitle === originalTitle && formattedContent === formattedOriginalContent) {
+      // 没有变更，直接执行等待的操作
+      if (pendingAction) {
+        pendingAction();
+        setPendingAction(null);
+      }
+      return;
+    }
+
     try {
       setIsSaving(true);
-      const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
       console.info('自动保存成功:', { chapterId: editingChapterId });
+      
+      // 更新原始内容为当前保存的内容
+      setOriginalTitle(editingTitle);
+      setOriginalContent(editingContent);
       
       // 保存完成后立即执行等待的操作并隐藏保存状态
       setIsSaving(false);
@@ -206,7 +226,7 @@ const NovelDetail = () => {
         setPendingAction(null);
       }
     }
-  }, [editingChapterId, editingTitle, editingContent, novel.id, updateChapter, formatContentForSave, pendingAction]);
+  }, [editingChapterId, editingTitle, editingContent, originalTitle, originalContent, novel.id, updateChapter, formatContentForSave, pendingAction]);
 
   // 监听编辑内容变化，实现自动保存
   useEffect(() => {
@@ -265,6 +285,8 @@ const NovelDetail = () => {
     setEditingChapterId(null);
     setEditingTitle('');
     setEditingContent('');
+    setOriginalTitle('');
+    setOriginalContent('');
     setHistory([]);
     setHistoryIndex(-1);
     
@@ -439,6 +461,8 @@ const NovelDetail = () => {
       setEditingChapterId(newChapter.id);
       setEditingTitle(newChapter.title);
       setEditingContent('');
+      setOriginalTitle(newChapter.title);
+      setOriginalContent('');
       setSelectedChapterId(null);
       // 初始化历史记录
       setHistory(['']);
