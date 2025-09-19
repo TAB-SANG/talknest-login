@@ -3,96 +3,63 @@ import { toast } from 'sonner';
 import { Novel, NovelChapter } from '@/types/novel';
 
 export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const addChapter = async (novelId: string, volumeId: string, title: string, content: string): Promise<NovelChapter> => {
+  const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
     try {
-      const novelIndex = novels.findIndex(n => n.id === novelId);
-      if (novelIndex === -1) {
+      const novel = novels.find(n => n.id === novelId);
+      if (!novel) {
         throw new Error('小说不存在');
       }
 
-      const novel = novels[novelIndex];
-      const volumeIndex = novel.volumes.findIndex(v => v.id === volumeId);
-      if (volumeIndex === -1) {
-        throw new Error('卷不存在');
-      }
-
-      const volume = novel.volumes[volumeIndex];
-      const chapterNumber = volume.chapters.length + 1;
+      // 使用crypto.randomUUID()生成标准UUID
       const newChapter: NovelChapter = {
-        id: crypto.randomUUID(),
-        title: title || `第${chapterNumber}章`,
+        id: crypto.randomUUID(), // 生成标准UUID格式
+        title,
         content,
-        volumeId,
         createdAt: new Date(),
-        updatedAt: new Date()
+        updatedAt: new Date(),
       };
 
-      const updatedNovels = [...novels];
-      updatedNovels[novelIndex] = {
-        ...novel,
-        volumes: novel.volumes.map((vol, index) =>
-          index === volumeIndex
-            ? { ...vol, chapters: [...vol.chapters, newChapter], updatedAt: new Date() }
-            : vol
-        ),
-        updatedAt: new Date()
-      };
+      const updatedNovels = novels.map(n => 
+        n.id === novelId 
+          ? { ...n, chapters: [...n.chapters, newChapter], updatedAt: new Date() }
+          : n
+      );
 
       setNovels(updatedNovels);
+      
+      // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
-
+      
+      console.info('章节添加成功:', { novelId, chapterId: newChapter.id, title });
       return newChapter;
     } catch (error) {
-      console.error('新建章节失败:', error);
+      console.error('添加章节失败:', error);
       throw error;
     }
   };
 
   const updateChapter = async (novelId: string, chapterId: string, title: string, content: string): Promise<void> => {
     try {
-      const novelIndex = novels.findIndex(n => n.id === novelId);
-      if (novelIndex === -1) {
-        throw new Error('小说不存在');
-      }
-
-      const novel = novels[novelIndex];
-      let targetVolumeIndex = -1;
-      let targetChapterIndex = -1;
-
-      for (let i = 0; i < novel.volumes.length; i++) {
-        const chapterIndex = novel.volumes[i].chapters.findIndex(c => c.id === chapterId);
-        if (chapterIndex !== -1) {
-          targetVolumeIndex = i;
-          targetChapterIndex = chapterIndex;
-          break;
-        }
-      }
-
-      if (targetVolumeIndex === -1 || targetChapterIndex === -1) {
-        throw new Error('章节不存在');
-      }
-
-      const updatedNovels = [...novels];
-      updatedNovels[novelIndex] = {
-        ...novel,
-        volumes: novel.volumes.map((volume, vIndex) =>
-          vIndex === targetVolumeIndex
-            ? {
-                ...volume,
-                chapters: volume.chapters.map((chapter, cIndex) =>
-                  cIndex === targetChapterIndex
-                    ? { ...chapter, title, content, updatedAt: new Date() }
-                    : chapter
-                ),
-                updatedAt: new Date()
-              }
-            : volume
-        ),
-        updatedAt: new Date()
-      };
+      const updatedNovels = novels.map(novel => 
+        novel.id === novelId 
+          ? {
+              ...novel,
+              chapters: novel.chapters.map(chapter =>
+                chapter.id === chapterId
+                  ? { ...chapter, title, content, updatedAt: new Date() }
+                  : chapter
+              ),
+              updatedAt: new Date()
+            }
+          : novel
+      );
 
       setNovels(updatedNovels);
+      
+      // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      console.info('章节更新成功:', { novelId, chapterId, title });
     } catch (error) {
       console.error('更新章节失败:', error);
       throw error;
@@ -101,50 +68,22 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
   const deleteChapter = async (novelId: string, chapterId: string): Promise<void> => {
     try {
-      const novelIndex = novels.findIndex(n => n.id === novelId);
-      if (novelIndex === -1) {
-        throw new Error('小说不存在');
-      }
-
-      const novel = novels[novelIndex];
-      let targetVolumeIndex = -1;
-
-      for (let i = 0; i < novel.volumes.length; i++) {
-        const chapterIndex = novel.volumes[i].chapters.findIndex(c => c.id === chapterId);
-        if (chapterIndex !== -1) {
-          targetVolumeIndex = i;
-          break;
-        }
-      }
-
-      if (targetVolumeIndex === -1) {
-        throw new Error('章节不存在');
-      }
-
-      const updatedNovels = [...novels];
-      const targetVolume = novel.volumes[targetVolumeIndex];
-      const updatedChapters = targetVolume.chapters.filter(c => c.id !== chapterId);
-      
-      // 重新排序章节标题
-      const reorderedChapters = updatedChapters.map((chapter, index) => ({
-        ...chapter,
-        title: chapter.title.includes('第') && chapter.title.includes('章') 
-          ? `第${index + 1}章`
-          : chapter.title
-      }));
-
-      updatedNovels[novelIndex] = {
-        ...novel,
-        volumes: novel.volumes.map((volume, vIndex) =>
-          vIndex === targetVolumeIndex
-            ? { ...volume, chapters: reorderedChapters, updatedAt: new Date() }
-            : volume
-        ),
-        updatedAt: new Date()
-      };
+      const updatedNovels = novels.map(novel => 
+        novel.id === novelId 
+          ? {
+              ...novel,
+              chapters: novel.chapters.filter(chapter => chapter.id !== chapterId),
+              updatedAt: new Date()
+            }
+          : novel
+      );
 
       setNovels(updatedNovels);
+      
+      // 保存到localStorage
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      console.info('章节删除成功:', { novelId, chapterId });
     } catch (error) {
       console.error('删除章节失败:', error);
       throw error;

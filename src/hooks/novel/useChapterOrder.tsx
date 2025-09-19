@@ -2,91 +2,67 @@ import { toast } from 'sonner';
 import { Novel } from '@/types/novel';
 
 export function useChapterOrder(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const moveChapterUp = async (novelId: string, volumeId: string, chapterId: string) => {
+  const moveChapterUp = async (novelId: string, chapterId: string) => {
     try {
-      const novelIndex = novels.findIndex(n => n.id === novelId);
-      if (novelIndex === -1) return;
+      if (!novelId || !chapterId) {
+        throw new Error('小说ID或章节ID不能为空');
+      }
 
-      const novel = novels[novelIndex];
-      const volumeIndex = novel.volumes.findIndex(v => v.id === volumeId);
-      if (volumeIndex === -1) return;
-
-      const volume = novel.volumes[volumeIndex];
-      const chapterIndex = volume.chapters.findIndex(c => c.id === chapterId);
-      if (chapterIndex === -1 || chapterIndex === 0) return;
-
-      const updatedChapters = [...volume.chapters];
-      [updatedChapters[chapterIndex - 1], updatedChapters[chapterIndex]] = 
-      [updatedChapters[chapterIndex], updatedChapters[chapterIndex - 1]];
-
-      // 重新排序章节标题
-      const reorderedChapters = updatedChapters.map((chapter, index) => ({
-        ...chapter,
-        title: chapter.title.includes('第') && chapter.title.includes('章') 
-          ? `第${index + 1}章`
-          : chapter.title
+      setNovels(prev => prev.map(novel => {
+        if (novel.id !== novelId) return novel;
+        
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index <= 0) return novel; // 如果是第一章，无法上移
+        
+        // 交换位置
+        [chapters[index], chapters[index - 1]] = [chapters[index - 1], chapters[index]];
+        
+        return {
+          ...novel,
+          chapters,
+          updatedAt: new Date()
+        };
       }));
-
-      const updatedNovels = [...novels];
-      updatedNovels[novelIndex] = {
-        ...novel,
-        volumes: novel.volumes.map((vol, vIndex) =>
-          vIndex === volumeIndex
-            ? { ...vol, chapters: reorderedChapters, updatedAt: new Date() }
-            : vol
-        ),
-        updatedAt: new Date()
-      };
-
-      setNovels(updatedNovels);
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      return Promise.resolve();
     } catch (error) {
       console.error('上移章节失败:', error);
       toast.error('上移章节失败');
+      return Promise.reject(error);
     }
   };
 
-  const moveChapterDown = async (novelId: string, volumeId: string, chapterId: string) => {
+  const moveChapterDown = async (novelId: string, chapterId: string) => {
     try {
-      const novelIndex = novels.findIndex(n => n.id === novelId);
-      if (novelIndex === -1) return;
+      if (!novelId || !chapterId) {
+        throw new Error('小说ID或章节ID不能为空');
+      }
 
-      const novel = novels[novelIndex];
-      const volumeIndex = novel.volumes.findIndex(v => v.id === volumeId);
-      if (volumeIndex === -1) return;
-
-      const volume = novel.volumes[volumeIndex];
-      const chapterIndex = volume.chapters.findIndex(c => c.id === chapterId);
-      if (chapterIndex === -1 || chapterIndex === volume.chapters.length - 1) return;
-
-      const updatedChapters = [...volume.chapters];
-      [updatedChapters[chapterIndex], updatedChapters[chapterIndex + 1]] = 
-      [updatedChapters[chapterIndex + 1], updatedChapters[chapterIndex]];
-
-      // 重新排序章节标题
-      const reorderedChapters = updatedChapters.map((chapter, index) => ({
-        ...chapter,
-        title: chapter.title.includes('第') && chapter.title.includes('章') 
-          ? `第${index + 1}章`
-          : chapter.title
+      setNovels(prev => prev.map(novel => {
+        if (novel.id !== novelId) return novel;
+        
+        const chapters = [...novel.chapters];
+        const index = chapters.findIndex(chapter => chapter.id === chapterId);
+        
+        if (index < 0 || index >= chapters.length - 1) return novel; // 如果是最后一章，无法下移
+        
+        // 交换位置
+        [chapters[index], chapters[index + 1]] = [chapters[index + 1], chapters[index]];
+        
+        return {
+          ...novel,
+          chapters,
+          updatedAt: new Date()
+        };
       }));
-
-      const updatedNovels = [...novels];
-      updatedNovels[novelIndex] = {
-        ...novel,
-        volumes: novel.volumes.map((vol, vIndex) =>
-          vIndex === volumeIndex
-            ? { ...vol, chapters: reorderedChapters, updatedAt: new Date() }
-            : vol
-        ),
-        updatedAt: new Date()
-      };
-
-      setNovels(updatedNovels);
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      return Promise.resolve();
     } catch (error) {
       console.error('下移章节失败:', error);
       toast.error('下移章节失败');
+      return Promise.reject(error);
     }
   };
 

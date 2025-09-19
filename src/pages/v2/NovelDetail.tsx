@@ -47,7 +47,7 @@ import { useAuth } from '@/hooks/useAuth';
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, addVolume } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -243,17 +243,9 @@ const NovelDetail = () => {
     }
 
     try {
-      // 确保至少有一个卷
-      let targetVolume = novel.volumes?.[0];
-      if (!targetVolume) {
-        // 如果没有卷，先创建一个
-        targetVolume = await addVolume(novel.id);
-      }
-      
-      // 在该卷内按顺序编号
-      const chapterNumber = targetVolume.chapters.length + 1;
+      const chapterNumber = novel.chapters.length + 1;
       const defaultTitle = `第${chapterNumber}章`;
-      const newChapter = await addChapter(novel.id, targetVolume.id, defaultTitle, '');
+      const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
       setEditingChapterId(newChapter.id);
@@ -266,21 +258,6 @@ const NovelDetail = () => {
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
-    }
-  };
-
-  const handleAddVolume = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    try {
-      const newVolume = await addVolume(novel.id);
-      toast.success(`已创建${newVolume.title}`);
-    } catch (error) {
-      console.error('创建卷失败:', error);
-      toast.error('创建卷失败');
     }
   };
 
@@ -629,12 +606,7 @@ const NovelDetail = () => {
               >
                 新建章
               </Button>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="h-7 text-xs flex-1"
-                onClick={handleAddVolume}
-              >
+              <Button variant="outline" size="sm" className="h-7 text-xs flex-1">
                 新建卷
               </Button>
             </div>
@@ -643,55 +615,72 @@ const NovelDetail = () => {
           {/* 章节树 */}
           <div className="flex-1 overflow-hidden">
             <div className="p-2">
+              {/* 智囊 */}
+              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                <Brain className="w-3 h-3" />
+                <span>智囊</span>
+                <ChevronDown className="w-3 h-3 ml-auto" />
+              </div>
+
+              {/* 已定稿 */}
+              <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                <FileText className="w-3 h-3" />
+                <span>已定稿</span>
+                <ChevronDown className="w-3 h-3 ml-auto" />
+              </div>
+
               {/* 作品相关 */}
-              <div>
+              <div className="mt-2">
                 <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
                   <ChevronDown className="w-3 h-3" />
                   <span>作品相关</span>
-                  <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
+                  <span className="text-gray-400 text-xs ml-auto">1章节</span>
                 </div>
                 
-                {/* 第一卷 */}
+                {/* 章节列表 */}
                 <div className="ml-4 mt-1">
-                  <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
-                    <ChevronDown className="w-3 h-3" />
-                    <span>第一卷</span>
-                    <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
-                  </div>
+                  <div className="py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">第1章</div>
                   
-                  {/* 第一卷的章节列表 */}
-                  <div className="ml-4 space-y-1">
-                    {novel.chapters.map((chapter, index) => (
-                      <div
-                        key={chapter.id}
-                        className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
-                          selectedChapterId === chapter.id
-                            ? 'bg-blue-100 text-blue-800'
-                            : editingChapterId === chapter.id
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'text-gray-600 hover:bg-gray-100'
-                        }`}
-                        onClick={() => handleSelectChapter(chapter.id)}
-                      >
-                        <span>第{index + 1}章 {chapter.title.replace(/^第\d+章\s*/, '')}</span>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-4 w-4 p-0"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEditChapter(chapter.id, chapter.title, chapter.content);
-                            }}
-                          >
-                            <Edit3 className="w-2 h-2" />
-                          </Button>
+                  {/* 第二卷 收缩记忆 */}
+                  <div className="mt-2">
+                    <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                      <ChevronDown className="w-3 h-3" />
+                      <span>第二卷 收缩记忆</span>
+                      <span className="text-gray-400 text-xs ml-auto">1章节</span>
+                    </div>
+                    <div className="ml-4 space-y-1">
+                      {novel.chapters.map((chapter, index) => (
+                        <div
+                          key={chapter.id}
+                          className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
+                            selectedChapterId === chapter.id
+                              ? 'bg-blue-100 text-blue-800'
+                              : editingChapterId === chapter.id
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'text-gray-600 hover:bg-gray-100'
+                          }`}
+                          onClick={() => handleSelectChapter(chapter.id)}
+                        >
+                          <span>{chapter.title}</span>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-4 w-4 p-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditChapter(chapter.id, chapter.title, chapter.content);
+                              }}
+                            >
+                              <Edit3 className="w-2 h-2" />
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                    {novel.chapters.length === 0 && (
-                      <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
-                    )}
+                      ))}
+                      {novel.chapters.length === 0 && (
+                        <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

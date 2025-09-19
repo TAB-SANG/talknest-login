@@ -3,7 +3,6 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { Novel, NovelChapter } from '@/types/novel';
 import { toStringArray } from '@/utils/markdownConverter';
-import { getAllChapters } from '@/utils/novelCompatibilityHelpers';
 
 export class NovelSyncService {
   constructor(private userId: string | undefined) {}
@@ -51,9 +50,8 @@ export class NovelSyncService {
       }
 
       // Then sync all chapters
-      const allChapters = getAllChapters(novel);
-      for (let i = 0; i < allChapters.length; i++) {
-        const chapter = allChapters[i];
+      for (let i = 0; i < novel.chapters.length; i++) {
+        const chapter = novel.chapters[i];
         const { error: chapterError } = await supabase
           .from('novel_chapters')
           .insert({
@@ -125,12 +123,10 @@ export class NovelSyncService {
             continue; // Skip this novel but continue with others
           }
 
-          const defaultVolumeId = crypto.randomUUID();
           const chapters: NovelChapter[] = (chaptersData || []).map(chapter => ({
             id: chapter.id,
             title: chapter.title,
             content: chapter.content || '',
-            volumeId: defaultVolumeId, // Add required volumeId field
             createdAt: new Date(chapter.created_at),
             updatedAt: new Date(chapter.updated_at),
           }));
@@ -144,13 +140,7 @@ export class NovelSyncService {
             description: novelData.description || '',
             summary: novelData.summary || '',
             tags: tags,
-            volumes: [{
-              id: defaultVolumeId,
-              title: '第一卷',
-              chapters,
-              createdAt: new Date(novelData.created_at),
-              updatedAt: new Date(novelData.updated_at),
-            }],
+            chapters,
             createdAt: new Date(novelData.created_at),
             updatedAt: new Date(novelData.updated_at),
           });
