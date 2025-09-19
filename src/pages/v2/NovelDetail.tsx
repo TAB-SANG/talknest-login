@@ -19,9 +19,12 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
+import { ChapterSidebar } from '@/components/v2/novel/ChapterSidebar';
+import { ChapterEditor } from '@/components/v2/novel/ChapterEditor';
 import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
+import { useChapterState } from '@/hooks/novel/useChapterState';
 const NovelDetail = () => {
   const {
     id
@@ -40,6 +43,21 @@ const NovelDetail = () => {
   const {
     user
   } = useAuth();
+  
+  // 章节状态管理
+  const {
+    chapters,
+    selectedChapter: currentChapter,
+    editingChapter,
+    selectedChapterId: chapterSelectedId,
+    editingChapterId: chapterEditingId,
+    addChapter: addNewChapter,
+    updateChapter: updateChapterData,
+    selectChapter,
+    startEditing,
+    cancelEditing,
+    isEditing: isChapterEditing
+  } = useChapterState();
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
@@ -106,7 +124,7 @@ const NovelDetail = () => {
         </div>
       </div>;
   }
-  const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
+  const novelSelectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
   const handleSelectChapter = (chapterId: string) => {
     if (editingChapterId) {
       toast.error('请先保存当前编辑的章节');
@@ -255,10 +273,10 @@ const NovelDetail = () => {
       setHistory(prev => [...prev.slice(0, historyIndex + 1), formattedContent]);
       setHistoryIndex(prev => prev + 1);
       toast.success('排版完成');
-    } else if (selectedChapter) {
+    } else if (novelSelectedChapter) {
       // 如果是查看模式，应用格式后进入编辑模式
-      setEditingChapterId(selectedChapter.id);
-      setEditingTitle(selectedChapter.title);
+      setEditingChapterId(novelSelectedChapter.id);
+      setEditingTitle(novelSelectedChapter.title);
       setEditingContent(formattedContent);
       setSelectedChapterId(null);
       // 初始化历史记录
@@ -322,8 +340,8 @@ const NovelDetail = () => {
     if (editingChapterId) {
       return editingContent;
     }
-    if (selectedChapter) {
-      return formatContentForDisplay(selectedChapter.content);
+    if (novelSelectedChapter) {
+      return formatContentForDisplay(novelSelectedChapter.content);
     }
     return '';
   };
@@ -331,8 +349,8 @@ const NovelDetail = () => {
     if (editingChapterId) {
       return editingTitle || '新章节';
     }
-    if (selectedChapter) {
-      return selectedChapter.title;
+    if (novelSelectedChapter) {
+      return novelSelectedChapter.title;
     }
     return '第1章';
   };
@@ -340,8 +358,8 @@ const NovelDetail = () => {
     if (editingChapterId) {
       return editingContent;
     }
-    if (selectedChapter) {
-      return selectedChapter.content;
+    if (novelSelectedChapter) {
+      return novelSelectedChapter.content;
     }
     return '';
   };
@@ -449,7 +467,7 @@ const NovelDetail = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen, aiWritingOpen]);
-  return <div className="h-screen flex flex-col" style={{
+    return <div className="h-screen flex flex-col" style={{
     backgroundColor: getBackgroundColor()
   }}>
       {/* 顶部工具栏 - 在全屏模式下隐藏 */}
@@ -490,6 +508,26 @@ const NovelDetail = () => {
           </Button>
         </div>
         </div>}
+
+      {/* 主内容区域 */}
+      <div className="flex-1 flex">
+        {/* 章节侧边栏 */}
+        <ChapterSidebar
+          chapters={chapters}
+          selectedChapterId={chapterSelectedId}
+          onSelectChapter={selectChapter}
+          onAddChapter={addNewChapter}
+        />
+        
+        {/* 章节编辑器 */}
+        <ChapterEditor
+          chapter={currentChapter}
+          onSave={updateChapterData}
+          onCancel={cancelEditing}
+          onStartEditing={startEditing}
+          isEditing={isChapterEditing}
+        />
+      </div>
 
       {/* 主要内容区域 */}
       <div className="flex-1 flex overflow-hidden">
@@ -586,7 +624,7 @@ const NovelDetail = () => {
                         退出全屏
                       </Button>
                     </div>}
-                </div> : selectedChapter ? <div className="h-full w-full" style={{
+                </div> : novelSelectedChapter ? <div className="h-full w-full" style={{
               maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
               margin: isFullscreen ? '0 auto' : '0',
               padding: isFullscreen ? '60px 15%' : '20px'
@@ -624,7 +662,7 @@ const NovelDetail = () => {
                 <MaterialPanel novelId={novel.id} />
                 <SummaryPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
                 <ImitationPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} />
-                <PolishPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} chapterContent={editingChapterId ? editingContent : selectedChapter?.content || ''} onUpdateContent={newContent => {
+                <PolishPanel novelId={novel.id} currentChapterId={selectedChapterId || editingChapterId || undefined} chapterContent={editingChapterId ? editingContent : novelSelectedChapter?.content || ''} onUpdateContent={newContent => {
               if (editingChapterId) {
                 setEditingContent(newContent);
                 // 添加到历史记录
@@ -634,9 +672,9 @@ const NovelDetail = () => {
                   setHistory(newHistory);
                   setHistoryIndex(newHistory.length - 1);
                 }
-              } else if (selectedChapter) {
+              } else if (novelSelectedChapter) {
                 // 如果是查看模式，直接更新章节内容
-                updateChapter(novel.id, selectedChapter.id, selectedChapter.title, newContent);
+                updateChapter(novel.id, novelSelectedChapter.id, novelSelectedChapter.title, newContent);
               }
             }} />
               </div>
@@ -668,10 +706,10 @@ const NovelDetail = () => {
       id: editingChapterId,
       title: editingTitle,
       content: editingContent
-    } : selectedChapter ? {
-      id: selectedChapter.id,
-      title: selectedChapter.title,
-      content: selectedChapter.content
+    } : novelSelectedChapter ? {
+      id: novelSelectedChapter.id,
+      title: novelSelectedChapter.title,
+      content: novelSelectedChapter.content
     } : null} allChapters={novel.chapters.map(chapter => ({
       id: chapter.id,
       title: chapter.title,
@@ -690,17 +728,17 @@ const NovelDetail = () => {
     }} disabled={!editingChapterId} />
 
       {/* 校对对话框 */}
-      <ProofreadingDialog open={proofreadingOpen} onOpenChange={setProofreadingOpen} content={editingChapterId ? editingContent : selectedChapter?.content || ''} onContentChange={newContent => {
+      <ProofreadingDialog open={proofreadingOpen} onOpenChange={setProofreadingOpen} content={editingChapterId ? editingContent : novelSelectedChapter?.content || ''} onContentChange={newContent => {
       if (editingChapterId) {
         setEditingContent(newContent);
         // 添加到历史记录
         setHistory(prev => [...prev.slice(0, historyIndex + 1), newContent]);
         setHistoryIndex(prev => prev + 1);
-      } else if (selectedChapter) {
+      } else if (novelSelectedChapter) {
         // 如果是查看模式，直接更新章节内容
-        updateChapter(novel.id, selectedChapter.id, selectedChapter.title, newContent);
+        updateChapter(novel.id, novelSelectedChapter.id, novelSelectedChapter.title, newContent);
       }
-    }} disabled={!editingChapterId && !selectedChapter} />
+    }} disabled={!editingChapterId && !novelSelectedChapter} />
 
       {/* AI写作对话框 */}
       <AiWritingDialog isOpen={aiWritingOpen} onOpenChange={setAiWritingOpen} novelId={novel.id} />
