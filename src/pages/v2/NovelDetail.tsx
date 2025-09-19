@@ -19,7 +19,7 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft } from 'lucide-react';
+import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 const NovelDetail = () => {
@@ -44,6 +44,8 @@ const NovelDetail = () => {
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [editingContent, setEditingContent] = useState('');
+  const [editingChapterTitleId, setEditingChapterTitleId] = useState<string | null>(null);
+  const [tempChapterTitle, setTempChapterTitle] = useState('');
 
   // 历史记录管理
   const [history, setHistory] = useState<string[]>([]);
@@ -234,6 +236,36 @@ const NovelDetail = () => {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
     }
+  };
+
+  // 处理编辑章节标题
+  const handleEditChapterTitle = (chapterId: string, currentTitle: string) => {
+    setEditingChapterTitleId(chapterId);
+    setTempChapterTitle(currentTitle);
+  };
+
+  const handleSaveChapterTitle = async (chapterId: string) => {
+    if (!tempChapterTitle.trim()) {
+      toast.error('章节标题不能为空');
+      return;
+    }
+    try {
+      const chapter = novel.chapters.find(c => c.id === chapterId);
+      if (chapter) {
+        await updateChapter(novel.id, chapterId, tempChapterTitle, chapter.content);
+        toast.success('章节标题修改成功');
+      }
+      setEditingChapterTitleId(null);
+      setTempChapterTitle('');
+    } catch (error) {
+      console.error('修改章节标题失败:', error);
+      toast.error('修改章节标题失败');
+    }
+  };
+
+  const handleCancelEditChapterTitle = () => {
+    setEditingChapterTitleId(null);
+    setTempChapterTitle('');
   };
 
   // 处理字体设置变化
@@ -534,9 +566,65 @@ const NovelDetail = () => {
                   <div className="mt-2">
                     
                     <div className="ml-4 space-y-1">
-                      {novel.chapters.map((chapter, index) => <div key={chapter.id} className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`} onClick={() => handleSelectChapter(chapter.id)}>
-                          <span>{chapter.title}</span>
-                        </div>)}
+                      {novel.chapters.map((chapter, index) => (
+                        <div key={chapter.id} className={`group flex items-center justify-between py-1 px-2 text-xs rounded ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`}>
+                          {editingChapterTitleId === chapter.id ? (
+                            <div className="flex items-center gap-2 flex-1">
+                              <Input
+                                value={tempChapterTitle}
+                                onChange={(e) => setTempChapterTitle(e.target.value)}
+                                className="h-6 text-xs"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    handleSaveChapterTitle(chapter.id);
+                                  } else if (e.key === 'Escape') {
+                                    handleCancelEditChapterTitle();
+                                  }
+                                }}
+                                autoFocus
+                              />
+                              <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={() => handleSaveChapterTitle(chapter.id)}>
+                                <Save className="w-3 h-3" />
+                              </Button>
+                              <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={handleCancelEditChapterTitle}>
+                                <X className="w-3 h-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <>
+                              <span className="cursor-pointer flex-1" onClick={() => handleSelectChapter(chapter.id)}>
+                                {chapter.title}
+                              </span>
+                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                                <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveChapterUp(chapter.id);
+                                }} disabled={index === 0} title="上移">
+                                  <ChevronUp className="w-3 h-3" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleMoveChapterDown(chapter.id);
+                                }} disabled={index === novel.chapters.length - 1} title="下移">
+                                  <ChevronDownIcon className="w-3 h-3" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditChapterTitle(chapter.id, chapter.title);
+                                }} title="编辑标题">
+                                  <Edit className="w-3 h-3" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleDeleteChapter(chapter.id);
+                                }} title="删除章节">
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      ))}
                       {novel.chapters.length === 0 && <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>}
                     </div>
                   </div>
