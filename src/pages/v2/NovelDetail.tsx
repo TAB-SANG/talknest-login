@@ -827,10 +827,6 @@ const NovelDetail = () => {
               color: fontSettings.textColor
             }}>{getCurrentChapterTitle()}</h1>
                 {editingChapterId && <div className="flex gap-2">
-                    <Button size="sm" onClick={handleSaveEdit}>
-                      <Save className="w-3 h-3 mr-1" />
-                      保存
-                    </Button>
                     <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
                       <X className="w-3 h-3" />
                     </Button>
