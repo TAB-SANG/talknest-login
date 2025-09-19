@@ -92,6 +92,8 @@ const NovelDetail = () => {
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [autoSaveTimeoutId, setAutoSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
 
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
@@ -112,14 +114,35 @@ const NovelDetail = () => {
       </div>;
   }
   const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
-  const handleSelectChapter = (chapterId: string) => {
-    if (editingChapterId) {
-      toast.error('请先保存当前编辑的章节');
-      return;
+  // 带保存缓冲的操作处理函数
+  const handleActionWithSaveBuffer = (action: () => void) => {
+    if (editingChapterId && autoSaveTimeoutId) {
+      // 如果正在编辑且有待保存的内容，设置等待的操作
+      setPendingAction(() => action);
+      // 立即触发自动保存
+      if (autoSaveTimeoutId) {
+        clearTimeout(autoSaveTimeoutId);
+        setAutoSaveTimeoutId(null);
+      }
+      performAutoSave();
+    } else {
+      // 没有待保存内容，直接执行操作
+      action();
     }
-    const chapter = novel.chapters.find(c => c.id === chapterId);
-    if (chapter) {
-      handleEditChapter(chapterId, chapter.title, chapter.content);
+  };
+
+  const handleSelectChapter = (chapterId: string) => {
+    const selectAction = () => {
+      const chapter = novel.chapters.find(c => c.id === chapterId);
+      if (chapter) {
+        handleEditChapter(chapterId, chapter.title, chapter.content);
+      }
+    };
+
+    if (editingChapterId && chapterId !== editingChapterId) {
+      handleActionWithSaveBuffer(selectAction);
+    } else {
+      selectAction();
     }
   };
   const handleEditChapter = (chapterId: string, title: string, content: string) => {
@@ -163,13 +186,24 @@ const NovelDetail = () => {
     }
 
     try {
+      setIsSaving(true);
       const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
       console.info('自动保存成功:', { chapterId: editingChapterId });
+      
+      // 延迟1.5秒后执行等待的操作并隐藏保存状态
+      setTimeout(() => {
+        setIsSaving(false);
+        if (pendingAction) {
+          pendingAction();
+          setPendingAction(null);
+        }
+      }, 1500);
     } catch (error) {
       console.error('自动保存失败:', error);
+      setIsSaving(false);
     }
-  }, [editingChapterId, editingTitle, editingContent, novel.id, updateChapter, formatContentForSave]);
+  }, [editingChapterId, editingTitle, editingContent, novel.id, updateChapter, formatContentForSave, pendingAction]);
 
   // 监听编辑内容变化，实现自动保存
   useEffect(() => {
@@ -776,26 +810,26 @@ const NovelDetail = () => {
                               <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                                 <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
                                   e.stopPropagation();
-                                  handleMoveChapterUp(chapter.id);
-                                }} disabled={index === 0} title="上移">
+                                  handleActionWithSaveBuffer(() => handleMoveChapterUp(chapter.id));
+                                }} disabled={index === 0 || isSaving} title="上移">
                                   <ChevronUp className="w-3 h-3" />
                                 </Button>
                                 <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
                                   e.stopPropagation();
-                                  handleMoveChapterDown(chapter.id);
-                                }} disabled={index === novel.chapters.length - 1} title="下移">
+                                  handleActionWithSaveBuffer(() => handleMoveChapterDown(chapter.id));
+                                }} disabled={index === novel.chapters.length - 1 || isSaving} title="下移">
                                   <ChevronDownIcon className="w-3 h-3" />
                                 </Button>
                                 <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
                                   e.stopPropagation();
-                                  handleEditChapterTitle(chapter.id, chapter.title);
-                                }} title="编辑标题">
+                                  handleActionWithSaveBuffer(() => handleEditChapterTitle(chapter.id, chapter.title));
+                                }} disabled={isSaving} title="编辑标题">
                                   <Edit className="w-3 h-3" />
                                 </Button>
                                 <Button size="sm" variant="ghost" className="h-5 w-5 p-0" onClick={(e) => {
                                   e.stopPropagation();
-                                  handleDeleteChapter(chapter.id);
-                                }} title="删除章节">
+                                  handleActionWithSaveBuffer(() => handleDeleteChapter(chapter.id));
+                                }} disabled={isSaving} title="删除章节">
                                   <Trash2 className="w-3 h-3" />
                                 </Button>
                               </div>
@@ -826,11 +860,19 @@ const NovelDetail = () => {
                 <h1 className="text-xl font-semibold" style={{
               color: fontSettings.textColor
             }}>{getCurrentChapterTitle()}</h1>
-                {editingChapterId && <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  {isSaving && (
+                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                      <div className="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin" />
+                      正在保存...
+                    </div>
+                  )}
+                  {editingChapterId && (
                     <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
                       <X className="w-3 h-3" />
                     </Button>
-                  </div>}
+                  )}
+                </div>
               </div>}
 
             {/* 编辑内容区 */}
