@@ -104,11 +104,15 @@ const NovelDetail = () => {
   
   // 获取当前小说并进行数据迁移
   const rawNovel = novels.find(n => n.id === id);
+  console.log('NovelDetail: 查找小说', { id, rawNovel, allNovels: novels });
+  
   const novel = rawNovel ? migrateToVolumeStructure(rawNovel) : null;
+  console.log('NovelDetail: 迁移后的小说', { novel });
   
   // 如果数据有迁移，更新localStorage
   React.useEffect(() => {
     if (novel && rawNovel && (!rawNovel.volumes || rawNovel.volumes.length === 0) && novel.volumes && novel.volumes.length > 0) {
+      console.log('NovelDetail: 执行数据迁移');
       const updatedNovels = novels.map(n => n.id === id ? novel : n);
       setNovels(updatedNovels);
       localStorage.setItem('novels', JSON.stringify(updatedNovels));

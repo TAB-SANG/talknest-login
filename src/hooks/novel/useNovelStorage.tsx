@@ -15,9 +15,12 @@ export function useNovelStorage() {
         const storedCurrentNovelId = localStorage.getItem('currentNovelId');
         
         if (storedNovels) {
+          console.log('useNovelStorage: 原始localStorage数据:', storedNovels);
           const parsedData = JSON.parse(storedNovels);
+          console.log('useNovelStorage: 解析后的数据:', parsedData);
           
           if (Array.isArray(parsedData)) {
+            console.log('useNovelStorage: 设置小说数据，数量:', parsedData.length);
             setNovels(parsedData);
             
             // 验证当前选中的小说ID
