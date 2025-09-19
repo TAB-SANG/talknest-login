@@ -240,53 +240,94 @@ const NovelDetail = () => {
   };
   const handleMoveChapterUp = async (chapterId: string) => {
     try {
-      await moveChapterUp(novel.id, chapterId);
+      const chapterIndex = novel.chapters.findIndex(c => c.id === chapterId);
+      if (chapterIndex <= 0) {
+        toast.error('章节已在最顶部');
+        return;
+      }
+
+      // 创建新的章节数组，交换位置
+      const newChapters = [...novel.chapters];
+      [newChapters[chapterIndex], newChapters[chapterIndex - 1]] = 
+      [newChapters[chapterIndex - 1], newChapters[chapterIndex]];
       
       // 重新编号所有章节
-      const updatedNovel = novels.find(n => n.id === novel.id);
-      if (updatedNovel) {
-        for (let i = 0; i < updatedNovel.chapters.length; i++) {
-          const chapter = updatedNovel.chapters[i];
-          const currentTitle = chapter.title;
-          // 提取用户自定义标题部分
-          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
-          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
-          const newTitle = `第${i + 1}章  ${customTitle}`;
-          
-          if (chapter.title !== newTitle) {
-            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
-          }
-        }
-      }
+      const renumberedChapters = newChapters.map((chapter, index) => {
+        const currentTitle = chapter.title;
+        // 提取用户自定义标题部分
+        const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+        const customTitle = customTitleMatch ? customTitleMatch[1] : currentTitle;
+        const newTitle = `第${index + 1}章  ${customTitle}`;
+        
+        return {
+          ...chapter,
+          title: newTitle,
+          updatedAt: new Date()
+        };
+      });
+
+      // 更新小说数据
+      const updatedNovels = novels.map(n => 
+        n.id === novel.id 
+          ? { ...n, chapters: renumberedChapters, updatedAt: new Date() }
+          : n
+      );
+
+      // 更新状态和本地存储
+      setNovels(updatedNovels);
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
       
       toast.success('章节上移成功');
+      console.info('章节上移并重新编号完成:', { novelId: novel.id, chapterId });
+      
     } catch (error) {
       console.error('上移章节失败:', error);
       toast.error('上移章节失败');
     }
   };
+
   const handleMoveChapterDown = async (chapterId: string) => {
     try {
-      await moveChapterDown(novel.id, chapterId);
+      const chapterIndex = novel.chapters.findIndex(c => c.id === chapterId);
+      if (chapterIndex >= novel.chapters.length - 1) {
+        toast.error('章节已在最底部');
+        return;
+      }
+
+      // 创建新的章节数组，交换位置
+      const newChapters = [...novel.chapters];
+      [newChapters[chapterIndex], newChapters[chapterIndex + 1]] = 
+      [newChapters[chapterIndex + 1], newChapters[chapterIndex]];
       
       // 重新编号所有章节
-      const updatedNovel = novels.find(n => n.id === novel.id);
-      if (updatedNovel) {
-        for (let i = 0; i < updatedNovel.chapters.length; i++) {
-          const chapter = updatedNovel.chapters[i];
-          const currentTitle = chapter.title;
-          // 提取用户自定义标题部分
-          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
-          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
-          const newTitle = `第${i + 1}章  ${customTitle}`;
-          
-          if (chapter.title !== newTitle) {
-            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
-          }
-        }
-      }
+      const renumberedChapters = newChapters.map((chapter, index) => {
+        const currentTitle = chapter.title;
+        // 提取用户自定义标题部分
+        const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+        const customTitle = customTitleMatch ? customTitleMatch[1] : currentTitle;
+        const newTitle = `第${index + 1}章  ${customTitle}`;
+        
+        return {
+          ...chapter,
+          title: newTitle,
+          updatedAt: new Date()
+        };
+      });
+
+      // 更新小说数据
+      const updatedNovels = novels.map(n => 
+        n.id === novel.id 
+          ? { ...n, chapters: renumberedChapters, updatedAt: new Date() }
+          : n
+      );
+
+      // 更新状态和本地存储
+      setNovels(updatedNovels);
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
       
       toast.success('章节下移成功');
+      console.info('章节下移并重新编号完成:', { novelId: novel.id, chapterId });
+      
     } catch (error) {
       console.error('下移章节失败:', error);
       toast.error('下移章节失败');
