@@ -191,17 +191,20 @@ const NovelDetail = () => {
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
       console.info('自动保存成功:', { chapterId: editingChapterId });
       
-      // 延迟1.5秒后执行等待的操作并隐藏保存状态
-      setTimeout(() => {
-        setIsSaving(false);
-        if (pendingAction) {
-          pendingAction();
-          setPendingAction(null);
-        }
-      }, 1500);
+      // 保存完成后立即执行等待的操作并隐藏保存状态
+      setIsSaving(false);
+      if (pendingAction) {
+        pendingAction();
+        setPendingAction(null);
+      }
     } catch (error) {
       console.error('自动保存失败:', error);
       setIsSaving(false);
+      // 保存失败时也要执行等待的操作
+      if (pendingAction) {
+        pendingAction();
+        setPendingAction(null);
+      }
     }
   }, [editingChapterId, editingTitle, editingContent, novel.id, updateChapter, formatContentForSave, pendingAction]);
 
@@ -932,9 +935,17 @@ const NovelDetail = () => {
               }}>
                     {getCurrentDisplayContent()}
                   </div>
-                </div> : <div className="h-full w-full cursor-text" style={{
+                </div> : <div className="h-full w-full flex items-center justify-center" style={{
               padding: isFullscreen ? '60px 15%' : '20px'
-            }} onClick={handleAddChapter} />}
+            }}>
+                  <div className="text-center text-muted-foreground">
+                    <p className="mb-4">请选择或新建章节开始写作</p>
+                    <Button onClick={handleAddChapter} variant="outline">
+                      <Plus className="w-4 h-4 mr-2" />
+                      新建章节
+                    </Button>
+                  </div>
+                </div>}
             </div>
 
           </div>
