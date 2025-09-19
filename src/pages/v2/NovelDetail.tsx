@@ -531,7 +531,7 @@ const NovelDetail = () => {
                   <div className="mt-2">
                     
                     <div className="ml-4 space-y-1">
-                      {novel.chapters.map((chapter, index) => <div key={chapter.id} className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`} onClick={() => handleSelectChapter(chapter.id)}>
+                      {novel.chapters.map((chapter, index) => <div key={chapter.id} className={`group flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`} onClick={() => handleSelectChapter(chapter.id)}>
                           <span>{chapter.title}</span>
                           <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
                             <Button size="sm" variant="ghost" className="h-4 w-4 p-0" onClick={e => {
