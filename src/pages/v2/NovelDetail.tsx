@@ -243,9 +243,17 @@ const NovelDetail = () => {
     }
 
     try {
-      const chapterNumber = novel.chapters.length + 1;
+      // 确保至少有一个卷
+      let targetVolume = novel.volumes?.[0];
+      if (!targetVolume) {
+        // 如果没有卷，先创建一个
+        targetVolume = await addVolume(novel.id);
+      }
+      
+      // 在该卷内按顺序编号
+      const chapterNumber = targetVolume.chapters.length + 1;
       const defaultTitle = `第${chapterNumber}章`;
-      const newChapter = await addChapter(novel.id, defaultTitle, '');
+      const newChapter = await addChapter(novel.id, targetVolume.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
       setEditingChapterId(newChapter.id);
