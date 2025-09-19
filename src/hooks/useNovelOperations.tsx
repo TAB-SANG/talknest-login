@@ -1,13 +1,15 @@
 
-import { Novel, NovelChapter } from '@/types/novel';
+import { Novel, NovelChapter, NovelVolume } from '@/types/novel';
 import { useNovelCreate } from './novel/useNovelCreate';
 import { useChapterOperations } from './novel/useChapterOperations';
 import { useChapterOrder } from './novel/useChapterOrder';
+import { useVolumeOperations } from './novel/useVolumeOperations';
 
 export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
   const { createNovel, deleteNovel } = useNovelCreate(novels, setNovels);
   const { addChapter, updateChapter, deleteChapter } = useChapterOperations(novels, setNovels);
   const { moveChapterUp, moveChapterDown } = useChapterOrder(novels, setNovels);
+  const { addVolume, updateVolumeTitle, deleteVolume, moveVolumeUp, moveVolumeDown } = useVolumeOperations(novels, setNovels);
 
   const updateNovelTitle = async (novelId: string, title: string) => {
     try {
@@ -39,6 +41,11 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
     moveChapterUp,
     moveChapterDown,
     deleteNovel,
-    updateNovelTitle
+    updateNovelTitle,
+    addVolume,
+    updateVolumeTitle,
+    deleteVolume,
+    moveVolumeUp,
+    moveVolumeDown
   };
 }
