@@ -43,14 +43,11 @@ import {
 } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
-import { getAllChapters, findChapterById, getChapterCount, getFirstVolumeId } from '@/utils/novelCompatibilityHelpers';
-import { migrateToVolumeStructure } from '@/utils/novelDataMigration';
-import { VolumeChaptersListV2 } from '@/components/novel/VolumeChaptersListV2';
 
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, addVolume, updateVolumeTitle, deleteVolume, moveVolumeUp, moveVolumeDown, setNovels } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -102,22 +99,8 @@ const NovelDetail = () => {
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
   
-  // 获取当前小说并进行数据迁移
-  const rawNovel = novels.find(n => n.id === id);
-  console.log('NovelDetail: 查找小说', { id, rawNovel, allNovels: novels });
-  
-  const novel = rawNovel ? migrateToVolumeStructure(rawNovel) : null;
-  console.log('NovelDetail: 迁移后的小说', { novel });
-  
-  // 如果数据有迁移，更新localStorage
-  React.useEffect(() => {
-    if (novel && rawNovel && (!rawNovel.volumes || rawNovel.volumes.length === 0) && novel.volumes && novel.volumes.length > 0) {
-      console.log('NovelDetail: 执行数据迁移');
-      const updatedNovels = novels.map(n => n.id === id ? novel : n);
-      setNovels(updatedNovels);
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
-    }
-  }, [novel?.id, rawNovel?.id]); // 使用更安全的依赖项
+  // 获取当前小说
+  const novel = novels.find(n => n.id === id);
 
   const handleBackToNovels = () => {
     navigate('/v2/novels');
@@ -138,7 +121,7 @@ const NovelDetail = () => {
     );
   }
 
-  const selectedChapter = selectedChapterId && novel ? findChapterById(novel, selectedChapterId) : null;
+  const selectedChapter = selectedChapterId ? novel.chapters.find(c => c.id === selectedChapterId) : null;
 
   const handleSelectChapter = (chapterId: string) => {
     if (editingChapterId) {
@@ -260,16 +243,9 @@ const NovelDetail = () => {
     }
 
     try {
-      if (!novel) {
-        toast.error('小说不存在');
-        return;
-      }
-      
-      const chapterNumber = getChapterCount(novel) + 1;
+      const chapterNumber = novel.chapters.length + 1;
       const defaultTitle = `第${chapterNumber}章`;
-      // 获取第一个卷ID，如果没有卷则会自动创建
-      const firstVolumeId = (novel.volumes && novel.volumes.length > 0) ? novel.volumes[0].id : crypto.randomUUID();
-      const newChapter = await addChapter(novel.id, firstVolumeId, defaultTitle, '');
+      const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
       setEditingChapterId(newChapter.id);
@@ -282,120 +258,6 @@ const NovelDetail = () => {
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
-    }
-  };
-
-  const handleAddChapterToVolume = async (volumeId: string) => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    try {
-      if (!novel) {
-        toast.error('小说不存在');
-        return;
-      }
-      
-      const volume = novel.volumes?.find(v => v.id === volumeId);
-      if (!volume) {
-        toast.error('卷不存在');
-        return;
-      }
-      
-      const chapterNumber = (volume.chapters?.length || 0) + 1;
-      const defaultTitle = `第${chapterNumber}章`;
-      const newChapter = await addChapter(novel.id, volumeId, defaultTitle, '');
-      toast.success('章节创建成功');
-      // 自动进入编辑模式
-      setEditingChapterId(newChapter.id);
-      setEditingTitle(newChapter.title);
-      setEditingContent('');
-      setSelectedChapterId(null);
-      // 初始化历史记录
-      setHistory(['']);
-      setHistoryIndex(0);
-    } catch (error) {
-      console.error('创建章节失败:', error);
-      toast.error('创建章节失败');
-    }
-  };
-
-  const handleAddVolume = async () => {
-    if (!user) {
-      toast.error('请先登录');
-      return;
-    }
-
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-
-    try {
-      await addVolume(novel.id);
-      toast.success('新卷创建成功');
-    } catch (error) {
-      console.error('创建卷失败:', error);
-      toast.error('创建卷失败');
-    }
-  };
-
-  const handleUpdateVolumeTitle = async (volumeId: string, title: string) => {
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-    
-    try {
-      await updateVolumeTitle(novel.id, volumeId, title);
-    } catch (error) {
-      console.error('更新卷标题失败:', error);
-      throw error;
-    }
-  };
-
-  const handleDeleteVolume = async (volumeId: string) => {
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-    
-    try {
-      await deleteVolume(novel.id, volumeId);
-    } catch (error) {
-      console.error('删除卷失败:', error);
-      throw error;
-    }
-  };
-
-  const handleMoveVolumeUp = async (volumeId: string) => {
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-    
-    try {
-      await moveVolumeUp(novel.id, volumeId);
-      toast.success('卷上移成功');
-    } catch (error) {
-      console.error('卷上移失败:', error);
-      toast.error('卷上移失败');
-    }
-  };
-
-  const handleMoveVolumeDown = async (volumeId: string) => {
-    if (!novel) {
-      toast.error('小说不存在');
-      return;
-    }
-    
-    try {
-      await moveVolumeDown(novel.id, volumeId);
-      toast.success('卷下移成功');
-    } catch (error) {
-      console.error('卷下移失败:', error);
-      toast.error('卷下移失败');
     }
   };
 
@@ -726,27 +588,87 @@ const NovelDetail = () => {
           <div className={`w-64 border-r flex flex-col h-full ${
             backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
           }`}>
-          {novel ? (
-            <VolumeChaptersListV2
-              novel={novel}
-              selectedChapterId={selectedChapterId}
-              onSelectChapter={handleSelectChapter}
-              onEditChapter={handleEditChapter}
-              onDeleteChapter={handleDeleteChapter}
-              onMoveChapterUp={handleMoveChapterUp}
-              onMoveChapterDown={handleMoveChapterDown}
-              onAddChapter={handleAddChapterToVolume}
-              onAddVolume={handleAddVolume}
-              onUpdateVolumeTitle={handleUpdateVolumeTitle}
-              onDeleteVolume={handleDeleteVolume}
-              onMoveVolumeUp={handleMoveVolumeUp}
-              onMoveVolumeDown={handleMoveVolumeDown}
-            />
-          ) : (
-            <div className="p-4 text-center text-gray-500">
-              加载中...
+          {/* 搜索和按钮区 */}
+          <div className="p-3 border-b space-y-2">
+            <div className="relative">
+              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3 text-gray-400" />
+              <Input 
+                placeholder="全书" 
+                className="h-7 pl-7 text-xs bg-white"
+              />
             </div>
-          )}
+            <div className="flex gap-2">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-7 text-xs flex-1"
+                onClick={handleAddChapter}
+              >
+                新建章
+              </Button>
+              <Button variant="outline" size="sm" className="h-7 text-xs flex-1">
+                新建卷
+              </Button>
+            </div>
+          </div>
+
+          {/* 章节树 */}
+          <div className="flex-1 overflow-hidden">
+            <div className="p-2">
+              {/* 作品相关 */}
+              <div>
+                <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                  <ChevronDown className="w-3 h-3" />
+                  <span>作品相关</span>
+                  <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
+                </div>
+                
+                {/* 第一卷 */}
+                <div className="ml-4 mt-1">
+                  <div className="flex items-center gap-1 py-1 px-2 text-xs text-gray-600 hover:bg-gray-100 rounded cursor-pointer">
+                    <ChevronDown className="w-3 h-3" />
+                    <span>第一卷</span>
+                    <span className="text-gray-400 text-xs ml-auto">{novel.chapters.length}章节</span>
+                  </div>
+                  
+                  {/* 第一卷的章节列表 */}
+                  <div className="ml-4 space-y-1">
+                    {novel.chapters.map((chapter, index) => (
+                      <div
+                        key={chapter.id}
+                        className={`flex items-center justify-between py-1 px-2 text-xs rounded cursor-pointer ${
+                          selectedChapterId === chapter.id
+                            ? 'bg-blue-100 text-blue-800'
+                            : editingChapterId === chapter.id
+                            ? 'bg-yellow-100 text-yellow-800'
+                            : 'text-gray-600 hover:bg-gray-100'
+                        }`}
+                        onClick={() => handleSelectChapter(chapter.id)}
+                      >
+                        <span>第{index + 1}章 {chapter.title.replace(/^第\d+章\s*/, '')}</span>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-4 w-4 p-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditChapter(chapter.id, chapter.title, chapter.content);
+                            }}
+                          >
+                            <Edit3 className="w-2 h-2" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                    {novel.chapters.length === 0 && (
+                      <div className="py-1 px-2 text-xs text-gray-400">暂无章节</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
           </div>
         )}
 

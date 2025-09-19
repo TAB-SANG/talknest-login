@@ -60,19 +60,6 @@ export function getFirstVolumeId(novel: Novel): string {
 }
 
 /**
- * 获取章节在其卷内的索引
- */
-export function getChapterIndexInVolume(novel: Novel, chapterId: string): number {
-  for (const volume of novel.volumes || []) {
-    const index = volume.chapters.findIndex(chapter => chapter.id === chapterId);
-    if (index !== -1) {
-      return index;
-    }
-  }
-  return -1;
-}
-
-/**
  * 获取章节所属的卷ID
  */
 export function getChapterVolumeId(novel: Novel, chapterId: string): string | undefined {
