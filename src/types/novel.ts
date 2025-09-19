@@ -26,6 +26,8 @@ export type Novel = {
   cover?: string; // 添加封面字段
   createdAt: Date;
   updatedAt: Date;
+  // 向后兼容：临时保留chapters字段
+  chapters?: NovelChapter[]; // 标记为可选，用于迁移期间
 };
 
 export type NovelContextType = {
@@ -44,12 +46,15 @@ export type NovelContextType = {
   moveVolumeUp: (novelId: string, volumeId: string) => Promise<void>;
   moveVolumeDown: (novelId: string, volumeId: string) => Promise<void>;
   
-  // Chapter operations
-  addChapter: (novelId: string, volumeId: string, title: string, content: string) => Promise<NovelChapter>;
+  // Chapter operations (supporting both old and new signatures)
+  addChapter: ((novelId: string, title: string, content: string) => Promise<NovelChapter>) & 
+              ((novelId: string, volumeId: string, title: string, content: string) => Promise<NovelChapter>);
   updateChapter: (novelId: string, chapterId: string, title: string, content: string) => Promise<void>;
   deleteChapter: (novelId: string, chapterId: string) => Promise<void>;
-  moveChapterUp: (novelId: string, volumeId: string, chapterId: string) => Promise<void>;
-  moveChapterDown: (novelId: string, volumeId: string, chapterId: string) => Promise<void>;
+  moveChapterUp: ((novelId: string, chapterId: string) => Promise<void>) &
+                 ((novelId: string, volumeId: string, chapterId: string) => Promise<void>);
+  moveChapterDown: ((novelId: string, chapterId: string) => Promise<void>) &
+                   ((novelId: string, volumeId: string, chapterId: string) => Promise<void>);
   deleteNovel: (novelId: string) => Promise<void>;
   
   // Data operations

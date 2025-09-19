@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getChapterCount } from '@/utils/novelCompatibilityHelpers';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -162,7 +163,7 @@ const ContextSelector: React.FC<ContextSelectorProps> = ({
                         type: 'novel',
                         name: novel.title,
                         description: novel.summary,
-                        content: `标题: ${novel.title}\n简介: ${novel.summary || '无'}\n章节数: ${novel.chapters.length}`
+                        content: `标题: ${novel.title}\n简介: ${novel.summary || '无'}\n章节数: ${getChapterCount(novel)}`
                       }, checked as boolean)}
                     />
                     <div className="flex items-center space-x-2 flex-1">
@@ -170,7 +171,7 @@ const ContextSelector: React.FC<ContextSelectorProps> = ({
                       <div>
                         <div className="font-medium text-sm">{novel.title}</div>
                         <div className="text-xs text-muted-foreground">
-                          {novel.chapters.length} 章节
+                          {getChapterCount(novel)} 章节
                         </div>
                       </div>
                     </div>

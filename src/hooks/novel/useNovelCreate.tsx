@@ -9,7 +9,7 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
         id: crypto.randomUUID(),
         title,
         description,
-        chapters: [],
+        volumes: [],
         summary: '',
         tags: [],
         createdAt: new Date(),
