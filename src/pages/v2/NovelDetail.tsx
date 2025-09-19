@@ -184,6 +184,24 @@ const NovelDetail = () => {
     if (!confirm('确定要删除这个章节吗？')) return;
     try {
       await deleteChapter(novel.id, chapterId);
+      
+      // 重新编号剩余章节
+      const updatedNovel = novels.find(n => n.id === novel.id);
+      if (updatedNovel) {
+        for (let i = 0; i < updatedNovel.chapters.length; i++) {
+          const chapter = updatedNovel.chapters[i];
+          const currentTitle = chapter.title;
+          // 提取用户自定义标题部分
+          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
+          const newTitle = `第${i + 1}章  ${customTitle}`;
+          
+          if (chapter.title !== newTitle) {
+            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
+          }
+        }
+      }
+      
       if (selectedChapterId === chapterId) {
         setSelectedChapterId(null);
       }
@@ -199,6 +217,24 @@ const NovelDetail = () => {
   const handleMoveChapterUp = async (chapterId: string) => {
     try {
       await moveChapterUp(novel.id, chapterId);
+      
+      // 重新编号所有章节
+      const updatedNovel = novels.find(n => n.id === novel.id);
+      if (updatedNovel) {
+        for (let i = 0; i < updatedNovel.chapters.length; i++) {
+          const chapter = updatedNovel.chapters[i];
+          const currentTitle = chapter.title;
+          // 提取用户自定义标题部分
+          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
+          const newTitle = `第${i + 1}章  ${customTitle}`;
+          
+          if (chapter.title !== newTitle) {
+            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
+          }
+        }
+      }
+      
       toast.success('章节上移成功');
     } catch (error) {
       console.error('上移章节失败:', error);
@@ -208,6 +244,24 @@ const NovelDetail = () => {
   const handleMoveChapterDown = async (chapterId: string) => {
     try {
       await moveChapterDown(novel.id, chapterId);
+      
+      // 重新编号所有章节
+      const updatedNovel = novels.find(n => n.id === novel.id);
+      if (updatedNovel) {
+        for (let i = 0; i < updatedNovel.chapters.length; i++) {
+          const chapter = updatedNovel.chapters[i];
+          const currentTitle = chapter.title;
+          // 提取用户自定义标题部分
+          const customTitleMatch = currentTitle.match(/^第\d+章\s*(.*)$/);
+          const customTitle = customTitleMatch ? customTitleMatch[1] : '';
+          const newTitle = `第${i + 1}章  ${customTitle}`;
+          
+          if (chapter.title !== newTitle) {
+            await updateChapter(novel.id, chapter.id, newTitle, chapter.content);
+          }
+        }
+      }
+      
       toast.success('章节下移成功');
     } catch (error) {
       console.error('下移章节失败:', error);
@@ -221,7 +275,7 @@ const NovelDetail = () => {
     }
     try {
       const chapterNumber = novel.chapters.length + 1;
-      const defaultTitle = `第${chapterNumber}章`;
+      const defaultTitle = `第${chapterNumber}章  `;
       const newChapter = await addChapter(novel.id, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
@@ -241,18 +295,20 @@ const NovelDetail = () => {
   // 处理编辑章节标题
   const handleEditChapterTitle = (chapterId: string, currentTitle: string) => {
     setEditingChapterTitleId(chapterId);
-    setTempChapterTitle(currentTitle);
+    // 提取用户自定义的标题部分（去掉"第x章  "前缀）
+    const chapterIndex = novel.chapters.findIndex(c => c.id === chapterId);
+    const prefix = `第${chapterIndex + 1}章  `;
+    const customTitle = currentTitle.startsWith(prefix) ? currentTitle.substring(prefix.length) : currentTitle;
+    setTempChapterTitle(customTitle);
   };
 
   const handleSaveChapterTitle = async (chapterId: string) => {
-    if (!tempChapterTitle.trim()) {
-      toast.error('章节标题不能为空');
-      return;
-    }
     try {
       const chapter = novel.chapters.find(c => c.id === chapterId);
       if (chapter) {
-        await updateChapter(novel.id, chapterId, tempChapterTitle, chapter.content);
+        const chapterIndex = novel.chapters.findIndex(c => c.id === chapterId);
+        const newTitle = `第${chapterIndex + 1}章  ${tempChapterTitle}`;
+        await updateChapter(novel.id, chapterId, newTitle, chapter.content);
         toast.success('章节标题修改成功');
       }
       setEditingChapterTitleId(null);
@@ -570,10 +626,12 @@ const NovelDetail = () => {
                         <div key={chapter.id} className={`group flex items-center justify-between py-1 px-2 text-xs rounded ${selectedChapterId === chapter.id ? 'bg-blue-100 text-blue-800' : editingChapterId === chapter.id ? 'bg-yellow-100 text-yellow-800' : 'text-gray-600 hover:bg-gray-100'}`}>
                           {editingChapterTitleId === chapter.id ? (
                             <div className="flex items-center gap-2 flex-1">
+                              <span className="text-gray-500">第{index + 1}章  </span>
                               <Input
                                 value={tempChapterTitle}
                                 onChange={(e) => setTempChapterTitle(e.target.value)}
-                                className="h-6 text-xs"
+                                className="h-6 text-xs flex-1"
+                                placeholder="章节标题"
                                 onKeyDown={(e) => {
                                   if (e.key === 'Enter') {
                                     handleSaveChapterTitle(chapter.id);
