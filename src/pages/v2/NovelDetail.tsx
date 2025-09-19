@@ -47,7 +47,7 @@ import { useAuth } from '@/hooks/useAuth';
 const NovelDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter } = useNovel();
+  const { novels, updateChapter, deleteChapter, moveChapterUp, moveChapterDown, addChapter, addVolume } = useNovel();
   const { user } = useAuth();
   
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
@@ -258,6 +258,21 @@ const NovelDetail = () => {
     } catch (error) {
       console.error('创建章节失败:', error);
       toast.error('创建章节失败');
+    }
+  };
+
+  const handleAddVolume = async () => {
+    if (!user) {
+      toast.error('请先登录');
+      return;
+    }
+
+    try {
+      const newVolume = await addVolume(novel.id);
+      toast.success(`已创建${newVolume.title}`);
+    } catch (error) {
+      console.error('创建卷失败:', error);
+      toast.error('创建卷失败');
     }
   };
 
@@ -606,7 +621,12 @@ const NovelDetail = () => {
               >
                 新建章
               </Button>
-              <Button variant="outline" size="sm" className="h-7 text-xs flex-1">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-7 text-xs flex-1"
+                onClick={handleAddVolume}
+              >
                 新建卷
               </Button>
             </div>
