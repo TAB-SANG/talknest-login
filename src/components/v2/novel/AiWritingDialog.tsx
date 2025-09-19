@@ -350,9 +350,9 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className={`${isFullscreen ? 'w-screen h-screen max-w-none max-h-none' : 'max-w-6xl max-h-[90vh]'} flex flex-col p-0 bg-gradient-to-br from-background to-muted/20`}>
+      <DialogContent className={`${isFullscreen ? 'w-screen h-screen max-w-none max-h-none transform-none' : 'max-w-6xl max-h-[90vh]'} flex flex-col p-0 ${isFullscreen ? 'bg-background' : 'bg-gradient-to-br from-background to-muted/20'}`}>
         {/* 顶部标题栏 */}
-        <div className="flex items-center justify-between p-4 border-b bg-background/80 backdrop-blur-sm">
+        <div className={`flex items-center justify-between p-4 border-b ${isFullscreen ? 'bg-background' : 'bg-background/80 backdrop-blur-sm'}`}>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
