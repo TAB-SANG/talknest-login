@@ -108,12 +108,12 @@ const NovelDetail = () => {
   
   // 如果数据有迁移，更新localStorage
   React.useEffect(() => {
-    if (novel && rawNovel && (!rawNovel.volumes || rawNovel.volumes.length === 0) && novel.volumes.length > 0) {
+    if (novel && rawNovel && (!rawNovel.volumes || rawNovel.volumes.length === 0) && novel.volumes && novel.volumes.length > 0) {
       const updatedNovels = novels.map(n => n.id === id ? novel : n);
       setNovels(updatedNovels);
       localStorage.setItem('novels', JSON.stringify(updatedNovels));
     }
-  }, [novel, rawNovel, novels, setNovels, id]);
+  }, [novel?.id, rawNovel?.id]); // 使用更安全的依赖项
 
   const handleBackToNovels = () => {
     navigate('/v2/novels');
@@ -256,10 +256,15 @@ const NovelDetail = () => {
     }
 
     try {
+      if (!novel) {
+        toast.error('小说不存在');
+        return;
+      }
+      
       const chapterNumber = getChapterCount(novel) + 1;
       const defaultTitle = `第${chapterNumber}章`;
       // 获取第一个卷ID，如果没有卷则会自动创建
-      const firstVolumeId = novel.volumes.length > 0 ? novel.volumes[0].id : crypto.randomUUID();
+      const firstVolumeId = (novel.volumes && novel.volumes.length > 0) ? novel.volumes[0].id : crypto.randomUUID();
       const newChapter = await addChapter(novel.id, firstVolumeId, defaultTitle, '');
       toast.success('章节创建成功');
       // 自动进入编辑模式
@@ -283,13 +288,18 @@ const NovelDetail = () => {
     }
 
     try {
-      const volume = novel?.volumes.find(v => v.id === volumeId);
+      if (!novel) {
+        toast.error('小说不存在');
+        return;
+      }
+      
+      const volume = novel.volumes?.find(v => v.id === volumeId);
       if (!volume) {
         toast.error('卷不存在');
         return;
       }
       
-      const chapterNumber = volume.chapters.length + 1;
+      const chapterNumber = (volume.chapters?.length || 0) + 1;
       const defaultTitle = `第${chapterNumber}章`;
       const newChapter = await addChapter(novel.id, volumeId, defaultTitle, '');
       toast.success('章节创建成功');
@@ -313,6 +323,11 @@ const NovelDetail = () => {
       return;
     }
 
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+
     try {
       await addVolume(novel.id);
       toast.success('新卷创建成功');
@@ -323,6 +338,11 @@ const NovelDetail = () => {
   };
 
   const handleUpdateVolumeTitle = async (volumeId: string, title: string) => {
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
     try {
       await updateVolumeTitle(novel.id, volumeId, title);
     } catch (error) {
@@ -332,6 +352,11 @@ const NovelDetail = () => {
   };
 
   const handleDeleteVolume = async (volumeId: string) => {
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
     try {
       await deleteVolume(novel.id, volumeId);
     } catch (error) {
@@ -341,6 +366,11 @@ const NovelDetail = () => {
   };
 
   const handleMoveVolumeUp = async (volumeId: string) => {
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
     try {
       await moveVolumeUp(novel.id, volumeId);
       toast.success('卷上移成功');
@@ -351,6 +381,11 @@ const NovelDetail = () => {
   };
 
   const handleMoveVolumeDown = async (volumeId: string) => {
+    if (!novel) {
+      toast.error('小说不存在');
+      return;
+    }
+    
     try {
       await moveVolumeDown(novel.id, volumeId);
       toast.success('卷下移成功');
@@ -687,21 +722,27 @@ const NovelDetail = () => {
           <div className={`w-64 border-r flex flex-col h-full ${
             backgroundSettings.darkMode ? 'bg-gray-700/50 border-gray-600' : 'bg-gray-50/70 border-gray-200'
           }`}>
-          <VolumeChaptersListV2
-            novel={novel}
-            selectedChapterId={selectedChapterId}
-            onSelectChapter={handleSelectChapter}
-            onEditChapter={handleEditChapter}
-            onDeleteChapter={handleDeleteChapter}
-            onMoveChapterUp={handleMoveChapterUp}
-            onMoveChapterDown={handleMoveChapterDown}
-            onAddChapter={handleAddChapterToVolume}
-            onAddVolume={handleAddVolume}
-            onUpdateVolumeTitle={handleUpdateVolumeTitle}
-            onDeleteVolume={handleDeleteVolume}
-            onMoveVolumeUp={handleMoveVolumeUp}
-            onMoveVolumeDown={handleMoveVolumeDown}
-          />
+          {novel ? (
+            <VolumeChaptersListV2
+              novel={novel}
+              selectedChapterId={selectedChapterId}
+              onSelectChapter={handleSelectChapter}
+              onEditChapter={handleEditChapter}
+              onDeleteChapter={handleDeleteChapter}
+              onMoveChapterUp={handleMoveChapterUp}
+              onMoveChapterDown={handleMoveChapterDown}
+              onAddChapter={handleAddChapterToVolume}
+              onAddVolume={handleAddVolume}
+              onUpdateVolumeTitle={handleUpdateVolumeTitle}
+              onDeleteVolume={handleDeleteVolume}
+              onMoveVolumeUp={handleMoveVolumeUp}
+              onMoveVolumeDown={handleMoveVolumeDown}
+            />
+          ) : (
+            <div className="p-4 text-center text-gray-500">
+              加载中...
+            </div>
+          )}
           </div>
         )}
 

@@ -62,6 +62,21 @@ export function VolumeChaptersListV2({
   onMoveVolumeUp,
   onMoveVolumeDown
 }: VolumeChaptersListV2Props) {
+  // 确保novel存在且有volumes属性
+  if (!novel) {
+    return (
+      <div className="h-full flex items-center justify-center">
+        <div className="text-center text-gray-500">
+          <p>小说数据加载中...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 确保volumes存在
+  if (!novel.volumes) {
+    novel.volumes = [];
+  }
   const [collapsedVolumes, setCollapsedVolumes] = useState<Set<string>>(new Set());
   const [editingVolumeId, setEditingVolumeId] = useState<string | null>(null);
   const [editingVolumeTitle, setEditingVolumeTitle] = useState('');
@@ -135,7 +150,7 @@ export function VolumeChaptersListV2({
       {/* 卷和章节列表 */}
       <ScrollArea className="flex-1">
         <div className="p-4 space-y-4">
-          {novel.volumes?.map((volume, volumeIndex) => {
+          {novel.volumes && novel.volumes.length > 0 ? novel.volumes.map((volume, volumeIndex) => {
             const isCollapsed = collapsedVolumes.has(volume.id);
             const isEditing = editingVolumeId === volume.id;
             
@@ -237,7 +252,7 @@ export function VolumeChaptersListV2({
                 {/* 章节列表 */}
                 {!isCollapsed && (
                   <div className="p-2">
-                    {volume.chapters?.map((chapter, chapterIndex) => (
+                    {volume.chapters && volume.chapters.length > 0 ? volume.chapters.map((chapter, chapterIndex) => (
                       <div 
                         key={chapter.id}
                         className={`p-2 rounded transition-colors ${
@@ -293,7 +308,7 @@ export function VolumeChaptersListV2({
                           </div>
                         </div>
                       </div>
-                    ))}
+                    )) : null}
                     
                     {(!volume.chapters || volume.chapters.length === 0) && (
                       <div className="text-center py-4 text-gray-500">
@@ -310,11 +325,11 @@ export function VolumeChaptersListV2({
                         </Button>
                       </div>
                     )}
-                  </div>
+                </div>
                 )}
               </div>
             );
-          })}
+          }) : null}
           
           {(!novel.volumes || novel.volumes.length === 0) && (
             <div className="text-center py-8 text-gray-500">
