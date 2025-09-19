@@ -118,7 +118,7 @@ const NovelDetail = () => {
     setEditingChapterId(chapterId);
     setEditingTitle(title);
     setEditingContent(content);
-    setSelectedChapterId(null);
+    setSelectedChapterId(chapterId); // 保持选中状态
     // 初始化历史记录
     setHistory([content]);
     setHistoryIndex(0);
@@ -132,11 +132,12 @@ const NovelDetail = () => {
       // 保存时格式化内容
       const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
-      // 保存后切换到查看模式
-      setSelectedChapterId(editingChapterId);
+      // 保存后保持选中状态，退出编辑模式
+      const currentChapterId = editingChapterId;
       setEditingChapterId(null);
       setEditingTitle('');
       setEditingContent('');
+      setSelectedChapterId(currentChapterId);
       toast.success('章节保存成功');
     } catch (error) {
       console.error('保存章节失败:', error);
