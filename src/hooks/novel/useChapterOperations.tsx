@@ -11,9 +11,30 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
       }
 
       const novel = novels[novelIndex];
-      const volumeIndex = novel.volumes.findIndex(v => v.id === volumeId);
+      let volumeIndex = novel.volumes.findIndex(v => v.id === volumeId);
+      
+      // 如果卷不存在，创建一个默认卷
       if (volumeIndex === -1) {
-        throw new Error('卷不存在');
+        const defaultVolume = {
+          id: volumeId,
+          title: '第一卷',
+          chapters: [],
+          createdAt: new Date(),
+          updatedAt: new Date()
+        };
+        
+        const updatedNovels = [...novels];
+        updatedNovels[novelIndex] = {
+          ...novel,
+          volumes: [...(novel.volumes || []), defaultVolume],
+          updatedAt: new Date()
+        };
+        setNovels(updatedNovels);
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+        
+        volumeIndex = (novel.volumes || []).length;
+        // 更新novel引用以包含新卷
+        novel.volumes = [...(novel.volumes || []), defaultVolume];
       }
 
       const volume = novel.volumes[volumeIndex];
