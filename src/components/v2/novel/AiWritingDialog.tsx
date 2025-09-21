@@ -14,7 +14,6 @@ import {
   Brain, 
   Loader2, 
   Send, 
-  Trash2,
   Copy,
   X,
   Settings,
@@ -304,15 +303,6 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
     }
   };
 
-  // 清空聊天历史
-  const handleClearHistory = () => {
-    if (confirm('确定要清空所有聊天记录吗？')) {
-      setChatHistory([]);
-      localStorage.removeItem(getChatHistoryKey(novelId));
-      toast.success('聊天记录已清空');
-    }
-  };
-
   // 复制内容
   const handleCopyContent = (content: string) => {
     navigator.clipboard.writeText(content).then(() => {
@@ -402,43 +392,33 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
         </div>
 
         <div className="flex-1 flex overflow-hidden">
-          {/* 左侧上下文设置面板 */}
+          {/* 全屏上下文设置面板 */}
           {showSettings && (
-            <div className="w-80 border-r bg-muted/30 p-4 overflow-y-auto">
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-4">
+            <div className="fixed inset-0 z-50 bg-background flex flex-col">
+              <div className="flex items-center justify-between p-4 border-b">
+                <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4" />
                   <h3 className="font-medium">上下文设置</h3>
                 </div>
-                
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => setShowSettings(false)}
+                >
+                  确定
+                </Button>
+              </div>
+              
+              <div className="flex-1 p-4 overflow-y-auto">
                 <UniversalContextSelector
                   onContextChange={setSelectedContexts}
                   selectedContexts={selectedContexts}
                   availableTypes={availableContextTypes}
                   libraryType="material"
                 />
-                
-                <Separator />
-                
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">快捷操作</p>
-                  {chatHistory.length > 0 && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleClearHistory}
-                      disabled={isGenerating}
-                      className="w-full"
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      清空对话历史
-                    </Button>
-                  )}
-                </div>
               </div>
             </div>
           )}
-
           {/* 主要聊天区域 */}
           <div className="flex-1 flex flex-col">
             {/* 聊天历史区域 */}
