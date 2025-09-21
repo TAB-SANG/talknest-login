@@ -910,7 +910,7 @@ const NovelDetail = () => {
               {editingChapterId ? <div className="w-2/3 h-full overflow-auto" style={{
               padding: isFullscreen ? '60px 40px' : '20px 40px 20px 40px' // 移除底部padding，因为现在高度已正确计算
             }}>
-                  <Textarea value={editingContent} onChange={handleContentChange} placeholder="　　请输入正文" className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent shadow-none" style={{
+                  <Textarea value={editingContent} onChange={handleContentChange} placeholder="　　请输入正文" className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent" style={{
                 fontFamily: fontSettings.fontFamily,
                 fontSize: `${fontSettings.fontSize}px`,
                 lineHeight: fontSettings.lineHeight,
@@ -918,8 +918,7 @@ const NovelDetail = () => {
                 color: fontSettings.textColor,
                 whiteSpace: 'pre-wrap',
                 minHeight: '100%',
-                outline: 'none',
-                background: 'transparent !important'
+                outline: 'none'
               }} onKeyDown={e => {
                 // 当按下回车时，自动添加段落缩进
                 if (e.key === 'Enter') {
