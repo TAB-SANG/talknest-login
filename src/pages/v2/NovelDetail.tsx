@@ -1070,7 +1070,7 @@ const NovelDetail = () => {
     }} disabled={!editingChapterId && !selectedChapter} />
 
       {/* AI写作对话框 */}
-      <AiWritingDialog isOpen={aiWritingOpen} onOpenChange={setAiWritingOpen} novelId={novel.id} />
+      <AiWritingDialog isOpen={aiWritingOpen} onOpenChange={setAiWritingOpen} novelId={novel.id} defaultFullscreen={true} />
     </div>;
 };
 export default NovelDetail;

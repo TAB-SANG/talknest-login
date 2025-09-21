@@ -53,6 +53,7 @@ interface AiWritingDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   novelId: string;
+  defaultFullscreen?: boolean;
 }
 
 // 获取存储键
@@ -61,7 +62,8 @@ const getChatHistoryKey = (novelId: string) => `ai-chat-history-${novelId}`;
 export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
   isOpen,
   onOpenChange,
-  novelId
+  novelId,
+  defaultFullscreen = false
 }) => {
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -72,7 +74,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
   const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
   const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
   const [showSettings, setShowSettings] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(defaultFullscreen);
   
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -344,7 +346,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
     setPrompt('');
     setSelectedContexts([]);
     setShowSettings(false);
-    setIsFullscreen(false);
+    setIsFullscreen(defaultFullscreen);
     onOpenChange(false);
   };
 
