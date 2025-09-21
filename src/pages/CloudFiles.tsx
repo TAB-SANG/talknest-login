@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { 
   ArrowLeft
 } from 'lucide-react';
-import UnifiedCloudManager from '@/components/cloud/UnifiedCloudManager';
+import EnhancedCloudManager from '@/components/cloud/EnhancedCloudManager';
 
 const CloudFiles = () => {
   const navigate = useNavigate();
@@ -29,7 +29,7 @@ const CloudFiles = () => {
       
       {/* 内容区域 */}
       <div className="flex-1">
-        <UnifiedCloudManager />
+        <EnhancedCloudManager />
       </div>
     </div>
   );
