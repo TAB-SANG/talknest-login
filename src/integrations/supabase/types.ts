@@ -314,6 +314,8 @@ export type Database = {
           membership_start_date: string | null
           membership_tier: string | null
           phone: string | null
+          storage_quota: number | null
+          storage_used: number | null
           total_recharged: number | null
           updated_at: string | null
           user_code: string | null
@@ -332,6 +334,8 @@ export type Database = {
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
+          storage_quota?: number | null
+          storage_used?: number | null
           total_recharged?: number | null
           updated_at?: string | null
           user_code?: string | null
@@ -350,6 +354,8 @@ export type Database = {
           membership_start_date?: string | null
           membership_tier?: string | null
           phone?: string | null
+          storage_quota?: number | null
+          storage_used?: number | null
           total_recharged?: number | null
           updated_at?: string | null
           user_code?: string | null

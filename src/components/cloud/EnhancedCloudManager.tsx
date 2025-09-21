@@ -29,10 +29,10 @@ import {
 } from 'lucide-react';
 import { UnifiedCloudService, CloudFile } from '@/services/UnifiedCloudService';
 import OverwriteConfirmDialog from '@/components/cloud/OverwriteConfirmDialog';
+import { useStorageQuota } from '@/hooks/useStorageQuota';
 
-interface StorageInfo {
-  used: number;
-  quota: number;
+interface LocalDataItem {
+  [key: string]: any;
 }
 
 const EnhancedCloudManager: React.FC = () => {
@@ -44,7 +44,13 @@ const EnhancedCloudManager: React.FC = () => {
   const [loadingFile, setLoadingFile] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [autoSyncing, setAutoSyncing] = useState(false);
-  const [storageInfo, setStorageInfo] = useState<StorageInfo>({ used: 0, quota: 1048576 });
+  const { 
+    storageInfo, 
+    loadStorageInfo, 
+    checkStorageSpace, 
+    getStoragePercentage, 
+    formatFileSize 
+  } = useStorageQuota();
   const [overwriteDialog, setOverwriteDialog] = useState<{
     isOpen: boolean;
     fileName: string;
@@ -57,27 +63,6 @@ const EnhancedCloudManager: React.FC = () => {
     pendingAction: null
   });
 
-  // 加载存储信息
-  const loadStorageInfo = async () => {
-    if (!user) return;
-    
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('storage_used, storage_quota')
-        .eq('id', user.id)
-        .single();
-        
-      if (error) throw error;
-      
-      setStorageInfo({
-        used: data?.storage_used || 0,
-        quota: data?.storage_quota || 1048576
-      });
-    } catch (error) {
-      console.error('加载存储信息失败:', error);
-    }
-  };
 
   // 加载云端文件
   const loadCloudFiles = async () => {
@@ -118,7 +103,7 @@ const EnhancedCloudManager: React.FC = () => {
 
       // 检查存储空间
       const estimatedSize = JSON.stringify(localData).length;
-      if (storageInfo.used + estimatedSize > storageInfo.quota) {
+      if (!checkStorageSpace(estimatedSize)) {
         toast.error('存储空间不足，无法同步所有文件');
         return;
       }
@@ -364,7 +349,6 @@ const EnhancedCloudManager: React.FC = () => {
   useEffect(() => {
     if (user) {
       loadCloudFiles();
-      loadStorageInfo();
     }
   }, [user]);
 
@@ -401,23 +385,9 @@ const EnhancedCloudManager: React.FC = () => {
     return <Badge variant="outline" className="text-xs">{baseLabel}{subtypeLabel}</Badge>;
   };
 
-  // 格式化文件大小
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-  };
-
   // 格式化日期
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString('zh-CN');
-  };
-
-  // 获取存储使用率
-  const getStoragePercentage = (): number => {
-    return (storageInfo.used / storageInfo.quota) * 100;
   };
 
   // 按类型分组文件
