@@ -3,73 +3,98 @@ import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
-import { useOutlineOperations } from '@/hooks/useOutlineOperations';
 import { useAuth } from '@/hooks/useAuth';
-import OutlineRuleTable from '@/components/outline/OutlineRuleTable';
-import OutlineRuleForm from '@/components/outline/OutlineRuleForm';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
-import OutlineSidebar from '@/components/outline/OutlineSidebar';
-import OutlineImportDialog from '@/components/outline/OutlineImportDialog';
-import { OutlineRule } from '@/types/outline';
+import { SummaryImportDialog } from '@/components/v2/novel/SummaryImportDialog';
+import { SummaryService, SummaryFile } from '@/services/SummaryService';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { toast } from 'sonner';
 
 const SummaryLibrary = () => {
   const { user } = useAuth();
-  const [editingRule, setEditingRule] = useState<OutlineRule | null>(null);
-  const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showFilesPanel, setShowFilesPanel] = useState(true);
   const [showSummariesPanel, setShowSummariesPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [summaryFiles, setSummaryFiles] = useState<SummaryFile[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [generatedContent, setGeneratedContent] = useState('');
 
-  const {
-    // 文件管理
-    localOutlines,
-    fileName,
-    selectedFileId,
-    deleteLocalFile,
-    deleteCloudFile,
-    renameLocalFile,
-    loadRulesFromLocalFile,
-    
-    // 导入功能
-    importRules,
-    saveUploadedRulesFile,
-    
-    // 生成相关
-    isGenerating,
-    isGenerateDialogOpen,
-    generatedOutline,
-    openGenerateDialog,
-    generateOutline,
-    closeGenerateDialog,
-    saveGeneratedOutline,
-    
-    // 其他
-    loading
-  } = useOutlineOperations();
+  // 加载摘要文件
+  const loadSummaryFiles = () => {
+    const files = SummaryService.getAllFiles();
+    setSummaryFiles(files);
+  };
 
   // 生成摘要处理
   const handleGenerateOutline = () => {
-    openGenerateDialog();
+    setIsGenerateDialogOpen(true);
   };
 
-  // 保存生成的摘要
-  const handleSaveOutline = async (title: string, content: string) => {
-    return await saveGeneratedOutline(title, content);
-  };
-
-  // 处理文件导入
-  const handleImportRules = (rules: OutlineRule[], fileName: string) => {
-    const success = saveUploadedRulesFile(fileName, rules);
-    if (success) {
-      console.log('导入成功:', fileName, rules.length);
+  // AI生成处理
+  const handleGenerate = async (prompt: string) => {
+    setIsGenerating(true);
+    try {
+      // 模拟AI生成
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      setGeneratedContent('这里是AI生成的摘要内容...');
+    } catch (error) {
+      toast.error('生成失败');
+    } finally {
+      setIsGenerating(false);
     }
   };
 
-  // 处理文件上传
-  const handleFileUpload = async (title: string, content: string): Promise<boolean> => {
-    return await saveGeneratedOutline(title, content);
+  // 保存生成的摘要
+  const handleSaveContent = async (title: string, content: string) => {
+    try {
+      const savedFile = SummaryService.saveFile(title, content);
+      if (savedFile) {
+        loadSummaryFiles();
+        toast.success('保存成功');
+        setIsGenerateDialogOpen(false);
+        setGeneratedContent('');
+        return true;
+      }
+      return false;
+    } catch (error) {
+      toast.error('保存失败');
+      return false;
+    }
   };
+
+  // 处理导入
+  const handleImport = (content: string, sourceNote: string) => {
+    try {
+      const title = `导入摘要_${new Date().toLocaleDateString()}`;
+      const fullContent = `${content}\n\n---\n${sourceNote}`;
+      const savedFile = SummaryService.saveFile(title, fullContent);
+      if (savedFile) {
+        loadSummaryFiles();
+        toast.success('导入成功');
+      }
+    } catch (error) {
+      toast.error('导入失败');
+    }
+  };
+
+  // 删除摘要文件
+  const handleDeleteFile = (id: string) => {
+    if (confirm('确定要删除这个摘要文件吗？')) {
+      const success = SummaryService.deleteFile(id);
+      if (success) {
+        loadSummaryFiles();
+        toast.success('删除成功');
+      } else {
+        toast.error('删除失败');
+      }
+    }
+  };
+
+  // 初始化加载
+  React.useEffect(() => {
+    loadSummaryFiles();
+  }, []);
 
   return (
     <V2Layout>
@@ -150,7 +175,7 @@ const SummaryLibrary = () => {
                 </CardHeader>
                 <CardContent className="px-3">
                   <ScrollArea className="h-[calc(100vh-350px)]">
-                    {localOutlines.length === 0 ? (
+                    {summaryFiles.length === 0 ? (
                       <div className="text-center py-8 space-y-4">
                         <div className="p-4 bg-muted rounded-full w-fit mx-auto">
                           <FileText className="w-8 h-8 text-muted-foreground" />
@@ -167,7 +192,7 @@ const SummaryLibrary = () => {
                               className="gap-2"
                             >
                               <Upload className="w-4 h-4" />
-                              导入文件
+                              导入小说
                             </Button>
                             <Button 
                               onClick={handleGenerateOutline}
@@ -181,18 +206,32 @@ const SummaryLibrary = () => {
                       </div>
                     ) : (
                       <div className="space-y-2">
-                        {localOutlines.map((file) => (
+                        {summaryFiles.map((file) => (
                           <div
                             key={file.id}
-                            className="p-3 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
-                            onClick={() => loadRulesFromLocalFile(file.id)}
+                            className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group"
                           >
-                            <div className="font-medium text-sm mb-1">
-                              {file.name}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="font-medium text-sm mb-1">
+                                  {file.name}
+                                </div>
+                                <p className="text-xs text-muted-foreground mb-2">
+                                  {new Date(file.createdAt).toLocaleDateString('zh-CN')}
+                                </p>
+                                <p className="text-xs text-muted-foreground line-clamp-2">
+                                  {file.content.substring(0, 100)}...
+                                </p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteFile(file.id)}
+                                className="opacity-0 group-hover:opacity-100 transition-opacity"
+                              >
+                                删除
+                              </Button>
                             </div>
-                            <p className="text-xs text-muted-foreground">
-                              {file.createdAt ? new Date(file.createdAt).toLocaleDateString('zh-CN') : ''}
-                            </p>
                           </div>
                         ))}
                       </div>
@@ -203,18 +242,53 @@ const SummaryLibrary = () => {
             </div>
           )}
 
-          {/* 右栏：文件库 */}
+          {/* 右栏：摘要文件库 */}
           {showFilesPanel && (
             <div className={`${showSummariesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
-              <OutlineSidebar
-                files={localOutlines}
-                selectedFileId={selectedFileId}
-                onFileSelect={loadRulesFromLocalFile}
-                onDeleteLocal={deleteLocalFile}
-                onDeleteCloud={deleteCloudFile}
-                onRename={renameLocalFile}
-                onFileUpload={handleFileUpload}
-              />
+              <Card className="h-full">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" />
+                    摘要文件库
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-3">
+                  <ScrollArea className="h-[calc(100vh-350px)]">
+                    {summaryFiles.length === 0 ? (
+                      <div className="text-center py-8 space-y-4">
+                        <div className="p-4 bg-muted rounded-full w-fit mx-auto">
+                          <FileText className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium mb-2">暂无摘要文件</h3>
+                          <p className="text-sm text-muted-foreground">
+                            在左侧创建或导入摘要文件
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {summaryFiles.map((file) => (
+                          <div
+                            key={file.id}
+                            className="p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="font-medium text-sm mb-1">
+                              {file.name}
+                            </div>
+                            <p className="text-xs text-muted-foreground mb-2">
+                              {new Date(file.createdAt).toLocaleDateString('zh-CN')}
+                            </p>
+                            <p className="text-xs text-muted-foreground line-clamp-3">
+                              {file.content.substring(0, 150)}...
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
             </div>
           )}
 
@@ -240,19 +314,19 @@ const SummaryLibrary = () => {
         <UniversalGenerationDialog
           isOpen={isGenerateDialogOpen}
           isGenerating={isGenerating}
-          generatedContent={generatedOutline}
-          onGenerate={generateOutline}
-          onClose={closeGenerateDialog}
-          onSaveContent={handleSaveOutline}
+          generatedContent={generatedContent}
+          onGenerate={handleGenerate}
+          onClose={() => setIsGenerateDialogOpen(false)}
+          onSaveContent={handleSaveContent}
           libraryType="summary"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
 
-        {/* 文件导入对话框 */}
-        <OutlineImportDialog
+        {/* 小说导入对话框 */}
+        <SummaryImportDialog
           open={importDialogOpen}
           onOpenChange={setImportDialogOpen}
-          onImport={handleImportRules}
+          onImport={handleImport}
         />
       </div>
     </V2Layout>
