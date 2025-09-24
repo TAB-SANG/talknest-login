@@ -4,21 +4,22 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { BookOpen, ChevronDown, ChevronRight, Download, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { BookOpen, ChevronDown, ChevronRight, Download, X, Upload, Plus, FileText } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 
-interface NovelChapter {
+interface ImportedFile {
   id: string;
-  title: string;
+  name: string;
   content: string;
+  size: number;
 }
 
 interface LocalNovel {
   id: string;
   title: string;
-  chapters: NovelChapter[];
-  collapsed: boolean;
 }
 
 interface SummaryImportDialogProps {
@@ -33,143 +34,139 @@ export const SummaryImportDialog: React.FC<SummaryImportDialogProps> = ({
   onImport
 }) => {
   const [novels, setNovels] = useState<LocalNovel[]>([]);
-  const [selectedChapters, setSelectedChapters] = useState<{novelId: string, chapterIds: string[]}[]>([]);
+  const [importedFiles, setImportedFiles] = useState<ImportedFile[]>([]);
+  const [selectedFiles, setSelectedFiles] = useState<string[]>([]);
+  const [selectedNovelId, setSelectedNovelId] = useState<string>('');
+  const [newNovelTitle, setNewNovelTitle] = useState('');
+  const [showCreateNovel, setShowCreateNovel] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // 加载小说数据
+  // 加载小说列表
   const loadNovels = () => {
-    setLoading(true);
     try {
       const stored = localStorage.getItem('novels');
       if (stored) {
         const novelsData: Novel[] = JSON.parse(stored);
         const localNovels: LocalNovel[] = novelsData.map(novel => ({
           id: novel.id,
-          title: novel.title,
-          chapters: novel.chapters.map(chapter => ({
-            id: chapter.id,
-            title: chapter.title,
-            content: chapter.content || ''
-          })),
-          collapsed: false
+          title: novel.title
         }));
         setNovels(localNovels);
       }
     } catch (error) {
       console.error('加载小说失败:', error);
       toast.error('加载小说失败');
-    } finally {
-      setLoading(false);
     }
   };
 
-  // 切换小说折叠状态
-  const toggleNovelCollapse = (novelId: string) => {
-    setNovels(prev => prev.map(novel => 
-      novel.id === novelId ? { ...novel, collapsed: !novel.collapsed } : novel
-    ));
-  };
+  // 处理文件选择
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files) return;
 
-  // 切换章节选择
-  const toggleChapterSelection = (novelId: string, chapterId: string) => {
-    setSelectedChapters(prev => {
-      const existingNovel = prev.find(item => item.novelId === novelId);
-      if (existingNovel) {
-        const isSelected = existingNovel.chapterIds.includes(chapterId);
-        if (isSelected) {
-          return prev.map(item => 
-            item.novelId === novelId 
-              ? { ...item, chapterIds: item.chapterIds.filter(id => id !== chapterId) }
-              : item
-          );
-        } else {
-          return prev.map(item => 
-            item.novelId === novelId 
-              ? { ...item, chapterIds: [...item.chapterIds, chapterId] }
-              : item
-          );
-        }
+    const newFiles: ImportedFile[] = [];
+    
+    Array.from(files).forEach((file) => {
+      if (file.type === 'text/plain' || file.name.endsWith('.txt')) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const content = e.target?.result as string;
+          const importedFile: ImportedFile = {
+            id: `file_${Date.now()}_${Math.random()}`,
+            name: file.name,
+            content: content,
+            size: file.size
+          };
+          newFiles.push(importedFile);
+          setImportedFiles(prev => [...prev, importedFile]);
+        };
+        reader.readAsText(file);
       } else {
-        return [...prev, { novelId, chapterIds: [chapterId] }];
+        toast.error(`文件 ${file.name} 不是txt格式，已跳过`);
       }
     });
   };
 
-  // 检查章节是否被选中
-  const isChapterSelected = (novelId: string, chapterId: string) => {
-    const novel = selectedChapters.find(item => item.novelId === novelId);
-    return novel?.chapterIds.includes(chapterId) || false;
+  // 切换文件选择
+  const toggleFileSelection = (fileId: string) => {
+    setSelectedFiles(prev => 
+      prev.includes(fileId) 
+        ? prev.filter(id => id !== fileId)
+        : [...prev, fileId]
+    );
   };
 
-  // 获取选中的章节总数
-  const getTotalSelectedChapters = () => {
-    return selectedChapters.reduce((sum, novel) => sum + novel.chapterIds.length, 0);
-  };
+  // 创建新小说
+  const handleCreateNovel = () => {
+    if (!newNovelTitle.trim()) {
+      toast.error('请输入小说标题');
+      return;
+    }
 
-  // 获取选中的小说数
-  const getTotalSelectedNovels = () => {
-    return selectedChapters.filter(item => item.chapterIds.length > 0).length;
+    const newNovelId = `novel_${Date.now()}`;
+    const newNovel: LocalNovel = {
+      id: newNovelId,
+      title: newNovelTitle.trim()
+    };
+
+    setNovels(prev => [...prev, newNovel]);
+    setSelectedNovelId(newNovelId);
+    setNewNovelTitle('');
+    setShowCreateNovel(false);
+    toast.success('小说创建成功');
   };
 
   // 处理导入
   const handleImport = () => {
-    const totalSelected = getTotalSelectedChapters();
-    if (totalSelected === 0) {
-      toast.error('请选择要导入的章节');
+    if (selectedFiles.length === 0) {
+      toast.error('请选择要导入的文件');
+      return;
+    }
+
+    if (!selectedNovelId) {
+      toast.error('请选择归属小说');
+      return;
+    }
+
+    const targetNovel = novels.find(n => n.id === selectedNovelId);
+    if (!targetNovel) {
+      toast.error('选择的小说不存在');
       return;
     }
 
     // 构建导入内容
-    let importContent = '';
+    let importContent = `《${targetNovel.title}》\n\n`;
     let sourceNotes: string[] = [];
     
-    selectedChapters.forEach(item => {
-      const novel = novels.find(n => n.id === item.novelId);
-      if (!novel) return;
-      
-      const selectedChaptersList = item.chapterIds.map(chId => {
-        const chapter = novel.chapters.find(ch => ch.id === chId);
-        return chapter;
-      }).filter(Boolean);
-      
-      if (selectedChaptersList.length > 0) {
-        importContent += `《${novel.title}》\n\n`;
-        selectedChaptersList.forEach((chapter, index) => {
-          const chapterIndex = novel.chapters.findIndex(ch => ch.id === chapter!.id);
-          importContent += `第${chapterIndex + 1}章 ${chapter!.title}\n\n${chapter!.content}\n\n`;
-        });
-        importContent += '\n---\n\n';
-        
-        // 构建源注释
-        const chapterNumbers = item.chapterIds.map(chId => {
-          const chapterIndex = novel.chapters.findIndex(ch => ch.id === chId);
-          return chapterIndex + 1;
-        }).sort((a, b) => a - b);
-        
-        const rangeText = chapterNumbers.length > 1 
-          ? `${chapterNumbers[0]}-${chapterNumbers[chapterNumbers.length - 1]}章`
-          : `${chapterNumbers[0]}章`;
-        
-        sourceNotes.push(`《${novel.title}》${rangeText}`);
+    selectedFiles.forEach((fileId) => {
+      const file = importedFiles.find(f => f.id === fileId);
+      if (file) {
+        importContent += `${file.name}\n\n${file.content}\n\n---\n\n`;
+        sourceNotes.push(file.name);
       }
     });
 
     const sourceNote = sourceNotes.join(' + ');
     
-    onImport(importContent.trim(), `来源：${sourceNote}`);
+    onImport(importContent.trim(), `来源：《${targetNovel.title}》- ${sourceNote}`);
     toast.success('导入成功');
     onOpenChange(false);
   };
 
-  // 清空选择
-  const clearSelection = () => {
-    setSelectedChapters([]);
+  // 清空文件
+  const clearFiles = () => {
+    setImportedFiles([]);
+    setSelectedFiles([]);
   };
 
   useEffect(() => {
     if (open) {
       loadNovels();
-      setSelectedChapters([]);
+      setImportedFiles([]);
+      setSelectedFiles([]);
+      setSelectedNovelId('');
+      setNewNovelTitle('');
+      setShowCreateNovel(false);
     }
   }, [open]);
 
@@ -178,127 +175,146 @@ export const SummaryImportDialog: React.FC<SummaryImportDialogProps> = ({
       <DialogContent className="max-w-4xl max-h-[80vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <BookOpen className="w-5 h-5" />
-            从小说库导入
+            <Upload className="w-5 h-5" />
+            导入本地文件
           </DialogTitle>
         </DialogHeader>
 
-        {/* 选择状态和操作 */}
-        <div className="flex items-center justify-between mb-4">
+        {/* 文件选择区域 */}
+        <div className="space-y-4">
+          <div>
+            <Label htmlFor="file-input" className="text-sm font-medium">
+              选择TXT文件
+            </Label>
+            <Input
+              id="file-input"
+              type="file"
+              accept=".txt,text/plain"
+              multiple
+              onChange={handleFileSelect}
+              className="mt-1"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              支持多个txt文件，文件将作为所选小说的章节导入
+            </p>
+          </div>
+
+          {/* 已选择文件列表 */}
+          {importedFiles.length > 0 && (
+            <div className="border rounded-lg p-3">
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-sm font-medium">已选择文件</Label>
+                <Button variant="outline" size="sm" onClick={clearFiles}>
+                  <X className="w-4 h-4 mr-1" />
+                  清空
+                </Button>
+              </div>
+              <div className="space-y-2 max-h-32 overflow-y-auto">
+                {importedFiles.map((file) => (
+                  <div
+                    key={file.id}
+                    className={`flex items-center gap-3 p-2 rounded border transition-colors cursor-pointer ${
+                      selectedFiles.includes(file.id)
+                        ? 'border-primary bg-primary/5'
+                        : 'border-muted hover:bg-muted/50'
+                    }`}
+                    onClick={() => toggleFileSelection(file.id)}
+                  >
+                    <Checkbox
+                      checked={selectedFiles.includes(file.id)}
+                      onChange={() => {}}
+                      className="pointer-events-none"
+                    />
+                    <FileText className="w-4 h-4 text-primary" />
+                    <div className="flex-1">
+                      <div className="text-sm font-medium">{file.name}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {(file.size / 1024).toFixed(1)} KB
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 选择归属小说 */}
+          {importedFiles.length > 0 && (
+            <div className="space-y-3">
+              <Label className="text-sm font-medium">选择归属小说</Label>
+              <div className="flex gap-2">
+                <div className="flex-1">
+                  <select
+                    value={selectedNovelId}
+                    onChange={(e) => setSelectedNovelId(e.target.value)}
+                    className="w-full p-2 border rounded-md text-sm"
+                  >
+                    <option value="">请选择小说</option>
+                    {novels.map((novel) => (
+                      <option key={novel.id} value={novel.id}>
+                        {novel.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowCreateNovel(!showCreateNovel)}
+                  className="gap-2"
+                >
+                  <Plus className="w-4 h-4" />
+                  新建小说
+                </Button>
+              </div>
+
+              {/* 新建小说表单 */}
+              {showCreateNovel && (
+                <div className="flex gap-2 mt-2">
+                  <Input
+                    placeholder="输入新小说标题"
+                    value={newNovelTitle}
+                    onChange={(e) => setNewNovelTitle(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button onClick={handleCreateNovel} size="sm">
+                    创建
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => setShowCreateNovel(false)}
+                  >
+                    取消
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 底部操作按钮 */}
+        <div className="flex items-center justify-between pt-4 border-t">
           <div className="flex items-center gap-2">
-            {getTotalSelectedChapters() > 0 && (
+            {selectedFiles.length > 0 && (
               <Badge variant="secondary">
-                已选择 {getTotalSelectedChapters()} 章节 ({getTotalSelectedNovels()} 小说)
+                已选择 {selectedFiles.length} 个文件
               </Badge>
             )}
           </div>
           <div className="flex gap-2">
-            {getTotalSelectedChapters() > 0 && (
-              <Button variant="outline" size="sm" onClick={clearSelection}>
-                <X className="w-4 h-4 mr-1" />
-                清空选择
-              </Button>
-            )}
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              取消
+            </Button>
             <Button 
               onClick={handleImport}
-              disabled={getTotalSelectedChapters() === 0}
+              disabled={selectedFiles.length === 0 || !selectedNovelId}
               className="gap-2"
             >
               <Download className="w-4 h-4" />
-              导入选中内容
+              导入文件
             </Button>
           </div>
         </div>
-
-        {/* 小说列表 */}
-        <ScrollArea className="flex-1">
-          {loading ? (
-            <div className="text-center py-8 text-muted-foreground">
-              加载中...
-            </div>
-          ) : novels.length === 0 ? (
-            <div className="text-center py-8 space-y-4">
-              <BookOpen className="w-12 h-12 text-muted-foreground mx-auto" />
-              <div>
-                <h3 className="font-medium mb-2">暂无小说</h3>
-                <p className="text-sm text-muted-foreground">
-                  请先在小说库中创建小说和章节
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {novels.map((novel) => (
-                <div key={novel.id} className="border rounded-lg p-3">
-                  {/* 小说标题行 */}
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2 flex-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => toggleNovelCollapse(novel.id)}
-                        className="p-1 h-6 w-6"
-                      >
-                        {novel.collapsed ? (
-                          <ChevronRight className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
-                      </Button>
-                      <BookOpen className="w-4 h-4 text-primary" />
-                      <span className="font-medium text-sm">{novel.title}</span>
-                      <Badge variant="outline" className="text-xs">
-                        {novel.chapters.length} 章节
-                      </Badge>
-                    </div>
-                  </div>
-                  
-                  {/* 章节列表 */}
-                  {!novel.collapsed && (
-                    <div className="space-y-1 ml-6">
-                      {novel.chapters.length === 0 ? (
-                        <div className="text-center py-4">
-                          <p className="text-sm text-muted-foreground">暂无章节</p>
-                        </div>
-                      ) : (
-                        novel.chapters.map((chapter, index) => (
-                          <div
-                            key={chapter.id}
-                            className={`flex items-center gap-3 p-2 rounded border-l-2 transition-colors cursor-pointer ${
-                              isChapterSelected(novel.id, chapter.id)
-                                ? 'border-l-primary bg-primary/5'
-                                : 'border-l-muted hover:bg-muted/50'
-                            }`}
-                            onClick={() => toggleChapterSelection(novel.id, chapter.id)}
-                          >
-                            <Checkbox
-                              checked={isChapterSelected(novel.id, chapter.id)}
-                              onChange={() => {}}
-                              className="pointer-events-none"
-                            />
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2">
-                                <span className="text-xs text-muted-foreground">
-                                  第{index + 1}章
-                                </span>
-                                <span className="text-sm font-medium">
-                                  {chapter.title}
-                                </span>
-                                <Badge variant="secondary" className="text-xs">
-                                  {chapter.content.length}字
-                                </Badge>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
       </DialogContent>
     </Dialog>
   );
