@@ -1,3 +1,12 @@
+export interface OriginalMaterialFile {
+  id: string;
+  name: string;
+  content: string;
+  chapterName: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface MaterialFile {
   id: string;
   name: string;
@@ -7,12 +16,69 @@ export interface MaterialFile {
 }
 
 export class MaterialService {
-  private static readonly STORAGE_KEY = 'material_files';
+  private static readonly ORIGINAL_STORAGE_KEY = 'original_material_files';
+  private static readonly MATERIAL_STORAGE_KEY = 'material_files';
   private static readonly MAX_FILES = 50;
 
+  // 原文件（素材）管理
+  static getAllOriginalFiles(): OriginalMaterialFile[] {
+    try {
+      const stored = localStorage.getItem(this.ORIGINAL_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch (error) {
+      console.error('获取原素材文件失败:', error);
+      return [];
+    }
+  }
+
+  static saveOriginalFile(name: string, content: string, chapterName: string): OriginalMaterialFile | null {
+    try {
+      const files = this.getAllOriginalFiles();
+      
+      if (files.length >= this.MAX_FILES) {
+        throw new Error(`原素材文件数量不能超过 ${this.MAX_FILES} 个`);
+      }
+
+      const newFile: OriginalMaterialFile = {
+        id: `original_material_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        name,
+        content,
+        chapterName,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+
+      const updatedFiles = [...files, newFile];
+      localStorage.setItem(this.ORIGINAL_STORAGE_KEY, JSON.stringify(updatedFiles));
+      
+      return newFile;
+    } catch (error) {
+      console.error('保存原素材文件失败:', error);
+      throw error;
+    }
+  }
+
+  static deleteOriginalFile(id: string): boolean {
+    try {
+      const files = this.getAllOriginalFiles();
+      const updatedFiles = files.filter(file => file.id !== id);
+      
+      if (updatedFiles.length === files.length) {
+        return false;
+      }
+
+      localStorage.setItem(this.ORIGINAL_STORAGE_KEY, JSON.stringify(updatedFiles));
+      return true;
+    } catch (error) {
+      console.error('删除原素材文件失败:', error);
+      return false;
+    }
+  }
+
+  // 素材文件库管理
   static getAllFiles(): MaterialFile[] {
     try {
-      const stored = localStorage.getItem(this.STORAGE_KEY);
+      const stored = localStorage.getItem(this.MATERIAL_STORAGE_KEY);
       return stored ? JSON.parse(stored) : [];
     } catch (error) {
       console.error('获取素材文件失败:', error);
@@ -37,7 +103,7 @@ export class MaterialService {
       };
 
       const updatedFiles = [...files, newFile];
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedFiles));
+      localStorage.setItem(this.MATERIAL_STORAGE_KEY, JSON.stringify(updatedFiles));
       
       return newFile;
     } catch (error) {
@@ -57,7 +123,7 @@ export class MaterialService {
 
       files[fileIndex].content = content;
       files[fileIndex].updatedAt = new Date().toISOString();
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(files));
+      localStorage.setItem(this.MATERIAL_STORAGE_KEY, JSON.stringify(files));
       return true;
     } catch (error) {
       console.error('更新素材文件失败:', error);
@@ -74,7 +140,7 @@ export class MaterialService {
         return false;
       }
 
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedFiles));
+      localStorage.setItem(this.MATERIAL_STORAGE_KEY, JSON.stringify(updatedFiles));
       return true;
     } catch (error) {
       console.error('删除素材文件失败:', error);
@@ -88,6 +154,16 @@ export class MaterialService {
       return files.find(file => file.id === id) || null;
     } catch (error) {
       console.error('获取素材文件失败:', error);
+      return null;
+    }
+  }
+
+  static getOriginalFileById(id: string): OriginalMaterialFile | null {
+    try {
+      const files = this.getAllOriginalFiles();
+      return files.find(file => file.id === id) || null;
+    } catch (error) {
+      console.error('获取原素材文件失败:', error);
       return null;
     }
   }
