@@ -32,14 +32,90 @@ const SummaryLibrary = () => {
   };
 
   // AI生成处理
-  const handleGenerate = async (prompt: string) => {
+  const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
     setIsGenerating(true);
     try {
-      // 模拟AI生成
+      // 提取小说和章节信息
+      let novelInfo = '';
+      let chapterInfo: string[] = [];
+      
+      if (contexts && contexts.length > 0) {
+        const novelContexts = contexts.filter(ctx => ctx.type === 'novel');
+        const chapterContexts = contexts.filter(ctx => ctx.type === 'chapter');
+        
+        if (novelContexts.length > 0) {
+          const novel = novelContexts[0];
+          novelInfo = novel.name;
+        }
+        
+        if (chapterContexts.length > 0) {
+          chapterInfo = chapterContexts.map(chapter => chapter.name);
+        }
+      }
+
+      // 暂时使用模拟生成，可以后续替换为真实的AI调用
       await new Promise(resolve => setTimeout(resolve, 2000));
-      setGeneratedContent('这里是AI生成的摘要内容...');
+      
+      // 生成摘要标题
+      let generatedTitle = '摘要';
+      if (novelInfo && chapterInfo.length > 0) {
+        const chapterNumbers = chapterInfo.map(name => {
+          const match = name.match(/第(\d+)章|第(\d+)话|(\d+)/);
+          return match ? (match[1] || match[2] || match[3]) : name;
+        });
+        if (chapterNumbers.length === 1) {
+          generatedTitle = `《${novelInfo}》第${chapterNumbers[0]}章摘要`;
+        } else if (chapterNumbers.length > 1) {
+          const firstChapter = Math.min(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
+          const lastChapter = Math.max(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
+          generatedTitle = `《${novelInfo}》第${firstChapter}-第${lastChapter}章摘要`;
+        }
+      } else if (novelInfo) {
+        generatedTitle = `《${novelInfo}》摘要`;
+      }
+      
+      // 生成带标题的内容
+      let generatedContentWithTitle = `# ${generatedTitle}\n\n`;
+      if (novelInfo || chapterInfo.length > 0) {
+        generatedContentWithTitle += '## 摘要信息\n';
+        if (novelInfo) {
+          generatedContentWithTitle += `- **小说名称：** ${novelInfo}\n`;
+        }
+        if (chapterInfo.length > 0) {
+          const chapterNumbers = chapterInfo.map(name => {
+            const match = name.match(/第(\d+)章|第(\d+)话|(\d+)/);
+            return match ? (match[1] || match[2] || match[3]) : name;
+          });
+          if (chapterNumbers.length === 1) {
+            generatedContentWithTitle += `- **本次生成为：** ${novelInfo}第${chapterNumbers[0]}章\n`;
+          } else if (chapterNumbers.length > 1) {
+            const firstChapter = Math.min(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
+            const lastChapter = Math.max(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
+            generatedContentWithTitle += `- **本次生成为：** ${novelInfo}第${firstChapter}-第${lastChapter}章\n`;
+          }
+        }
+        generatedContentWithTitle += '\n';
+      }
+      
+      generatedContentWithTitle += '## 内容摘要\n\n根据选择的章节内容，本摘要包含以下要点：\n\n';
+      generatedContentWithTitle += '### 主要情节\n\n- 主要事件1：故事发展的关键转折点\n- 主要事件2：角色之间的重要互动\n- 主要事件3：情节推进的核心冲突\n\n';
+      generatedContentWithTitle += '### 关键信息\n\n- 重要设定：世界观或背景设定的关键信息\n- 角色发展：主要角色的成长变化\n- 伏笔线索：为后续情节埋下的重要线索\n\n';
+      generatedContentWithTitle += '### 章节总结\n\n';
+      if (chapterInfo.length > 0) {
+        generatedContentWithTitle += `本次摘要涵盖了${novelInfo || '小说'}的相关章节内容，`;
+        if (chapterInfo.length === 1) {
+          generatedContentWithTitle += `重点总结了第${chapterInfo[0]}的核心内容。`;
+        } else {
+          generatedContentWithTitle += `总结了多个章节的主要内容脉络。`;
+        }
+      } else {
+        generatedContentWithTitle += '本摘要提供了内容的整体概览和关键要点。';
+      }
+      
+      setGeneratedContent(generatedContentWithTitle);
     } catch (error) {
-      toast.error('生成失败');
+      console.error('生成失败:', error);
+      toast.error('生成失败：' + error.message);
     } finally {
       setIsGenerating(false);
     }
@@ -48,7 +124,16 @@ const SummaryLibrary = () => {
   // 保存生成的摘要
   const handleSaveContent = async (title: string, content: string) => {
     try {
-      const savedFile = SummaryService.saveFile(title, content);
+      // 如果用户没有修改标题，尝试从内容中提取标题
+      let finalTitle = title;
+      if (title === '摘要' || !title.trim()) {
+        const titleMatch = content.match(/^#\s+(.+)$/m);
+        if (titleMatch) {
+          finalTitle = titleMatch[1];
+        }
+      }
+      
+      const savedFile = SummaryService.saveFile(finalTitle, content);
       if (savedFile) {
         loadSummaryFiles();
         toast.success('保存成功');

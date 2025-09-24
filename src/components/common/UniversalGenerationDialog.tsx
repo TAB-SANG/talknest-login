@@ -92,7 +92,7 @@ const getDialogConfig = (libraryType: LibraryType) => {
       generateButtonText: '生成摘要',
       saveButtonText: '保存摘要',
       titlePlaceholder: '请输入摘要名称（必填）',
-      promptPlaceholder: '描述你希望生成的摘要类型、内容和要求...',
+      promptPlaceholder: '请选择要总结的小说和章节，然后描述摘要的风格和要求...',
       requirementLabel: '摘要要求',
       resultLabel: '生成的摘要',
       saveSuccessMessage: '摘要保存成功',
