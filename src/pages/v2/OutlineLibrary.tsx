@@ -12,9 +12,15 @@ import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { OutlineFileService } from '@/services/OutlineFileService';
+import { supabase } from '@/integrations/supabase/client';
+import { useSettings } from '@/contexts/SettingsContext';
+import { OutlineFile } from '@/types/outline';
+import { Trash2 } from 'lucide-react';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [editingRule, setEditingRule] = useState<SimpleRule | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
@@ -22,6 +28,7 @@ const OutlineLibrary = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
+  const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
 
   const {
     rules,
@@ -33,6 +40,17 @@ const OutlineLibrary = () => {
     toggleRuleSelection,
     clearSelectedRules
   } = useSimpleOutlineRules();
+
+  // 加载大纲文件
+  const loadOutlineFiles = () => {
+    const files = OutlineFileService.getAllOutlineTextFiles();
+    setOutlineFiles(files);
+  };
+
+  // 初始加载
+  React.useEffect(() => {
+    loadOutlineFiles();
+  }, []);
 
   // 添加规则处理
   const handleAddRule = () => {
@@ -73,16 +91,94 @@ const OutlineLibrary = () => {
 
   // AI生成大纲
   const generateOutline = async (customPrompt: string, contexts: any[]) => {
+    if (!customPrompt.trim()) {
+      toast.warning('请输入大纲要求');
+      return;
+    }
+
     setIsGenerating(true);
+    
     try {
-      // 这里调用AI生成API
-      // 暂时模拟生成
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setGeneratedOutline('生成的大纲内容...');
-      toast.success('大纲生成成功');
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
+      
+      // 构建上下文内容
+      let contextContent = '';
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
+      }
+
+      console.log("调用大纲AI函数，URL:", apiUrl);
+
+      // 获取认证令牌
+      let authToken = null;
+      try {
+        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        if (tokenStr) {
+          const tokenData = JSON.parse(tokenStr);
+          authToken = tokenData.access_token;
+        }
+      } catch (tokenError) {
+        console.error("获取认证令牌失败:", tokenError);
+      }
+
+      const headers = new Headers();
+      headers.append('Content-Type', 'application/json');
+      if (authToken) {
+        headers.append('Authorization', `Bearer ${authToken}`);
+      }
+
+      // 发送请求到边缘函数
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt: customPrompt,
+          contexts: contextContent,
+          userId: user?.id,
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = '生成大纲失败';
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+        } catch (e) {
+          errorMessage = errorText || errorMessage;
+        }
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      const outline = data.content || '';
+      
+      setGeneratedOutline(outline);
+      
+      if (outline) {
+        toast.success('大纲生成成功');
+        
+        // 触发token更新
+        const event = new CustomEvent('ai-operation-complete');
+        window.dispatchEvent(event);
+        
+        // 自动切换到结果标签页
+        setTimeout(() => {
+          const switchTabEvent = new CustomEvent('outline-generation-complete', {
+            detail: { outline }
+          });
+          window.dispatchEvent(switchTabEvent);
+        }, 100);
+      } else {
+        toast.warning('大纲生成完成，但内容为空');
+      }
     } catch (error) {
       console.error('生成大纲失败:', error);
-      toast.error('生成大纲失败');
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      toast.error(`生成大纲失败: ${errorMessage}`);
     } finally {
       setIsGenerating(false);
     }
@@ -91,13 +187,32 @@ const OutlineLibrary = () => {
   // 保存生成的大纲
   const handleSaveOutline = async (title: string, content: string) => {
     try {
-      // 这里保存大纲到文件
-      toast.success('大纲保存成功');
-      return true;
+      const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
+      if (savedFile) {
+        toast.success('大纲保存成功');
+        loadOutlineFiles(); // 重新加载文件列表
+        setIsGenerateDialogOpen(false);
+        setGeneratedOutline('');
+        return true;
+      } else {
+        toast.error('保存大纲失败');
+        return false;
+      }
     } catch (error) {
       console.error('保存大纲失败:', error);
       toast.error('保存大纲失败');
       return false;
+    }
+  };
+
+  // 删除大纲文件
+  const handleDeleteOutlineFile = (fileId: string) => {
+    const success = OutlineFileService.deleteFile(fileId);
+    if (success) {
+      toast.success('删除大纲文件成功');
+      loadOutlineFiles();
+    } else {
+      toast.error('删除大纲文件失败');
     }
   };
 
@@ -234,10 +349,53 @@ const OutlineLibrary = () => {
                     大纲文件库
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="text-center py-8 text-muted-foreground">
-                    大纲文件功能开发中...
-                  </div>
+                <CardContent className="px-3">
+                  <ScrollArea className="h-[calc(100vh-350px)]">
+                    {outlineFiles.length === 0 ? (
+                      <div className="text-center py-8 space-y-4">
+                        <div className="p-4 bg-muted rounded-full w-fit mx-auto">
+                          <FileText className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium mb-2">暂无大纲文件</h3>
+                          <p className="text-sm text-muted-foreground">
+                            使用AI生成大纲后，将自动保存到这里
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {outlineFiles.map((file) => (
+                          <Card key={file.id} className="p-4 hover:shadow-md transition-shadow">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <FileText className="w-4 h-4 text-primary flex-shrink-0" />
+                                  <h4 className="font-medium truncate">{file.name}</h4>
+                                </div>
+                                <p className="text-sm text-muted-foreground line-clamp-2">
+                                  {file.outlineContent?.substring(0, 100)}...
+                                </p>
+                                <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                                  <span>{new Date(file.createdAt).toLocaleString('zh-CN')}</span>
+                                  <span>·</span>
+                                  <span>{file.outlineContent?.length || 0} 字</span>
+                                </div>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteOutlineFile(file.id)}
+                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
                 </CardContent>
               </Card>
             </div>
