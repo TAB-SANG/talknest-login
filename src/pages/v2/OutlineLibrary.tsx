@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload, Edit } from 'lucide-react';
 import { useSimpleOutlineRules } from '@/hooks/simple-rule/useSimpleOutlineRules';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
@@ -17,6 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useSettings } from '@/contexts/SettingsContext';
 import { OutlineFile } from '@/types/outline';
 import { Trash2 } from 'lucide-react';
+import { ContentViewEditDialog } from '@/components/v2/novel/ContentViewEditDialog';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
@@ -29,6 +30,8 @@ const OutlineLibrary = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
+  const [editingOutlineFile, setEditingOutlineFile] = useState<OutlineFile | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   const {
     rules,
@@ -222,6 +225,32 @@ const OutlineLibrary = () => {
     setGeneratedOutline('');
   };
 
+  // 打开编辑对话框
+  const handleEditOutlineFile = (file: OutlineFile) => {
+    setEditingOutlineFile(file);
+    setIsEditDialogOpen(true);
+  };
+
+  // 保存编辑后的大纲
+  const handleSaveEditedOutline = async (content: string) => {
+    if (!editingOutlineFile) return;
+    
+    try {
+      const success = OutlineFileService.updateOutlineContent(editingOutlineFile.id, content);
+      if (success) {
+        toast.success('大纲更新成功');
+        loadOutlineFiles();
+        setIsEditDialogOpen(false);
+        setEditingOutlineFile(null);
+      } else {
+        toast.error('大纲更新失败');
+      }
+    } catch (error) {
+      console.error('保存大纲失败:', error);
+      toast.error('保存大纲失败');
+    }
+  };
+
   return (
     <V2Layout>
       <div className="space-y-6">
@@ -382,14 +411,24 @@ const OutlineLibrary = () => {
                                   <span>{file.outlineContent?.length || 0} 字</span>
                                 </div>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteOutlineFile(file.id)}
-                                className="h-8 w-8 p-0 text-destructive hover:text-destructive"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditOutlineFile(file)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteOutlineFile(file.id)}
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
                           </Card>
                         ))}
@@ -438,6 +477,16 @@ const OutlineLibrary = () => {
           onSaveContent={handleSaveOutline}
           libraryType="outline"
           availableContextTypes={['outline-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+        />
+
+        {/* 编辑大纲对话框 */}
+        <ContentViewEditDialog
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+          content={editingOutlineFile?.outlineContent || ''}
+          title={editingOutlineFile?.name || ''}
+          libraryType="outline"
+          onSave={handleSaveEditedOutline}
         />
       </div>
     </V2Layout>
