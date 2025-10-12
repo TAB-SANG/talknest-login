@@ -1,23 +1,28 @@
 import React, { useState } from 'react';
-import { Upload, MoreVertical, Edit, Image, Info } from 'lucide-react';
+import { Upload, MoreVertical, Edit, Image, Info, Trash2 } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import NovelEditDialog from './NovelEditDialog';
+import DeleteNovelDialog from './DeleteNovelDialog';
+
 interface NovelCardProps {
   novel: Novel;
   onClick: (novel: Novel) => void;
   onUpdate?: (novel: Novel) => void;
+  onDelete?: (novel: Novel) => void;
 }
 const NovelCard = ({
   novel,
   onClick,
-  onUpdate
+  onUpdate,
+  onDelete
 }: NovelCardProps) => {
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const handleClick = () => {
     console.log('NovelCard clicked, novel:', novel.title, novel.id);
     onClick(novel);
@@ -63,6 +68,14 @@ const NovelCard = ({
   const handleNovelUpdate = (updatedNovel: Novel) => {
     onUpdate?.(updatedNovel);
     setShowEditDialog(false);
+  };
+
+  const handleDelete = () => {
+    setShowDeleteDialog(true);
+  };
+
+  const handleConfirmDelete = () => {
+    onDelete?.(novel);
   };
 
   // 组件加载时从本地存储读取封面
@@ -117,6 +130,16 @@ const NovelCard = ({
                 <Image className="h-4 w-4 mr-2" />
                 更换封面
               </DropdownMenuItem>
+              <DropdownMenuItem 
+                onClick={e => {
+                  e.stopPropagation();
+                  handleDelete();
+                }}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="h-4 w-4 mr-2" />
+                删除小说
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -165,6 +188,14 @@ const NovelCard = ({
 
       {/* 编辑对话框 */}
       <NovelEditDialog novel={novel} isOpen={showEditDialog} onOpenChange={setShowEditDialog} onUpdate={handleNovelUpdate} />
+      
+      {/* 删除确认对话框 */}
+      <DeleteNovelDialog 
+        novel={novel} 
+        isOpen={showDeleteDialog} 
+        onOpenChange={setShowDeleteDialog} 
+        onConfirm={handleConfirmDelete} 
+      />
     </div>;
 };
 export default NovelCard;

@@ -13,7 +13,8 @@ const NovelLibrary = () => {
     novels,
     createNovel,
     importNovels,
-    setNovels
+    setNovels,
+    deleteNovel
   } = useNovel();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -28,6 +29,10 @@ const NovelLibrary = () => {
   const handleNovelUpdate = (updatedNovel: Novel) => {
     const updatedNovels = novels.map(novel => novel.id === updatedNovel.id ? updatedNovel : novel);
     setNovels(updatedNovels);
+  };
+
+  const handleNovelDelete = async (novel: Novel) => {
+    await deleteNovel(novel.id);
   };
   return <V2Layout>
       <div className="space-y-6">
@@ -57,7 +62,7 @@ const NovelLibrary = () => {
                 <p className="text-sm">点击"新建作品"开始创作您的第一部小说</p>
               </div>
             </div> : <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard key={novel.id} novel={novel} onClick={novel => navigate(`/v2/novels/${novel.id}`)} onUpdate={handleNovelUpdate} />)}
+              {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard key={novel.id} novel={novel} onClick={novel => navigate(`/v2/novels/${novel.id}`)} onUpdate={handleNovelUpdate} onDelete={handleNovelDelete} />)}
             </div>}
         </div>
 
