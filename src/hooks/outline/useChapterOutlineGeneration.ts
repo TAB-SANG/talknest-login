@@ -1,106 +1,120 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { ChapterOutline, ChapterOutlineFile } from '@/types/outline';
+import { ChapterOutlineService } from '@/services/ChapterOutlineService';
 
 export function useChapterOutlineGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedOutline, setGeneratedOutline] = useState('');
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [currentFile, setCurrentFile] = useState<ChapterOutlineFile>({
+    id: '',
+    name: '',
+    chapters: [],
+    totalChapters: 0,
+    currentBatch: 0,
+    createdAt: '',
+    updatedAt: ''
+  });
+  const [generatedChapters, setGeneratedChapters] = useState<ChapterOutline[]>([]);
   const { user } = useAuth();
 
-  const triggerAIComplete = () => {
-    window.dispatchEvent(new CustomEvent('ai-operation-complete'));
+  const openDialog = (sourceOutline: string, sourceOutlineName: string) => {
+    const newFile: ChapterOutlineFile = {
+      id: `temp_${Date.now()}`,
+      name: `${sourceOutlineName}_章纲`,
+      sourceOutlineName: sourceOutlineName,
+      chapters: [],
+      totalChapters: 0,
+      currentBatch: 0,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      textContent: sourceOutline
+    };
+    setCurrentFile(newFile);
+    setGeneratedChapters([]);
+    setIsDialogOpen(true);
   };
 
-  const openGenerateDialog = () => {
-    setIsGenerateDialogOpen(true);
-    setGeneratedOutline('');
-  };
-
-  const generateOutline = async (customPrompt: string, contexts: any[]) => {
+  const generateChapters = async (sourceOutline: string, continueBatch = false) => {
     setIsGenerating(true);
-    
     try {
-      // 构建 prompt - 直接使用用户输入的提示词
-      let fullPrompt = customPrompt;
-
-      // 添加上下文
-      const contextsData = contexts.map(ctx => ({
-        type: ctx.type,
-        content: ctx.content,
-        name: ctx.name
-      }));
-
-      console.log('开始生成章纲:', {
-        prompt: fullPrompt,
-        contexts: contextsData,
-        userId: user?.id
-      });
-
-      // 调用 Supabase Edge Function
-      const { data, error } = await supabase.functions.invoke('zhanggang_ai', {
-        body: {
-          prompt: fullPrompt,
-          contexts: contextsData,
-          userId: user?.id
-        }
-      });
-
-      if (error) {
-        console.error('章纲生成失败:', error);
-        toast.error(`生成章纲失败: ${error.message}`);
-        setIsGenerating(false);
-        return;
-      }
-
-      if (!data || !data.content) {
-        console.error('API 返回数据为空');
-        toast.error('生成章纲失败: 返回数据为空');
-        setIsGenerating(false);
-        return;
-      }
-
-      console.log('章纲生成成功');
-      setGeneratedOutline(data.content);
-      toast.success('章纲生成成功');
-      
-      // 触发AI完成事件
-      triggerAIComplete();
-      
-      // 派发章纲生成完成事件
-      window.dispatchEvent(new CustomEvent('chapter-outline-generation-complete', {
-        detail: { content: data.content }
-      }));
-      
-    } catch (error: any) {
-      console.error('生成章纲失败:', error);
-      
-      // 更详细的错误信息
-      let errorMessage = '生成章纲时发生错误';
-      if (error.message) {
-        errorMessage += `: ${error.message}`;
-      }
-      
-      toast.error(errorMessage);
+      // Simulate chapter generation
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      const newChapter: ChapterOutline = {
+        id: `chapter_${Date.now()}`,
+        title: `第${generatedChapters.length + 1}章`,
+        content: '章节内容...',
+        chapterNumber: generatedChapters.length + 1,
+        createdAt: new Date().toISOString()
+      };
+      setGeneratedChapters([...generatedChapters, newChapter]);
+      toast.success('章节生成成功');
+    } catch (error) {
+      console.error('生成章节失败:', error);
+      toast.error('生成章节失败');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const closeGenerateDialog = () => {
-    setIsGenerateDialogOpen(false);
-    setGeneratedOutline('');
+  const continueGeneration = async () => {
+    if (!currentFile.textContent) return;
+    await generateChapters(currentFile.textContent, true);
+  };
+
+  const closeDialog = () => {
+    setIsDialogOpen(false);
+    setGeneratedChapters([]);
+    setCurrentFile({
+      id: '',
+      name: '',
+      chapters: [],
+      totalChapters: 0,
+      currentBatch: 0,
+      createdAt: '',
+      updatedAt: ''
+    });
+  };
+
+  const saveChapterFile = async (fileName: string) => {
+    try {
+      // 保存文件
+      const savedFile = ChapterOutlineService.saveFile(
+        fileName,
+        currentFile.sourceOutlineId,
+        currentFile.sourceOutlineName
+      );
+      
+      if (!savedFile) {
+        toast.error('保存章纲文件失败');
+        return false;
+      }
+      
+      // 添加章节到文件
+      if (generatedChapters.length > 0) {
+        ChapterOutlineService.addChaptersToFile(savedFile.id, generatedChapters);
+      }
+      
+      toast.success('章纲文件保存成功');
+      closeDialog();
+      return true;
+    } catch (error) {
+      console.error('保存章纲文件失败:', error);
+      toast.error('保存章纲文件失败');
+      return false;
+    }
   };
 
   return {
     isGenerating,
-    isGenerateDialogOpen,
-    generatedOutline,
-    openGenerateDialog,
-    generateOutline,
-    closeGenerateDialog,
-    setIsGenerateDialogOpen,
-    setGeneratedOutline,
+    isDialogOpen,
+    currentFile,
+    generatedChapters,
+    openDialog,
+    generateChapters,
+    continueGeneration,
+    closeDialog,
+    saveChapterFile
   };
 }
