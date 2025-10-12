@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+
+export function useSimpleChapterOutlineGeneration() {
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [generatedOutline, setGeneratedOutline] = useState('');
+  const { user } = useAuth();
+
+  const triggerAIComplete = () => {
+    window.dispatchEvent(new CustomEvent('ai-operation-complete'));
+  };
+
+  const openGenerateDialog = () => {
+    setIsGenerateDialogOpen(true);
+    setGeneratedOutline('');
+  };
+
+  const generateOutline = async (customPrompt: string, contexts: any[]) => {
+    setIsGenerating(true);
+    
+    try {
+      // 构建 prompt - 直接使用用户输入的提示词
+      let fullPrompt = customPrompt;
+
+      // 添加上下文
+      const contextsData = contexts.map(ctx => ({
+        type: ctx.type,
+        content: ctx.content,
+        name: ctx.name
+      }));
+
+      console.log('开始生成章纲:', {
+        prompt: fullPrompt,
+        contexts: contextsData,
+        userId: user?.id
+      });
+
+      // 调用 Supabase Edge Function
+      const { data, error } = await supabase.functions.invoke('zhanggang_ai', {
+        body: {
+          prompt: fullPrompt,
+          contexts: contextsData,
+          userId: user?.id
+        }
+      });
+
+      if (error) {
+        console.error('章纲生成失败:', error);
+        toast.error(`生成章纲失败: ${error.message}`);
+        setIsGenerating(false);
+        return;
+      }
+
+      if (!data || !data.content) {
+        console.error('API 返回数据为空');
+        toast.error('生成章纲失败: 返回数据为空');
+        setIsGenerating(false);
+        return;
+      }
+
+      console.log('章纲生成成功');
+      setGeneratedOutline(data.content);
+      toast.success('章纲生成成功');
+      
+      // 触发AI完成事件
+      triggerAIComplete();
+      
+      // 派发章纲生成完成事件
+      window.dispatchEvent(new CustomEvent('chapter-outline-generation-complete', {
+        detail: { content: data.content }
+      }));
+      
+    } catch (error: any) {
+      console.error('生成章纲失败:', error);
+      
+      // 更详细的错误信息
+      let errorMessage = '生成章纲时发生错误';
+      if (error.message) {
+        errorMessage += `: ${error.message}`;
+      }
+      
+      toast.error(errorMessage);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
+    setGeneratedOutline('');
+  };
+
+  return {
+    isGenerating,
+    isGenerateDialogOpen,
+    generatedOutline,
+    openGenerateDialog,
+    generateOutline,
+    closeGenerateDialog,
+    setIsGenerateDialogOpen,
+    setGeneratedOutline,
+  };
+}
