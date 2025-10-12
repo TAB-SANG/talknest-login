@@ -2,25 +2,35 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import { MaterialImportDialog } from '@/components/v2/novel/MaterialImportDialog';
 import { MaterialService, OriginalMaterialFile, MaterialFile } from '@/services/MaterialService';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { useMaterialGeneration } from '@/hooks/material/useMaterialGeneration';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 const MaterialLibrary = () => {
-  const {
-    user
-  } = useAuth();
+  const { user } = useAuth();
   const [showFilesPanel, setShowFilesPanel] = useState(true);
   const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [originalFiles, setOriginalFiles] = useState<OriginalMaterialFile[]>([]);
   const [materialFiles, setMaterialFiles] = useState<MaterialFile[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedContent, setGeneratedContent] = useState('');
+  const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('SUCAI_DEEPSEEK_API_KEY') || '');
+
+  const {
+    isGenerating,
+    isGenerateDialogOpen,
+    generatedContent,
+    openGenerateDialog,
+    generateMaterial,
+    closeGenerateDialog,
+  } = useMaterialGeneration();
 
   // 加载原文件
   const loadOriginalFiles = () => {
@@ -34,23 +44,27 @@ const MaterialLibrary = () => {
     setMaterialFiles(files);
   };
 
+  // 保存API密钥
+  const handleSaveApiKey = () => {
+    localStorage.setItem('SUCAI_DEEPSEEK_API_KEY', apiKey);
+    toast.success('API密钥已保存');
+    setApiKeyDialogOpen(false);
+  };
+
   // 生成素材处理
   const handleGenerateOutline = () => {
-    setIsGenerateDialogOpen(true);
+    const savedApiKey = localStorage.getItem('SUCAI_DEEPSEEK_API_KEY');
+    if (!savedApiKey) {
+      toast.error('请先设置素材AI的API密钥');
+      setApiKeyDialogOpen(true);
+      return;
+    }
+    openGenerateDialog();
   };
 
   // AI生成处理
-  const handleGenerate = async (prompt: string) => {
-    setIsGenerating(true);
-    try {
-      // 模拟AI生成
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setGeneratedContent('这里是AI生成的素材内容...');
-    } catch (error) {
-      toast.error('生成失败');
-    } finally {
-      setIsGenerating(false);
-    }
+  const handleGenerate = async (prompt: string, contexts: any[]) => {
+    await generateMaterial(prompt, contexts);
   };
 
   // 保存生成的素材
@@ -60,8 +74,7 @@ const MaterialLibrary = () => {
       if (savedFile) {
         loadMaterialFiles();
         toast.success('保存成功');
-        setIsGenerateDialogOpen(false);
-        setGeneratedContent('');
+        closeGenerateDialog();
         return true;
       }
       return false;
@@ -147,6 +160,10 @@ const MaterialLibrary = () => {
             {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showFilesPanel ? '隐藏' : '显示'}素材文件面板
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setApiKeyDialogOpen(true)} className="gap-2">
+            <Key className="w-4 h-4" />
+            设置API密钥
+          </Button>
           <Button size="sm" onClick={handleGenerateOutline} disabled={isGenerating} className="gap-2 ml-auto">
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成素材'}
@@ -178,7 +195,12 @@ const MaterialLibrary = () => {
                         <div className="p-4 bg-muted rounded-full w-fit mx-auto">
                           <FileText className="w-8 h-8 text-muted-foreground" />
                         </div>
-                        
+                        <div>
+                          <h3 className="font-medium mb-2">暂无原素材文件</h3>
+                          <p className="text-sm text-muted-foreground">
+                            通过导入TXT文件添加原始素材
+                          </p>
+                        </div>
                       </div> : <div className="space-y-2">
                         {originalFiles.map(file => <div key={file.id} className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group">
                             <div className="flex items-start justify-between">
@@ -266,8 +288,49 @@ const MaterialLibrary = () => {
             </div>}
         </div>
 
+        {/* API密钥设置对话框 */}
+        <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>设置素材AI的API密钥</DialogTitle>
+              <DialogDescription>
+                请输入您的DeepSeek API密钥以使用素材AI生成功能
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="apiKey">API密钥</Label>
+                <Input
+                  id="apiKey"
+                  type="password"
+                  placeholder="sk-..."
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setApiKeyDialogOpen(false)}>
+                  取消
+                </Button>
+                <Button onClick={handleSaveApiKey}>
+                  保存
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog isOpen={isGenerateDialogOpen} isGenerating={isGenerating} generatedContent={generatedContent} onGenerate={handleGenerate} onClose={() => setIsGenerateDialogOpen(false)} onSaveContent={handleSaveContent} libraryType="material" availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']} />
+        <UniversalGenerationDialog 
+          isOpen={isGenerateDialogOpen} 
+          isGenerating={isGenerating} 
+          generatedContent={generatedContent} 
+          onGenerate={handleGenerate} 
+          onClose={closeGenerateDialog} 
+          onSaveContent={handleSaveContent} 
+          libraryType="material" 
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']} 
+        />
 
         {/* 文件导入对话框 */}
         <MaterialImportDialog open={importDialogOpen} onOpenChange={setImportDialogOpen} onImport={handleImport} />
