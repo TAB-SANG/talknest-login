@@ -89,10 +89,15 @@ serve(async (req) => {
 
     // 构建用户提示
     let userPrompt = prompt;
-    if (contexts && contexts.length > 0) {
-      userPrompt += '\n\n参考信息：\n' + contexts.map((ctx: any) => 
-        `${ctx.type || '信息'}: ${ctx.content || ctx}`
-      ).join('\n');
+    if (contexts) {
+      // 处理contexts可能是字符串或数组的情况
+      if (typeof contexts === 'string') {
+        userPrompt += '\n\n参考信息：\n' + contexts;
+      } else if (Array.isArray(contexts) && contexts.length > 0) {
+        userPrompt += '\n\n参考信息：\n' + contexts.map((ctx: any) => 
+          `${ctx.type || '信息'}: ${ctx.content || ctx}`
+        ).join('\n');
+      }
     }
 
     const inputTokens = calculateTokens(systemPrompt + userPrompt);
