@@ -9,9 +9,10 @@ import { MaterialImportDialog } from '@/components/v2/novel/MaterialImportDialog
 import { MaterialService, OriginalMaterialFile, MaterialFile } from '@/services/MaterialService';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
-
 const MaterialLibrary = () => {
-  const { user } = useAuth();
+  const {
+    user
+  } = useAuth();
   const [showFilesPanel, setShowFilesPanel] = useState(true);
   const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -71,7 +72,11 @@ const MaterialLibrary = () => {
   };
 
   // 处理导入
-  const handleImport = (files: { name: string; content: string; chapterName: string }[]) => {
+  const handleImport = (files: {
+    name: string;
+    content: string;
+    chapterName: string;
+  }[]) => {
     try {
       files.forEach(file => {
         MaterialService.saveOriginalFile(file.name, file.content, file.chapterName);
@@ -114,9 +119,7 @@ const MaterialLibrary = () => {
     loadOriginalFiles();
     loadMaterialFiles();
   }, []);
-
-  return (
-    <V2Layout>
+  return <V2Layout>
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
@@ -129,39 +132,22 @@ const MaterialLibrary = () => {
               <p className="text-muted-foreground">管理写作素材文件，AI生成素材，存储素材内容</p>
             </div>
           </div>
-          {user && (
-            <div className="text-sm text-muted-foreground">
+          {user && <div className="text-sm text-muted-foreground">
               用户: {user.email}
-            </div>
-          )}
+            </div>}
         </div>
 
         {/* 控制按钮 */}
         <div className="flex items-center gap-2 mb-4">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowOriginalPanel(!showOriginalPanel)}
-            className="gap-2"
-          >
+          <Button variant="outline" size="sm" onClick={() => setShowOriginalPanel(!showOriginalPanel)} className="gap-2">
             {showOriginalPanel ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             {showOriginalPanel ? '隐藏' : '显示'}原文件面板
           </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setShowFilesPanel(!showFilesPanel)}
-            className="gap-2"
-          >
+          <Button variant="outline" size="sm" onClick={() => setShowFilesPanel(!showFilesPanel)} className="gap-2">
             {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showFilesPanel ? '隐藏' : '显示'}素材文件面板
           </Button>
-          <Button 
-            size="sm" 
-            onClick={handleGenerateOutline}
-            disabled={isGenerating}
-            className="gap-2 ml-auto"
-          >
+          <Button size="sm" onClick={handleGenerateOutline} disabled={isGenerating} className="gap-2 ml-auto">
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成素材'}
           </Button>
@@ -170,8 +156,7 @@ const MaterialLibrary = () => {
         {/* 二栏布局 */}
         <div className="flex gap-6 h-[calc(100vh-250px)]">
           {/* 左栏：原文件（素材） */}
-          {showOriginalPanel && (
-            <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
+          {showOriginalPanel && <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center justify-between">
@@ -180,12 +165,7 @@ const MaterialLibrary = () => {
                       原文件（素材）
                     </div>
                     <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => setImportDialogOpen(true)}
-                        className="gap-1"
-                      >
+                      <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)} className="gap-1">
                         <Upload className="w-4 h-4" />
                         导入TXT文件
                       </Button>
@@ -194,42 +174,13 @@ const MaterialLibrary = () => {
                 </CardHeader>
                 <CardContent className="px-3">
                   <ScrollArea className="h-[calc(100vh-350px)]">
-                    {originalFiles.length === 0 ? (
-                      <div className="text-center py-8 space-y-4">
+                    {originalFiles.length === 0 ? <div className="text-center py-8 space-y-4">
                         <div className="p-4 bg-muted rounded-full w-fit mx-auto">
                           <FileText className="w-8 h-8 text-muted-foreground" />
                         </div>
-                        <div>
-                          <h3 className="font-medium mb-2">暂无原文件</h3>
-                          <p className="text-sm text-muted-foreground mb-4">
-                            导入TXT文件作为素材原文件
-                          </p>
-                          <div className="flex gap-2 justify-center">
-                            <Button 
-                              onClick={() => setImportDialogOpen(true)}
-                              variant="outline"
-                              className="gap-2"
-                            >
-                              <Upload className="w-4 h-4" />
-                              导入TXT文件
-                            </Button>
-                            <Button 
-                              onClick={handleGenerateOutline}
-                              className="gap-2"
-                            >
-                              <Sparkles className="w-4 h-4" />
-                              AI生成素材
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {originalFiles.map((file) => (
-                          <div
-                            key={file.id}
-                            className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group"
-                          >
+                        
+                      </div> : <div className="space-y-2">
+                        {originalFiles.map(file => <div key={file.id} className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group">
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="font-medium text-sm mb-1">
@@ -242,28 +193,19 @@ const MaterialLibrary = () => {
                                   {file.content.substring(0, 100)}...
                                 </p>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteOriginalFile(file.id)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
+                              <Button variant="ghost" size="sm" onClick={() => handleDeleteOriginalFile(file.id)} className="opacity-0 group-hover:opacity-100 transition-opacity">
                                 删除
                               </Button>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                          </div>)}
+                      </div>}
                   </ScrollArea>
                 </CardContent>
               </Card>
-            </div>
-          )}
+            </div>}
 
           {/* 右栏：素材文件库 */}
-          {showFilesPanel && (
-            <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
+          {showFilesPanel && <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -273,8 +215,7 @@ const MaterialLibrary = () => {
                 </CardHeader>
                 <CardContent className="px-3">
                   <ScrollArea className="h-[calc(100vh-350px)]">
-                    {materialFiles.length === 0 ? (
-                      <div className="text-center py-8 space-y-4">
+                    {materialFiles.length === 0 ? <div className="text-center py-8 space-y-4">
                         <div className="p-4 bg-muted rounded-full w-fit mx-auto">
                           <Package className="w-8 h-8 text-muted-foreground" />
                         </div>
@@ -284,14 +225,8 @@ const MaterialLibrary = () => {
                             通过AI生成素材并保存到此处
                           </p>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {materialFiles.map((file) => (
-                          <div
-                            key={file.id}
-                            className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group"
-                          >
+                      </div> : <div className="space-y-2">
+                        {materialFiles.map(file => <div key={file.id} className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group">
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="font-medium text-sm mb-1">
@@ -304,28 +239,19 @@ const MaterialLibrary = () => {
                                   {file.content.substring(0, 150)}...
                                 </p>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteMaterialFile(file.id)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
+                              <Button variant="ghost" size="sm" onClick={() => handleDeleteMaterialFile(file.id)} className="opacity-0 group-hover:opacity-100 transition-opacity">
                                 删除
                               </Button>
                             </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+                          </div>)}
+                      </div>}
                   </ScrollArea>
                 </CardContent>
               </Card>
-            </div>
-          )}
+            </div>}
 
           {/* 当两个面板都隐藏时的提示 */}
-          {!showOriginalPanel && !showFilesPanel && (
-            <div className="w-full flex items-center justify-center">
+          {!showOriginalPanel && !showFilesPanel && <div className="w-full flex items-center justify-center">
               <div className="text-center space-y-4">
                 <div className="p-4 bg-muted rounded-full w-fit mx-auto">
                   <Package className="w-8 h-8 text-muted-foreground" />
@@ -337,31 +263,15 @@ const MaterialLibrary = () => {
                   </p>
                 </div>
               </div>
-            </div>
-          )}
+            </div>}
         </div>
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog
-          isOpen={isGenerateDialogOpen}
-          isGenerating={isGenerating}
-          generatedContent={generatedContent}
-          onGenerate={handleGenerate}
-          onClose={() => setIsGenerateDialogOpen(false)}
-          onSaveContent={handleSaveContent}
-          libraryType="material"
-          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-        />
+        <UniversalGenerationDialog isOpen={isGenerateDialogOpen} isGenerating={isGenerating} generatedContent={generatedContent} onGenerate={handleGenerate} onClose={() => setIsGenerateDialogOpen(false)} onSaveContent={handleSaveContent} libraryType="material" availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']} />
 
         {/* 文件导入对话框 */}
-        <MaterialImportDialog
-          open={importDialogOpen}
-          onOpenChange={setImportDialogOpen}
-          onImport={handleImport}
-        />
+        <MaterialImportDialog open={importDialogOpen} onOpenChange={setImportDialogOpen} onImport={handleImport} />
       </div>
-    </V2Layout>
-  );
+    </V2Layout>;
 };
-
 export default MaterialLibrary;
