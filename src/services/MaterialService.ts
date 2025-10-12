@@ -58,6 +58,31 @@ export class MaterialService {
     }
   }
 
+  static updateOriginalFile(id: string, name: string, content: string, chapterName: string): boolean {
+    try {
+      const files = this.getAllOriginalFiles();
+      const fileIndex = files.findIndex(file => file.id === id);
+      
+      if (fileIndex === -1) {
+        return false;
+      }
+
+      files[fileIndex] = {
+        ...files[fileIndex],
+        name,
+        content,
+        chapterName,
+        updatedAt: new Date().toISOString()
+      };
+
+      localStorage.setItem(this.ORIGINAL_STORAGE_KEY, JSON.stringify(files));
+      return true;
+    } catch (error) {
+      console.error('更新原素材文件失败:', error);
+      return false;
+    }
+  }
+
   static deleteOriginalFile(id: string): boolean {
     try {
       const files = this.getAllOriginalFiles();

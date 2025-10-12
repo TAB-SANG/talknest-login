@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import { MaterialImportDialog } from '@/components/v2/novel/MaterialImportDialog';
@@ -13,6 +13,7 @@ import { useMaterialGeneration } from '@/hooks/material/useMaterialGeneration';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 const MaterialLibrary = () => {
   const { user } = useAuth();
   const [showFilesPanel, setShowFilesPanel] = useState(true);
@@ -22,6 +23,11 @@ const MaterialLibrary = () => {
   const [materialFiles, setMaterialFiles] = useState<MaterialFile[]>([]);
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
   const [apiKey, setApiKey] = useState(() => localStorage.getItem('SUCAI_DEEPSEEK_API_KEY') || '');
+  const [editOriginalDialogOpen, setEditOriginalDialogOpen] = useState(false);
+  const [editingOriginalFile, setEditingOriginalFile] = useState<OriginalMaterialFile | null>(null);
+  const [editOriginalName, setEditOriginalName] = useState('');
+  const [editOriginalContent, setEditOriginalContent] = useState('');
+  const [editOriginalChapter, setEditOriginalChapter] = useState('');
 
   const {
     isGenerating,
@@ -98,6 +104,36 @@ const MaterialLibrary = () => {
       toast.success('导入成功');
     } catch (error) {
       toast.error('导入失败');
+    }
+  };
+
+  // 打开编辑原文件对话框
+  const handleEditOriginalFile = (file: OriginalMaterialFile) => {
+    setEditingOriginalFile(file);
+    setEditOriginalName(file.name);
+    setEditOriginalContent(file.content);
+    setEditOriginalChapter(file.chapterName);
+    setEditOriginalDialogOpen(true);
+  };
+
+  // 保存编辑的原文件
+  const handleSaveEditedOriginalFile = () => {
+    if (!editingOriginalFile) return;
+    
+    const success = MaterialService.updateOriginalFile(
+      editingOriginalFile.id,
+      editOriginalName,
+      editOriginalContent,
+      editOriginalChapter
+    );
+
+    if (success) {
+      loadOriginalFiles();
+      toast.success('原文件更新成功');
+      setEditOriginalDialogOpen(false);
+      setEditingOriginalFile(null);
+    } else {
+      toast.error('更新失败');
     }
   };
 
@@ -215,9 +251,24 @@ const MaterialLibrary = () => {
                                   {file.content.substring(0, 100)}...
                                 </p>
                               </div>
-                              <Button variant="ghost" size="sm" onClick={() => handleDeleteOriginalFile(file.id)} className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                删除
-                              </Button>
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleEditOriginalFile(file)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handleDeleteOriginalFile(file.id)}
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>)}
                       </div>}
@@ -313,6 +364,53 @@ const MaterialLibrary = () => {
                   取消
                 </Button>
                 <Button onClick={handleSaveApiKey}>
+                  保存
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* 编辑原文件对话框 */}
+        <Dialog open={editOriginalDialogOpen} onOpenChange={setEditOriginalDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>编辑原素材文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="editChapterName">章节名称</Label>
+                <Input
+                  id="editChapterName"
+                  value={editOriginalChapter}
+                  onChange={(e) => setEditOriginalChapter(e.target.value)}
+                  placeholder="请输入章节名称"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editFileName">文件名</Label>
+                <Input
+                  id="editFileName"
+                  value={editOriginalName}
+                  onChange={(e) => setEditOriginalName(e.target.value)}
+                  placeholder="请输入文件名"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editContent">内容</Label>
+                <Textarea
+                  id="editContent"
+                  value={editOriginalContent}
+                  onChange={(e) => setEditOriginalContent(e.target.value)}
+                  placeholder="请输入内容"
+                  className="min-h-[300px] font-mono text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setEditOriginalDialogOpen(false)}>
+                  取消
+                </Button>
+                <Button onClick={handleSaveEditedOriginalFile}>
                   保存
                 </Button>
               </div>
