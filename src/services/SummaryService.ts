@@ -46,7 +46,7 @@ export class SummaryService {
     }
   }
 
-  static updateFile(id: string, content: string): boolean {
+  static updateFile(id: string, name: string, content: string): boolean {
     try {
       const files = this.getAllFiles();
       const fileIndex = files.findIndex(file => file.id === id);
@@ -55,6 +55,7 @@ export class SummaryService {
         return false;
       }
 
+      files[fileIndex].name = name;
       files[fileIndex].content = content;
       files[fileIndex].updatedAt = new Date().toISOString();
       localStorage.setItem(this.STORAGE_KEY, JSON.stringify(files));

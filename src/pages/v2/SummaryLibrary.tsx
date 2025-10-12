@@ -1,24 +1,47 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
-import { SummaryImportDialog } from '@/components/v2/novel/SummaryImportDialog';
+import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
 import { SummaryService, SummaryFile } from '@/services/SummaryService';
+import { SummaryOriginalService, SummaryOriginalFile } from '@/services/SummaryOriginalService';
+import { useSummaryGeneration } from '@/hooks/summary/useSummaryGeneration';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 
 const SummaryLibrary = () => {
   const { user } = useAuth();
-  const [showFilesPanel, setShowFilesPanel] = useState(true);
+  const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [showSummariesPanel, setShowSummariesPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [summaryFiles, setSummaryFiles] = useState<SummaryFile[]>([]);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [originalFiles, setOriginalFiles] = useState<SummaryOriginalFile[]>([]);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedContent, setGeneratedContent] = useState('');
+  const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
+  const [tempApiKey, setTempApiKey] = useState('');
+  
+  // 编辑摘要文件
+  const [editSummaryDialogOpen, setEditSummaryDialogOpen] = useState(false);
+  const [editingSummary, setEditingSummary] = useState<SummaryFile | null>(null);
+  const [editSummaryName, setEditSummaryName] = useState('');
+  const [editSummaryContent, setEditSummaryContent] = useState('');
+
+  // 编辑原文件
+  const [editOriginalDialogOpen, setEditOriginalDialogOpen] = useState(false);
+  const [editingOriginal, setEditingOriginal] = useState<SummaryOriginalFile | null>(null);
+  const [editOriginalNovelName, setEditOriginalNovelName] = useState('');
+  const [editOriginalChapterName, setEditOriginalChapterName] = useState('');
+  const [editOriginalContent, setEditOriginalContent] = useState('');
+
+  const { isGenerating, generateSummary, checkApiKey } = useSummaryGeneration();
 
   // 加载摘要文件
   const loadSummaryFiles = () => {
@@ -26,105 +49,37 @@ const SummaryLibrary = () => {
     setSummaryFiles(files);
   };
 
+  // 加载原文件
+  const loadOriginalFiles = () => {
+    const files = SummaryOriginalService.getAllFiles();
+    setOriginalFiles(files);
+  };
+
   // 生成摘要处理
-  const handleGenerateOutline = () => {
+  const handleGenerateOutline = async () => {
+    const hasKey = await checkApiKey();
+    if (!hasKey) {
+      toast.error('请先设置API密钥');
+      setApiKeyDialogOpen(true);
+      return;
+    }
     setIsGenerateDialogOpen(true);
   };
 
   // AI生成处理
   const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
-    setIsGenerating(true);
     try {
-      // 提取小说和章节信息
-      let novelInfo = '';
-      let chapterInfo: string[] = [];
-      
-      if (contexts && contexts.length > 0) {
-        const novelContexts = contexts.filter(ctx => ctx.type === 'novel');
-        const chapterContexts = contexts.filter(ctx => ctx.type === 'chapter');
-        
-        if (novelContexts.length > 0) {
-          const novel = novelContexts[0];
-          novelInfo = novel.name;
-        }
-        
-        if (chapterContexts.length > 0) {
-          chapterInfo = chapterContexts.map(chapter => chapter.name);
-        }
-      }
-
-      // 暂时使用模拟生成，可以后续替换为真实的AI调用
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // 生成摘要标题
-      let generatedTitle = '摘要';
-      if (novelInfo && chapterInfo.length > 0) {
-        const chapterNumbers = chapterInfo.map(name => {
-          const match = name.match(/第(\d+)章|第(\d+)话|(\d+)/);
-          return match ? (match[1] || match[2] || match[3]) : name;
-        });
-        if (chapterNumbers.length === 1) {
-          generatedTitle = `《${novelInfo}》第${chapterNumbers[0]}章摘要`;
-        } else if (chapterNumbers.length > 1) {
-          const firstChapter = Math.min(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
-          const lastChapter = Math.max(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
-          generatedTitle = `《${novelInfo}》第${firstChapter}-第${lastChapter}章摘要`;
-        }
-      } else if (novelInfo) {
-        generatedTitle = `《${novelInfo}》摘要`;
-      }
-      
-      // 生成带标题的内容
-      let generatedContentWithTitle = `# ${generatedTitle}\n\n`;
-      if (novelInfo || chapterInfo.length > 0) {
-        generatedContentWithTitle += '## 摘要信息\n';
-        if (novelInfo) {
-          generatedContentWithTitle += `- **小说名称：** ${novelInfo}\n`;
-        }
-        if (chapterInfo.length > 0) {
-          const chapterNumbers = chapterInfo.map(name => {
-            const match = name.match(/第(\d+)章|第(\d+)话|(\d+)/);
-            return match ? (match[1] || match[2] || match[3]) : name;
-          });
-          if (chapterNumbers.length === 1) {
-            generatedContentWithTitle += `- **本次生成为：** ${novelInfo}第${chapterNumbers[0]}章\n`;
-          } else if (chapterNumbers.length > 1) {
-            const firstChapter = Math.min(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
-            const lastChapter = Math.max(...chapterNumbers.map(n => parseInt(n)).filter(n => !isNaN(n)));
-            generatedContentWithTitle += `- **本次生成为：** ${novelInfo}第${firstChapter}-第${lastChapter}章\n`;
-          }
-        }
-        generatedContentWithTitle += '\n';
-      }
-      
-      generatedContentWithTitle += '## 内容摘要\n\n根据选择的章节内容，本摘要包含以下要点：\n\n';
-      generatedContentWithTitle += '### 主要情节\n\n- 主要事件1：故事发展的关键转折点\n- 主要事件2：角色之间的重要互动\n- 主要事件3：情节推进的核心冲突\n\n';
-      generatedContentWithTitle += '### 关键信息\n\n- 重要设定：世界观或背景设定的关键信息\n- 角色发展：主要角色的成长变化\n- 伏笔线索：为后续情节埋下的重要线索\n\n';
-      generatedContentWithTitle += '### 章节总结\n\n';
-      if (chapterInfo.length > 0) {
-        generatedContentWithTitle += `本次摘要涵盖了${novelInfo || '小说'}的相关章节内容，`;
-        if (chapterInfo.length === 1) {
-          generatedContentWithTitle += `重点总结了第${chapterInfo[0]}的核心内容。`;
-        } else {
-          generatedContentWithTitle += `总结了多个章节的主要内容脉络。`;
-        }
-      } else {
-        generatedContentWithTitle += '本摘要提供了内容的整体概览和关键要点。';
-      }
-      
-      setGeneratedContent(generatedContentWithTitle);
-    } catch (error) {
+      const result = await generateSummary(prompt, contexts);
+      setGeneratedContent(result);
+    } catch (error: any) {
       console.error('生成失败:', error);
-      toast.error('生成失败：' + error.message);
-    } finally {
-      setIsGenerating(false);
+      toast.error(error.message || '生成失败');
     }
   };
 
   // 保存生成的摘要
   const handleSaveContent = async (title: string, content: string) => {
     try {
-      // 如果用户没有修改标题，尝试从内容中提取标题
       let finalTitle = title;
       if (title === '摘要' || !title.trim()) {
         const titleMatch = content.match(/^#\s+(.+)$/m);
@@ -148,14 +103,12 @@ const SummaryLibrary = () => {
     }
   };
 
-  // 处理导入
-  const handleImport = (content: string, sourceNote: string) => {
+  // 处理导入原文件
+  const handleImportOriginal = (novelName: string, chapterName: string, content: string) => {
     try {
-      const title = `导入摘要_${new Date().toLocaleDateString()}`;
-      const fullContent = `${content}\n\n---\n${sourceNote}`;
-      const savedFile = SummaryService.saveFile(title, fullContent);
+      const savedFile = SummaryOriginalService.saveFile(novelName, chapterName, content);
       if (savedFile) {
-        loadSummaryFiles();
+        loadOriginalFiles();
         toast.success('导入成功');
       }
     } catch (error) {
@@ -164,7 +117,7 @@ const SummaryLibrary = () => {
   };
 
   // 删除摘要文件
-  const handleDeleteFile = (id: string) => {
+  const handleDeleteSummary = (id: string) => {
     if (confirm('确定要删除这个摘要文件吗？')) {
       const success = SummaryService.deleteFile(id);
       if (success) {
@@ -176,9 +129,94 @@ const SummaryLibrary = () => {
     }
   };
 
+  // 删除原文件
+  const handleDeleteOriginal = (id: string) => {
+    if (confirm('确定要删除这个原文件吗？')) {
+      const success = SummaryOriginalService.deleteFile(id);
+      if (success) {
+        loadOriginalFiles();
+        toast.success('删除成功');
+      } else {
+        toast.error('删除失败');
+      }
+    }
+  };
+
+  // 打开编辑摘要对话框
+  const handleEditSummary = (file: SummaryFile) => {
+    setEditingSummary(file);
+    setEditSummaryName(file.name);
+    setEditSummaryContent(file.content);
+    setEditSummaryDialogOpen(true);
+  };
+
+  // 保存编辑的摘要
+  const handleSaveEditedSummary = () => {
+    if (!editingSummary) return;
+    
+    const success = SummaryService.updateFile(editingSummary.id, editSummaryName, editSummaryContent);
+    if (success) {
+      loadSummaryFiles();
+      toast.success('更新成功');
+      setEditSummaryDialogOpen(false);
+    } else {
+      toast.error('更新失败');
+    }
+  };
+
+  // 打开编辑原文件对话框
+  const handleEditOriginal = (file: SummaryOriginalFile) => {
+    setEditingOriginal(file);
+    setEditOriginalNovelName(file.novelName);
+    setEditOriginalChapterName(file.chapterName);
+    setEditOriginalContent(file.content);
+    setEditOriginalDialogOpen(true);
+  };
+
+  // 保存编辑的原文件
+  const handleSaveEditedOriginal = () => {
+    if (!editingOriginal) return;
+    
+    const success = SummaryOriginalService.updateFile(
+      editingOriginal.id,
+      editOriginalNovelName,
+      editOriginalChapterName,
+      editOriginalContent
+    );
+    if (success) {
+      loadOriginalFiles();
+      toast.success('更新成功');
+      setEditOriginalDialogOpen(false);
+    } else {
+      toast.error('更新失败');
+    }
+  };
+
+  // 设置API密钥
+  const handleSaveApiKey = () => {
+    if (tempApiKey.trim()) {
+      localStorage.setItem('zhaiyao_deepseek_api_key', tempApiKey.trim());
+      toast.success('API密钥已保存');
+      setApiKeyDialogOpen(false);
+      setTempApiKey('');
+    } else {
+      toast.error('请输入API密钥');
+    }
+  };
+
+  // 按小说分组原文件
+  const groupedOriginalFiles = originalFiles.reduce((acc, file) => {
+    if (!acc[file.novelName]) {
+      acc[file.novelName] = [];
+    }
+    acc[file.novelName].push(file);
+    return acc;
+  }, {} as Record<string, SummaryOriginalFile[]>);
+
   // 初始化加载
-  React.useEffect(() => {
+  useEffect(() => {
     loadSummaryFiles();
+    loadOriginalFiles();
   }, []);
 
   return (
@@ -207,20 +245,29 @@ const SummaryLibrary = () => {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowSummariesPanel(!showSummariesPanel)}
+            onClick={() => setShowOriginalPanel(!showOriginalPanel)}
             className="gap-2"
           >
-            {showSummariesPanel ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-            {showSummariesPanel ? '隐藏' : '显示'}摘要面板
+            {showOriginalPanel ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+            {showOriginalPanel ? '隐藏' : '显示'}原文件面板
           </Button>
           <Button
             variant="outline"
             size="sm"
-            onClick={() => setShowFilesPanel(!showFilesPanel)}
+            onClick={() => setShowSummariesPanel(!showSummariesPanel)}
             className="gap-2"
           >
-            {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            {showFilesPanel ? '隐藏' : '显示'}文件面板
+            {showSummariesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {showSummariesPanel ? '隐藏' : '显示'}摘要文件面板
+          </Button>
+          <Button 
+            size="sm" 
+            variant="outline"
+            onClick={() => setApiKeyDialogOpen(true)}
+            className="gap-2"
+          >
+            <Settings className="w-4 h-4" />
+            设置API密钥
           </Button>
           <Button 
             size="sm" 
@@ -235,27 +282,110 @@ const SummaryLibrary = () => {
 
         {/* 二栏布局 */}
         <div className="flex gap-6 h-[calc(100vh-250px)]">
-          {/* 左栏：摘要文件管理 */}
-          {showSummariesPanel && (
-            <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
+          {/* 左栏：原文件（摘要） */}
+          {showOriginalPanel && (
+            <div className={`${showSummariesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      摘要文件库
+                      原文件（摘要）
                     </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => setImportDialogOpen(true)}
-                        className="gap-1"
-                      >
-                        <Upload className="w-4 h-4" />
-                        导入文件
-                      </Button>
-                    </div>
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => setImportDialogOpen(true)}
+                      className="gap-1"
+                    >
+                      <Upload className="w-4 h-4" />
+                      导入文件
+                    </Button>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="px-3">
+                  <ScrollArea className="h-[calc(100vh-350px)]">
+                    {originalFiles.length === 0 ? (
+                      <div className="text-center py-8 space-y-4">
+                        <div className="p-4 bg-muted rounded-full w-fit mx-auto">
+                          <FileText className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium mb-2">暂无原文件（摘要）</h3>
+                          <p className="text-sm text-muted-foreground mb-4">
+                            导入本地文件或小说章节作为原文件
+                          </p>
+                          <Button 
+                            onClick={() => setImportDialogOpen(true)}
+                            variant="outline"
+                            className="gap-2"
+                          >
+                            <Upload className="w-4 h-4" />
+                            导入文件
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-4">
+                        {Object.entries(groupedOriginalFiles).map(([novelName, files]) => (
+                          <div key={novelName} className="space-y-2">
+                            <div className="font-semibold text-sm px-2 py-1 bg-muted rounded">
+                              {novelName}
+                            </div>
+                            {files.map((file) => (
+                              <div
+                                key={file.id}
+                                className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group ml-4"
+                              >
+                                <div className="flex items-start justify-between">
+                                  <div className="flex-1">
+                                    <div className="font-medium text-sm mb-1">
+                                      {file.chapterName}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground mb-2">
+                                      {new Date(file.createdAt).toLocaleDateString('zh-CN')}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground line-clamp-2">
+                                      {file.content.substring(0, 100)}...
+                                    </p>
+                                  </div>
+                                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleEditOriginal(file)}
+                                    >
+                                      <Edit className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDeleteOriginal(file.id)}
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* 右栏：摘要文件库 */}
+          {showSummariesPanel && (
+            <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
+              <Card className="h-full">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <FileText className="w-5 h-5 text-primary" />
+                    摘要文件库
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -267,26 +397,9 @@ const SummaryLibrary = () => {
                         </div>
                         <div>
                           <h3 className="font-medium mb-2">暂无摘要文件</h3>
-                          <p className="text-sm text-muted-foreground mb-4">
-                            导入或生成摘要文件来丰富你的摘要库
+                          <p className="text-sm text-muted-foreground">
+                            使用AI生成摘要
                           </p>
-                          <div className="flex gap-2 justify-center">
-                            <Button 
-                              onClick={() => setImportDialogOpen(true)}
-                              variant="outline"
-                              className="gap-2"
-                            >
-                              <Upload className="w-4 h-4" />
-                              导入小说
-                            </Button>
-                            <Button 
-                              onClick={handleGenerateOutline}
-                              className="gap-2"
-                            >
-                              <Sparkles className="w-4 h-4" />
-                              AI生成
-                            </Button>
-                          </div>
                         </div>
                       </div>
                     ) : (
@@ -308,14 +421,22 @@ const SummaryLibrary = () => {
                                   {file.content.substring(0, 100)}...
                                 </p>
                               </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleDeleteFile(file.id)}
-                                className="opacity-0 group-hover:opacity-100 transition-opacity"
-                              >
-                                删除
-                              </Button>
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditSummary(file)}
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteSummary(file.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>
                         ))}
@@ -324,73 +445,6 @@ const SummaryLibrary = () => {
                   </ScrollArea>
                 </CardContent>
               </Card>
-            </div>
-          )}
-
-          {/* 右栏：摘要文件库 */}
-          {showFilesPanel && (
-            <div className={`${showSummariesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
-              <Card className="h-full">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" />
-                    摘要文件库
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="px-3">
-                  <ScrollArea className="h-[calc(100vh-350px)]">
-                    {summaryFiles.length === 0 ? (
-                      <div className="text-center py-8 space-y-4">
-                        <div className="p-4 bg-muted rounded-full w-fit mx-auto">
-                          <FileText className="w-8 h-8 text-muted-foreground" />
-                        </div>
-                        <div>
-                          <h3 className="font-medium mb-2">暂无摘要文件</h3>
-                          <p className="text-sm text-muted-foreground">
-                            在左侧创建或导入摘要文件
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {summaryFiles.map((file) => (
-                          <div
-                            key={file.id}
-                            className="p-3 border rounded-lg hover:bg-muted/50 transition-colors"
-                          >
-                            <div className="font-medium text-sm mb-1">
-                              {file.name}
-                            </div>
-                            <p className="text-xs text-muted-foreground mb-2">
-                              {new Date(file.createdAt).toLocaleDateString('zh-CN')}
-                            </p>
-                            <p className="text-xs text-muted-foreground line-clamp-3">
-                              {file.content.substring(0, 150)}...
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </CardContent>
-              </Card>
-            </div>
-          )}
-
-          {/* 当两个面板都隐藏时的提示 */}
-          {!showSummariesPanel && !showFilesPanel && (
-            <div className="w-full flex items-center justify-center">
-              <div className="text-center space-y-4">
-                <div className="p-4 bg-muted rounded-full w-fit mx-auto">
-                  <BookmarkMinus className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <div>
-                  <h3 className="font-medium mb-2">请选择要显示的面板</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    使用上方按钮显示摘要面板或文件面板
-                  </p>
-                </div>
-              </div>
             </div>
           )}
         </div>
@@ -407,12 +461,120 @@ const SummaryLibrary = () => {
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
 
-        {/* 小说导入对话框 */}
-        <SummaryImportDialog
+        {/* 原文件导入对话框 */}
+        <OriginalFileImportDialog
           open={importDialogOpen}
           onOpenChange={setImportDialogOpen}
-          onImport={handleImport}
+          onImport={handleImportOriginal}
         />
+
+        {/* API密钥设置对话框 */}
+        <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>设置API密钥</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>DeepSeek API密钥</Label>
+                <Input
+                  type="password"
+                  placeholder="输入你的DeepSeek API密钥"
+                  value={tempApiKey}
+                  onChange={e => setTempApiKey(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setApiKeyDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleSaveApiKey}>
+                保存
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* 编辑摘要对话框 */}
+        <Dialog open={editSummaryDialogOpen} onOpenChange={setEditSummaryDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>编辑摘要</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>摘要名称</Label>
+                <Input
+                  value={editSummaryName}
+                  onChange={e => setEditSummaryName(e.target.value)}
+                  placeholder="输入摘要名称"
+                />
+              </div>
+              <div>
+                <Label>摘要内容</Label>
+                <Textarea
+                  value={editSummaryContent}
+                  onChange={e => setEditSummaryContent(e.target.value)}
+                  placeholder="输入摘要内容"
+                  className="min-h-[300px] font-mono"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditSummaryDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleSaveEditedSummary}>
+                保存
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* 编辑原文件对话框 */}
+        <Dialog open={editOriginalDialogOpen} onOpenChange={setEditOriginalDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>编辑原文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div>
+                <Label>小说名称</Label>
+                <Input
+                  value={editOriginalNovelName}
+                  onChange={e => setEditOriginalNovelName(e.target.value)}
+                  placeholder="输入小说名称"
+                />
+              </div>
+              <div>
+                <Label>章节名称</Label>
+                <Input
+                  value={editOriginalChapterName}
+                  onChange={e => setEditOriginalChapterName(e.target.value)}
+                  placeholder="输入章节名称"
+                />
+              </div>
+              <div>
+                <Label>文件内容</Label>
+                <Textarea
+                  value={editOriginalContent}
+                  onChange={e => setEditOriginalContent(e.target.value)}
+                  placeholder="输入文件内容"
+                  className="min-h-[300px] font-mono"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setEditOriginalDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleSaveEditedOriginal}>
+                保存
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </V2Layout>
   );
