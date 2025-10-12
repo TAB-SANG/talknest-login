@@ -137,7 +137,7 @@ export class MaterialService {
     }
   }
 
-  static updateFile(id: string, content: string): boolean {
+  static updateFile(id: string, name: string, content: string): boolean {
     try {
       const files = this.getAllFiles();
       const fileIndex = files.findIndex(file => file.id === id);
@@ -146,8 +146,13 @@ export class MaterialService {
         return false;
       }
 
-      files[fileIndex].content = content;
-      files[fileIndex].updatedAt = new Date().toISOString();
+      files[fileIndex] = {
+        ...files[fileIndex],
+        name,
+        content,
+        updatedAt: new Date().toISOString()
+      };
+
       localStorage.setItem(this.MATERIAL_STORAGE_KEY, JSON.stringify(files));
       return true;
     } catch (error) {

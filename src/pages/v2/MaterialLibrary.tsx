@@ -28,6 +28,10 @@ const MaterialLibrary = () => {
   const [editOriginalName, setEditOriginalName] = useState('');
   const [editOriginalContent, setEditOriginalContent] = useState('');
   const [editOriginalChapter, setEditOriginalChapter] = useState('');
+  const [editMaterialDialogOpen, setEditMaterialDialogOpen] = useState(false);
+  const [editingMaterialFile, setEditingMaterialFile] = useState<MaterialFile | null>(null);
+  const [editMaterialName, setEditMaterialName] = useState('');
+  const [editMaterialContent, setEditMaterialContent] = useState('');
 
   const {
     isGenerating,
@@ -147,6 +151,34 @@ const MaterialLibrary = () => {
       } else {
         toast.error('删除失败');
       }
+    }
+  };
+
+  // 打开编辑素材文件对话框
+  const handleEditMaterialFile = (file: MaterialFile) => {
+    setEditingMaterialFile(file);
+    setEditMaterialName(file.name);
+    setEditMaterialContent(file.content);
+    setEditMaterialDialogOpen(true);
+  };
+
+  // 保存编辑的素材文件
+  const handleSaveEditedMaterialFile = () => {
+    if (!editingMaterialFile) return;
+    
+    const success = MaterialService.updateFile(
+      editingMaterialFile.id,
+      editMaterialName,
+      editMaterialContent
+    );
+
+    if (success) {
+      loadMaterialFiles();
+      toast.success('素材文件更新成功');
+      setEditMaterialDialogOpen(false);
+      setEditingMaterialFile(null);
+    } else {
+      toast.error('更新失败');
     }
   };
 
@@ -312,9 +344,24 @@ const MaterialLibrary = () => {
                                   {file.content.substring(0, 150)}...
                                 </p>
                               </div>
-                              <Button variant="ghost" size="sm" onClick={() => handleDeleteMaterialFile(file.id)} className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                删除
-                              </Button>
+                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm"
+                                  onClick={() => handleEditMaterialFile(file)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button 
+                                  variant="ghost" 
+                                  size="sm" 
+                                  onClick={() => handleDeleteMaterialFile(file.id)}
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
                             </div>
                           </div>)}
                       </div>}
@@ -411,6 +458,44 @@ const MaterialLibrary = () => {
                   取消
                 </Button>
                 <Button onClick={handleSaveEditedOriginalFile}>
+                  保存
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        {/* 编辑素材文件对话框 */}
+        <Dialog open={editMaterialDialogOpen} onOpenChange={setEditMaterialDialogOpen}>
+          <DialogContent className="max-w-3xl max-h-[80vh]">
+            <DialogHeader>
+              <DialogTitle>编辑素材文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="editMaterialName">文件名</Label>
+                <Input
+                  id="editMaterialName"
+                  value={editMaterialName}
+                  onChange={(e) => setEditMaterialName(e.target.value)}
+                  placeholder="请输入文件名"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="editMaterialContent">内容</Label>
+                <Textarea
+                  id="editMaterialContent"
+                  value={editMaterialContent}
+                  onChange={(e) => setEditMaterialContent(e.target.value)}
+                  placeholder="请输入内容"
+                  className="min-h-[300px] font-mono text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" onClick={() => setEditMaterialDialogOpen(false)}>
+                  取消
+                </Button>
+                <Button onClick={handleSaveEditedMaterialFile}>
                   保存
                 </Button>
               </div>

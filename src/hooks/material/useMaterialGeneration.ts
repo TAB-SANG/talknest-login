@@ -30,18 +30,18 @@ export const useMaterialGeneration = () => {
         return;
       }
 
-      // 准备上下文数据
-      const contextData = contexts.reduce((acc, ctx) => {
-        acc[ctx.type] = ctx.content;
-        return acc;
-      }, {} as Record<string, string>);
+      // 准备上下文数据 - 确保每个context都有完整的结构
+      const formattedContexts = contexts.map(ctx => ({
+        type: ctx.type || 'info',
+        content: ctx.content || String(ctx)
+      }));
 
       // 调用素材AI edge function
       const { data, error } = await supabase.functions.invoke('sucai_ai', {
         body: {
-          apiKey,
-          userPrompt: customPrompt,
-          ...contextData
+          prompt: customPrompt,
+          materialType: 'general',
+          contexts: formattedContexts
         }
       });
 

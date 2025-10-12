@@ -151,7 +151,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
       let success = false;
       switch (libraryType) {
         case 'material':
-          success = MaterialService.updateFile(selectedFile.id, editContent);
+          success = MaterialService.updateFile(selectedFile.id, selectedFile.name, editContent);
           break;
         case 'summary':
           success = SummaryService.updateFile(selectedFile.id, editContent);
