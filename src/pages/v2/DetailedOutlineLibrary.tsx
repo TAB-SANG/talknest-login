@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight, Trash2, Edit, Key } from 'lucide-react';
 import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRules';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
@@ -11,6 +11,20 @@ import UniversalGenerationDialog from '@/components/common/UniversalGenerationDi
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { DetailedOutlineFileService } from '@/services/DetailedOutlineFileService';
+import { useDetailedOutlineGeneration } from '@/hooks/outline/useDetailedOutlineGeneration';
+import { OutlineFile } from '@/types/outline';
+import { ContentViewEditDialog } from '@/components/v2/novel/ContentViewEditDialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const DetailedOutlineLibrary = () => {
   const { user } = useAuth();
@@ -18,9 +32,21 @@ const DetailedOutlineLibrary = () => {
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
   const [showFilesPanel, setShowFilesPanel] = useState(true);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedOutline, setGeneratedOutline] = useState('');
+  const [detailedFiles, setDetailedFiles] = useState<OutlineFile[]>([]);
+  const [editingFile, setEditingFile] = useState<OutlineFile | null>(null);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isApiKeyDialogOpen, setIsApiKeyDialogOpen] = useState(false);
+  const [apiKeyInput, setApiKeyInput] = useState('');
+
+  const {
+    isGenerating,
+    isGenerateDialogOpen,
+    generatedOutline,
+    openGenerateDialog,
+    generateOutline,
+    closeGenerateDialog,
+    setIsGenerateDialogOpen,
+  } = useDetailedOutlineGeneration();
 
   const {
     rules,
@@ -32,6 +58,16 @@ const DetailedOutlineLibrary = () => {
     toggleRuleSelection,
     clearSelectedRules
   } = useSimpleDetailedRules();
+
+  // 加载细纲文件
+  useEffect(() => {
+    loadDetailedFiles();
+  }, []);
+
+  const loadDetailedFiles = () => {
+    const files = DetailedOutlineFileService.getSortedFiles();
+    setDetailedFiles(files);
+  };
 
   // 添加规则处理
   const handleAddRule = () => {
@@ -67,29 +103,22 @@ const DetailedOutlineLibrary = () => {
       toast.error('请先添加细纲规则');
       return;
     }
-    setIsGenerateDialogOpen(true);
-  };
-
-  // AI生成细纲
-  const generateOutline = async (customPrompt: string, contexts: any[]) => {
-    setIsGenerating(true);
-    try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      setGeneratedOutline('生成的细纲内容...');
-      toast.success('细纲生成成功');
-    } catch (error) {
-      console.error('生成细纲失败:', error);
-      toast.error('生成细纲失败');
-    } finally {
-      setIsGenerating(false);
-    }
+    openGenerateDialog();
   };
 
   // 保存生成的细纲
   const handleSaveOutline = async (title: string, content: string) => {
     try {
-      toast.success('细纲保存成功');
-      return true;
+      const success = DetailedOutlineFileService.saveFile(title, content);
+      if (success) {
+        toast.success('细纲保存成功');
+        loadDetailedFiles();
+        closeGenerateDialog();
+        return true;
+      } else {
+        toast.error('保存细纲失败');
+        return false;
+      }
     } catch (error) {
       console.error('保存细纲失败:', error);
       toast.error('保存细纲失败');
@@ -97,10 +126,66 @@ const DetailedOutlineLibrary = () => {
     }
   };
 
-  // 关闭生成对话框
-  const closeGenerateDialog = () => {
-    setIsGenerateDialogOpen(false);
-    setGeneratedOutline('');
+  // 删除细纲文件
+  const handleDeleteFile = (id: string) => {
+    const success = DetailedOutlineFileService.deleteFile(id);
+    if (success) {
+      toast.success('删除成功');
+      loadDetailedFiles();
+    } else {
+      toast.error('删除失败');
+    }
+  };
+
+  // 编辑细纲文件
+  const handleEditFile = (file: OutlineFile) => {
+    setEditingFile(file);
+    setIsEditDialogOpen(true);
+  };
+
+  // 保存编辑后的细纲
+  const handleSaveEditedFile = async (content: string) => {
+    if (!editingFile) return;
+    
+    try {
+      const success = DetailedOutlineFileService.updateOutlineContent(editingFile.id, content);
+      if (success) {
+        toast.success('细纲更新成功');
+        loadDetailedFiles();
+        setIsEditDialogOpen(false);
+        setEditingFile(null);
+      } else {
+        toast.error('细纲更新失败');
+      }
+    } catch (error) {
+      console.error('保存细纲失败:', error);
+      toast.error('保存细纲失败');
+    }
+  };
+
+  // 打开 API Key 设置对话框
+  const handleOpenApiKeyDialog = () => {
+    setIsApiKeyDialogOpen(true);
+    setApiKeyInput('');
+  };
+
+  // 保存 API Key
+  const handleSaveApiKey = async () => {
+    if (!apiKeyInput.trim()) {
+      toast.error('请输入 API Key');
+      return;
+    }
+    
+    try {
+      // 这里需要调用 Supabase 的 secrets 更新功能
+      // 由于这是前端代码，实际上我们需要通过后端来更新 secret
+      toast.info('API Key 更新功能需要后端支持，请联系管理员手动更新 XIGANG_DEEPSEEK_API_KEY');
+      setIsApiKeyDialogOpen(false);
+      setApiKeyInput('');
+    } catch (error) {
+      console.error('保存 API Key 失败:', error);
+      toast.error('保存 API Key 失败');
+    }
   };
 
   return (
@@ -143,6 +228,15 @@ const DetailedOutlineLibrary = () => {
           >
             {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showFilesPanel ? '隐藏' : '显示'}文件面板
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleOpenApiKeyDialog}
+            className="gap-2"
+          >
+            <Key className="w-4 h-4" />
+            设置 API Key
           </Button>
           {rules.length > 0 && (
           <Button 
@@ -230,10 +324,57 @@ const DetailedOutlineLibrary = () => {
                     细纲文件库
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <div className="text-center py-8 text-muted-foreground">
-                    细纲文件功能开发中...
-                  </div>
+                <CardContent className="px-3">
+                  <ScrollArea className="h-[calc(100vh-350px)]">
+                    {detailedFiles.length === 0 ? (
+                      <div className="text-center py-8 space-y-4">
+                        <div className="p-4 bg-muted rounded-full w-fit mx-auto">
+                          <FileText className="w-8 h-8 text-muted-foreground" />
+                        </div>
+                        <div>
+                          <h3 className="font-medium mb-2">暂无细纲文件</h3>
+                          <p className="text-sm text-muted-foreground">
+                            使用 AI 生成细纲后，将自动保存到此处
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {detailedFiles.map((file) => (
+                          <Card key={file.id} className="p-3 hover:bg-accent/50 transition-colors">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <h4 className="font-medium truncate mb-1">{file.name}</h4>
+                                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                  <span>{new Date(file.createdAt).toLocaleDateString()}</span>
+                                  <span>•</span>
+                                  <span>{file.outlineContent?.length || 0} 字</span>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditFile(file)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteFile(file.id)}
+                                  className="h-8 w-8 p-0 text-destructive hover:text-destructive"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    )}
+                  </ScrollArea>
                 </CardContent>
               </Card>
             </div>
@@ -277,6 +418,51 @@ const DetailedOutlineLibrary = () => {
           libraryType="detailed"
           availableContextTypes={['detailed-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
         />
+
+        {/* 编辑细纲对话框 */}
+        <ContentViewEditDialog
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+          content={editingFile?.outlineContent || ''}
+          title={editingFile?.name || ''}
+          libraryType="detailed"
+          onSave={handleSaveEditedFile}
+        />
+
+        {/* API Key 设置对话框 */}
+        <Dialog open={isApiKeyDialogOpen} onOpenChange={setIsApiKeyDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>设置细纲生成 API Key</DialogTitle>
+              <DialogDescription>
+                请输入您的 DeepSeek API Key。这将用于 AI 生成细纲功能。
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="apikey">API Key</Label>
+                <Input
+                  id="apikey"
+                  type="password"
+                  placeholder="sk-..."
+                  value={apiKeyInput}
+                  onChange={(e) => setApiKeyInput(e.target.value)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  您可以在 <a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">DeepSeek 平台</a> 获取 API Key
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsApiKeyDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleSaveApiKey}>
+                保存
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </V2Layout>
   );
