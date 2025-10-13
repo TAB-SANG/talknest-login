@@ -101,10 +101,6 @@ const ChapterOutlineLibrary = () => {
 
   // 生成章纲处理
   const handleGenerateOutline = () => {
-    if (rules.length === 0) {
-      toast.error('请先添加章纲规则');
-      return;
-    }
     openGenerateDialog();
   };
 
@@ -245,7 +241,6 @@ const ChapterOutlineLibrary = () => {
             <Key className="w-4 h-4" />
             设置 API Key
           </Button>
-          {rules.length > 0 && (
           <Button 
             size="sm" 
             onClick={handleGenerateOutline}
@@ -255,7 +250,6 @@ const ChapterOutlineLibrary = () => {
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成章纲'}
           </Button>
-          )}
         </div>
 
         {/* 二栏布局 */}

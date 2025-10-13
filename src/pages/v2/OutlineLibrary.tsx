@@ -90,10 +90,6 @@ const OutlineLibrary = () => {
 
   // 生成大纲处理
   const handleGenerateOutline = () => {
-    if (rules.length === 0) {
-      toast.error('请先添加大纲规则');
-      return;
-    }
     setIsGenerateDialogOpen(true);
   };
 
@@ -320,17 +316,15 @@ const OutlineLibrary = () => {
             {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showFilesPanel ? '隐藏' : '显示'}文件面板
           </Button>
-          {rules.length > 0 && (
-            <Button 
-              size="sm" 
-              onClick={handleGenerateOutline}
-              disabled={isGenerating}
-              className="gap-2 ml-auto"
-            >
-              <Sparkles className="w-4 h-4" />
-              {isGenerating ? '生成中...' : 'AI生成大纲'}
-            </Button>
-          )}
+          <Button 
+            size="sm" 
+            onClick={handleGenerateOutline}
+            disabled={isGenerating}
+            className="gap-2 ml-auto"
+          >
+            <Sparkles className="w-4 h-4" />
+            {isGenerating ? '生成中...' : 'AI生成大纲'}
+          </Button>
         </div>
 
         {/* 二栏布局 */}
