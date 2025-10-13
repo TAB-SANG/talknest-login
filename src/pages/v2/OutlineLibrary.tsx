@@ -3,6 +3,9 @@ import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload, Edit } from 'lucide-react';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useSimpleOutlineRules } from '@/hooks/simple-rule/useSimpleOutlineRules';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
@@ -32,6 +35,8 @@ const OutlineLibrary = () => {
   const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
   const [editingOutlineFile, setEditingOutlineFile] = useState<OutlineFile | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState('');
 
   const {
     rules,
@@ -251,6 +256,29 @@ const OutlineLibrary = () => {
     }
   };
 
+  // 新建大纲文件
+  const handleCreateNewFile = () => {
+    if (!newFileName.trim()) {
+      toast.error('请输入文件名');
+      return;
+    }
+    
+    try {
+      const savedFile = OutlineFileService.saveGeneratedOutlineText(newFileName, '');
+      if (savedFile) {
+        toast.success('新建大纲文件成功');
+        loadOutlineFiles();
+        setIsNewFileDialogOpen(false);
+        setNewFileName('');
+      } else {
+        toast.error('新建大纲文件失败');
+      }
+    } catch (error) {
+      console.error('新建大纲文件失败:', error);
+      toast.error('新建大纲文件失败');
+    }
+  };
+
   return (
     <V2Layout>
       <div className="space-y-6">
@@ -373,9 +401,19 @@ const OutlineLibrary = () => {
             <div className={`${showRulesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" />
-                    大纲文件库
+                  <CardTitle className="text-lg flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-primary" />
+                      大纲文件库
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => setIsNewFileDialogOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      新建
+                    </Button>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -488,6 +526,39 @@ const OutlineLibrary = () => {
           libraryType="outline"
           onSave={handleSaveEditedOutline}
         />
+
+        {/* 新建文件对话框 */}
+        <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>新建大纲文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="newFileName">文件名</Label>
+                <Input
+                  id="newFileName"
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入文件名"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleCreateNewFile();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsNewFileDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleCreateNewFile}>
+                创建
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </V2Layout>
   );

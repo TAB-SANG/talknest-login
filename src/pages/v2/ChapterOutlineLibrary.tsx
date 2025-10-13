@@ -37,6 +37,8 @@ const ChapterOutlineLibrary = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isApiKeyDialogOpen, setIsApiKeyDialogOpen] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState('');
 
   const {
     isGenerating,
@@ -167,6 +169,29 @@ const ChapterOutlineLibrary = () => {
   const handleOpenApiKeyDialog = () => {
     setIsApiKeyDialogOpen(true);
     setApiKeyInput('');
+  };
+
+  // 新建章纲文件
+  const handleCreateNewFile = () => {
+    if (!newFileName.trim()) {
+      toast.error('请输入文件名');
+      return;
+    }
+    
+    try {
+      const success = ChapterOutlineFileService.saveFile(newFileName, '');
+      if (success) {
+        toast.success('新建章纲文件成功');
+        loadChapterFiles();
+        setIsNewFileDialogOpen(false);
+        setNewFileName('');
+      } else {
+        toast.error('新建章纲文件失败');
+      }
+    } catch (error) {
+      console.error('新建章纲文件失败:', error);
+      toast.error('新建章纲文件失败');
+    }
   };
 
 
@@ -301,9 +326,19 @@ const ChapterOutlineLibrary = () => {
             <div className={`${showRulesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" />
-                    章纲文件库
+                  <CardTitle className="text-lg flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-primary" />
+                      章纲文件库
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => setIsNewFileDialogOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      新建
+                    </Button>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -425,6 +460,39 @@ const ChapterOutlineLibrary = () => {
             <DialogFooter>
               <Button onClick={() => setIsApiKeyDialogOpen(false)}>
                 确定
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* 新建文件对话框 */}
+        <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>新建章纲文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="newFileName">文件名</Label>
+                <Input
+                  id="newFileName"
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入文件名"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleCreateNewFile();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsNewFileDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleCreateNewFile}>
+                创建
               </Button>
             </DialogFooter>
           </DialogContent>

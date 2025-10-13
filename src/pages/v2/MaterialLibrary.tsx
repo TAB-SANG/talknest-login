@@ -31,6 +31,8 @@ const MaterialLibrary = () => {
   const [editingMaterialFile, setEditingMaterialFile] = useState<MaterialFile | null>(null);
   const [editMaterialName, setEditMaterialName] = useState('');
   const [editMaterialContent, setEditMaterialContent] = useState('');
+  const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState('');
 
   const {
     isGenerating,
@@ -182,6 +184,29 @@ const MaterialLibrary = () => {
     }
   };
 
+  // 新建素材文件
+  const handleCreateNewFile = () => {
+    if (!newFileName.trim()) {
+      toast.error('请输入文件名');
+      return;
+    }
+    
+    try {
+      const savedFile = MaterialService.saveFile(newFileName, '');
+      if (savedFile) {
+        toast.success('新建素材文件成功');
+        loadMaterialFiles();
+        setIsNewFileDialogOpen(false);
+        setNewFileName('');
+      } else {
+        toast.error('新建素材文件失败');
+      }
+    } catch (error) {
+      console.error('新建素材文件失败:', error);
+      toast.error('新建素材文件失败');
+    }
+  };
+
   // 初始化加载
   React.useEffect(() => {
     loadOriginalFiles();
@@ -300,9 +325,19 @@ const MaterialLibrary = () => {
           {showFilesPanel && <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <Package className="w-5 h-5 text-primary" />
-                    素材文件库
+                  <CardTitle className="text-lg flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Package className="w-5 h-5 text-primary" />
+                      素材文件库
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => setIsNewFileDialogOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      新建
+                    </Button>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -491,6 +526,39 @@ const MaterialLibrary = () => {
 
         {/* 文件导入对话框 */}
         <MaterialImportDialog open={importDialogOpen} onOpenChange={setImportDialogOpen} onImport={handleImport} />
+
+        {/* 新建文件对话框 */}
+        <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>新建素材文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="newFileName">文件名</Label>
+                <Input
+                  id="newFileName"
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入文件名"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleCreateNewFile();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsNewFileDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleCreateNewFile}>
+                创建
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </V2Layout>;
 };

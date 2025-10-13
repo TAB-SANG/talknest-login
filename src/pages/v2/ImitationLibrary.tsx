@@ -40,6 +40,8 @@ const ImitationLibrary = () => {
   const [editOriginalChapterName, setEditOriginalChapterName] = useState('');
   const [editOriginalContent, setEditOriginalContent] = useState('');
   const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
+  const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
+  const [newFileName, setNewFileName] = useState('');
 
   const { isGenerating, generateImitation, checkApiKey } = useImitationGeneration();
 
@@ -201,6 +203,29 @@ const ImitationLibrary = () => {
     acc[file.novelName].push(file);
     return acc;
   }, {} as Record<string, ImitationOriginalFile[]>);
+
+  // 新建仿写文件
+  const handleCreateNewFile = () => {
+    if (!newFileName.trim()) {
+      toast.error('请输入文件名');
+      return;
+    }
+    
+    try {
+      const savedFile = ImitationService.saveFile(newFileName, '');
+      if (savedFile) {
+        toast.success('新建仿写文件成功');
+        loadImitationFiles();
+        setIsNewFileDialogOpen(false);
+        setNewFileName('');
+      } else {
+        toast.error('新建仿写文件失败');
+      }
+    } catch (error) {
+      console.error('新建仿写文件失败:', error);
+      toast.error('新建仿写文件失败');
+    }
+  };
 
   // 初始化加载
   useEffect(() => {
@@ -385,9 +410,19 @@ const ImitationLibrary = () => {
             <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" />
-                    仿写文件库
+                  <CardTitle className="text-lg flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <FileText className="w-5 h-5 text-primary" />
+                      仿写文件库
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => setIsNewFileDialogOpen(true)}
+                      className="gap-1"
+                    >
+                      <Plus className="w-4 h-4" />
+                      新建
+                    </Button>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="px-3">
@@ -556,6 +591,39 @@ const ImitationLibrary = () => {
               </Button>
               <Button onClick={handleSaveEditedOriginal}>
                 保存
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* 新建文件对话框 */}
+        <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>新建仿写文件</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="newFileName">文件名</Label>
+                <Input
+                  id="newFileName"
+                  value={newFileName}
+                  onChange={(e) => setNewFileName(e.target.value)}
+                  placeholder="请输入文件名"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleCreateNewFile();
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsNewFileDialogOpen(false)}>
+                取消
+              </Button>
+              <Button onClick={handleCreateNewFile}>
+                创建
               </Button>
             </DialogFooter>
           </DialogContent>
