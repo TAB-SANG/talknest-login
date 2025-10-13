@@ -4,9 +4,10 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Database, Tag, BookOpen, Layers, Cog, Settings, Package, BookmarkMinus, Copy } from 'lucide-react';
+import { FileText, Database, Tag, BookOpen, Layers, Cog, Settings, Package, BookmarkMinus, Copy, ChevronDown, ChevronRight } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Novel } from '@/types/novel';
 import { OutlineFile } from '@/types/outline';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
@@ -16,6 +17,11 @@ import { OutlineFileService } from '@/services/OutlineFileService';
 import { TagDimensionsFileService } from '@/services/TagDimensionsFileService';
 import { ChapterOutlineService } from '@/services/ChapterOutlineService';
 import { SimpleRuleService } from '@/services/SimpleRuleService';
+import { MaterialService, MaterialFile, OriginalMaterialFile } from '@/services/MaterialService';
+import { SummaryService, SummaryFile } from '@/services/SummaryService';
+import { SummaryOriginalService } from '@/services/SummaryOriginalService';
+import { ImitationService, ImitationFile } from '@/services/ImitationService';
+import { DetailedOutlineFileService } from '@/services/DetailedOutlineFileService';
 import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
 import { parseKnowledgeBaseContent } from '@/utils/knowledgeBaseUtils';
@@ -52,10 +58,15 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   const [outlineRules, setOutlineRules] = useState<SimpleRuleFile[]>([]);
   const [detailedRules, setDetailedRules] = useState<SimpleRuleFile[]>([]);
   const [chapterRules, setChapterRules] = useState<SimpleRuleFile[]>([]);
-  const [materialFiles, setMaterialFiles] = useState<OutlineFile[]>([]);
-  const [summaryFiles, setSummaryFiles] = useState<OutlineFile[]>([]);
-  const [imitationFiles, setImitationFiles] = useState<OutlineFile[]>([]);
+  const [materialFiles, setMaterialFiles] = useState<MaterialFile[]>([]);
+  const [materialOriginalFiles, setMaterialOriginalFiles] = useState<OriginalMaterialFile[]>([]);
+  const [summaryFiles, setSummaryFiles] = useState<SummaryFile[]>([]);
+  const [summaryOriginalNovels, setSummaryOriginalNovels] = useState<Novel[]>([]);
+  const [imitationFiles, setImitationFiles] = useState<ImitationFile[]>([]);
+  const [detailedOutlineFiles, setDetailedOutlineFiles] = useState<OutlineFile[]>([]);
   const [activeTab, setActiveTab] = useState('');
+  const [expandedNovels, setExpandedNovels] = useState<Set<string>>(new Set());
+  const [selectedChapters, setSelectedChapters] = useState<Set<string>>(new Set());
 
   const { knowledgeBaseContent, loadKnowledgeBase } = useKnowledgeBase(user, async () => {});
 
@@ -150,11 +161,13 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
       }
     }
 
-    // 加载素材文件（使用大纲文件格式）
+    // 加载素材文件
     if (availableTypes.includes('material')) {
       try {
-        const files = OutlineFileService.getAllFiles().filter(f => f.name.includes('素材'));
+        const files = MaterialService.getAllFiles();
+        const originalFiles = MaterialService.getAllOriginalFiles();
         setMaterialFiles(files);
+        setMaterialOriginalFiles(originalFiles);
       } catch (error) {
         console.error('加载素材文件失败:', error);
       }
@@ -163,8 +176,13 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
     // 加载摘要文件
     if (availableTypes.includes('summary')) {
       try {
-        const files = OutlineFileService.getAllFiles().filter(f => f.name.includes('摘要'));
+        const files = SummaryService.getAllFiles();
         setSummaryFiles(files);
+        // 加载原文件（小说）
+        const storedNovels = localStorage.getItem('novels');
+        if (storedNovels) {
+          setSummaryOriginalNovels(JSON.parse(storedNovels));
+        }
       } catch (error) {
         console.error('加载摘要文件失败:', error);
       }
@@ -173,10 +191,20 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
     // 加载仿写文件
     if (availableTypes.includes('imitation')) {
       try {
-        const files = OutlineFileService.getAllFiles().filter(f => f.name.includes('仿写'));
+        const files = ImitationService.getAllFiles();
         setImitationFiles(files);
       } catch (error) {
         console.error('加载仿写文件失败:', error);
+      }
+    }
+
+    // 加载细纲生成文件
+    if (availableTypes.includes('detailed')) {
+      try {
+        const detailedFiles = DetailedOutlineFileService.getAllFiles();
+        setDetailedOutlineFiles(detailedFiles);
+      } catch (error) {
+        console.error('加载细纲生成文件失败:', error);
       }
     }
 
@@ -210,6 +238,35 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
     }
     
     onContextChange(newContexts);
+  };
+
+  const toggleNovelExpand = (novelId: string) => {
+    setExpandedNovels(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(novelId)) {
+        newSet.delete(novelId);
+      } else {
+        newSet.add(novelId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleChapterToggle = (chapterId: string, checked: boolean, novelId: string, chapterTitle: string, chapterContent: string) => {
+    const newSelectedChapters = new Set(selectedChapters);
+    if (checked) {
+      newSelectedChapters.add(chapterId);
+    } else {
+      newSelectedChapters.delete(chapterId);
+    }
+    setSelectedChapters(newSelectedChapters);
+
+    handleItemToggle({
+      id: chapterId,
+      type: 'chapter',
+      name: chapterTitle,
+      content: chapterContent
+    }, checked);
   };
 
   const isSelected = (id: string, type: string) => {
@@ -367,34 +424,64 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 小说 */}
         {availableTypes.includes('novel') && (
           <TabsContent value="novel" className="space-y-2">
-            <ScrollArea className="h-[200px]">
+            <ScrollArea className="h-[300px]">
               {novels.map(novel => (
-                <Card key={novel.id} className="mb-2">
-                  <CardContent className="p-3">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`novel-${novel.id}`}
-                        checked={isSelected(novel.id, 'novel')}
-                        onCheckedChange={(checked) => handleItemToggle({
-                          id: novel.id,
-                          type: 'novel',
-                          name: novel.title,
-                          description: novel.summary,
-                          content: `标题: ${novel.title}\n简介: ${novel.summary || '无'}\n章节数: ${novel.chapters.length}`
-                        }, checked as boolean)}
-                      />
-                      <div className="flex items-center space-x-2 flex-1">
-                        {getIcon('novel')}
-                        <div>
-                          <div className="font-medium text-sm">{novel.title}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {novel.chapters.length} 章节
+                <Collapsible key={novel.id} open={expandedNovels.has(novel.id)}>
+                  <Card className="mb-2">
+                    <CardContent className="p-3">
+                      <div className="flex items-center space-x-2">
+                        <CollapsibleTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 w-6 p-0"
+                            onClick={() => toggleNovelExpand(novel.id)}
+                          >
+                            {expandedNovels.has(novel.id) ? (
+                              <ChevronDown className="h-4 w-4" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </CollapsibleTrigger>
+                        <div className="flex items-center space-x-2 flex-1">
+                          {getIcon('novel')}
+                          <div>
+                            <div className="font-medium text-sm">{novel.title}</div>
+                            <div className="text-xs text-muted-foreground">
+                              {novel.chapters.length} 章节
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                      <CollapsibleContent className="mt-2 ml-8 space-y-1">
+                        {novel.chapters.map((chapter) => (
+                          <div key={chapter.id} className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded">
+                            <Checkbox
+                              id={`chapter-${chapter.id}`}
+                              checked={selectedChapters.has(chapter.id)}
+                              onCheckedChange={(checked) => 
+                                handleChapterToggle(
+                                  chapter.id, 
+                                  checked as boolean,
+                                  novel.id,
+                                  chapter.title,
+                                  chapter.content || ''
+                                )
+                              }
+                            />
+                            <label
+                              htmlFor={`chapter-${chapter.id}`}
+                              className="text-sm cursor-pointer flex-1"
+                            >
+                              {chapter.title}
+                            </label>
+                          </div>
+                        ))}
+                      </CollapsibleContent>
+                    </CardContent>
+                  </Card>
+                </Collapsible>
               ))}
               {novels.length === 0 && (
                 <div className="text-center text-muted-foreground py-4">
@@ -408,108 +495,497 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
           <TabsContent value="outline" className="space-y-2">
-            {renderFileList(outlineFiles, 'outline', '暂无大纲文件')}
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left">
+                <ScrollArea className="h-[200px]">
+                  {outlineRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`outline-rule-${file.id}`}
+                            checked={isSelected(file.id, 'outline-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'outline-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('outline-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {outlineRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无大纲规则文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {outlineFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`outline-${file.id}`}
+                            checked={isSelected(file.id, 'outline')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'outline',
+                              name: file.name,
+                              content: file.content || file.outlineContent || ''
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('outline')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules?.length || 0} 规则
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {outlineFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无大纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 细纲 */}
         {availableTypes.includes('detailed') && (
           <TabsContent value="detailed" className="space-y-2">
-            <ScrollArea className="h-[200px]">
-              {tagFiles.map(file => (
-                <Card key={file.id} className="mb-2">
-                  <CardContent className="p-3">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`tag-${file.id}`}
-                        checked={isSelected(file.id, 'detailed')}
-                        onCheckedChange={(checked) => handleItemToggle({
-                          id: file.id,
-                          type: 'detailed',
-                          name: file.name,
-                          content: file.content
-                        }, checked as boolean)}
-                      />
-                      <div className="flex items-center space-x-2 flex-1">
-                        {getIcon('detailed')}
-                        <div>
-                          <div className="font-medium text-sm">{file.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {file.tags?.length || 0} 标签
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left">
+                <ScrollArea className="h-[200px]">
+                  {detailedRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`detailed-rule-${file.id}`}
+                            checked={isSelected(file.id, 'detailed-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'detailed-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('detailed-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {detailedRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无细纲规则文件
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {tagFiles.length === 0 && (
-                <div className="text-center text-muted-foreground py-4">
-                  暂无细纲文件
-                </div>
-              )}
-            </ScrollArea>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {detailedOutlineFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`detailed-${file.id}`}
+                            checked={isSelected(file.id, 'detailed')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'detailed',
+                              name: file.name,
+                              content: file.content || ''
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('detailed')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                细纲内容
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {detailedOutlineFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无细纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
           <TabsContent value="chapter" className="space-y-2">
-            <ScrollArea className="h-[200px]">
-              {chapterFiles.map(file => (
-                <Card key={file.id} className="mb-2">
-                  <CardContent className="p-3">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox
-                        id={`chapter-${file.id}`}
-                        checked={isSelected(file.id, 'chapter')}
-                        onCheckedChange={(checked) => handleItemToggle({
-                          id: file.id,
-                          type: 'chapter',
-                          name: file.name,
-                          content: file.textContent || ''
-                        }, checked as boolean)}
-                      />
-                      <div className="flex items-center space-x-2 flex-1">
-                        {getIcon('chapter')}
-                        <div>
-                          <div className="font-medium text-sm">{file.name}</div>
-                          <div className="text-xs text-muted-foreground">
-                            {file.totalChapters} 章节
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left">
+                <ScrollArea className="h-[200px]">
+                  {chapterRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`chapter-rule-${file.id}`}
+                            checked={isSelected(file.id, 'chapter-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'chapter-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('chapter-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {chapterRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无章纲规则文件
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-              {chapterFiles.length === 0 && (
-                <div className="text-center text-muted-foreground py-4">
-                  暂无章纲文件
-                </div>
-              )}
-            </ScrollArea>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {chapterFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`chapter-${file.id}`}
+                            checked={isSelected(file.id, 'chapter')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'chapter',
+                              name: file.name,
+                              content: file.textContent || ''
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('chapter')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.totalChapters} 章节
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {chapterFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无章纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 素材 */}
         {availableTypes.includes('material') && (
           <TabsContent value="material" className="space-y-2">
-            {renderFileList(materialFiles, 'material', '暂无素材文件')}
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left">左侧文件（原文件）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left">
+                <ScrollArea className="h-[200px]">
+                  {materialOriginalFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`material-original-${file.id}`}
+                            checked={isSelected(file.id, 'material-original')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'material-original',
+                              name: file.name,
+                              content: `章节: ${file.chapterName}\n内容: ${file.content}`
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('material')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                章节: {file.chapterName}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {materialOriginalFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无原素材文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {materialFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`material-${file.id}`}
+                            checked={isSelected(file.id, 'material')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'material',
+                              name: file.name,
+                              content: file.content
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('material')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                素材内容
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {materialFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无素材文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 摘要 */}
         {availableTypes.includes('summary') && (
           <TabsContent value="summary" className="space-y-2">
-            {renderFileList(summaryFiles, 'summary', '暂无摘要文件')}
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left">左侧文件（原文件）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left">
+                <ScrollArea className="h-[300px]">
+                  {summaryOriginalNovels.map(novel => (
+                    <Collapsible key={novel.id} open={expandedNovels.has(`summary-${novel.id}`)}>
+                      <Card className="mb-2">
+                        <CardContent className="p-3">
+                          <div className="flex items-center space-x-2">
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                                onClick={() => toggleNovelExpand(`summary-${novel.id}`)}
+                              >
+                                {expandedNovels.has(`summary-${novel.id}`) ? (
+                                  <ChevronDown className="h-4 w-4" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </CollapsibleTrigger>
+                            <div className="flex items-center space-x-2 flex-1">
+                              {getIcon('novel')}
+                              <div>
+                                <div className="font-medium text-sm">{novel.title}</div>
+                                <div className="text-xs text-muted-foreground">
+                                  {novel.chapters.length} 章节
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                          <CollapsibleContent className="mt-2 ml-8 space-y-1">
+                            {novel.chapters.map((chapter) => (
+                              <div key={chapter.id} className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded">
+                                <Checkbox
+                                  id={`summary-original-chapter-${chapter.id}`}
+                                  checked={isSelected(chapter.id, 'summary-original')}
+                                  onCheckedChange={(checked) => 
+                                    handleItemToggle({
+                                      id: chapter.id,
+                                      type: 'summary-original',
+                                      name: `${novel.title} - ${chapter.title}`,
+                                      content: chapter.content || ''
+                                    }, checked as boolean)
+                                  }
+                                />
+                                <label
+                                  htmlFor={`summary-original-chapter-${chapter.id}`}
+                                  className="text-sm cursor-pointer flex-1"
+                                >
+                                  {chapter.title}
+                                </label>
+                              </div>
+                            ))}
+                          </CollapsibleContent>
+                        </CardContent>
+                      </Card>
+                    </Collapsible>
+                  ))}
+                  {summaryOriginalNovels.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无原文件小说
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {summaryFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`summary-${file.id}`}
+                            checked={isSelected(file.id, 'summary')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'summary',
+                              name: file.name,
+                              content: file.content
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('summary')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                摘要内容
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {summaryFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无摘要文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 仿写 */}
         {availableTypes.includes('imitation') && (
           <TabsContent value="imitation" className="space-y-2">
-            {renderFileList(imitationFiles, 'imitation', '暂无仿写文件')}
+            <Tabs defaultValue="right" className="w-full">
+              <TabsList className="grid w-full grid-cols-1 mb-2">
+                <TabsTrigger value="right">仿写文件</TabsTrigger>
+              </TabsList>
+              <TabsContent value="right">
+                <ScrollArea className="h-[200px]">
+                  {imitationFiles.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`imitation-${file.id}`}
+                            checked={isSelected(file.id, 'imitation')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'imitation',
+                              name: file.name,
+                              content: file.content
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('imitation')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                仿写内容
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {imitationFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无仿写文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
       </Tabs>
