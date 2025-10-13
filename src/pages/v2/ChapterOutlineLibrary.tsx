@@ -169,24 +169,6 @@ const ChapterOutlineLibrary = () => {
     setApiKeyInput('');
   };
 
-  // 保存 API Key
-  const handleSaveApiKey = async () => {
-    if (!apiKeyInput.trim()) {
-      toast.error('请输入 API Key');
-      return;
-    }
-    
-    try {
-      // 这里需要调用 Supabase 的 secrets 更新功能
-      // 由于这是前端代码，实际上我们需要通过后端来更新 secret
-      toast.info('API Key 更新功能需要后端支持，请联系管理员手动更新 ZHANGGANG_DEEPSEEK_API_KEY');
-      setIsApiKeyDialogOpen(false);
-      setApiKeyInput('');
-    } catch (error) {
-      console.error('保存 API Key 失败:', error);
-      toast.error('保存 API Key 失败');
-    }
-  };
 
   return (
     <V2Layout>
@@ -433,32 +415,16 @@ const ChapterOutlineLibrary = () => {
         <Dialog open={isApiKeyDialogOpen} onOpenChange={setIsApiKeyDialogOpen}>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>设置章纲生成 API Key</DialogTitle>
-              <DialogDescription>
-                请输入您的 DeepSeek API Key。这将用于 AI 生成章纲功能。
-              </DialogDescription>
+              <DialogTitle>API密钥设置</DialogTitle>
             </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="apikey">API Key</Label>
-                <Input
-                  id="apikey"
-                  type="password"
-                  placeholder="sk-..."
-                  value={apiKeyInput}
-                  onChange={(e) => setApiKeyInput(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  您可以在 <a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">DeepSeek 平台</a> 获取 API Key
-                </p>
-              </div>
+            <div className="py-4">
+              <p className="text-sm text-muted-foreground">
+                章纲生成的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
+              </p>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsApiKeyDialogOpen(false)}>
-                取消
-              </Button>
-              <Button onClick={handleSaveApiKey}>
-                保存
+              <Button onClick={() => setIsApiKeyDialogOpen(false)}>
+                确定
               </Button>
             </DialogFooter>
           </DialogContent>

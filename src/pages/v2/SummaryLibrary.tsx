@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2 } from 'lucide-react';
+import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
@@ -15,6 +15,7 @@ import { SummaryOriginalService, SummaryOriginalFile } from '@/services/SummaryO
 import { useSummaryGeneration } from '@/hooks/summary/useSummaryGeneration';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 const SummaryLibrary = () => {
   const { user } = useAuth();
@@ -40,6 +41,7 @@ const SummaryLibrary = () => {
   const [editOriginalNovelName, setEditOriginalNovelName] = useState('');
   const [editOriginalChapterName, setEditOriginalChapterName] = useState('');
   const [editOriginalContent, setEditOriginalContent] = useState('');
+  const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
 
   const { isGenerating, generateSummary, checkApiKey } = useSummaryGeneration();
 
@@ -192,16 +194,12 @@ const SummaryLibrary = () => {
     }
   };
 
-  // 设置API密钥
-  const handleSaveApiKey = () => {
-    if (tempApiKey.trim()) {
-      localStorage.setItem('zhaiyao_deepseek_api_key', tempApiKey.trim());
-      toast.success('API密钥已保存');
-      setApiKeyDialogOpen(false);
-      setTempApiKey('');
-    } else {
-      toast.error('请输入API密钥');
-    }
+  // 切换小说折叠状态
+  const toggleNovelCollapse = (novelName: string) => {
+    setCollapsedNovels(prev => ({
+      ...prev,
+      [novelName]: !prev[novelName]
+    }));
   };
 
   // 按小说分组原文件
@@ -328,47 +326,60 @@ const SummaryLibrary = () => {
                     ) : (
                       <div className="space-y-4">
                         {Object.entries(groupedOriginalFiles).map(([novelName, files]) => (
-                          <div key={novelName} className="space-y-2">
-                            <div className="font-semibold text-sm px-2 py-1 bg-muted rounded">
-                              {novelName}
-                            </div>
-                            {files.map((file) => (
-                              <div
-                                key={file.id}
-                                className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group ml-4"
-                              >
-                                <div className="flex items-start justify-between">
-                                  <div className="flex-1">
-                                    <div className="font-medium text-sm mb-1">
-                                      {file.chapterName}
+                          <Collapsible 
+                            key={novelName} 
+                            open={!collapsedNovels[novelName]}
+                            onOpenChange={() => toggleNovelCollapse(novelName)}
+                          >
+                            <CollapsibleTrigger className="w-full">
+                              <div className="flex items-center justify-between font-semibold text-sm px-2 py-1 bg-muted rounded hover:bg-muted/80 transition-colors">
+                                <span>{novelName}</span>
+                                {collapsedNovels[novelName] ? (
+                                  <ChevronDown className="w-4 h-4" />
+                                ) : (
+                                  <ChevronUp className="w-4 h-4" />
+                                )}
+                              </div>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent className="space-y-2 mt-2">
+                              {files.map((file) => (
+                                <div
+                                  key={file.id}
+                                  className="p-3 border rounded-lg hover:bg-muted/50 transition-colors group ml-4"
+                                >
+                                  <div className="flex items-start justify-between">
+                                    <div className="flex-1">
+                                      <div className="font-medium text-sm mb-1">
+                                        {file.chapterName}
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mb-2">
+                                        {new Date(file.createdAt).toLocaleDateString('zh-CN')}
+                                      </p>
+                                      <p className="text-xs text-muted-foreground line-clamp-2">
+                                        {file.content.substring(0, 100)}...
+                                      </p>
                                     </div>
-                                    <p className="text-xs text-muted-foreground mb-2">
-                                      {new Date(file.createdAt).toLocaleDateString('zh-CN')}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground line-clamp-2">
-                                      {file.content.substring(0, 100)}...
-                                    </p>
-                                  </div>
-                                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleEditOriginal(file)}
-                                    >
-                                      <Edit className="w-4 h-4" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="sm"
-                                      onClick={() => handleDeleteOriginal(file.id)}
-                                    >
-                                      <Trash2 className="w-4 h-4" />
-                                    </Button>
+                                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleEditOriginal(file)}
+                                      >
+                                        <Edit className="w-4 h-4" />
+                                      </Button>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => handleDeleteOriginal(file.id)}
+                                      >
+                                        <Trash2 className="w-4 h-4" />
+                                      </Button>
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
+                              ))}
+                            </CollapsibleContent>
+                          </Collapsible>
                         ))}
                       </div>
                     )}
@@ -472,25 +483,16 @@ const SummaryLibrary = () => {
         <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>设置API密钥</DialogTitle>
+              <DialogTitle>API密钥设置</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label>DeepSeek API密钥</Label>
-                <Input
-                  type="password"
-                  placeholder="输入你的DeepSeek API密钥"
-                  value={tempApiKey}
-                  onChange={e => setTempApiKey(e.target.value)}
-                />
-              </div>
+            <div className="py-4">
+              <p className="text-sm text-muted-foreground">
+                摘要AI的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
+              </p>
             </div>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setApiKeyDialogOpen(false)}>
-                取消
-              </Button>
-              <Button onClick={handleSaveApiKey}>
-                保存
+              <Button onClick={() => setApiKeyDialogOpen(false)}>
+                确定
               </Button>
             </DialogFooter>
           </DialogContent>

@@ -10,7 +10,7 @@ import { MaterialService, OriginalMaterialFile, MaterialFile } from '@/services/
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { useMaterialGeneration } from '@/hooks/material/useMaterialGeneration';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -54,12 +54,6 @@ const MaterialLibrary = () => {
     setMaterialFiles(files);
   };
 
-  // 保存API密钥
-  const handleSaveApiKey = () => {
-    localStorage.setItem('SUCAI_DEEPSEEK_API_KEY', apiKey);
-    toast.success('API密钥已保存');
-    setApiKeyDialogOpen(false);
-  };
 
   // 生成素材处理
   const handleGenerateOutline = () => {
@@ -390,31 +384,18 @@ const MaterialLibrary = () => {
         <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>设置素材AI的API密钥</DialogTitle>
-              <DialogDescription>
-                请输入您的DeepSeek API密钥以使用素材AI生成功能
-              </DialogDescription>
+              <DialogTitle>API密钥设置</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="apiKey">API密钥</Label>
-                <Input
-                  id="apiKey"
-                  type="password"
-                  placeholder="sk-..."
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                />
-              </div>
-              <div className="flex justify-end gap-2">
-                <Button variant="outline" onClick={() => setApiKeyDialogOpen(false)}>
-                  取消
-                </Button>
-                <Button onClick={handleSaveApiKey}>
-                  保存
-                </Button>
-              </div>
+            <div className="py-4">
+              <p className="text-sm text-muted-foreground">
+                素材生成的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
+              </p>
             </div>
+            <DialogFooter>
+              <Button onClick={() => setApiKeyDialogOpen(false)}>
+                确定
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
 
