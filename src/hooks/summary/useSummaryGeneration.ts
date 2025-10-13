@@ -37,6 +37,9 @@ export const useSummaryGeneration = () => {
   ): Promise<string> => {
     setIsGenerating(true);
     try {
+      // 获取当前用户ID
+      const { data: { user } } = await supabase.auth.getUser();
+      
       // 格式化上下文
       const formattedContexts = contexts?.map(ctx => ({
         type: ctx.type,
@@ -46,7 +49,8 @@ export const useSummaryGeneration = () => {
       const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
         body: {
           prompt,
-          contexts: formattedContexts
+          contexts: formattedContexts,
+          userId: user?.id
         }
       });
 

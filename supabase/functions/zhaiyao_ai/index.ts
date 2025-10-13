@@ -151,11 +151,23 @@ serve(async (req) => {
         // 更新用户token使用量
         if (userId) {
           const totalNewTokens = inputTokens + outputTokens;
+          
+          // 获取当前token使用量
+          const { data: currentUsage } = await supabase
+            .from('token_usage')
+            .select('total_tokens')
+            .eq('user_id', userId)
+            .single();
+          
+          const newTotal = (currentUsage?.total_tokens || 0) + totalNewTokens;
+          
+          // 更新token使用量
           await supabase
             .from('token_usage')
             .upsert({
               user_id: userId,
-              total_tokens: supabase.rpc('increment', { delta: totalNewTokens })
+              total_tokens: newTotal,
+              updated_at: new Date().toISOString()
             });
         }
 
