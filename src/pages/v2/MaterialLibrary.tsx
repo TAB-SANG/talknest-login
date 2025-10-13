@@ -22,7 +22,6 @@ const MaterialLibrary = () => {
   const [originalFiles, setOriginalFiles] = useState<OriginalMaterialFile[]>([]);
   const [materialFiles, setMaterialFiles] = useState<MaterialFile[]>([]);
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('SUCAI_DEEPSEEK_API_KEY') || '');
   const [editOriginalDialogOpen, setEditOriginalDialogOpen] = useState(false);
   const [editingOriginalFile, setEditingOriginalFile] = useState<OriginalMaterialFile | null>(null);
   const [editOriginalName, setEditOriginalName] = useState('');
@@ -57,12 +56,6 @@ const MaterialLibrary = () => {
 
   // 生成素材处理
   const handleGenerateOutline = () => {
-    const savedApiKey = localStorage.getItem('SUCAI_DEEPSEEK_API_KEY');
-    if (!savedApiKey) {
-      toast.error('请先设置素材AI的API密钥');
-      setApiKeyDialogOpen(true);
-      return;
-    }
     openGenerateDialog();
   };
 
@@ -224,7 +217,7 @@ const MaterialLibrary = () => {
           </Button>
           <Button variant="outline" size="sm" onClick={() => setApiKeyDialogOpen(true)} className="gap-2">
             <Key className="w-4 h-4" />
-            设置API密钥
+            设置 API Key
           </Button>
           <Button size="sm" onClick={handleGenerateOutline} disabled={isGenerating} className="gap-2 ml-auto">
             <Sparkles className="w-4 h-4" />
@@ -382,7 +375,7 @@ const MaterialLibrary = () => {
 
         {/* API密钥设置对话框 */}
         <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>API密钥设置</DialogTitle>
             </DialogHeader>

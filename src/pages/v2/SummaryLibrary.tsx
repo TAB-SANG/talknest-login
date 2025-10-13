@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
+import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
 import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
@@ -27,7 +27,6 @@ const SummaryLibrary = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedContent, setGeneratedContent] = useState('');
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
-  const [tempApiKey, setTempApiKey] = useState('');
   
   // 编辑摘要文件
   const [editSummaryDialogOpen, setEditSummaryDialogOpen] = useState(false);
@@ -58,13 +57,7 @@ const SummaryLibrary = () => {
   };
 
   // 生成摘要处理
-  const handleGenerateOutline = async () => {
-    const hasKey = await checkApiKey();
-    if (!hasKey) {
-      toast.error('请先设置API密钥');
-      setApiKeyDialogOpen(true);
-      return;
-    }
+  const handleGenerateOutline = () => {
     setIsGenerateDialogOpen(true);
   };
 
@@ -258,14 +251,14 @@ const SummaryLibrary = () => {
             {showSummariesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showSummariesPanel ? '隐藏' : '显示'}摘要文件面板
           </Button>
-          <Button 
-            size="sm" 
+          <Button
             variant="outline"
+            size="sm"
             onClick={() => setApiKeyDialogOpen(true)}
             className="gap-2"
           >
-            <Settings className="w-4 h-4" />
-            设置API密钥
+            <Key className="w-4 h-4" />
+            设置 API Key
           </Button>
           <Button 
             size="sm" 
@@ -481,13 +474,13 @@ const SummaryLibrary = () => {
 
         {/* API密钥设置对话框 */}
         <Dialog open={apiKeyDialogOpen} onOpenChange={setApiKeyDialogOpen}>
-          <DialogContent>
+          <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>API密钥设置</DialogTitle>
             </DialogHeader>
             <div className="py-4">
               <p className="text-sm text-muted-foreground">
-                摘要AI的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
+                摘要生成的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
               </p>
             </div>
             <DialogFooter>
