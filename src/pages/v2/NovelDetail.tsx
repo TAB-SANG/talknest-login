@@ -907,7 +907,7 @@ const NovelDetail = () => {
             height: isFullscreen ? '100%' : 'calc(100% - 32px)' // 减去底部状态栏高度
           }}>
               {editingChapterId ? <div className="w-2/3 h-full overflow-auto" style={{
-              padding: isFullscreen ? '60px 40px calc(100vh - 120px) 40px' : '20px 40px calc(100vh - 200px) 40px'
+              padding: isFullscreen ? '60px 40px' : '20px 40px 20px 40px'
             }}>
                   <Textarea value={editingContent} onChange={handleContentChange} placeholder="　　请输入正文" className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent focus:outline-none" style={{
                 fontFamily: fontSettings.fontFamily,
@@ -919,7 +919,8 @@ const NovelDetail = () => {
                 minHeight: '100%',
                 outline: 'none',
                 border: 'none',
-                boxShadow: 'none'
+                boxShadow: 'none',
+                paddingBottom: isFullscreen ? 'calc(100vh - 120px)' : 'calc(100vh - 200px)'
               }} onKeyDown={e => {
                 // 当按下回车时，自动添加段落缩进
                 if (e.key === 'Enter') {
@@ -949,14 +950,15 @@ const NovelDetail = () => {
                 </div> : selectedChapter ? <div className="h-full w-full" style={{
               maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
               margin: isFullscreen ? '0 auto' : '0',
-              padding: isFullscreen ? '60px 15% calc(100vh - 120px) 15%' : '20px 20px calc(100vh - 200px) 20px'
+              padding: isFullscreen ? '60px 15%' : '20px'
             }}>
                   <div className="whitespace-pre-wrap cursor-text min-h-full" style={{
                 fontFamily: fontSettings.fontFamily,
                 fontSize: `${fontSettings.fontSize}px`,
                 lineHeight: fontSettings.lineHeight,
                 fontWeight: fontSettings.fontWeight ? 'bold' : 'normal',
-                color: fontSettings.textColor
+                color: fontSettings.textColor,
+                paddingBottom: isFullscreen ? 'calc(100vh - 120px)' : 'calc(100vh - 200px)'
               }}>
                     {getCurrentDisplayContent()}
                   </div>
