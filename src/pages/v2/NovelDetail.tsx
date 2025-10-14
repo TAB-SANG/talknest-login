@@ -261,12 +261,10 @@ const NovelDetail = () => {
       // 保存时格式化内容
       const formattedContent = formatContentForSave(editingContent);
       await updateChapter(novel.id, editingChapterId, editingTitle, formattedContent);
-      // 保存后保持选中状态，退出编辑模式
-      const currentChapterId = editingChapterId;
-      setEditingChapterId(null);
-      setEditingTitle('');
-      setEditingContent('');
-      setSelectedChapterId(currentChapterId);
+      
+      // 更新原始内容为当前保存的内容
+      setOriginalTitle(editingTitle);
+      setOriginalContent(editingContent);
       
       // 清除自动保存定时器
       if (autoSaveTimeoutId) {
@@ -895,8 +893,9 @@ const NovelDetail = () => {
                     </div>
                   )}
                   {editingChapterId && (
-                    <Button size="sm" variant="ghost" onClick={handleCancelEdit}>
-                      <X className="w-3 h-3" />
+                    <Button size="sm" variant="default" onClick={handleSaveEdit}>
+                      <Save className="w-4 h-4 mr-1" />
+                      保存
                     </Button>
                   )}
                 </div>
