@@ -1,6 +1,9 @@
 /**
  * Type definitions for AI settings
  */
+
+import { GenerationSettings } from './generation';
+
 export type AISettings = {
   tagsPrompt: string;
   writingPrompt: string;
@@ -22,6 +25,8 @@ export type AISettings = {
     tags: string;
     polish: string;
   };
+  // 生成配置（一键续写相关）
+  generationSettings?: GenerationSettings;
 };
 
 /**
@@ -136,6 +141,7 @@ export const getDefaultSettings = (): AISettings => {
     isDeveloperMode: false,
     isDebugMode: false,
     systemPrompts: DEFAULT_SYSTEM_PROMPTS,
+    generationSettings: undefined, // 将在首次使用时初始化
   };
 };
 
