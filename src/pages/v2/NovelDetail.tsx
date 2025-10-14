@@ -907,7 +907,7 @@ const NovelDetail = () => {
             height: isFullscreen ? '100%' : 'calc(100% - 32px)' // 减去底部状态栏高度
           }}>
               {editingChapterId ? <div className="w-2/3 h-full overflow-auto" style={{
-              padding: isFullscreen ? '60px 40px calc(100vh - 120px) 40px' : '20px 40px calc(100vh - 200px) 40px'
+              padding: isFullscreen ? '60px 40px' : '20px 40px 20px 40px' // 移除底部padding，因为现在高度已正确计算
             }}>
                   <Textarea value={editingContent} onChange={handleContentChange} placeholder="　　请输入正文" className="w-full h-full resize-none border-0 focus-visible:ring-0 p-0 bg-transparent focus:outline-none" style={{
                 fontFamily: fontSettings.fontFamily,
@@ -949,7 +949,7 @@ const NovelDetail = () => {
                 </div> : selectedChapter ? <div className="h-full w-full" style={{
               maxWidth: isFullscreen ? 'none' : `${fontSettings.lineWidth}px`,
               margin: isFullscreen ? '0 auto' : '0',
-              padding: isFullscreen ? '60px 15% calc(100vh - 120px) 15%' : '20px 20px calc(100vh - 200px) 20px'
+              padding: isFullscreen ? '60px 15%' : '20px'
             }}>
                   <div className="whitespace-pre-wrap cursor-text min-h-full" style={{
                 fontFamily: fontSettings.fontFamily,
