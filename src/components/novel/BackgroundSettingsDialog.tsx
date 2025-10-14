@@ -100,36 +100,13 @@ const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
             <button
               key={index}
               onClick={() => updateSetting('theme', theme.name)}
-              className={`w-16 h-8 rounded border-2 flex items-center justify-center text-xs ${
+              className={`w-16 h-8 rounded border-2 ${
                 settings.theme === theme.name ? 'border-blue-500' : 'border-gray-200'
               }`}
-              style={{ backgroundColor: theme.bgColor, color: theme.textColor }}
+              style={{ backgroundColor: theme.bgColor }}
               title={theme.name}
-            >
-              {theme.name === '海蓝灰' ? '海' :
-               theme.name === '护眼绿' ? '护' : 
-               theme.name === '古典黄' ? '古' :
-               theme.name === '静逸蓝' ? '静' :
-               theme.name === '浪漫粉' ? '浪' :
-               theme.name === '免费大气' ? '免' :
-               theme.name === '白雪飞舞' ? '白' :
-               theme.name === '绿水青山' ? '绿' : theme.name.charAt(0)}
-            </button>
+            />
           ))}
-        </div>
-        
-        {/* 主题名称 */}
-        <div className="grid grid-cols-4 gap-2 text-xs text-center text-gray-600">
-          <div>海蓝灰</div>
-          <div>护眼绿</div>
-          <div>古典黄</div>
-          <div>静逸蓝</div>
-        </div>
-        <div className="grid grid-cols-4 gap-2 text-xs text-center text-gray-600">
-          <div>浪漫粉</div>
-          <div>免费大气</div>
-          <div>白雪飞舞</div>
-          <div>绿水青山</div>
         </div>
       </div>
     </div>
