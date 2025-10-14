@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { prompt, contexts = [], userId, batchInfo } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -73,7 +73,12 @@ serve(async (req) => {
       }
     }
 
-    console.log('细纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    // 根据是否有batchInfo决定日志内容
+    if (batchInfo) {
+      console.log(`细纲AI函数被调用 - 分段生成 ${batchInfo.current}/${batchInfo.total} - ${batchInfo.chapterRange}`);
+    } else {
+      console.log('细纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    }
 
     // 构建系统提示
     const systemPrompt = `你是一个专业的详细大纲创作助手。请根据用户的需求，生成非常详细、具体的小说细纲。
@@ -98,6 +103,14 @@ serve(async (req) => {
     const inputTokens = calculateTokens(systemPrompt + userPrompt);
     console.log('输入token计算:', inputTokens);
 
+    // 动态计算maxTokens
+    let maxTokens = 5000; // 默认值
+    if (batchInfo && batchInfo.targetWords) {
+      // 每段目标字数对应的token数（字数×1.5作为保守估算）
+      maxTokens = Math.ceil(batchInfo.targetWords * 1.5);
+      console.log(`动态maxTokens: ${maxTokens} (目标字数: ${batchInfo.targetWords})`);
+    }
+
     const API_URL = 'https://api.deepseek.com/v1/chat/completions';
 
     // 调用DeepSeek API的重试机制
@@ -119,7 +132,7 @@ serve(async (req) => {
               { role: "system", content: systemPrompt },
               { role: "user", content: userPrompt }
             ],
-            max_tokens: 5000,
+            max_tokens: maxTokens,
             temperature: 0.7
           })
         });
