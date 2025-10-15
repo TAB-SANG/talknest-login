@@ -1,95 +1,117 @@
+/**
+ * SummaryService - 管理章节摘要文件的本地存储
+ */
+
 export interface SummaryFile {
   id: string;
   name: string;
   content: string;
+  novelId?: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export class SummaryService {
-  private static readonly STORAGE_KEY = 'summary_files';
-  private static readonly MAX_FILES = 50;
+const STORAGE_KEY = 'novel_summaries';
 
-  static getAllFiles(): SummaryFile[] {
+export class SummaryService {
+  static getAll(): SummaryFile[] {
     try {
-      const stored = localStorage.getItem(this.STORAGE_KEY);
-      return stored ? JSON.parse(stored) : [];
+      const data = localStorage.getItem(STORAGE_KEY);
+      return data ? JSON.parse(data) : [];
     } catch (error) {
-      console.error('获取摘要文件失败:', error);
+      console.error('Failed to get summaries:', error);
       return [];
     }
   }
 
-  static saveFile(name: string, content: string): SummaryFile | null {
+  static getById(id: string): SummaryFile | null {
+    const files = this.getAll();
+    return files.find(f => f.id === id) || null;
+  }
+
+  static getByNovelId(novelId: string): SummaryFile[] {
+    const files = this.getAll();
+    return files.filter(f => f.novelId === novelId);
+  }
+
+  static save(file: SummaryFile): void {
     try {
-      const files = this.getAllFiles();
+      const files = this.getAll();
+      const index = files.findIndex(f => f.id === file.id);
       
-      if (files.length >= this.MAX_FILES) {
-        throw new Error(`摘要文件数量不能超过 ${this.MAX_FILES} 个`);
+      if (index >= 0) {
+        files[index] = { ...file, updatedAt: new Date().toISOString() };
+      } else {
+        files.push(file);
       }
-
-      const newFile: SummaryFile = {
-        id: `summary_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-        name,
-        content,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
-
-      const updatedFiles = [...files, newFile];
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedFiles));
       
-      return newFile;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
     } catch (error) {
-      console.error('保存摘要文件失败:', error);
+      console.error('Failed to save summary:', error);
       throw error;
     }
   }
 
-  static updateFile(id: string, name: string, content: string): boolean {
+  static delete(id: string): void {
     try {
-      const files = this.getAllFiles();
-      const fileIndex = files.findIndex(file => file.id === id);
-      
-      if (fileIndex === -1) {
-        return false;
-      }
+      const files = this.getAll();
+      const filtered = files.filter(f => f.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+    } catch (error) {
+      console.error('Failed to delete summary:', error);
+      throw error;
+    }
+  }
 
-      files[fileIndex].name = name;
-      files[fileIndex].content = content;
-      files[fileIndex].updatedAt = new Date().toISOString();
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(files));
+  static create(name: string, content: string, novelId?: string): SummaryFile {
+    const file: SummaryFile = {
+      id: `summary_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      name,
+      content,
+      novelId,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    this.save(file);
+    return file;
+  }
+
+  static getAllFiles(): SummaryFile[] {
+    return this.getAll();
+  }
+
+  static saveFile(name: string, content: string, novelId?: string): boolean {
+    try {
+      this.create(name, content, novelId);
       return true;
     } catch (error) {
-      console.error('更新摘要文件失败:', error);
+      console.error('Failed to save file:', error);
       return false;
     }
   }
 
   static deleteFile(id: string): boolean {
     try {
-      const files = this.getAllFiles();
-      const updatedFiles = files.filter(file => file.id !== id);
-      
-      if (updatedFiles.length === files.length) {
-        return false;
-      }
-
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(updatedFiles));
+      this.delete(id);
       return true;
     } catch (error) {
-      console.error('删除摘要文件失败:', error);
+      console.error('Failed to delete file:', error);
       return false;
     }
   }
 
-  static getFileById(id: string): SummaryFile | null {
+  static updateFile(id: string, content: string): boolean {
     try {
-      const files = this.getAllFiles();
-      return files.find(file => file.id === id) || null;
+      const file = this.getById(id);
+      if (!file) return false;
+      
+      file.content = content;
+      this.save(file);
+      return true;
     } catch (error) {
-      console.error('获取摘要文件失败:', error);
-      return null;
+      console.error('Failed to update file:', error);
+      return false;
     }
   }
 }

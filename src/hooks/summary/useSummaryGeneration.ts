@@ -1,83 +1,99 @@
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
-interface ContextItem {
-  id: string;
-  type: string;
-  name: string;
-  content?: string;
+export interface ChapterSummary {
+  chapterIndex: number;
+  chapterTitle: string;
+  summary: string;
 }
 
-export const useSummaryGeneration = () => {
+export function useSummaryGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [apiKey, setApiKey] = useState<string>('');
+  const [summaries, setSummaries] = useState<ChapterSummary[]>([]);
+  const { user } = useAuth();
 
-  const checkApiKey = async (): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
-        body: { checkApiKey: true }
-      });
-
-      if (error) {
-        console.error('检查API密钥失败:', error);
-        return false;
+  const generateChapterSummary = async (
+    chapterIndex: number,
+    chapterTitle: string,
+    chapterContent: string
+  ): Promise<string> => {
+    const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
+      body: {
+        prompt: `请为以下章节生成简洁的摘要（100-300字）：\n\n章节标题：${chapterTitle}\n\n章节内容：\n${chapterContent}`,
+        userId: user?.id,
+        chapterInfo: {
+          index: chapterIndex,
+          title: chapterTitle
+        }
       }
+    });
 
-      return data?.hasApiKey || false;
-    } catch (error) {
-      console.error('检查API密钥时出错:', error);
-      return false;
+    if (error) {
+      throw new Error(`生成摘要失败: ${error.message}`);
     }
+
+    if (!data || !data.content) {
+      throw new Error('返回数据为空');
+    }
+
+    return data.content;
   };
 
-  const generateSummary = async (
-    prompt: string,
-    contexts?: ContextItem[]
-  ): Promise<string> => {
+  const generateAllSummaries = async (
+    chapters: Array<{ title: string; content: string }>
+  ) => {
     setIsGenerating(true);
+    setSummaries([]);
+
+    const results: ChapterSummary[] = [];
+
     try {
-      // 获取当前用户ID
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      // 格式化上下文
-      const formattedContexts = contexts?.map(ctx => ({
-        type: ctx.type,
-        content: ctx.content || ''
-      })) || [];
+      for (let i = 0; i < chapters.length; i++) {
+        const chapter = chapters[i];
+        
+        const summary = await generateChapterSummary(
+          i,
+          chapter.title,
+          chapter.content
+        );
 
-      const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
-        body: {
-          prompt,
-          contexts: formattedContexts,
-          userId: user?.id
-        }
-      });
+        const chapterSummary: ChapterSummary = {
+          chapterIndex: i,
+          chapterTitle: chapter.title,
+          summary
+        };
 
-      if (error) {
-        console.error('AI生成失败:', error);
-        throw new Error(error.message || 'AI生成失败');
+        results.push(chapterSummary);
+        setSummaries([...results]);
+
+        console.log(`完成摘要 ${i + 1}/${chapters.length}: ${chapter.title}`);
       }
 
-      if (!data?.summary) {
-        throw new Error('未收到生成结果');
-      }
+      toast.success(`成功生成 ${results.length} 个章节摘要`);
+      return results;
 
-      return data.summary;
     } catch (error: any) {
-      console.error('生成摘要时出错:', error);
-      toast.error(error.message || '生成失败');
+      console.error('生成摘要失败:', error);
+      toast.error(error.message || '生成摘要失败');
       throw error;
     } finally {
       setIsGenerating(false);
     }
   };
 
+  const formatSummaries = (summaries: ChapterSummary[]): string => {
+    return summaries.map((s, idx) => 
+      `【第${idx + 1}章 ${s.chapterTitle}】\n\n${s.summary}`
+    ).join('\n\n---\n\n');
+  };
+
   return {
     isGenerating,
-    generateSummary,
-    checkApiKey,
-    apiKey,
-    setApiKey
+    summaries,
+    generateChapterSummary,
+    generateAllSummaries,
+    formatSummaries
   };
-};
+}

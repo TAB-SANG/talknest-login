@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { prompt, contexts = [], userId, batchInfo } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -73,7 +73,11 @@ serve(async (req) => {
       }
     }
 
-    console.log('章纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    if (batchInfo) {
+      console.log(`章纲AI函数被调用 - 批量生成 ${batchInfo.current}/${batchInfo.total}`);
+    } else {
+      console.log('章纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    }
 
     // 构建系统提示
     const systemPrompt = `你是一个专业的章节大纲创作助手。请根据用户的需求，生成结构清晰的章节大纲。
