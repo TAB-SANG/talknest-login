@@ -21,6 +21,7 @@ export interface GenerationSettings {
   continueWordMargin: number; // ±300字误差
   continueReadPreviousChapters: number; // 0-5，默认0
   continueReadNextChapters: number; // 0-5，默认1
+  customPrompt?: string; // 自定义提示词（可选）
   
   // Token预算配置
   maxContextTokens: number; // 最大上下文token数，默认30000

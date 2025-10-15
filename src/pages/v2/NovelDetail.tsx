@@ -22,8 +22,9 @@ import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
-import ContinueWritingDialog from '@/components/v2/novel/ContinueWritingDialog';
-import ContinueWritingProgress from '@/components/v2/novel/ContinueWritingProgress';
+import OneClickContinueDialog from '@/components/v2/novel/OneClickContinueDialog';
+import OneClickContinueButton from '@/components/v2/novel/OneClickContinueButton';
+import GenerationConfigDrawer from '@/components/v2/novel/GenerationConfigDrawer';
 import { useContinueWriting } from '@/hooks/novel/useContinueWriting';
 const NovelDetail = () => {
   const {
@@ -97,7 +98,8 @@ const NovelDetail = () => {
   const [autoSaveTimeoutId, setAutoSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
-  const [continueWritingDialogOpen, setContinueWritingDialogOpen] = useState(false);
+  const [continueDialogOpen, setContinueDialogOpen] = useState(false);
+  const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
 
   // 一键续写hook
   const {
@@ -117,47 +119,52 @@ const NovelDetail = () => {
   };
 
   // 一键续写处理
-  const handleContinueWriting = async (settings: any) => {
-    setContinueWritingDialogOpen(false);
-    
-    // TODO: 这里需要收集真实的上下文数据
-    // 目前使用模拟数据演示功能
-    const mockPreviousChapters: string[] = [];
-    const mockNextChapterOutlines: string[] = [];
-    const mockDetailedOutline = '';
-    const mockMainOutline = '';
-    const mockLayeredSummaries = '';
-    const mockCurrentChapterOutline = '当前章节章纲内容...';
-    
+  const handleStartContinueWriting = async () => {
+    if (!editingChapterId) return;
+
     try {
-      const content = await continueWriting(
+      // TODO: 从实际数据源获取这些信息
+      const mockCurrentChapterOutline = "这是当前章节章纲...";
+      const mockPreviousChapters = ["前一章内容1", "前一章内容2"];
+      const mockNextChapterOutlines = ["下一章章纲1", "下二章章纲2"];
+      const mockDetailedOutline = "这是细纲内容...";
+      const mockMainOutline = "这是小说大纲...";
+      const mockLayeredSummaries = "这是小说摘要...";
+      
+      await continueWriting(
         mockCurrentChapterOutline,
         mockPreviousChapters,
         mockNextChapterOutlines,
         mockDetailedOutline,
         mockMainOutline,
-        mockLayeredSummaries,
-        settings
+        mockLayeredSummaries
       );
-      
-      // 内容生成后自动填充到编辑区
-      if (content && editingChapterId) {
-        const newContent = editingContent + '\n\n' + content;
-        setEditingContent(newContent);
-        
-        // 添加到历史记录
-        const newHistory = history.slice(0, historyIndex + 1);
-        newHistory.push(newContent);
-        setHistory(newHistory);
-        setHistoryIndex(newHistory.length - 1);
-        
-        toast.success('续写内容已添加到编辑区');
-      } else if (content) {
-        toast.info('请先选择一个章节进行编辑');
-      }
     } catch (error) {
-      console.error('Continue writing failed:', error);
+      console.error('Continue writing error:', error);
+      toast.error("续写失败: " + (error instanceof Error ? error.message : "未知错误"));
     }
+  };
+
+  const handleSaveContinueContent = () => {
+    if (continueContent && editingChapterId) {
+      const newContent = editingContent + '\n\n' + continueContent;
+      setEditingContent(newContent);
+      
+      // 添加到历史记录
+      const newHistory = history.slice(0, historyIndex + 1);
+      newHistory.push(newContent);
+      setHistory(newHistory);
+      setHistoryIndex(newHistory.length - 1);
+      
+      toast.success('续写内容已添加到章节');
+      setContinueDialogOpen(false);
+      resetContinueWriting();
+    }
+  };
+
+  const handleRegenerateContinue = () => {
+    resetContinueWriting();
+    handleStartContinueWriting();
   };
 
   // 如果小说不存在，显示错误信息
@@ -807,11 +814,11 @@ const NovelDetail = () => {
             variant="ghost" 
             size="sm" 
             className="h-6 px-2 text-xs" 
-            onClick={() => setContinueWritingDialogOpen(true)}
+            onClick={() => setContinueDialogOpen(true)}
             disabled={!editingChapterId || isContinueWriting}
             title={editingChapterId ? "一键续写" : "请先选择章节进行编辑"}
           >
-            <Sparkles className="w-3 h-3 mr-1" />
+            <Plus className="w-3 h-3 mr-1" />
             一键续写
           </Button>
           <Button 
@@ -950,17 +957,6 @@ const NovelDetail = () => {
           <div className="flex-1 mx-8" style={{
           backgroundColor: getBackgroundColor()
         }}>
-            {/* 续写进度显示 */}
-            {!isFullscreen && continueProgress.status !== 'idle' && (
-              <div className="px-4 pt-4">
-                <ContinueWritingProgress
-                  status={continueProgress.status}
-                  currentTokens={continueProgress.currentTokens}
-                  maxTokens={continueProgress.maxTokens}
-                  error={continueProgress.error}
-                />
-              </div>
-            )}
             
             {/* 章节标题栏 - 在全屏模式下隐藏 */}
             {!isFullscreen && <div className="h-12 border-b flex items-center justify-between px-4" style={{
@@ -1158,12 +1154,24 @@ const NovelDetail = () => {
     }} disabled={!editingChapterId && !selectedChapter} />
 
       {/* 一键续写对话框 */}
-      <ContinueWritingDialog
-        open={continueWritingDialogOpen}
-        onOpenChange={setContinueWritingDialogOpen}
-        settings={continueSettings}
-        onStartWriting={handleContinueWriting}
+      <OneClickContinueDialog
+        open={continueDialogOpen}
+        onOpenChange={setContinueDialogOpen}
         isGenerating={isContinueWriting}
+        generatedContent={continueContent}
+        progress={continueProgress}
+        onStartGeneration={handleStartContinueWriting}
+        onSaveToChapter={handleSaveContinueContent}
+        onRegenerate={handleRegenerateContinue}
+        onOpenConfig={() => setConfigDrawerOpen(true)}
+      />
+
+      {/* 配置侧边抽屉 */}
+      <GenerationConfigDrawer
+        open={configDrawerOpen}
+        onOpenChange={setConfigDrawerOpen}
+        settings={continueSettings}
+        onSettingsChange={updateContinueSettings}
       />
 
       {/* 智能校对对话框 */}
