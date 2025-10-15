@@ -34,7 +34,25 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId, conversationHistory = [] } = await req.json();
+    const { 
+      prompt, 
+      customPrompt, 
+      contexts = [], 
+      userId, 
+      conversationHistory = [],
+      outlinePrompt,
+      outlineContext,
+      additionalContext 
+    } = await req.json();
+
+    // 使用customPrompt或prompt（兼容两种调用方式）
+    const userInput = customPrompt || prompt;
+    
+    // 合并contexts和additionalContext
+    let allContexts = contexts;
+    if (additionalContext) {
+      allContexts = additionalContext;
+    }
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -58,7 +76,7 @@ serve(async (req) => {
       const currentTokens = tokenData?.total_tokens || 0;
       const tokenLimit = profileData?.words_quota || 500000;
       
-      const inputTokens = calculateTokens(prompt + (contexts ? JSON.stringify(contexts) : ''));
+      const inputTokens = calculateTokens(userInput + (allContexts ? JSON.stringify(allContexts) : ''));
       const estimatedOutputTokens = Math.min(inputTokens * 2, 4000);
       const totalEstimatedTokens = currentTokens + inputTokens + estimatedOutputTokens;
 
@@ -92,24 +110,31 @@ serve(async (req) => {
     // 构建消息数组
     const messages: any[] = [{ role: "system", content: systemPrompt }];
 
-    // 如果有对话历史，添加到消息中
+    // 如果有对话历史，添加到消息中（过滤掉content为空的消息）
     if (conversationHistory && conversationHistory.length > 0) {
-      messages.push(...conversationHistory);
+      const validHistory = conversationHistory.filter((msg: any) => 
+        msg && msg.content && msg.content.trim().length > 0
+      );
+      messages.push(...validHistory);
     }
 
-    // 构建当前用户提示
-    let userPrompt = prompt;
-    if (contexts) {
-      if (typeof contexts === 'string') {
-        userPrompt += '\n\n参考信息：\n' + contexts;
-      } else if (Array.isArray(contexts) && contexts.length > 0) {
-        userPrompt += '\n\n参考信息：\n' + contexts.map((ctx: any) => 
-          `${ctx.type || '信息'}: ${ctx.content || ctx}`
-        ).join('\n');
+    // 构建当前用户提示（只有当不是继续对话时才需要）
+    if (userInput && !conversationHistory.length) {
+      let userPrompt = userInput;
+      
+      // 添加上下文内容
+      if (allContexts) {
+        if (typeof allContexts === 'string' && allContexts.trim()) {
+          userPrompt += '\n\n参考信息：\n' + allContexts;
+        } else if (Array.isArray(allContexts) && allContexts.length > 0) {
+          userPrompt += '\n\n参考信息：\n' + allContexts.map((ctx: any) => 
+            `${ctx.type || '信息'}: ${ctx.content || ctx}`
+          ).join('\n');
+        }
       }
-    }
 
-    messages.push({ role: "user", content: userPrompt });
+      messages.push({ role: "user", content: userPrompt });
+    }
 
     const inputTokens = calculateTokens(JSON.stringify(messages));
     console.log('输入token计算:', inputTokens);
