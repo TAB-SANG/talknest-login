@@ -88,15 +88,31 @@ const NovelLibrary = () => {
 
   const handleConfirmBatchDelete = async () => {
     try {
-      for (const novelId of selectedNovelIds) {
-        await deleteNovel(novelId);
-      }
+      console.log('开始批量删除，选中的小说ID:', selectedNovelIds);
+      
+      // 一次性过滤掉所有要删除的小说
+      const updatedNovels = novels.filter(novel => !selectedNovelIds.includes(novel.id));
+      
+      console.log('删除前小说数量:', novels.length);
+      console.log('删除后小说数量:', updatedNovels.length);
+      
+      // 更新状态
+      setNovels(updatedNovels);
+      
+      // 保存到localStorage
+      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      
+      // 触发storage事件，通知其他页面更新
+      window.dispatchEvent(new Event('storage'));
+      
       toast({
         title: `成功删除 ${selectedNovelIds.length} 部小说`,
       });
+      
       setSelectedNovelIds([]);
       setSelectionMode(false);
     } catch (error) {
+      console.error('批量删除失败:', error);
       toast({
         title: '删除失败',
         description: '部分小说删除失败，请重试',
