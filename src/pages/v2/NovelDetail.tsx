@@ -18,7 +18,7 @@ import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
 import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
-import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles } from 'lucide-react';
+import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles, Check } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
@@ -814,6 +814,17 @@ const NovelDetail = () => {
             <Sparkles className="w-3 h-3 mr-1" />
             一键续写
           </Button>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs" 
+            onClick={() => setProofreadingOpen(true)}
+            disabled={!editingChapterId}
+            title={editingChapterId ? "智能校对" : "请先选择章节进行编辑"}
+          >
+            <Check className="w-3 h-3 mr-1" />
+            智能校对
+          </Button>
         </div>
         
         <div className="ml-auto flex items-center gap-3">
@@ -1153,6 +1164,22 @@ const NovelDetail = () => {
         settings={continueSettings}
         onStartWriting={handleContinueWriting}
         isGenerating={isContinueWriting}
+      />
+
+      {/* 智能校对对话框 */}
+      <ProofreadingDialog
+        open={proofreadingOpen}
+        onOpenChange={setProofreadingOpen}
+        content={editingContent || selectedChapter?.content || ''}
+        onContentChange={(newContent) => {
+          if (editingChapterId) {
+            setEditingContent(newContent);
+            // 添加到历史记录
+            setHistory(prevHistory => [...prevHistory.slice(0, historyIndex + 1), newContent]);
+            setHistoryIndex(prev => prev + 1);
+          }
+        }}
+        disabled={!editingChapterId}
       />
     </div>;
 };

@@ -180,7 +180,72 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
                 <TabsTrigger value="result">润色结果</TabsTrigger>
               </TabsList>
 
-              
+              <TabsContent value="prompt" className="flex-1 min-h-0 p-0">
+                <div className="h-full flex flex-col">
+                  <ScrollArea className="flex-1">
+                    <div className="pt-4 px-6 pb-6 space-y-4">
+                      {/* 原文展示 */}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                          <User className="h-4 w-4" />
+                          原文内容
+                        </div>
+                        <Card>
+                          <CardContent className="p-4">
+                            <div className="text-sm text-gray-700 whitespace-pre-wrap max-h-[200px] overflow-y-auto">
+                              {originalContent || '暂无内容'}
+                            </div>
+                          </CardContent>
+                        </Card>
+                      </div>
+
+                      {/* 润色要求输入 */}
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                          <Sparkles className="h-4 w-4" />
+                          润色要求
+                        </div>
+                        <Textarea
+                          value={polishRequirement}
+                          onChange={(e) => setPolishRequirement(e.target.value)}
+                          placeholder="请输入润色要求，例如：使语言更加生动形象，增强情感渲染力..."
+                          className="min-h-[120px] resize-none"
+                          disabled={isProcessing}
+                        />
+                      </div>
+
+                      {/* 操作按钮 */}
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handlePolish}
+                          disabled={isProcessing || (!polishRequirement.trim() && requirements.filter(r => r.isActive).length === 0)}
+                          className="flex-1"
+                        >
+                          {isProcessing ? (
+                            <>
+                              <Clock className="h-4 w-4 mr-2 animate-spin" />
+                              润色中...
+                            </>
+                          ) : (
+                            <>
+                              <Send className="h-4 w-4 mr-2" />
+                              开始润色
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setMessages([])}
+                          disabled={isProcessing || messages.length === 0}
+                        >
+                          <X className="h-4 w-4 mr-2" />
+                          清空结果
+                        </Button>
+                      </div>
+                    </div>
+                  </ScrollArea>
+                </div>
+              </TabsContent>
 
               <TabsContent value="result" className="flex-1 min-h-0 p-0">
                 {/* 润色对话区域 - 占满整个空间 */}
