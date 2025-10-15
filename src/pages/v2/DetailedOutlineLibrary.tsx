@@ -7,7 +7,7 @@ import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRul
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { DetailedOutlineGenerationDialog } from '@/components/v2/novel/DetailedOutlineGenerationDialog';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
@@ -49,10 +49,12 @@ const DetailedOutlineLibrary = () => {
     generatedOutline,
     config,
     progress,
+    conversationHistory,
     openConfigDialog,
     closeConfigDialog,
     startGeneration,
     resumeGeneration,
+    continueConversation,
     openGenerateDialog,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
@@ -107,17 +109,9 @@ const DetailedOutlineLibrary = () => {
     setEditingRule(null);
   };
 
-  // 生成细纲处理 - 先获取大纲内容，然后打开配置对话框
+  // 生成细纲处理 - 直接打开生成对话框
   const handleGenerateOutline = () => {
-    // TODO: 这里需要用户选择或输入大纲内容
-    // 暂时使用空字符串，实际应该从大纲库或用户输入获取
-    setOutlineContentForConfig('');
-    openConfigDialog();
-  };
-
-  // 配置完成后开始生成
-  const handleConfirmConfig = (totalChapters: number, totalWords: number, outlineContent: string) => {
-    startGeneration(totalChapters, totalWords, outlineContent);
+    setIsGenerateDialogOpen(true);
   };
 
   // 保存生成的细纲
@@ -435,109 +429,18 @@ const DetailedOutlineLibrary = () => {
         />
 
 
-        {/* 细纲生成配置对话框 */}
-        <DetailedOutlineConfigDialog
-          open={isConfigDialogOpen}
-          onClose={closeConfigDialog}
-          onConfirm={handleConfirmConfig}
-          outlineContent={outlineContentForConfig}
+        {/* 细纲生成对话框 */}
+        <DetailedOutlineGenerationDialog
+          open={isGenerateDialogOpen}
+          onClose={closeGenerateDialog}
+          isGenerating={isGenerating}
+          onGenerate={startGeneration}
+          onContinueConversation={continueConversation}
+          conversationHistory={conversationHistory}
+          generatedContent={generatedOutline}
+          onSaveContent={handleSaveOutline}
+          progress={progress}
         />
-
-        {/* 细纲生成进度对话框 */}
-        <Dialog open={isGenerateDialogOpen} onOpenChange={closeGenerateDialog}>
-          <DialogContent className="max-w-4xl max-h-[80vh]">
-            <DialogHeader>
-              <DialogTitle>细纲生成进度</DialogTitle>
-              {config && (
-                <DialogDescription>
-                  总计10段，每段约{config.wordsPerSegment}字 | 当前: {progress.current}/{progress.total}
-                </DialogDescription>
-              )}
-            </DialogHeader>
-
-            <div className="space-y-4">
-              {/* 进度指示 */}
-              {isGenerating && (
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span className="text-sm font-medium">
-                      正在生成 {progress.currentRange}...
-                    </span>
-                  </div>
-                  <div className="w-full bg-secondary h-2 rounded-full overflow-hidden">
-                    <div 
-                      className="h-full bg-primary transition-all duration-300"
-                      style={{ width: `${(progress.current / progress.total) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* 生成内容实时显示 */}
-              <ScrollArea className="h-[400px] w-full rounded-lg border p-4">
-                <div className="whitespace-pre-wrap text-sm">
-                  {generatedOutline || '等待生成...'}
-                </div>
-              </ScrollArea>
-            </div>
-
-            <DialogFooter>
-              {progress.status === 'error' && config && (
-                <Button
-                  variant="outline"
-                  onClick={() => resumeGeneration(progress.current, outlineContentForConfig)}
-                >
-                  从第{progress.current + 1}段继续
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                onClick={closeGenerateDialog}
-                disabled={isGenerating}
-              >
-                关闭
-              </Button>
-              {progress.status === 'success' && (
-                <Button onClick={() => {
-                  setIsNewFileDialogOpen(true);
-                  closeGenerateDialog();
-                }}>
-                  保存细纲
-                </Button>
-              )}
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-
-        {/* 编辑细纲对话框 */}
-        <ContentViewEditDialog
-          open={isEditDialogOpen}
-          onOpenChange={setIsEditDialogOpen}
-          content={editingFile?.outlineContent || ''}
-          title={editingFile?.name || ''}
-          libraryType="detailed"
-          onSave={handleSaveEditedFile}
-        />
-
-        {/* API Key 设置对话框 */}
-        <Dialog open={isApiKeyDialogOpen} onOpenChange={setIsApiKeyDialogOpen}>
-          <DialogContent className="sm:max-w-[500px]">
-            <DialogHeader>
-              <DialogTitle>API密钥设置</DialogTitle>
-            </DialogHeader>
-            <div className="py-4">
-              <p className="text-sm text-muted-foreground">
-                细纲生成的API密钥目前仅支持在后台设置。如需修改API密钥，请联系系统管理员。
-              </p>
-            </div>
-            <DialogFooter>
-              <Button onClick={() => setIsApiKeyDialogOpen(false)}>
-                确定
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
 
         {/* 新建文件对话框 */}
         <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>

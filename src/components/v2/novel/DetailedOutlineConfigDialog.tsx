@@ -23,11 +23,11 @@ export function DetailedOutlineConfigDialog({
   onConfirm,
   outlineContent
 }: DetailedOutlineConfigDialogProps) {
-  const [totalChapters, setTotalChapters] = useState<number>(100);
-  const [totalWords, setTotalWords] = useState<number>(100000);
+  const [totalChapters, setTotalChapters] = useState<number>(1000);
+  const [totalWords, setTotalWords] = useState<number>(1000000);
 
-  const minWords = totalChapters * 1000;
-  const maxWords = totalChapters * 5000;
+  const minWords = 400000;
+  const maxWords = 4000000;
   const wordsPerSegment = Math.floor(totalWords / 10);
 
   const handleConfirm = () => {
@@ -51,9 +51,9 @@ export function DetailedOutlineConfigDialog({
     const num = parseInt(value, 10);
     if (!isNaN(num) && num > 0) {
       setTotalChapters(num);
-      // 自动调整字数到合理范围
-      const newMinWords = num * 1000;
-      const newMaxWords = num * 5000;
+      // 确保字数在400000-4000000范围内
+      const newMinWords = 400000;
+      const newMaxWords = 4000000;
       if (totalWords < newMinWords) {
         setTotalWords(newMinWords);
       } else if (totalWords > newMaxWords) {

@@ -9,12 +9,18 @@ import {
   calculateDetailedOutlineConfig 
 } from '@/types/detailedOutline';
 
+interface Message {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export function useDetailedOutlineGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [config, setConfig] = useState<DetailedOutlineConfig | null>(null);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [progress, setProgress] = useState<DetailedOutlineProgress>({
     current: 0,
     total: 10,
@@ -253,6 +259,7 @@ export function useDetailedOutlineGeneration() {
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
+    setConversationHistory([]);
     setProgress({
       current: 0,
       total: 10,
@@ -262,6 +269,35 @@ export function useDetailedOutlineGeneration() {
     });
   };
 
+  const continueConversation = useCallback(async (message: string) => {
+    setIsGenerating(true);
+    setConversationHistory(prev => [...prev, { role: 'user', content: message }]);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('xigang_ai', {
+        body: {
+          conversationHistory: [...conversationHistory, { role: 'user', content: message }],
+          userId: user?.id,
+        }
+      });
+
+      if (error) throw error;
+      if (!data?.content) throw new Error('返回数据为空');
+
+      const assistantMessage = { role: 'assistant' as const, content: data.content };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+      setGeneratedOutline(data.content);
+      
+      toast.success('对话继续成功');
+      triggerAIComplete();
+    } catch (error: any) {
+      console.error('继续对话失败:', error);
+      toast.error(error.message || '继续对话失败');
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [conversationHistory, user?.id]);
+
   return {
     isGenerating,
     isGenerateDialogOpen,
@@ -269,10 +305,12 @@ export function useDetailedOutlineGeneration() {
     generatedOutline,
     config,
     progress,
+    conversationHistory,
     openConfigDialog,
     closeConfigDialog,
     startGeneration,
     resumeGeneration,
+    continueConversation,
     openGenerateDialog,
     closeGenerateDialog,
     setIsGenerateDialogOpen,

@@ -60,15 +60,15 @@ export function validateDetailedOutlineConfig(
     return { valid: false, error: '章节数必须大于0' };
   }
   
-  const minWords = totalChapters * 1000;
-  const maxWords = totalChapters * 5000;
+  const minWords = 400000;
+  const maxWords = 4000000;
   
   if (totalWords < minWords) {
-    return { valid: false, error: `总字数不能少于 ${minWords} 字（章节数×1000）` };
+    return { valid: false, error: `总字数不能少于 ${minWords} 字` };
   }
   
   if (totalWords > maxWords) {
-    return { valid: false, error: `总字数不能超过 ${maxWords} 字（章节数×5000）` };
+    return { valid: false, error: `总字数不能超过 ${maxWords} 字` };
   }
   
   return { valid: true };
