@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload, MoreVertical, Edit, Image, Info, Trash2 } from 'lucide-react';
+import { Upload, MoreVertical, Edit, Image, Info, Trash2, Check } from 'lucide-react';
 import { Novel } from '@/types/novel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,18 +7,23 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import NovelEditDialog from './NovelEditDialog';
 import DeleteNovelDialog from './DeleteNovelDialog';
+import { cn } from '@/lib/utils';
 
 interface NovelCardProps {
   novel: Novel;
   onClick: (novel: Novel) => void;
   onUpdate?: (novel: Novel) => void;
   onDelete?: (novel: Novel) => void;
+  selectionMode?: boolean;
+  selected?: boolean;
 }
 const NovelCard = ({
   novel,
   onClick,
   onUpdate,
-  onDelete
+  onDelete,
+  selectionMode = false,
+  selected = false
 }: NovelCardProps) => {
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
@@ -85,7 +90,10 @@ const NovelCard = ({
       setCoverImage(savedCover);
     }
   }, [novel.id]);
-  return <div className="bg-background rounded-lg border hover:shadow-md transition-all overflow-hidden group">
+  return <div className={cn(
+      "bg-background rounded-lg border hover:shadow-md transition-all overflow-hidden group",
+      selectionMode && selected && "ring-2 ring-primary"
+    )}>
       {/* 封面区域 - 可点击进入小说 */}
       <div className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" onClick={handleClick}>
         {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600 relative overflow-hidden">
@@ -102,13 +110,23 @@ const NovelCard = ({
             </div>
           </div>}
         
-        {/* 标签 */}
-        <div className="absolute top-2 left-2">
-          
-        </div>
+        {/* 选择模式下的复选框 */}
+        {selectionMode && (
+          <div className="absolute top-2 left-2">
+            <div className={cn(
+              "w-6 h-6 rounded border-2 flex items-center justify-center transition-all",
+              selected 
+                ? "bg-primary border-primary" 
+                : "bg-background/80 border-white backdrop-blur-sm"
+            )}>
+              {selected && <Check className="w-4 h-4 text-primary-foreground" />}
+            </div>
+          </div>
+        )}
 
         {/* 右上角操作按钮 */}
-        <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        {!selectionMode && (
+          <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="secondary" className="h-8 w-8 p-0" onClick={e => e.stopPropagation()}>
@@ -142,7 +160,8 @@ const NovelCard = ({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 底部信息 - 不可点击 */}

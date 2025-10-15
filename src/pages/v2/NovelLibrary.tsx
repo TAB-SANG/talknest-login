@@ -1,13 +1,25 @@
 import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Button } from '@/components/ui/button';
-import { Plus, Upload, Search } from 'lucide-react';
+import { Plus, Upload, Trash2, CheckSquare, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useNovel } from '@/contexts/NovelContext';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import NovelCard from '@/components/novel/NovelCard';
 import { useNavigate } from 'react-router-dom';
 import { Novel } from '@/types/novel';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
+
 const NovelLibrary = () => {
   const {
     novels,
@@ -17,8 +29,12 @@ const NovelLibrary = () => {
     deleteNovel
   } = useNovel();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedNovelIds, setSelectedNovelIds] = useState<string[]>([]);
+  const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false);
   const handleCreateNovel = async (title: string, description: string) => {
     await createNovel(title, description);
     setShowCreateDialog(false);
@@ -34,24 +50,101 @@ const NovelLibrary = () => {
   const handleNovelDelete = async (novel: Novel) => {
     await deleteNovel(novel.id);
   };
+
+  const handleToggleSelectionMode = () => {
+    setSelectionMode(!selectionMode);
+    setSelectedNovelIds([]);
+  };
+
+  const handleToggleSelection = (novelId: string) => {
+    setSelectedNovelIds(prev => 
+      prev.includes(novelId) 
+        ? prev.filter(id => id !== novelId)
+        : [...prev, novelId]
+    );
+  };
+
+  const handleBatchDelete = () => {
+    if (selectedNovelIds.length === 0) {
+      toast({
+        title: '请先选择要删除的小说',
+        variant: 'destructive'
+      });
+      return;
+    }
+    setShowBatchDeleteDialog(true);
+  };
+
+  const handleConfirmBatchDelete = async () => {
+    try {
+      for (const novelId of selectedNovelIds) {
+        await deleteNovel(novelId);
+      }
+      toast({
+        title: `成功删除 ${selectedNovelIds.length} 部小说`,
+      });
+      setSelectedNovelIds([]);
+      setSelectionMode(false);
+    } catch (error) {
+      toast({
+        title: '删除失败',
+        description: '部分小说删除失败，请重试',
+        variant: 'destructive'
+      });
+    } finally {
+      setShowBatchDeleteDialog(false);
+    }
+  };
   return <V2Layout>
       <div className="space-y-6">
         {/* 左侧按钮区域 */}
-        <div className="flex gap-3 mb-6">
-          <Button 
-            onClick={() => setShowCreateDialog(true)} 
-            className="gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
-          >
-            <Plus className="w-4 h-4" />
-            新建作品
-          </Button>
-          <Button 
-            onClick={handleImportNovels} 
-            className="gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
-          >
-            <Upload className="w-4 h-4" />
-            本地导入作品
-          </Button>
+        <div className="flex gap-3 mb-6 items-center">
+          {!selectionMode ? (
+            <>
+              <Button 
+                onClick={() => setShowCreateDialog(true)} 
+                className="gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+              >
+                <Plus className="w-4 h-4" />
+                新建作品
+              </Button>
+              <Button 
+                onClick={handleImportNovels} 
+                className="gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+              >
+                <Upload className="w-4 h-4" />
+                本地导入作品
+              </Button>
+              <Button 
+                onClick={handleToggleSelectionMode}
+                variant="outline"
+                className="gap-2"
+              >
+                <CheckSquare className="w-4 h-4" />
+                批量管理
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button 
+                onClick={handleToggleSelectionMode}
+                variant="outline"
+                className="gap-2"
+              >
+                <X className="w-4 h-4" />
+                取消选择
+              </Button>
+              <Button 
+                onClick={handleBatchDelete}
+                variant="destructive"
+                className="gap-2"
+                disabled={selectedNovelIds.length === 0}
+              >
+                <Trash2 className="w-4 h-4" />
+                删除选中 ({selectedNovelIds.length})
+              </Button>
+            </>
+          )}
         </div>
 
         {/* 主要内容区域 */}
@@ -62,12 +155,38 @@ const NovelLibrary = () => {
                 <p className="text-sm">点击"新建作品"开始创作您的第一部小说</p>
               </div>
             </div> : <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard key={novel.id} novel={novel} onClick={novel => navigate(`/v2/novels/${novel.id}`)} onUpdate={handleNovelUpdate} onDelete={handleNovelDelete} />)}
+              {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard 
+                key={novel.id} 
+                novel={novel} 
+                onClick={selectionMode ? () => handleToggleSelection(novel.id) : () => navigate(`/v2/novels/${novel.id}`)} 
+                onUpdate={handleNovelUpdate} 
+                onDelete={handleNovelDelete}
+                selectionMode={selectionMode}
+                selected={selectedNovelIds.includes(novel.id)}
+              />)}
             </div>}
         </div>
 
         {/* 创建小说对话框 */}
         <CreateNovelDialog isOpen={showCreateDialog} onOpenChange={setShowCreateDialog} onCreateNovel={handleCreateNovel} />
+        
+        {/* 批量删除确认对话框 */}
+        <AlertDialog open={showBatchDeleteDialog} onOpenChange={setShowBatchDeleteDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>确认批量删除</AlertDialogTitle>
+              <AlertDialogDescription>
+                您确定要删除选中的 {selectedNovelIds.length} 部小说吗？此操作无法撤销，将永久删除这些小说及其所有章节。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogAction onClick={handleConfirmBatchDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                确认删除
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </V2Layout>;
 };
