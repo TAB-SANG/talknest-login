@@ -1,0 +1,225 @@
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { GenerationSettings, getDefaultGenerationSettings, ContextType, CONTEXT_PRIORITY } from '@/types/generation';
+import { estimateTokens, autoTrimContexts, ContextContent } from '@/utils/tokenEstimator';
+
+interface ContinueWritingProgress {
+  status: 'idle' | 'preparing' | 'generating' | 'success' | 'error';
+  currentTokens: number;
+  maxTokens: number;
+  error?: string;
+}
+
+export function useContinueWriting() {
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [progress, setProgress] = useState<ContinueWritingProgress>({
+    status: 'idle',
+    currentTokens: 0,
+    maxTokens: 0
+  });
+  const [generatedContent, setGeneratedContent] = useState('');
+  const [settings, setSettings] = useState<GenerationSettings>(getDefaultGenerationSettings());
+
+  /**
+   * 准备上下文内容
+   */
+  const prepareContexts = (
+    currentChapterOutline: string,
+    previousChapters: string[],
+    nextChapterOutlines: string[],
+    detailedOutline: string,
+    mainOutline: string,
+    layeredSummaries: string
+  ): ContextContent[] => {
+    const contexts: ContextContent[] = [];
+
+    // 1. 当前章节章纲（最高优先级）
+    if (currentChapterOutline) {
+      contexts.push({
+        type: 'chapterOutline',
+        content: currentChapterOutline,
+        priority: CONTEXT_PRIORITY.chapterOutline
+      });
+    }
+
+    // 2. 最近N章完整内容
+    if (previousChapters.length > 0) {
+      contexts.push({
+        type: 'recentChapters',
+        content: previousChapters.join('\n\n---\n\n'),
+        priority: CONTEXT_PRIORITY.recentChapters
+      });
+    }
+
+    // 3. 前后M章章纲
+    if (nextChapterOutlines.length > 0) {
+      contexts.push({
+        type: 'nearbyChapterOutlines',
+        content: nextChapterOutlines.join('\n\n'),
+        priority: CONTEXT_PRIORITY.nearbyChapterOutlines
+      });
+    }
+
+    // 4. 相关细纲片段
+    if (detailedOutline) {
+      contexts.push({
+        type: 'detailedOutline',
+        content: detailedOutline,
+        priority: CONTEXT_PRIORITY.detailedOutline
+      });
+    }
+
+    // 5. 完整大纲
+    if (mainOutline) {
+      contexts.push({
+        type: 'outline',
+        content: mainOutline,
+        priority: CONTEXT_PRIORITY.outline
+      });
+    }
+
+    // 6. 分层摘要
+    if (layeredSummaries) {
+      contexts.push({
+        type: 'layeredSummaries',
+        content: layeredSummaries,
+        priority: CONTEXT_PRIORITY.layeredSummaries
+      });
+    }
+
+    return contexts;
+  };
+
+  /**
+   * 生成续写内容
+   */
+  const continueWriting = async (
+    currentChapterOutline: string,
+    previousChapters: string[],
+    nextChapterOutlines: string[],
+    detailedOutline: string,
+    mainOutline: string,
+    layeredSummaries: string,
+    customSettings?: Partial<GenerationSettings>
+  ): Promise<string> => {
+    setIsGenerating(true);
+    setProgress({
+      status: 'preparing',
+      currentTokens: 0,
+      maxTokens: customSettings?.maxContextTokens || settings.maxContextTokens
+    });
+
+    try {
+      // 准备上下文
+      const contexts = prepareContexts(
+        currentChapterOutline,
+        previousChapters,
+        nextChapterOutlines,
+        detailedOutline,
+        mainOutline,
+        layeredSummaries
+      );
+
+      // Token预算管理和自动裁剪
+      const maxTokens = customSettings?.maxContextTokens || settings.maxContextTokens;
+      const { trimmedContexts, removedTypes, finalTokens } = autoTrimContexts(contexts, maxTokens);
+
+      // 提示用户哪些上下文被裁剪了
+      if (removedTypes.length > 0) {
+        toast.info(`为控制Token数量，已自动移除：${removedTypes.join('、')}`);
+      }
+
+      setProgress({
+        status: 'generating',
+        currentTokens: finalTokens,
+        maxTokens
+      });
+
+      // 构建最终prompt
+      const contextPrompt = trimmedContexts
+        .sort((a, b) => a.priority - b.priority)
+        .map(ctx => ctx.content)
+        .join('\n\n---\n\n');
+
+      const targetWords = customSettings?.continueWordCount || settings.continueWordCount;
+      const wordMargin = customSettings?.continueWordMargin || settings.continueWordMargin;
+
+      const fullPrompt = `请根据以下上下文继续创作小说内容。
+
+${contextPrompt}
+
+要求：
+1. 字数：${targetWords}字（±${wordMargin}字）
+2. 风格连贯，情节自然
+3. 符合章纲要求
+4. 保持人物性格一致
+
+请直接输出小说内容，不要添加任何说明或注释。`;
+
+      // 调用AI生成
+      const { data, error } = await supabase.functions.invoke('xiaoshuochuangzuo_ai', {
+        body: {
+          prompt: fullPrompt,
+          targetWords,
+          wordMargin
+        }
+      });
+
+      if (error) throw error;
+
+      const content = data?.content || data?.text || '';
+      setGeneratedContent(content);
+      setProgress({
+        status: 'success',
+        currentTokens: finalTokens,
+        maxTokens
+      });
+
+      toast.success('续写完成');
+      return content;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : '续写失败';
+      setProgress({
+        status: 'error',
+        currentTokens: 0,
+        maxTokens: 0,
+        error: errorMessage
+      });
+      toast.error(errorMessage);
+      throw error;
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  /**
+   * 更新配置
+   */
+  const updateSettings = (newSettings: Partial<GenerationSettings>) => {
+    setSettings(prev => ({ ...prev, ...newSettings }));
+  };
+
+  /**
+   * 重置状态
+   */
+  const reset = () => {
+    setIsGenerating(false);
+    setProgress({
+      status: 'idle',
+      currentTokens: 0,
+      maxTokens: 0
+    });
+    setGeneratedContent('');
+  };
+
+  return {
+    isGenerating,
+    progress,
+    generatedContent,
+    settings,
+    continueWriting,
+    updateSettings,
+    reset
+  };
+}

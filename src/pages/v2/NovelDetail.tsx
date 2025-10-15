@@ -19,10 +19,13 @@ import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
 import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit } from 'lucide-react';
+import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
+import ContinueWritingDialog from '@/components/v2/novel/ContinueWritingDialog';
+import ContinueWritingProgress from '@/components/v2/novel/ContinueWritingProgress';
+import { useContinueWriting } from '@/hooks/novel/useContinueWriting';
 const NovelDetail = () => {
   const {
     id
@@ -96,11 +99,67 @@ const NovelDetail = () => {
   const [autoSaveTimeoutId, setAutoSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+  const [continueWritingDialogOpen, setContinueWritingDialogOpen] = useState(false);
+
+  // 一键续写hook
+  const {
+    isGenerating: isContinueWriting,
+    progress: continueProgress,
+    generatedContent: continueContent,
+    settings: continueSettings,
+    continueWriting,
+    updateSettings: updateContinueSettings,
+    reset: resetContinueWriting
+  } = useContinueWriting();
 
   // 获取当前小说
   const novel = novels.find(n => n.id === id);
   const handleBackToNovels = () => {
     navigate('/v2/novels');
+  };
+
+  // 一键续写处理
+  const handleContinueWriting = async (settings: any) => {
+    setContinueWritingDialogOpen(false);
+    
+    // TODO: 这里需要收集真实的上下文数据
+    // 目前使用模拟数据演示功能
+    const mockPreviousChapters: string[] = [];
+    const mockNextChapterOutlines: string[] = [];
+    const mockDetailedOutline = '';
+    const mockMainOutline = '';
+    const mockLayeredSummaries = '';
+    const mockCurrentChapterOutline = '当前章节章纲内容...';
+    
+    try {
+      const content = await continueWriting(
+        mockCurrentChapterOutline,
+        mockPreviousChapters,
+        mockNextChapterOutlines,
+        mockDetailedOutline,
+        mockMainOutline,
+        mockLayeredSummaries,
+        settings
+      );
+      
+      // 内容生成后自动填充到编辑区
+      if (content && editingChapterId) {
+        const newContent = editingContent + '\n\n' + content;
+        setEditingContent(newContent);
+        
+        // 添加到历史记录
+        const newHistory = history.slice(0, historyIndex + 1);
+        newHistory.push(newContent);
+        setHistory(newHistory);
+        setHistoryIndex(newHistory.length - 1);
+        
+        toast.success('续写内容已添加到编辑区');
+      } else if (content) {
+        toast.info('请先选择一个章节进行编辑');
+      }
+    } catch (error) {
+      console.error('Continue writing failed:', error);
+    }
   };
 
   // 如果小说不存在，显示错误信息
@@ -752,6 +811,17 @@ const NovelDetail = () => {
             <Brain className="w-3 h-3 mr-1" />
             AI码字
           </Button>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="h-6 px-2 text-xs" 
+            onClick={() => setContinueWritingDialogOpen(true)}
+            disabled={!editingChapterId || isContinueWriting}
+            title={editingChapterId ? "一键续写" : "请先选择章节进行编辑"}
+          >
+            <Sparkles className="w-3 h-3 mr-1" />
+            一键续写
+          </Button>
         </div>
         
         <div className="ml-auto flex items-center gap-3">
@@ -877,6 +947,18 @@ const NovelDetail = () => {
           <div className="flex-1 mx-8" style={{
           backgroundColor: getBackgroundColor()
         }}>
+            {/* 续写进度显示 */}
+            {!isFullscreen && continueProgress.status !== 'idle' && (
+              <div className="px-4 pt-4">
+                <ContinueWritingProgress
+                  status={continueProgress.status}
+                  currentTokens={continueProgress.currentTokens}
+                  maxTokens={continueProgress.maxTokens}
+                  error={continueProgress.error}
+                />
+              </div>
+            )}
+            
             {/* 章节标题栏 - 在全屏模式下隐藏 */}
             {!isFullscreen && <div className="h-12 border-b flex items-center justify-between px-4" style={{
             backgroundColor: getBackgroundColor(),
@@ -1074,6 +1156,15 @@ const NovelDetail = () => {
 
       {/* AI写作对话框 */}
       <AiWritingDialog isOpen={aiWritingOpen} onOpenChange={setAiWritingOpen} novelId={novel.id} defaultFullscreen={true} />
+
+      {/* 一键续写对话框 */}
+      <ContinueWritingDialog
+        open={continueWritingDialogOpen}
+        onOpenChange={setContinueWritingDialogOpen}
+        settings={continueSettings}
+        onStartWriting={handleContinueWriting}
+        isGenerating={isContinueWriting}
+      />
     </div>;
 };
 export default NovelDetail;
