@@ -1,34 +1,65 @@
 /**
- * 细纲生成配置对话框
+ * 细纲生成配置对话框 - 第一步：选择上下文和配置
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import { validateDetailedOutlineConfig } from '@/types/detailedOutline';
+import UniversalContextSelector, { ContextType } from '@/components/common/UniversalContextSelector';
+
+interface ContextItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  content?: string;
+}
+
+export interface DetailedOutlineConfig {
+  outlineContent: string;
+  totalChapters: number;
+  totalWords: number;
+  contexts: ContextItem[];
+}
 
 interface DetailedOutlineConfigDialogProps {
   open: boolean;
   onClose: () => void;
-  onConfirm: (totalChapters: number, totalWords: number, outlineContent: string) => void;
-  outlineContent: string; // 大纲内容
+  onConfirm: (config: DetailedOutlineConfig) => void;
 }
 
 export function DetailedOutlineConfigDialog({
   open,
   onClose,
   onConfirm,
-  outlineContent
 }: DetailedOutlineConfigDialogProps) {
+  const [outlineContent, setOutlineContent] = useState('');
   const [totalChapters, setTotalChapters] = useState<number>(1000);
   const [totalWords, setTotalWords] = useState<number>(1000000);
+  const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
+
+  const availableContextTypes: ContextType[] = [
+    'outline', 'chapter', 'detailed', 'novel'
+  ];
 
   const minWords = 400000;
   const maxWords = 4000000;
   const wordsPerSegment = Math.floor(totalWords / 10);
+
+  // 重置状态
+  useEffect(() => {
+    if (!open) {
+      setOutlineContent('');
+      setTotalChapters(1000);
+      setTotalWords(1000000);
+      setSelectedContexts([]);
+    }
+  }, [open]);
 
   const handleConfirm = () => {
     // 验证配置
@@ -44,7 +75,12 @@ export function DetailedOutlineConfigDialog({
       return;
     }
 
-    onConfirm(totalChapters, totalWords, outlineContent);
+    onConfirm({
+      outlineContent,
+      totalChapters,
+      totalWords,
+      contexts: selectedContexts
+    });
   };
 
   const handleChaptersChange = (value: string) => {
@@ -71,15 +107,41 @@ export function DetailedOutlineConfigDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-3xl max-h-[90vh]">
         <DialogHeader>
-          <DialogTitle>细纲生成配置</DialogTitle>
+          <DialogTitle>细纲生成配置 - 选择上下文和参数</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <div className="space-y-6 py-4 overflow-y-auto max-h-[calc(90vh-200px)]">
+          {/* 上下文选择器 */}
+          <div>
+            <Label className="text-base font-semibold mb-3 block">选择上下文内容</Label>
+            <UniversalContextSelector
+              onContextChange={setSelectedContexts}
+              selectedContexts={selectedContexts}
+              availableTypes={availableContextTypes}
+              libraryType="detailed"
+            />
+          </div>
+
+          {/* 大纲内容 */}
+          <div className="space-y-2">
+            <Label htmlFor="outlineContent" className="text-base font-semibold">
+              大纲内容 <span className="text-destructive">*</span>
+            </Label>
+            <Textarea
+              id="outlineContent"
+              value={outlineContent}
+              onChange={(e) => setOutlineContent(e.target.value)}
+              placeholder="请输入完整的大纲内容，将基于此生成细纲..."
+              rows={8}
+              className="min-h-[200px] font-mono"
+            />
+          </div>
+
           {/* 总章节数 */}
           <div className="space-y-2">
-            <Label htmlFor="totalChapters">总章节数</Label>
+            <Label htmlFor="totalChapters" className="text-base font-semibold">总章节数</Label>
             <Input
               id="totalChapters"
               type="number"
@@ -94,7 +156,7 @@ export function DetailedOutlineConfigDialog({
 
           {/* 总字数 */}
           <div className="space-y-2">
-            <Label htmlFor="totalWords">总字数</Label>
+            <Label htmlFor="totalWords" className="text-base font-semibold">总字数</Label>
             <Input
               id="totalWords"
               type="number"
@@ -121,10 +183,10 @@ export function DetailedOutlineConfigDialog({
             </div>
           </div>
 
-          {/* 自动执行提示 */}
+          {/* 提示信息 */}
           <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
             <p className="text-sm text-primary">
-              ✨ 点击"确定生成"后，将自动依次生成所有10段细纲，无需再次点击
+              ✨ 点击"下一步"后，将进入对话界面，您可以随时调整生成策略
             </p>
           </div>
         </div>
@@ -134,7 +196,7 @@ export function DetailedOutlineConfigDialog({
             取消
           </Button>
           <Button onClick={handleConfirm}>
-            确定生成
+            下一步：开始生成
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,302 +1,151 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
-import { useAuth } from '@/hooks/useAuth';
-import { useSettings } from '@/contexts/SettingsContext';
 import { supabase } from '@/integrations/supabase/client';
-import { 
-  DetailedOutlineConfig, 
-  DetailedOutlineProgress,
-  calculateDetailedOutlineConfig 
-} from '@/types/detailedOutline';
+import { DetailedOutlineConfig } from '@/components/v2/novel/DetailedOutlineConfigDialog';
 
-interface Message {
+export interface Message {
+  id: string;
   role: 'user' | 'assistant';
   content: string;
+  timestamp: Date;
 }
 
-export function useDetailedOutlineGeneration() {
+export const useDetailedOutlineGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [config, setConfig] = useState<DetailedOutlineConfig | null>(null);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
-  const [progress, setProgress] = useState<DetailedOutlineProgress>({
-    current: 0,
-    total: 10,
-    currentRange: '',
-    status: 'idle',
-    segmentContents: []
-  });
-  
-  const { user } = useAuth();
-  const { settings } = useSettings();
 
-  const triggerAIComplete = () => {
-    window.dispatchEvent(new CustomEvent('ai-operation-complete'));
-  };
-
-  /**
-   * 打开配置对话框
-   */
   const openConfigDialog = () => {
     setIsConfigDialogOpen(true);
+    setGeneratedOutline('');
+    setConversationHistory([]);
   };
 
-  /**
-   * 关闭配置对话框
-   */
   const closeConfigDialog = () => {
     setIsConfigDialogOpen(false);
   };
 
-  /**
-   * 配置完成后开始生成
-   */
-  const startGeneration = useCallback((totalChapters: number, totalWords: number, outlineContent: string) => {
-    const newConfig = calculateDetailedOutlineConfig(totalChapters, totalWords);
-    setConfig(newConfig);
+  const confirmConfig = (dialogConfig: DetailedOutlineConfig) => {
+    setConfig(dialogConfig);
     setIsConfigDialogOpen(false);
     setIsGenerateDialogOpen(true);
-    setGeneratedOutline('');
-    setProgress({
-      current: 0,
-      total: 10,
-      currentRange: '',
-      status: 'idle',
-      segmentContents: []
-    });
-
-    // 立即开始生成所有10段
-    generateAllSegments(newConfig, outlineContent);
-  }, []);
-
-  /**
-   * 生成单个分段
-   */
-  const generateSingleSegment = async (
-    segmentIndex: number,
-    chapterRange: string,
-    targetWords: number,
-    outlineContent: string
-  ): Promise<string> => {
-    const customPrompt = `请为小说的【${chapterRange}】生成详细细纲，字数约${targetWords}字。`;
-
-    const contexts = [
-      {
-        type: '完整大纲',
-        content: outlineContent,
-        name: '大纲'
-      }
-    ];
-
-    console.log(`生成细纲分段 ${segmentIndex + 1}/10 - ${chapterRange}`);
-
-    const { data, error } = await supabase.functions.invoke('xigang_ai', {
-      body: {
-        prompt: customPrompt,
-        contexts,
-        userId: user?.id,
-        batchInfo: {
-          current: segmentIndex + 1,
-          total: 10,
-          chapterRange,
-          targetWords
-        }
-      }
-    });
-
-    if (error) {
-      throw new Error(`生成失败: ${error.message}`);
-    }
-
-    if (!data || !data.content) {
-      throw new Error('返回数据为空');
-    }
-
-    return data.content;
   };
 
-  /**
-   * 生成所有10段（一次性执行）
-   */
-  const generateAllSegments = async (
-    genConfig: DetailedOutlineConfig,
-    outlineContent: string
-  ) => {
-    setIsGenerating(true);
-    setProgress(prev => ({ ...prev, status: 'generating' }));
-
-    const segmentContents: string[] = [];
-
-    try {
-      for (let i = 0; i < genConfig.segmentsCount; i++) {
-        const chapterRange = genConfig.chapterRanges[i];
-        
-        setProgress({
-          current: i + 1,
-          total: genConfig.segmentsCount,
-          currentRange: chapterRange,
-          status: 'generating',
-          segmentContents: [...segmentContents]
-        });
-
-        const content = await generateSingleSegment(
-          i,
-          chapterRange,
-          genConfig.wordsPerSegment,
-          outlineContent
-        );
-
-        segmentContents.push(content);
-
-        // 实时更新已生成内容
-        const fullContent = segmentContents.map((c, idx) => 
-          `【${genConfig.chapterRanges[idx]}】\n\n${c}`
-        ).join('\n\n---\n\n');
-        
-        setGeneratedOutline(fullContent);
-
-        console.log(`完成分段 ${i + 1}/${genConfig.segmentsCount}: ${chapterRange}`);
-      }
-
-      setProgress(prev => ({ 
-        ...prev, 
-        status: 'success',
-        segmentContents 
-      }));
-
-      toast.success('细纲生成完成，共10段');
-      triggerAIComplete();
-
-      // 派发细纲生成完成事件
-      const finalContent = segmentContents.map((c, idx) => 
-        `【${genConfig.chapterRanges[idx]}】\n\n${c}`
-      ).join('\n\n---\n\n');
-
-      window.dispatchEvent(new CustomEvent('detailed-outline-generation-complete', {
-        detail: { content: finalContent }
-      }));
-
-    } catch (error: any) {
-      console.error('生成细纲失败:', error);
-      setProgress(prev => ({ ...prev, status: 'error' }));
-      toast.error(error.message || '生成细纲失败');
-    } finally {
-      setIsGenerating(false);
-    }
-  };
-
-  /**
-   * 支持断点续传（从指定分段继续生成）
-   */
-  const resumeGeneration = useCallback(async (
-    startSegmentIndex: number,
-    outlineContent: string
-  ) => {
+  const startGeneration = async (customPrompt: string) => {
     if (!config) {
-      toast.error('配置信息丢失，请重新配置');
+      toast.error('配置信息丢失');
       return;
     }
 
     setIsGenerating(true);
-    setProgress(prev => ({ ...prev, status: 'generating' }));
-
-    const segmentContents = [...progress.segmentContents];
-
+    
     try {
-      for (let i = startSegmentIndex; i < config.segmentsCount; i++) {
-        const chapterRange = config.chapterRanges[i];
-        
-        setProgress({
-          current: i + 1,
-          total: config.segmentsCount,
-          currentRange: chapterRange,
-          status: 'generating',
-          segmentContents: [...segmentContents]
-        });
-
-        const content = await generateSingleSegment(
-          i,
-          chapterRange,
-          config.wordsPerSegment,
-          outlineContent
-        );
-
-        segmentContents.push(content);
-
-        // 实时更新
-        const fullContent = segmentContents.map((c, idx) => 
-          `【${config.chapterRanges[idx]}】\n\n${c}`
-        ).join('\n\n---\n\n');
-        
-        setGeneratedOutline(fullContent);
+      let contextContent = '';
+      if (config.contexts && config.contexts.length > 0) {
+        contextContent = config.contexts.map(ctx => 
+          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
+        ).join('\n');
       }
 
-      setProgress(prev => ({ 
-        ...prev, 
-        status: 'success',
-        segmentContents 
-      }));
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: customPrompt,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, userMessage]);
 
-      toast.success('细纲续传完成');
-      triggerAIComplete();
+      const { data, error } = await supabase.functions.invoke('xigang_ai', {
+        body: {
+          customPrompt,
+          outlineContent: config.outlineContent,
+          totalChapters: config.totalChapters,
+          totalWords: config.totalWords,
+          additionalContext: contextContent,
+        }
+      });
 
-    } catch (error: any) {
-      console.error('续传失败:', error);
-      setProgress(prev => ({ ...prev, status: 'error' }));
-      toast.error(error.message || '续传失败');
+      if (error) throw error;
+
+      const outline = data.content || '';
+      
+      if (outline) {
+        const assistantMessage: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: outline,
+          timestamp: new Date()
+        };
+        setConversationHistory(prev => [...prev, assistantMessage]);
+        setGeneratedOutline(outline);
+        toast.success('细纲生成成功');
+      }
+    } catch (error) {
+      console.error('生成细纲失败:', error);
+      toast.error('生成细纲失败');
     } finally {
       setIsGenerating(false);
     }
-  }, [config, progress]);
+  };
 
-  const openGenerateDialog = () => {
-    setIsGenerateDialogOpen(true);
-    setGeneratedOutline('');
+  const continueConversation = async (message: string) => {
+    if (!config) {
+      toast.error('配置信息丢失');
+      return;
+    }
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: message,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
+    setIsGenerating(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('xigang_ai', {
+        body: {
+          prompt: message,
+          conversationHistory: [...conversationHistory, userMessage].map(msg => ({
+            role: msg.role,
+            content: msg.content
+          })),
+        }
+      });
+
+      if (error) throw error;
+
+      const content = data.content || '';
+      
+      if (content) {
+        const assistantMessage: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: content,
+          timestamp: new Date()
+        };
+        setConversationHistory(prev => [...prev, assistantMessage]);
+        setGeneratedOutline(content);
+        toast.success('回复生成成功');
+      }
+    } catch (error) {
+      console.error('继续对话失败:', error);
+      toast.error('继续对话失败');
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
     setConversationHistory([]);
-    setProgress({
-      current: 0,
-      total: 10,
-      currentRange: '',
-      status: 'idle',
-      segmentContents: []
-    });
+    setConfig(null);
   };
-
-  const continueConversation = useCallback(async (message: string) => {
-    setIsGenerating(true);
-    setConversationHistory(prev => [...prev, { role: 'user', content: message }]);
-
-    try {
-      const { data, error } = await supabase.functions.invoke('xigang_ai', {
-        body: {
-          conversationHistory: [...conversationHistory, { role: 'user', content: message }],
-          userId: user?.id,
-        }
-      });
-
-      if (error) throw error;
-      if (!data?.content) throw new Error('返回数据为空');
-
-      const assistantMessage = { role: 'assistant' as const, content: data.content };
-      setConversationHistory(prev => [...prev, assistantMessage]);
-      setGeneratedOutline(data.content);
-      
-      toast.success('对话继续成功');
-      triggerAIComplete();
-    } catch (error: any) {
-      console.error('继续对话失败:', error);
-      toast.error(error.message || '继续对话失败');
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [conversationHistory, user?.id]);
 
   return {
     isGenerating,
@@ -304,16 +153,12 @@ export function useDetailedOutlineGeneration() {
     isConfigDialogOpen,
     generatedOutline,
     config,
-    progress,
     conversationHistory,
     openConfigDialog,
     closeConfigDialog,
+    confirmConfig,
     startGeneration,
-    resumeGeneration,
     continueConversation,
-    openGenerateDialog,
     closeGenerateDialog,
-    setIsGenerateDialogOpen,
-    setGeneratedOutline,
   };
-}
+};

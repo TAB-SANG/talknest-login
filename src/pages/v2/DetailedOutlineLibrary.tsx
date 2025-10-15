@@ -48,16 +48,13 @@ const DetailedOutlineLibrary = () => {
     isConfigDialogOpen,
     generatedOutline,
     config,
-    progress,
     conversationHistory,
     openConfigDialog,
     closeConfigDialog,
+    confirmConfig,
     startGeneration,
-    resumeGeneration,
     continueConversation,
-    openGenerateDialog,
     closeGenerateDialog,
-    setIsGenerateDialogOpen,
   } = useDetailedOutlineGeneration();
 
   const {
@@ -109,9 +106,9 @@ const DetailedOutlineLibrary = () => {
     setEditingRule(null);
   };
 
-  // 生成细纲处理 - 直接打开生成对话框
+  // 生成细纲处理 - 打开配置对话框
   const handleGenerateOutline = () => {
-    setIsGenerateDialogOpen(true);
+    openConfigDialog();
   };
 
   // 保存生成的细纲
@@ -429,6 +426,13 @@ const DetailedOutlineLibrary = () => {
         />
 
 
+        {/* 细纲配置对话框 */}
+        <DetailedOutlineConfigDialog
+          open={isConfigDialogOpen}
+          onClose={closeConfigDialog}
+          onConfirm={confirmConfig}
+        />
+
         {/* 细纲生成对话框 */}
         <DetailedOutlineGenerationDialog
           open={isGenerateDialogOpen}
@@ -439,7 +443,6 @@ const DetailedOutlineLibrary = () => {
           conversationHistory={conversationHistory}
           generatedContent={generatedOutline}
           onSaveContent={handleSaveOutline}
-          progress={progress}
         />
 
         {/* 新建文件对话框 */}

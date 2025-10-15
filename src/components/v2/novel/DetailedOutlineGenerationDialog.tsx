@@ -1,12 +1,14 @@
+/**
+ * 细纲生成对话框 - 第二步：对话式生成
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Maximize2, Minimize2, X, Send, Save, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { DetailedOutlineConfig, calculateDetailedOutlineConfig, validateDetailedOutlineConfig } from '@/types/detailedOutline';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -17,7 +19,7 @@ interface DetailedOutlineGenerationDialogProps {
   open: boolean;
   onClose: () => void;
   isGenerating: boolean;
-  onGenerate: (totalChapters: number, totalWords: number, outlineContent: string) => void;
+  onGenerate: (customPrompt: string) => Promise<void>;
   onContinueConversation: (message: string) => void;
   conversationHistory: Message[];
   generatedContent: string;
@@ -42,9 +44,6 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
   progress,
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
-  const [outlineContent, setOutlineContent] = useState('');
-  const [totalChapters, setTotalChapters] = useState(1000);
-  const [totalWords, setTotalWords] = useState(1000000);
   const [input, setInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [showSaveDialog, setShowSaveDialog] = useState(false);
@@ -67,9 +66,6 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
   useEffect(() => {
     if (!open) {
       setWindowMode('maximized');
-      setOutlineContent('');
-      setTotalChapters(1000);
-      setTotalWords(1000000);
       setInput('');
       setSaveTitle('');
       setShowSaveDialog(false);
@@ -83,19 +79,14 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
     onClose();
   };
 
-  const handleStartGeneration = () => {
-    const validation = validateDetailedOutlineConfig(totalChapters, totalWords);
-    if (!validation.valid) {
-      toast.error(validation.error);
+  const handleFirstGeneration = async () => {
+    if (!input.trim()) {
+      toast.error('请输入细纲要求');
       return;
     }
-
-    if (!outlineContent.trim()) {
-      toast.error('请输入大纲内容');
-      return;
-    }
-
-    onGenerate(totalChapters, totalWords, outlineContent);
+    const message = input;
+    setInput('');
+    await onGenerate(message);
   };
 
   const handleContinueConversation = () => {
@@ -105,6 +96,14 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
     }
     onContinueConversation(input);
     setInput('');
+  };
+
+  const handleSendMessage = () => {
+    if (!hasStartedGeneration) {
+      handleFirstGeneration();
+    } else {
+      handleContinueConversation();
+    }
   };
 
   const handleOpenSaveDialog = () => {
@@ -134,19 +133,6 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
     }
   };
 
-  const handleChaptersChange = (value: number) => {
-    setTotalChapters(value);
-    const minWords = 400000;
-    const maxWords = 4000000;
-    if (totalWords < minWords) {
-      setTotalWords(minWords);
-    } else if (totalWords > maxWords) {
-      setTotalWords(maxWords);
-    }
-  };
-
-  const config = calculateDetailedOutlineConfig(totalChapters, totalWords);
-
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent 
@@ -159,7 +145,7 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
         {/* 标题栏 */}
         <DialogHeader className="flex flex-row items-center justify-between p-4 border-b space-y-0">
           <DialogTitle className="flex items-center gap-3">
-            <span>AI生成细纲</span>
+            <span>AI生成细纲 - 对话式生成</span>
             {progress && progress.status === 'generating' && (
               <span className="text-sm text-muted-foreground">
                 ({progress.current}/{progress.total}) {progress.currentRange}
@@ -191,155 +177,79 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
           </div>
         </DialogHeader>
 
-        {/* 主内容区 */}
-        <div className="flex h-[calc(100%-5rem)]">
-          {/* 左侧：配置面板（仅在未开始生成时显示） */}
-          {!hasStartedGeneration && (
-            <div className="w-80 border-r p-4 space-y-4 overflow-y-auto">
-              <div>
-                <h3 className="font-medium mb-3">生成配置</h3>
-                
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="outline">大纲内容</Label>
-                    <textarea
-                      id="outline"
-                      value={outlineContent}
-                      onChange={(e) => setOutlineContent(e.target.value)}
-                      placeholder="请输入完整的大纲内容..."
-                      className="w-full min-h-[200px] p-2 border rounded-md resize-none"
-                    />
+        {/* 对话区域 - 全屏 */}
+        <div className="flex flex-col h-[calc(100%-5rem)]">
+          {/* 对话历史显示区 */}
+          <ScrollArea ref={scrollAreaRef} className="flex-1 p-4">
+            {!hasStartedGeneration ? (
+              <div className="flex items-center justify-center h-full">
+                <div className="text-center space-y-4 max-w-md">
+                  <div className="text-muted-foreground">
+                    在下方输入框中输入您的细纲要求，AI将基于您之前选择的大纲内容和配置进行生成
                   </div>
-
-                  <div>
-                    <Label htmlFor="chapters">总章节数</Label>
-                    <Input
-                      id="chapters"
-                      type="number"
-                      value={totalChapters}
-                      onChange={(e) => handleChaptersChange(Number(e.target.value))}
-                      min={1}
-                      max={10000}
-                    />
-                  </div>
-
-                  <div>
-                    <Label htmlFor="words">总字数</Label>
-                    <Input
-                      id="words"
-                      type="number"
-                      value={totalWords}
-                      onChange={(e) => setTotalWords(Number(e.target.value))}
-                      min={400000}
-                      max={4000000}
-                      step={10000}
-                    />
-                    <p className="text-xs text-muted-foreground mt-1">
-                      范围: 400,000 - 4,000,000 字
-                    </p>
-                  </div>
-
-                  <div className="p-3 bg-muted rounded-lg space-y-2">
-                    <h4 className="text-sm font-medium">生成策略预览</h4>
-                    <div className="text-xs text-muted-foreground space-y-1">
-                      <p>• 分段数量: {config.segmentsCount} 段</p>
-                      <p>• 每段字数: 约 {config.wordsPerSegment.toLocaleString()} 字</p>
-                      <p>• 每段章节数: 约 {Math.ceil(totalChapters / 10)} 章</p>
-                    </div>
+                  <div className="text-sm text-muted-foreground">
+                    💡 提示：您可以描述希望生成的细纲风格、详细程度等要求
                   </div>
                 </div>
               </div>
-            </div>
-          )}
-
-          {/* 右侧：对话区域 */}
-          <div className="flex-1 flex flex-col">
-            {/* 对话历史显示区 */}
-            <ScrollArea ref={scrollAreaRef} className="flex-1 p-4">
-              {!hasStartedGeneration ? (
-                <div className="flex items-center justify-center h-full">
-                  <div className="text-center space-y-4 max-w-md">
-                    <div className="text-muted-foreground">
-                      配置完成后，点击下方"开始生成"按钮启动AI生成
+            ) : (
+              <div className="space-y-4">
+                {conversationHistory.map((msg, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div
+                      className={`max-w-[80%] p-3 rounded-lg ${
+                        msg.role === 'user'
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted'
+                      }`}
+                    >
+                      <pre className="whitespace-pre-wrap font-sans text-sm">{msg.content}</pre>
                     </div>
                   </div>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {conversationHistory.map((msg, idx) => (
-                    <div
-                      key={idx}
-                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[80%] p-3 rounded-lg ${
-                          msg.role === 'user'
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted'
-                        }`}
-                      >
-                        <pre className="whitespace-pre-wrap font-sans text-sm">{msg.content}</pre>
-                      </div>
+                ))}
+                
+                {/* 实时显示正在生成的内容 */}
+                {generatedContent && (
+                  <div className="flex justify-start">
+                    <div className="max-w-[80%] p-3 rounded-lg bg-muted">
+                      <pre className="whitespace-pre-wrap font-sans text-sm">{generatedContent}</pre>
+                      {isGenerating && (
+                        <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          生成中...
+                        </div>
+                      )}
                     </div>
-                  ))}
-                  
-                  {/* 实时显示正在生成的内容 */}
-                  {generatedContent && (
-                    <div className="flex justify-start">
-                      <div className="max-w-[80%] p-3 rounded-lg bg-muted">
-                        <pre className="whitespace-pre-wrap font-sans text-sm">{generatedContent}</pre>
-                        {isGenerating && (
-                          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            生成中...
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </ScrollArea>
+                  </div>
+                )}
+              </div>
+            )}
+          </ScrollArea>
 
-            {/* 输入区 */}
-            <div className="border-t p-4">
-              {!hasStartedGeneration ? (
-                <Button
-                  onClick={handleStartGeneration}
-                  disabled={isGenerating}
-                  className="w-full"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      生成中...
-                    </>
-                  ) : (
-                    '开始生成'
-                  )}
-                </Button>
-              ) : (
-                <div className="flex gap-2">
-                  <Input
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleContinueConversation();
-                      }
-                    }}
-                    placeholder="继续对话或提出修改建议..."
-                    disabled={isGenerating}
-                  />
-                  <Button
-                    onClick={handleContinueConversation}
-                    disabled={isGenerating || !input.trim()}
-                  >
-                    <Send className="w-4 h-4" />
-                  </Button>
-                </div>
-              )}
+          {/* 输入区 */}
+          <div className="border-t p-4">
+            <div className="flex gap-2">
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSendMessage();
+                  }
+                }}
+                placeholder={hasStartedGeneration ? "继续对话或提出修改建议..." : "输入细纲要求，例如：生成详细的细纲，包括每章的主要情节和人物发展..."}
+                disabled={isGenerating}
+              />
+              <Button
+                onClick={handleSendMessage}
+                disabled={isGenerating || !input.trim()}
+              >
+                <Send className="w-4 h-4" />
+              </Button>
             </div>
           </div>
         </div>
@@ -352,9 +262,7 @@ export const DetailedOutlineGenerationDialog: React.FC<DetailedOutlineGeneration
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label htmlFor="save-title">标题</Label>
                 <Input
-                  id="save-title"
                   value={saveTitle}
                   onChange={(e) => setSaveTitle(e.target.value)}
                   placeholder="请输入标题"
