@@ -507,7 +507,7 @@ const OutlineLibrary = () => {
     }
     
     // 调用章纲生成功能
-    chapterGeneration.openDialog(outlineContent, outlineFile.name);
+    chapterGeneration.openConfigDialog();
     setChapterGenerateDialogOpen(false);
   };
 
@@ -712,18 +712,6 @@ const OutlineLibrary = () => {
           onExport={chapterOutlineOps.exportChapterOutline}
         />
 
-        {/* 章纲生成对话框 */}
-        <ChapterOutlineDialog
-          isOpen={chapterGeneration.isDialogOpen}
-          isGenerating={chapterGeneration.isGenerating}
-          currentFile={chapterGeneration.currentFile}
-          generatedChapters={chapterGeneration.generatedChapters}
-          onGenerate={chapterGeneration.generateChapters}
-          onContinueGeneration={chapterGeneration.continueGeneration}
-          onClose={chapterGeneration.closeDialog}
-          onSave={chapterGeneration.saveChapterFile}
-          sourceOutline={(chapterGeneration.currentFile as any)?.sourceOutline || ''}
-        />
 
         {/* 大纲文件选择对话框 */}
         <OutlineFileSelectDialog

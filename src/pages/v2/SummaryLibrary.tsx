@@ -44,7 +44,7 @@ const SummaryLibrary = () => {
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
 
-  const { isGenerating, generateSummary, checkApiKey } = useSummaryGeneration();
+  const { isGenerating, generateChapterSummary } = useSummaryGeneration();
 
   // 加载摘要文件
   const loadSummaryFiles = () => {
@@ -66,7 +66,8 @@ const SummaryLibrary = () => {
   // AI生成处理
   const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
     try {
-      const result = await generateSummary(prompt, contexts);
+      // Simple generation for single chapter
+      const result = await generateChapterSummary(0, '临时章节', prompt);
       setGeneratedContent(result);
     } catch (error: any) {
       console.error('生成失败:', error);
@@ -151,8 +152,8 @@ const SummaryLibrary = () => {
   const handleSaveEditedSummary = () => {
     if (!editingSummary) return;
     
-    const success = SummaryService.updateFile(editingSummary.id, editSummaryName, editSummaryContent);
-    if (success) {
+    const updated = SummaryService.updateFile(editingSummary.id, editSummaryName, editSummaryContent);
+    if (updated) {
       loadSummaryFiles();
       toast.success('更新成功');
       setEditSummaryDialogOpen(false);

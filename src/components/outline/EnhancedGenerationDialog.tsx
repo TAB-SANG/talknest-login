@@ -55,14 +55,9 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
   // 章纲生成相关状态
   const {
     isGenerating: isChapterGenerating,
-    isDialogOpen: isChapterDialogOpen,
-    currentFile: chapterFile,
-    generatedChapters,
-    openDialog: openChapterDialog,
-    generateChapters,
-    continueGeneration,
-    closeDialog: closeChapterDialog,
-    saveChapterFile
+    isConfigDialogOpen,
+    openConfigDialog,
+    closeConfigDialog
   } = useChapterOutlineGeneration();
 
   // 重置状态的函数
@@ -138,7 +133,7 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
       return;
     }
     
-    openChapterDialog(generatedOutline, outlineTitle);
+    openConfigDialog();
   };
 
   return (
@@ -261,19 +256,6 @@ const EnhancedGenerationDialog: React.FC<EnhancedGenerationDialogProps> = ({
           </TabsContent>
         </Tabs>
       </DialogContent>
-      
-      {/* 章纲生成对话框 */}
-      <ChapterOutlineDialog
-        isOpen={isChapterDialogOpen}
-        isGenerating={isChapterGenerating}
-        currentFile={chapterFile}
-        generatedChapters={generatedChapters}
-        onGenerate={generateChapters}
-        onContinueGeneration={continueGeneration}
-        onClose={closeChapterDialog}
-        onSave={saveChapterFile}
-        sourceOutline={generatedOutline}
-      />
     </Dialog>
   );
 };

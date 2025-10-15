@@ -30,7 +30,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   const [editedName, setEditedName] = useState('');
   const [editedContent, setEditedContent] = useState('');
   
-  const { openDialog } = useChapterOutlineGeneration();
+  const { openConfigDialog } = useChapterOutlineGeneration();
 
   React.useEffect(() => {
     if (file) {
@@ -84,8 +84,8 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
       return;
     }
     
-    console.log("调用openDialog");
-    openDialog(outlineContent, file.name);
+    console.log("调用openConfigDialog");
+    openConfigDialog();
     if (onChapterGenerated) {
       onChapterGenerated();
     }

@@ -101,17 +101,19 @@ export class SummaryService {
     }
   }
 
-  static updateFile(id: string, content: string): boolean {
+  static updateFile(id: string, name: string, content: string): SummaryFile | null {
     try {
       const file = this.getById(id);
-      if (!file) return false;
+      if (!file) return null;
       
+      file.name = name;
       file.content = content;
+      file.updatedAt = new Date().toISOString();
       this.save(file);
-      return true;
+      return file;
     } catch (error) {
       console.error('Failed to update file:', error);
-      return false;
+      return null;
     }
   }
 }

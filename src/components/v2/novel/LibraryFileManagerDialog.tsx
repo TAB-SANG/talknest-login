@@ -154,13 +154,13 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
           success = MaterialService.updateFile(selectedFile.id, selectedFile.name, editContent);
           break;
         case 'summary':
-          success = SummaryService.updateFile(selectedFile.id, selectedFile.name, editContent);
+          success = SummaryService.updateFile(selectedFile.id, selectedFile.name, editContent) !== null;
           break;
         case 'imitation':
           success = ImitationService.updateFile(selectedFile.id, editContent);
           break;
         case 'chapter':
-          success = ChapterOutlineService.updateTextContent(selectedFile.id, editContent);
+          success = ChapterOutlineService.updateTextContent(selectedFile.id, editContent) !== null;
           break;
         default:
           // 大纲和细纲暂时不支持编辑
