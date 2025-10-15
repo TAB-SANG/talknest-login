@@ -181,9 +181,9 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent 
         className={cn(
-          "p-0 transition-all duration-300 flex flex-col [&>button]:hidden",
+          "p-0 transition-all duration-300 flex flex-col [&>button]:hidden gap-0 border-0",
           windowMode === 'maximized' 
-            ? "fixed inset-4 max-w-none h-[calc(100vh-2rem)]" 
+            ? "!fixed !inset-0 !max-w-none !h-screen !w-screen !translate-x-0 !translate-y-0 rounded-none" 
             : "w-[90vw] h-[85vh] max-w-6xl"
         )}
       >
