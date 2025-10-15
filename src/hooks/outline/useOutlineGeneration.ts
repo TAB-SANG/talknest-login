@@ -5,6 +5,13 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 export const useOutlineGeneration = () => {
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -13,6 +20,7 @@ export const useOutlineGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -25,10 +33,19 @@ export const useOutlineGeneration = () => {
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
+    setConversationHistory([]);
   };
 
-  // 生成大纲
+  // 生成大纲（首次生成）
   const generateOutline = async (customPrompt: string = '', contexts: any[] = []) => {
+    // 添加用户消息到对话历史
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: customPrompt,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
     if (!customPrompt.trim()) {
       toast.warning('请输入大纲要求');
       return;
@@ -170,26 +187,21 @@ export const useOutlineGeneration = () => {
       }
 
       const data = await response.json();
-      console.log("大纲生成成功，字符数:", data.outline?.length || 0);
-      console.log("大纲预览:", data.outline?.substring(0, 100) + "...");
-      
-      const outline = data.outline || '';
-      setGeneratedOutline(outline);
+      const outline = data.content || '';
       
       if (outline) {
+        // 添加AI回复到对话历史
+        const assistantMessage: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: outline,
+          timestamp: new Date()
+        };
+        setConversationHistory(prev => [...prev, assistantMessage]);
+        
         console.log('大纲生成成功，内容长度:', outline.length);
         toast.success('大纲生成成功');
-        // 触发token使用量更新
         triggerAIComplete();
-        
-        // 自动切换到结果标签页 - 添加延迟确保状态更新完成
-        setTimeout(() => {
-          // 通过自定义事件通知对话框切换到结果页
-          const switchTabEvent = new CustomEvent('outline-generation-complete', {
-            detail: { outline }
-          });
-          window.dispatchEvent(switchTabEvent);
-        }, 100);
       } else {
         toast.warning('大纲生成完成，但内容为空');
       }
@@ -209,18 +221,117 @@ export const useOutlineGeneration = () => {
     }
   };
 
+  // 继续对话
+  const continueConversation = async (message: string, history: Message[]) => {
+    if (!message.trim()) {
+      toast.warning('请输入消息内容');
+      return;
+    }
+
+    // 添加用户消息
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: message,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
+
+    if (isLimitExceeded || checkLimit(1000)) {
+      toast.error('您的Token配额不足，无法继续对话');
+      return;
+    }
+
+    setIsGenerating(true);
+    
+    try {
+      const projectId = 'fsbrmyqvzfbndwtkiugd';
+      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
+      
+      let authToken = null;
+      try {
+        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
+        if (tokenStr) {
+          const tokenData = JSON.parse(tokenStr);
+          authToken = tokenData.access_token;
+        }
+      } catch (tokenError) {
+        console.error("获取认证令牌失败:", tokenError);
+      }
+
+      const headers = new Headers();
+      headers.append('Content-Type', 'application/json');
+      if (authToken) {
+        headers.append('Authorization', `Bearer ${authToken}`);
+      }
+
+      // 发送请求，包含对话历史
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          prompt: message,
+          conversationHistory: [...history, userMessage].map(msg => ({
+            role: msg.role,
+            content: msg.content
+          })),
+          userId: user?.id,
+        })
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorMessage = '继续对话失败';
+        try {
+          const errorData = JSON.parse(errorText);
+          errorMessage = errorData.error || errorMessage;
+        } catch (e) {
+          errorMessage = errorText || errorMessage;
+        }
+        throw new Error(errorMessage);
+      }
+
+      const data = await response.json();
+      const content = data.content || '';
+      
+      if (content) {
+        const assistantMessage: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: content,
+          timestamp: new Date()
+        };
+        setConversationHistory(prev => [...prev, assistantMessage]);
+        
+        toast.success('回复生成成功');
+        triggerAIComplete();
+      } else {
+        toast.warning('生成完成，但内容为空');
+      }
+    } catch (error) {
+      console.error('继续对话失败:', error);
+      const errorMessage = error instanceof Error ? error.message : '未知错误';
+      toast.error(`继续对话失败: ${errorMessage}`);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   // 关闭对话框
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
+    setConversationHistory([]);
   };
 
   return {
     isGenerating,
     isGenerateDialogOpen,
     generatedOutline,
+    conversationHistory,
     openGenerateDialog,
     generateOutline,
+    continueConversation,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
     setGeneratedOutline

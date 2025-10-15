@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { prompt, contexts = [], userId, conversationHistory = [] } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -85,12 +85,21 @@ serve(async (req) => {
 4. 主题突出，内容丰富
 5. 适合后续章节创作
 
+如果用户提出修改要求，请基于之前的对话内容进行调整，保持整体的连贯性。
+
 请用中文回复，提供完整的大纲内容。`;
 
-    // 构建用户提示
+    // 构建消息数组
+    const messages: any[] = [{ role: "system", content: systemPrompt }];
+
+    // 如果有对话历史，添加到消息中
+    if (conversationHistory && conversationHistory.length > 0) {
+      messages.push(...conversationHistory);
+    }
+
+    // 构建当前用户提示
     let userPrompt = prompt;
     if (contexts) {
-      // 处理contexts可能是字符串或数组的情况
       if (typeof contexts === 'string') {
         userPrompt += '\n\n参考信息：\n' + contexts;
       } else if (Array.isArray(contexts) && contexts.length > 0) {
@@ -100,7 +109,9 @@ serve(async (req) => {
       }
     }
 
-    const inputTokens = calculateTokens(systemPrompt + userPrompt);
+    messages.push({ role: "user", content: userPrompt });
+
+    const inputTokens = calculateTokens(JSON.stringify(messages));
     console.log('输入token计算:', inputTokens);
 
     const API_URL = 'https://api.deepseek.com/v1/chat/completions';
@@ -120,10 +131,7 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             model: "deepseek-reasoner",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ],
+            messages: messages,
             max_tokens: 4000,
             temperature: 0.7
           })

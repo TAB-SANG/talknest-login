@@ -10,7 +10,8 @@ import { useSimpleOutlineRules } from '@/hooks/simple-rule/useSimpleOutlineRules
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
+import { useOutlineGeneration } from '@/hooks/outline/useOutlineGeneration';
 import OutlineSidebar from '@/components/outline/OutlineSidebar';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -29,14 +30,22 @@ const OutlineLibrary = () => {
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
   const [showFilesPanel, setShowFilesPanel] = useState(true);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedOutline, setGeneratedOutline] = useState('');
   const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
   const [editingOutlineFile, setEditingOutlineFile] = useState<OutlineFile | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+
+  const {
+    isGenerating,
+    isGenerateDialogOpen,
+    conversationHistory,
+    openGenerateDialog,
+    generateOutline,
+    continueConversation,
+    closeGenerateDialog,
+    setIsGenerateDialogOpen
+  } = useOutlineGeneration();
 
   const {
     rules,
@@ -90,122 +99,22 @@ const OutlineLibrary = () => {
 
   // 生成大纲处理
   const handleGenerateOutline = () => {
-    setIsGenerateDialogOpen(true);
-  };
-
-  // AI生成大纲
-  const generateOutline = async (customPrompt: string, contexts: any[]) => {
-    if (!customPrompt.trim()) {
-      toast.warning('请输入大纲要求');
-      return;
-    }
-
-    setIsGenerating(true);
-    
-    try {
-      const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
-      
-      // 构建上下文内容
-      let contextContent = '';
-      if (contexts && contexts.length > 0) {
-        contextContent = contexts.map(ctx => 
-          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
-        ).join('\n');
-      }
-
-      console.log("调用大纲AI函数，URL:", apiUrl);
-
-      // 获取认证令牌
-      let authToken = null;
-      try {
-        const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
-        if (tokenStr) {
-          const tokenData = JSON.parse(tokenStr);
-          authToken = tokenData.access_token;
-        }
-      } catch (tokenError) {
-        console.error("获取认证令牌失败:", tokenError);
-      }
-
-      const headers = new Headers();
-      headers.append('Content-Type', 'application/json');
-      if (authToken) {
-        headers.append('Authorization', `Bearer ${authToken}`);
-      }
-
-      // 发送请求到边缘函数
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          prompt: customPrompt,
-          contexts: contextContent,
-          userId: user?.id,
-        })
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        let errorMessage = '生成大纲失败';
-        try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.error || errorMessage;
-        } catch (e) {
-          errorMessage = errorText || errorMessage;
-        }
-        throw new Error(errorMessage);
-      }
-
-      const data = await response.json();
-      const outline = data.content || '';
-      
-      setGeneratedOutline(outline);
-      
-      if (outline) {
-        toast.success('大纲生成成功');
-        
-        // 触发token更新
-        const event = new CustomEvent('ai-operation-complete');
-        window.dispatchEvent(event);
-        
-        // 自动切换到结果标签页
-        setTimeout(() => {
-          const switchTabEvent = new CustomEvent('outline-generation-complete', {
-            detail: { outline }
-          });
-          window.dispatchEvent(switchTabEvent);
-        }, 100);
-      } else {
-        toast.warning('大纲生成完成，但内容为空');
-      }
-    } catch (error) {
-      console.error('生成大纲失败:', error);
-      const errorMessage = error instanceof Error ? error.message : '未知错误';
-      toast.error(`生成大纲失败: ${errorMessage}`);
-    } finally {
-      setIsGenerating(false);
-    }
+    openGenerateDialog();
   };
 
   // 保存生成的大纲
-  const handleSaveOutline = async (title: string, content: string) => {
+  const handleSaveOutline = async (content: string, title: string) => {
     try {
       const savedFile = OutlineFileService.saveGeneratedOutlineText(title, content);
       if (savedFile) {
         toast.success('大纲保存成功');
-        loadOutlineFiles(); // 重新加载文件列表
-        setIsGenerateDialogOpen(false);
-        setGeneratedOutline('');
-        return true;
+        loadOutlineFiles();
       } else {
         toast.error('保存大纲失败');
-        return false;
       }
     } catch (error) {
       console.error('保存大纲失败:', error);
       toast.error('保存大纲失败');
-      return false;
     }
   };
 
@@ -220,11 +129,6 @@ const OutlineLibrary = () => {
     }
   };
 
-  // 关闭生成对话框
-  const closeGenerateDialog = () => {
-    setIsGenerateDialogOpen(false);
-    setGeneratedOutline('');
-  };
 
   // 打开编辑对话框
   const handleEditOutlineFile = (file: OutlineFile) => {
@@ -500,15 +404,16 @@ const OutlineLibrary = () => {
         />
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog
+        <FullScreenGenerationDialog
           isOpen={isGenerateDialogOpen}
-          isGenerating={isGenerating}
-          generatedContent={generatedOutline}
-          onGenerate={generateOutline}
           onClose={closeGenerateDialog}
-          onSaveContent={handleSaveOutline}
+          isGenerating={isGenerating}
           libraryType="outline"
           availableContextTypes={['outline-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          onGenerate={generateOutline}
+          onContinueConversation={continueConversation}
+          conversationHistory={conversationHistory}
+          onSaveContent={handleSaveOutline}
         />
 
         {/* 编辑大纲对话框 */}
