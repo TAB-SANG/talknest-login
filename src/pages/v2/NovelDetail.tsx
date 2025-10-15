@@ -18,8 +18,7 @@ import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
 import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
-import { AiWritingDialog } from '@/components/v2/novel/AiWritingDialog';
-import { Search, Type, Brain, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles } from 'lucide-react';
+import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
@@ -61,7 +60,6 @@ const NovelDetail = () => {
   const [backgroundSettingsOpen, setBackgroundSettingsOpen] = useState(false);
   const [searchReplaceOpen, setSearchReplaceOpen] = useState(false);
   const [proofreadingOpen, setProofreadingOpen] = useState(false);
-  const [aiWritingOpen, setAiWritingOpen] = useState(false);
   const [fontSettings, setFontSettings] = useState(() => {
     const saved = localStorage.getItem('fontSettings');
     if (saved) {
@@ -767,8 +765,6 @@ const NovelDetail = () => {
       if (e.key === 'Escape') {
         if (isFullscreen) {
           setIsFullscreen(false);
-        } else if (aiWritingOpen) {
-          setAiWritingOpen(false);
         } else if (searchReplaceOpen) {
           setSearchReplaceOpen(false);
         } else if (proofreadingOpen) {
@@ -778,7 +774,7 @@ const NovelDetail = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen, aiWritingOpen]);
+  }, [editingChapterId, historyIndex, history, isFullscreen, searchReplaceOpen, proofreadingOpen]);
   return <div className="h-screen flex flex-col" style={{
     backgroundColor: getBackgroundColor()
   }}>
@@ -794,7 +790,7 @@ const NovelDetail = () => {
             字体
           </Button>
           <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setBackgroundSettingsOpen(true)}>
-            <Brain className="w-3 h-3 mr-1" />
+            <Settings className="w-3 h-3 mr-1" />
             背景
           </Button>
           <Button variant="ghost" size="sm" className="h-6 px-1" onClick={handleUndo} disabled={!editingChapterId || historyIndex <= 0}>
@@ -807,11 +803,7 @@ const NovelDetail = () => {
                 <Wand2 className="w-3 h-3 mr-1" />
                 一键排版
               </Button>} content={getCurrentChapterContent()} onFormat={handleFormatContent} disabled={!editingChapterId} />
-          <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setAiWritingOpen(true)}>
-            <Brain className="w-3 h-3 mr-1" />
-            AI码字
-          </Button>
-          <Button 
+          <Button
             variant="ghost" 
             size="sm" 
             className="h-6 px-2 text-xs" 
@@ -1153,9 +1145,6 @@ const NovelDetail = () => {
         updateChapter(novel.id, selectedChapter.id, selectedChapter.title, newContent);
       }
     }} disabled={!editingChapterId && !selectedChapter} />
-
-      {/* AI写作对话框 */}
-      <AiWritingDialog isOpen={aiWritingOpen} onOpenChange={setAiWritingOpen} novelId={novel.id} defaultFullscreen={true} />
 
       {/* 一键续写对话框 */}
       <ContinueWritingDialog
