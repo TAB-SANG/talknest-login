@@ -75,6 +75,17 @@ const NovelLibrary = () => {
     setShowBatchDeleteDialog(true);
   };
 
+  const handleSelectAll = () => {
+    const filteredNovels = novels.filter(novel => 
+      novel.title.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    if (selectedNovelIds.length === filteredNovels.length) {
+      setSelectedNovelIds([]);
+    } else {
+      setSelectedNovelIds(filteredNovels.map(n => n.id));
+    }
+  };
+
   const handleConfirmBatchDelete = async () => {
     try {
       for (const novelId of selectedNovelIds) {
@@ -135,6 +146,14 @@ const NovelLibrary = () => {
                 取消选择
               </Button>
               <Button 
+                onClick={handleSelectAll}
+                variant="outline"
+                className="gap-2"
+              >
+                <CheckSquare className="w-4 h-4" />
+                {selectedNovelIds.length === novels.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase())).length && novels.length > 0 ? '取消全选' : '全选'}
+              </Button>
+              <Button 
                 onClick={handleBatchDelete}
                 variant="destructive"
                 className="gap-2"
@@ -158,7 +177,7 @@ const NovelLibrary = () => {
               {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard 
                 key={novel.id} 
                 novel={novel} 
-                onClick={selectionMode ? () => handleToggleSelection(novel.id) : () => navigate(`/v2/novels/${novel.id}`)} 
+                onClick={(n) => selectionMode ? handleToggleSelection(n.id) : navigate(`/v2/novels/${n.id}`)} 
                 onUpdate={handleNovelUpdate} 
                 onDelete={handleNovelDelete}
                 selectionMode={selectionMode}

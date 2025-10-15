@@ -95,7 +95,10 @@ const NovelCard = ({
       selectionMode && selected && "ring-2 ring-primary"
     )}>
       {/* 封面区域 - 可点击进入小说 */}
-      <div className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" onClick={handleClick}>
+      <div 
+        className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" 
+        onClick={handleClick}
+      >
         {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600 relative overflow-hidden">
             {/* 背景装饰 */}
             <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/20 via-transparent to-pink-500/20"></div>
