@@ -145,7 +145,7 @@ const NovelLibrary = () => {
               <Button 
                 onClick={handleToggleSelectionMode}
                 variant="outline"
-                className="gap-2"
+                className="gap-2 border-primary/30 hover:border-primary/50"
               >
                 <CheckSquare className="w-4 h-4" />
                 批量管理

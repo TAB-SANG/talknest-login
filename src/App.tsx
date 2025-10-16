@@ -15,7 +15,6 @@ import NotFound from '@/pages/NotFound';
 import WechatPay from '@/pages/WechatPay';
 
 // Import System 2 pages
-import V2Dashboard from '@/pages/v2/Dashboard';
 import V2NovelLibrary from '@/pages/v2/NovelLibrary';
 import V2NovelDetail from '@/pages/v2/NovelDetail';
 import V2OutlineLibrary from '@/pages/v2/OutlineLibrary';
@@ -67,8 +66,9 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           
-          {/* Protected routes - Redirect root to V2 */}
-          <Route path="/" element={<Navigate to="/system-v2" replace />} />
+          {/* Protected routes - Redirect root to Novel Library */}
+          <Route path="/" element={<Navigate to="/v2/novels" replace />} />
+          <Route path="/system-v2" element={<Navigate to="/v2/novels" replace />} />
           
           {/* Shared routes */}
           <Route path="/cloud-files" element={
@@ -83,11 +83,6 @@ function App() {
           } />
           
           {/* System 2 routes */}
-          <Route path="/system-v2" element={
-            <ProtectedRoute>
-              <V2Dashboard />
-            </ProtectedRoute>
-          } />
           <Route path="/v2/novels" element={
             <ProtectedRoute>
               <V2NovelLibrary />

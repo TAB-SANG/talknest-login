@@ -72,8 +72,8 @@ export const V2Sidebar: React.FC = () => {
       <div className="flex-1 p-4 overflow-y-auto">
         {/* 码字系统区域 - 可点击 */}
         <div 
-          className="mb-6 p-3 bg-muted/30 rounded-lg border cursor-pointer hover:bg-muted/40 transition-colors"
-          onClick={() => navigate('/system-v2')}
+          className="mb-6 p-3 bg-muted/30 rounded-lg border cursor-pointer hover:bg-muted/40 transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+          onClick={() => navigate('/v2/novels')}
         >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
