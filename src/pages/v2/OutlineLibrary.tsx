@@ -245,6 +245,16 @@ const OutlineLibrary = () => {
                       大纲规则
                     </div>
                     <div className="flex gap-2">
+                      {user && rules.length > 0 && (
+                        <CloudUploadButton
+                          data={{ rules }}
+                          fileName="大纲规则"
+                          fileType="outline"
+                          fileSubtype="rules"
+                          variant="ghost"
+                          size="sm"
+                        />
+                      )}
                       <Button 
                         size="sm" 
                         onClick={handleAddRule}
@@ -366,9 +376,7 @@ const OutlineLibrary = () => {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 p-0"
-                                  >
-                                    <Cloud className="w-4 h-4" />
-                                  </CloudUploadButton>
+                                  />
                                 )}
                                 <Button
                                   variant="ghost"

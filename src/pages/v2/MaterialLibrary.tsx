@@ -314,9 +314,7 @@ const MaterialLibrary = () => {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 p-0"
-                                  >
-                                    <Cloud className="w-4 h-4" />
-                                  </CloudUploadButton>
+                                  />
                                 )}
                                 <Button 
                                   variant="ghost" 
@@ -398,9 +396,7 @@ const MaterialLibrary = () => {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 p-0"
-                                  >
-                                    <Cloud className="w-4 h-4" />
-                                  </CloudUploadButton>
+                                  />
                                 )}
                                 <Button 
                                   variant="ghost" 

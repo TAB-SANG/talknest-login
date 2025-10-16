@@ -38,9 +38,7 @@ const NovelOperations: React.FC<NovelOperationsProps> = ({
           variant="ghost"
           size="icon"
           className="h-10 w-10"
-        >
-          <Cloud className="h-4 w-4" />
-        </CloudUploadButton>
+        />
       )}
       <Button variant="ghost" size="icon" onClick={onDelete} title="删除小说">
         <Trash2 className="h-4 w-4" />
