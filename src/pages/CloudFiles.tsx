@@ -14,7 +14,7 @@ const CloudFiles = () => {
         <Button 
           variant="ghost" 
           size="icon" 
-          onClick={() => navigate('/v2/dashboard')}
+          onClick={() => navigate('/system-v2')}
           className="hover:bg-primary/10"
         >
           <ArrowLeft className="h-5 w-5" />
