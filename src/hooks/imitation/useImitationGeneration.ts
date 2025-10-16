@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 interface ContextItem {
   id: string;
   type: string;
@@ -11,7 +18,19 @@ interface ContextItem {
 
 export const useImitationGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [apiKey, setApiKey] = useState<string>('');
+
+  const openGenerateDialog = () => {
+    setConversationHistory([]);
+    setIsGenerateDialogOpen(true);
+  };
+
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
+    setConversationHistory([]);
+  };
 
   const checkApiKey = async (): Promise<boolean> => {
     try {
@@ -37,10 +56,15 @@ export const useImitationGeneration = () => {
   ): Promise<string> => {
     setIsGenerating(true);
     try {
-      // 获取当前用户ID
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: prompt,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, userMessage]);
+
       const { data: { user } } = await supabase.auth.getUser();
-      
-      // 格式化上下文
       const formattedContexts = contexts?.map(ctx => ({
         type: ctx.type,
         content: ctx.content || ''
@@ -50,7 +74,11 @@ export const useImitationGeneration = () => {
         body: {
           prompt,
           contexts: formattedContexts,
-          userId: user?.id
+          userId: user?.id,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
         }
       });
 
@@ -63,6 +91,14 @@ export const useImitationGeneration = () => {
         throw new Error('未收到生成结果');
       }
 
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.imitation,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+
       return data.imitation;
     } catch (error: any) {
       console.error('生成仿写时出错:', error);
@@ -73,9 +109,18 @@ export const useImitationGeneration = () => {
     }
   };
 
+  const continueConversation = async (message: string) => {
+    await generateImitation(message);
+  };
+
   return {
     isGenerating,
+    isGenerateDialogOpen,
+    conversationHistory,
+    openGenerateDialog,
+    closeGenerateDialog,
     generateImitation,
+    continueConversation,
     checkApiKey,
     apiKey,
     setApiKey

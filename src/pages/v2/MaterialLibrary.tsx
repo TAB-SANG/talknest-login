@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key, Edit, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
 import { MaterialImportDialog } from '@/components/v2/novel/MaterialImportDialog';
 import { MaterialService, OriginalMaterialFile, MaterialFile } from '@/services/MaterialService';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -37,10 +37,11 @@ const MaterialLibrary = () => {
   const {
     isGenerating,
     isGenerateDialogOpen,
-    generatedContent,
+    conversationHistory,
     openGenerateDialog,
     generateMaterial,
     closeGenerateDialog,
+    continueConversation
   } = useMaterialGeneration();
 
   // 加载原文件
@@ -67,13 +68,12 @@ const MaterialLibrary = () => {
   };
 
   // 保存生成的素材
-  const handleSaveContent = async (title: string, content: string) => {
+  const handleSaveContent = async (content: string, title: string) => {
     try {
       const savedFile = MaterialService.saveFile(title, content);
       if (savedFile) {
         loadMaterialFiles();
         toast.success('保存成功');
-        closeGenerateDialog();
         return true;
       }
       return false;
@@ -513,15 +513,18 @@ const MaterialLibrary = () => {
         </Dialog>
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog 
-          isOpen={isGenerateDialogOpen} 
-          isGenerating={isGenerating} 
-          generatedContent={generatedContent} 
-          onGenerate={handleGenerate} 
-          onClose={closeGenerateDialog} 
-          onSaveContent={handleSaveContent} 
-          libraryType="material" 
+        <FullScreenGenerationDialog
+          isOpen={isGenerateDialogOpen}
+          onClose={closeGenerateDialog}
+          isGenerating={isGenerating}
+          libraryType="material"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          onGenerate={handleGenerate}
+          onContinueConversation={async (message) => {
+            await continueConversation(message);
+          }}
+          conversationHistory={conversationHistory}
+          onSaveContent={handleSaveContent}
           recommendedContexts={[
             { type: 'material', side: 'left', hint: '推荐使用原文件（素材）' }
           ]}

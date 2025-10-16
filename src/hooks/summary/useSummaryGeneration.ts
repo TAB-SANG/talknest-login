@@ -3,6 +3,13 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 export interface ChapterSummary {
   chapterIndex: number;
   chapterTitle: string;
@@ -12,33 +19,108 @@ export interface ChapterSummary {
 export function useSummaryGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [summaries, setSummaries] = useState<ChapterSummary[]>([]);
+  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const { user } = useAuth();
+
+  const openGenerateDialog = () => {
+    setConversationHistory([]);
+    setIsGenerateDialogOpen(true);
+  };
+
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
+    setConversationHistory([]);
+  };
 
   const generateChapterSummary = async (
     chapterIndex: number,
     chapterTitle: string,
     chapterContent: string
   ): Promise<string> => {
-    const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
-      body: {
-        prompt: `请为以下章节生成简洁的摘要（100-300字）：\n\n章节标题：${chapterTitle}\n\n章节内容：\n${chapterContent}`,
-        userId: user?.id,
-        chapterInfo: {
-          index: chapterIndex,
-          title: chapterTitle
+    setIsGenerating(true);
+    try {
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: chapterContent,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, userMessage]);
+
+      const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
+        body: {
+          prompt: `请为以下章节生成简洁的摘要（100-300字）：\n\n章节标题：${chapterTitle}\n\n章节内容：\n${chapterContent}`,
+          userId: user?.id,
+          chapterInfo: {
+            index: chapterIndex,
+            title: chapterTitle
+          },
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
         }
+      });
+
+      if (error) {
+        throw new Error(`生成摘要失败: ${error.message}`);
       }
-    });
 
-    if (error) {
-      throw new Error(`生成摘要失败: ${error.message}`);
+      if (!data || !data.content) {
+        throw new Error('返回数据为空');
+      }
+
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.content,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+
+      return data.content;
+    } finally {
+      setIsGenerating(false);
     }
+  };
 
-    if (!data || !data.content) {
-      throw new Error('返回数据为空');
+  const continueConversation = async (message: string) => {
+    setIsGenerating(true);
+    try {
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: message,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, userMessage]);
+
+      const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
+        body: {
+          prompt: message,
+          userId: user?.id,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
+
+      if (error) throw error;
+
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.content,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+    } catch (error: any) {
+      toast.error(error.message || '生成失败');
+    } finally {
+      setIsGenerating(false);
     }
-
-    return data.content;
   };
 
   const generateAllSummaries = async (
@@ -92,8 +174,13 @@ export function useSummaryGeneration() {
   return {
     isGenerating,
     summaries,
+    isGenerateDialogOpen,
+    conversationHistory,
+    openGenerateDialog,
+    closeGenerateDialog,
     generateChapterSummary,
     generateAllSummaries,
-    formatSummaries
+    formatSummaries,
+    continueConversation
   };
 }

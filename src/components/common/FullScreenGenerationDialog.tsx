@@ -43,7 +43,7 @@ interface FullScreenGenerationDialogProps {
   onGenerate: (prompt: string, contexts: ContextItem[]) => Promise<void>;
   onContinueConversation: (message: string, conversationHistory: Message[]) => Promise<void>;
   conversationHistory: Message[];
-  onSaveContent: (content: string, title: string) => Promise<void>;
+  onSaveContent: (content: string, title: string) => Promise<void | boolean>;
   showConfigPanel?: boolean;
   configPanel?: React.ReactNode;
   recommendedContexts?: RecommendedContext[];

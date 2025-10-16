@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Copy, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
 import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
 import { ImitationService, ImitationFile } from '@/services/ImitationService';
 import { ImitationOriginalService, ImitationOriginalFile } from '@/services/ImitationOriginalService';
@@ -24,8 +24,6 @@ const ImitationLibrary = () => {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [imitationFiles, setImitationFiles] = useState<ImitationFile[]>([]);
   const [originalFiles, setOriginalFiles] = useState<ImitationOriginalFile[]>([]);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedContent, setGeneratedContent] = useState('');
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
   
   // 编辑仿写文件
@@ -43,7 +41,16 @@ const ImitationLibrary = () => {
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
 
-  const { isGenerating, generateImitation, checkApiKey } = useImitationGeneration();
+  const { 
+    isGenerating, 
+    isGenerateDialogOpen,
+    conversationHistory,
+    openGenerateDialog,
+    closeGenerateDialog,
+    generateImitation,
+    continueConversation,
+    checkApiKey 
+  } = useImitationGeneration();
 
   // 加载仿写文件
   const loadImitationFiles = () => {
@@ -59,14 +66,13 @@ const ImitationLibrary = () => {
 
   // 生成仿写处理
   const handleGenerateOutline = () => {
-    setIsGenerateDialogOpen(true);
+    openGenerateDialog();
   };
 
   // AI生成处理
   const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
     try {
-      const result = await generateImitation(prompt, contexts);
-      setGeneratedContent(result);
+      await generateImitation(prompt, contexts);
     } catch (error: any) {
       console.error('生成失败:', error);
       toast.error(error.message || '生成失败');
@@ -74,7 +80,7 @@ const ImitationLibrary = () => {
   };
 
   // 保存生成的仿写
-  const handleSaveContent = async (title: string, content: string) => {
+  const handleSaveContent = async (content: string, title: string) => {
     try {
       let finalTitle = title;
       if (title === '仿写' || !title.trim()) {
@@ -88,8 +94,6 @@ const ImitationLibrary = () => {
       if (savedFile) {
         loadImitationFiles();
         toast.success('保存成功');
-        setIsGenerateDialogOpen(false);
-        setGeneratedContent('');
         return true;
       }
       return false;
@@ -487,15 +491,18 @@ const ImitationLibrary = () => {
         </div>
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog
+        <FullScreenGenerationDialog
           isOpen={isGenerateDialogOpen}
-          onClose={() => setIsGenerateDialogOpen(false)}
-          onGenerate={handleGenerate}
-          onSaveContent={handleSaveContent}
-          generatedContent={generatedContent}
+          onClose={closeGenerateDialog}
           isGenerating={isGenerating}
           libraryType="imitation"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          onGenerate={handleGenerate}
+          onContinueConversation={async (message) => {
+            await continueConversation(message);
+          }}
+          conversationHistory={conversationHistory}
+          onSaveContent={handleSaveContent}
           recommendedContexts={[
             { type: 'imitation', side: 'left', hint: '推荐使用原文件' }
           ]}

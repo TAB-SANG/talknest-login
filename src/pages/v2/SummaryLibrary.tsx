@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
 import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
 import { SummaryService, SummaryFile } from '@/services/SummaryService';
 import { SummaryOriginalService, SummaryOriginalFile } from '@/services/SummaryOriginalService';
@@ -24,8 +24,6 @@ const SummaryLibrary = () => {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [summaryFiles, setSummaryFiles] = useState<SummaryFile[]>([]);
   const [originalFiles, setOriginalFiles] = useState<SummaryOriginalFile[]>([]);
-  const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [generatedContent, setGeneratedContent] = useState('');
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false);
   
   // 编辑摘要文件
@@ -44,7 +42,15 @@ const SummaryLibrary = () => {
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
 
-  const { isGenerating, generateChapterSummary } = useSummaryGeneration();
+  const { 
+    isGenerating, 
+    isGenerateDialogOpen,
+    conversationHistory,
+    openGenerateDialog,
+    closeGenerateDialog,
+    generateChapterSummary,
+    continueConversation 
+  } = useSummaryGeneration();
 
   // 加载摘要文件
   const loadSummaryFiles = () => {
@@ -60,15 +66,13 @@ const SummaryLibrary = () => {
 
   // 生成摘要处理
   const handleGenerateOutline = () => {
-    setIsGenerateDialogOpen(true);
+    openGenerateDialog();
   };
 
   // AI生成处理
   const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
     try {
-      // Simple generation for single chapter
-      const result = await generateChapterSummary(0, '临时章节', prompt);
-      setGeneratedContent(result);
+      await generateChapterSummary(0, '临时章节', prompt);
     } catch (error: any) {
       console.error('生成失败:', error);
       toast.error(error.message || '生成失败');
@@ -76,7 +80,7 @@ const SummaryLibrary = () => {
   };
 
   // 保存生成的摘要
-  const handleSaveContent = async (title: string, content: string) => {
+  const handleSaveContent = async (content: string, title: string) => {
     try {
       let finalTitle = title;
       if (title === '摘要' || !title.trim()) {
@@ -90,8 +94,6 @@ const SummaryLibrary = () => {
       if (savedFile) {
         loadSummaryFiles();
         toast.success('保存成功');
-        setIsGenerateDialogOpen(false);
-        setGeneratedContent('');
         return true;
       }
       return false;
@@ -490,15 +492,18 @@ const SummaryLibrary = () => {
         </div>
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog
+        <FullScreenGenerationDialog
           isOpen={isGenerateDialogOpen}
+          onClose={closeGenerateDialog}
           isGenerating={isGenerating}
-          generatedContent={generatedContent}
-          onGenerate={handleGenerate}
-          onClose={() => setIsGenerateDialogOpen(false)}
-          onSaveContent={handleSaveContent}
           libraryType="summary"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          onGenerate={handleGenerate}
+          onContinueConversation={async (message) => {
+            await continueConversation(message);
+          }}
+          conversationHistory={conversationHistory}
+          onSaveContent={handleSaveContent}
           recommendedContexts={[
             { type: 'summary', side: 'left', hint: '推荐使用原文件' }
           ]}
