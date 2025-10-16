@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key } from 'lucide-react';
+import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud } from 'lucide-react';
+import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useAuth } from '@/hooks/useAuth';
 import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
 import { OriginalFileImportDialog } from '@/components/v2/summary/OriginalFileImportDialog';
@@ -385,13 +386,28 @@ const SummaryLibrary = () => {
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleEditOriginal(file)}
+                                        className="h-8 w-8 p-0"
                                       >
                                         <Edit className="w-4 h-4" />
                                       </Button>
+                                      {user && (
+                                        <CloudUploadButton
+                                          data={file}
+                                          fileName={`${file.novelName}-${file.chapterName}`}
+                                          fileType="summary"
+                                          fileSubtype="original"
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-8 w-8 p-0"
+                                        >
+                                          <Cloud className="w-4 h-4" />
+                                        </CloudUploadButton>
+                                      )}
                                       <Button
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => handleDeleteOriginal(file.id)}
+                                        className="h-8 w-8 p-0"
                                       >
                                         <Trash2 className="w-4 h-4" />
                                       </Button>
@@ -468,13 +484,28 @@ const SummaryLibrary = () => {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => handleEditSummary(file)}
+                                  className="h-8 w-8 p-0"
                                 >
                                   <Edit className="w-4 h-4" />
                                 </Button>
+                                {user && (
+                                  <CloudUploadButton
+                                    data={file}
+                                    fileName={file.name}
+                                    fileType="summary"
+                                    fileSubtype="generated"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <Cloud className="w-4 h-4" />
+                                  </CloudUploadButton>
+                                )}
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => handleDeleteSummary(file.id)}
+                                  className="h-8 w-8 p-0"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>

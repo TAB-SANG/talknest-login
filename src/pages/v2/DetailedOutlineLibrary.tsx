@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight, Trash2, Edit, Key, Loader2 } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight, Trash2, Edit, Key, Loader2, Cloud } from 'lucide-react';
+import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRules';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
@@ -375,6 +376,19 @@ const DetailedOutlineLibrary = () => {
                                 >
                                   <Edit className="w-4 h-4" />
                                 </Button>
+                                {user && (
+                                  <CloudUploadButton
+                                    data={file}
+                                    fileName={file.name}
+                                    fileType="detailed"
+                                    fileSubtype="generated"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <Cloud className="w-4 h-4" />
+                                  </CloudUploadButton>
+                                )}
                                 <Button
                                   variant="ghost"
                                   size="sm"

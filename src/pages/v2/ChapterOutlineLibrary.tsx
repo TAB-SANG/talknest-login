@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Trash2, Edit, Key } from 'lucide-react';
+import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Trash2, Edit, Key, Cloud } from 'lucide-react';
+import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useSimpleChapterRules } from '@/hooks/simple-rule/useSimpleChapterRules';
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
@@ -373,6 +374,19 @@ const ChapterOutlineLibrary = () => {
                                 >
                                   <Edit className="w-4 h-4" />
                                 </Button>
+                                {user && (
+                                  <CloudUploadButton
+                                    data={file}
+                                    fileName={file.name}
+                                    fileType="chapter"
+                                    fileSubtype="generated"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <Cloud className="w-4 h-4" />
+                                  </CloudUploadButton>
+                                )}
                                 <Button
                                   variant="ghost"
                                   size="sm"

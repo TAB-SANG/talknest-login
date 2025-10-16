@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key, Edit, Trash2 } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Package, ChevronLeft, ChevronRight, Upload, Key, Edit, Trash2, Cloud } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
 import { MaterialImportDialog } from '@/components/v2/novel/MaterialImportDialog';
 import { MaterialService, OriginalMaterialFile, MaterialFile } from '@/services/MaterialService';
@@ -304,6 +305,19 @@ const MaterialLibrary = () => {
                                 >
                                   <Edit className="w-4 h-4" />
                                 </Button>
+                                {user && (
+                                  <CloudUploadButton
+                                    data={file}
+                                    fileName={file.chapterName}
+                                    fileType="material"
+                                    fileSubtype="original"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <Cloud className="w-4 h-4" />
+                                  </CloudUploadButton>
+                                )}
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 
@@ -375,6 +389,19 @@ const MaterialLibrary = () => {
                                 >
                                   <Edit className="w-4 h-4" />
                                 </Button>
+                                {user && (
+                                  <CloudUploadButton
+                                    data={file}
+                                    fileName={file.name}
+                                    fileType="material"
+                                    fileSubtype="generated"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8 p-0"
+                                  >
+                                    <Cloud className="w-4 h-4" />
+                                  </CloudUploadButton>
+                                )}
                                 <Button 
                                   variant="ghost" 
                                   size="sm" 

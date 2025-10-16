@@ -9,10 +9,10 @@ import { useAuth } from '@/hooks/useAuth';
 interface CloudUploadButtonProps {
   data: any;
   fileName: string;
-  fileType: 'novel' | 'settings' | 'outline' | 'tags' | 'chapter_outline';
+  fileType: 'novel' | 'settings' | 'outline' | 'tags' | 'chapter_outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
   fileSubtype?: string;
   variant?: 'default' | 'outline' | 'ghost';
-  size?: 'default' | 'sm' | 'lg';
+  size?: 'default' | 'sm' | 'lg' | 'icon';
   className?: string;
   onSuccess?: () => void;
   children?: React.ReactNode;
