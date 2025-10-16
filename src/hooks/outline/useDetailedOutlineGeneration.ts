@@ -23,9 +23,10 @@ export const useDetailedOutlineGeneration = () => {
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [totalChapters, setTotalChapters] = useState(1000);
+  const [totalNovelWords, setTotalNovelWords] = useState(1000000);
   
   // 固定的细纲生成策略
-  const TOTAL_WORDS = 20000; // 固定2万字
+  const OUTLINE_TOTAL_WORDS = 20000; // 细纲固定2万字
   const WORDS_PER_SEGMENT = 2000; // 固定每段2000字
 
   const openGenerateDialog = () => {
@@ -33,6 +34,7 @@ export const useDetailedOutlineGeneration = () => {
     setGeneratedOutline('');
     setConversationHistory([]);
     setTotalChapters(1000);
+    setTotalNovelWords(1000000);
   };
 
   const closeGenerateDialog = () => {
@@ -71,7 +73,8 @@ export const useDetailedOutlineGeneration = () => {
           customPrompt,
           outlineContent,
           totalChapters,
-          totalWords: TOTAL_WORDS,
+          totalNovelWords, // 期望小说总字数
+          outlineTotalWords: OUTLINE_TOTAL_WORDS, // 细纲总字数（固定2万）
           additionalContext: contextContent,
         }
       });
@@ -142,7 +145,9 @@ export const useDetailedOutlineGeneration = () => {
     generatedOutline,
     conversationHistory,
     totalChapters,
+    totalNovelWords,
     setTotalChapters,
+    setTotalNovelWords,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
