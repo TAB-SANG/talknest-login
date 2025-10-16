@@ -48,9 +48,7 @@ const DetailedOutlineLibrary = () => {
     generatedOutline,
     conversationHistory,
     totalChapters,
-    totalWords,
     setTotalChapters,
-    setTotalWords,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
@@ -438,9 +436,7 @@ const DetailedOutlineLibrary = () => {
           configPanel={
             <DetailedOutlineConfigPanel
               totalChapters={totalChapters}
-              totalWords={totalWords}
               onChaptersChange={setTotalChapters}
-              onWordsChange={setTotalWords}
             />
           }
         />
