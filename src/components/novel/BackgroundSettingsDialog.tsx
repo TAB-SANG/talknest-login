@@ -1,0 +1,116 @@
+import React, { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Switch } from '@/components/ui/switch';
+
+interface BackgroundSettings {
+  darkMode: boolean; // true for dark mode, false for light mode
+  theme: string; // '护眼绿', '古典黄', etc.
+}
+
+interface BackgroundSettingsDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSettingsChange: (settings: BackgroundSettings) => void;
+}
+
+const BackgroundSettingsDialog: React.FC<BackgroundSettingsDialogProps> = ({
+  open,
+  onOpenChange,
+  onSettingsChange
+}) => {
+  const [settings, setSettings] = useState<BackgroundSettings>(() => {
+    const saved = localStorage.getItem('backgroundSettings');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        // If parsing fails, use defaults
+      }
+    }
+    return {
+      darkMode: false,
+      theme: '海蓝灰'
+    };
+  });
+
+  const updateSetting = (key: keyof BackgroundSettings, value: string | boolean) => {
+    const newSettings = { ...settings, [key]: value };
+    setSettings(newSettings);
+    localStorage.setItem('backgroundSettings', JSON.stringify(newSettings));
+    onSettingsChange(newSettings);
+  };
+
+  useEffect(() => {
+    onSettingsChange(settings);
+  }, []);
+
+  // 预设主题颜色
+  const themeColors = [
+    { name: '海蓝灰', bgColor: '#B0BEC5', textColor: '#37474F' },
+    { name: '护眼绿', bgColor: '#C5E1A5', textColor: '#2E7D32' },
+    { name: '古典黄', bgColor: '#F0E68C', textColor: '#8B4513' },
+    { name: '静逸蓝', bgColor: '#BBDEFB', textColor: '#1565C0' },
+    { name: '浪漫粉', bgColor: '#F8BBD9', textColor: '#C2185B' },
+    { name: '免费大气', bgColor: '#FFCCCB', textColor: '#B71C1C' },
+    { name: '白雪飞舞', bgColor: '#F5F5F5', textColor: '#424242' },
+    { name: '绿水青山', bgColor: '#C8E6C9', textColor: '#2E7D32' }
+  ];
+
+  if (!open) return null;
+
+  return (
+    <div 
+      className="fixed top-12 left-2 w-80 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-4"
+      style={{ backgroundColor: 'white' }}
+    >
+      <div className="flex items-center justify-between mb-3">
+        <div className="text-sm font-medium">背景</div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="h-6 w-6 p-0"
+          onClick={() => onOpenChange(false)}
+        >
+          ×
+        </Button>
+      </div>
+      
+      {/* 深色模式 */}
+      <div className="space-y-3">
+        <div className="text-xs text-gray-600">深色模式</div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs">夜间护眼</span>
+          <Switch
+            checked={settings.darkMode}
+            onCheckedChange={(checked) => updateSetting('darkMode', checked)}
+          />
+        </div>
+      </div>
+
+      <Separator className="my-4" />
+
+      {/* 主题色彩 */}
+      <div className="space-y-3">
+        <div className="text-xs text-gray-600">主题色彩</div>
+        
+        {/* 主题色板 */}
+        <div className="grid grid-cols-4 gap-2">
+          {themeColors.map((theme, index) => (
+            <button
+              key={index}
+              onClick={() => updateSetting('theme', theme.name)}
+              className={`w-16 h-8 rounded border-2 ${
+                settings.theme === theme.name ? 'border-blue-500' : 'border-gray-200'
+              }`}
+              style={{ backgroundColor: theme.bgColor }}
+              title={theme.name}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BackgroundSettingsDialog;

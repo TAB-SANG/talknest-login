@@ -8,13 +8,24 @@ import AiStatusCard from '@/components/common/AiStatusCard';
 
 // Import pages
 import Login from '@/pages/Login';
+import Index from '@/pages/Index';
+import Chat from '@/pages/Chat';
+import Profile from '@/pages/Profile';
+import Settings from '@/pages/Settings';
+import NovelEditor from '@/pages/NovelEditor';
+import NovelDetail from '@/pages/NovelDetail';
+import KnowledgeBase from '@/pages/KnowledgeBase';
+import OutlineLibrary from '@/pages/OutlineLibrary';
+import PolishChat from '@/pages/PolishChat';
+import CloudFiles from '@/pages/CloudFiles';
+import ChapterOutlineLibrary from '@/pages/ChapterOutlineLibrary';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
 import NotFound from '@/pages/NotFound';
-import CloudFiles from '@/pages/CloudFiles';
 import WechatPay from '@/pages/WechatPay';
 
-// Import System V2 pages
+// Import System 2 pages
+import SystemSelect from '@/pages/SystemSelect';
 import V2Dashboard from '@/pages/v2/Dashboard';
 import V2NovelLibrary from '@/pages/v2/NovelLibrary';
 import V2NovelDetail from '@/pages/v2/NovelDetail';
@@ -67,10 +78,72 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           
-          {/* Protected routes - Redirect to V2 */}
-          <Route path="/" element={<Navigate to="/system-v2" replace />} />
-          
-          {/* Shared routes */}
+          {/* Protected routes */}
+          <Route path="/" element={
+            <ProtectedRoute>
+              <SystemSelect />
+            </ProtectedRoute>
+          } />
+          <Route path="/system-v1" element={
+            <ProtectedRoute>
+              <Index />
+            </ProtectedRoute>
+          } />
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Index />
+            </ProtectedRoute>
+          } />
+          <Route path="/chat" element={
+            <ProtectedRoute>
+              <Chat />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <Settings />
+            </ProtectedRoute>
+          } />
+          <Route path="/novel-editor" element={
+            <ProtectedRoute>
+              <NovelEditor />
+            </ProtectedRoute>
+          } />
+          <Route path="/novel/:id" element={
+            <ProtectedRoute>
+              <NovelDetail />
+            </ProtectedRoute>
+          } />
+          <Route path="/knowledge-base" element={
+            <ProtectedRoute>
+              <KnowledgeBase />
+            </ProtectedRoute>
+          } />
+          <Route path="/outline-library" element={
+            <ProtectedRoute>
+              <OutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/chapter-outline-library" element={
+            <ProtectedRoute>
+              <ChapterOutlineLibrary />
+            </ProtectedRoute>
+          } />
+          <Route path="/polish" element={
+            <ProtectedRoute>
+              <PolishChat />
+            </ProtectedRoute>
+          } />
+          <Route path="/polish-chat" element={
+            <ProtectedRoute>
+              <PolishChat />
+            </ProtectedRoute>
+          } />
           <Route path="/cloud-files" element={
             <ProtectedRoute>
               <CloudFiles />
@@ -82,7 +155,7 @@ function App() {
             </ProtectedRoute>
           } />
           
-          {/* System V2 routes */}
+          {/* System 2 routes */}
           <Route path="/system-v2" element={
             <ProtectedRoute>
               <V2Dashboard />
