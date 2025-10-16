@@ -429,7 +429,7 @@ const DetailedOutlineLibrary = () => {
           onClose={closeGenerateDialog}
           isGenerating={isGenerating}
           libraryType="detailed"
-          availableContextTypes={['outline', 'chapter', 'detailed', 'novel']}
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation', 'detailed-rules']}
           onGenerate={startGeneration}
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}

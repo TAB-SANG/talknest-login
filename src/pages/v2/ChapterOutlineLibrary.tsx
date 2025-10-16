@@ -7,7 +7,8 @@ import { useSimpleChapterRules } from '@/hooks/simple-rule/useSimpleChapterRules
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import UniversalGenerationDialog from '@/components/common/UniversalGenerationDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
+import { ChapterOutlineConfigPanel } from '@/components/v2/novel/ChapterOutlineConfigPanel';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
@@ -39,6 +40,7 @@ const ChapterOutlineLibrary = () => {
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [wordsPerChapter, setWordsPerChapter] = useState(200);
 
   const {
     isGenerating,
@@ -419,15 +421,27 @@ const ChapterOutlineLibrary = () => {
         />
 
         {/* AI生成对话框 */}
-        <UniversalGenerationDialog
+        <FullScreenGenerationDialog
           isOpen={isGenerateDialogOpen}
-          isGenerating={isGenerating}
-          generatedContent={generatedOutline}
-          onGenerate={generateOutline}
           onClose={closeGenerateDialog}
-          onSaveContent={handleSaveOutline}
+          isGenerating={isGenerating}
           libraryType="chapter"
-          availableContextTypes={['chapter-rules', 'novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation', 'chapter-rules']}
+          onGenerate={(prompt, contexts) => generateOutline(prompt, contexts, wordsPerChapter)}
+          onContinueConversation={async (message, history) => {
+            // 章纲库暂不支持继续对话
+          }}
+          conversationHistory={[]}
+          onSaveContent={async (content, title) => {
+            await handleSaveOutline(title, content);
+          }}
+          showConfigPanel={true}
+          configPanel={
+            <ChapterOutlineConfigPanel
+              wordsPerChapter={wordsPerChapter}
+              onWordsPerChapterChange={setWordsPerChapter}
+            />
+          }
         />
 
         {/* 编辑章纲对话框 */}

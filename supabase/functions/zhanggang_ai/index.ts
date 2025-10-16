@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId, batchInfo } = await req.json();
+    const { prompt, contexts = [], userId, batchInfo, wordsPerChapter = 200 } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -84,10 +84,11 @@ serve(async (req) => {
 
 要求：
 1. 按章节组织内容，结构清晰
-2. 每章内容概括准确，重点突出
-3. 章节之间逻辑连贯，过渡自然
-4. 包含主要情节点和转折
-5. 适合指导具体章节创作
+2. 每章章纲应该约 ${wordsPerChapter} 字
+3. 每章内容概括准确，重点突出
+4. 章节之间逻辑连贯，过渡自然
+5. 包含主要情节点和转折
+6. 适合指导具体章节创作
 
 请用中文回复，提供完整的章节大纲。`;
 

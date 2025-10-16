@@ -37,6 +37,17 @@ interface ContextItem {
 
 export type ContextType = 'outline-rules' | 'detailed-rules' | 'chapter-rules' | 'novel' | 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
 
+// 固定的标签页顺序
+const FIXED_TAB_ORDER: ContextType[] = [
+  'novel',      // 小说
+  'outline',    // 大纲
+  'detailed',   // 细纲
+  'chapter',    // 章纲
+  'material',   // 素材
+  'summary',    // 摘要
+  'imitation'   // 仿写
+];
+
 interface UniversalContextSelectorProps {
   onContextChange: (contexts: ContextItem[]) => void;
   selectedContexts: ContextItem[];
@@ -50,6 +61,17 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   availableTypes,
   libraryType
 }) => {
+  // 按固定顺序排序可用类型
+  const sortedAvailableTypes = React.useMemo(() => {
+    return [...availableTypes].sort((a, b) => {
+      const indexA = FIXED_TAB_ORDER.indexOf(a);
+      const indexB = FIXED_TAB_ORDER.indexOf(b);
+      // 如果不在固定顺序中，放到最后
+      if (indexA === -1) return 1;
+      if (indexB === -1) return -1;
+      return indexA - indexB;
+    });
+  }, [availableTypes]);
   const { user } = useAuth();
   const [novels, setNovels] = useState<Novel[]>([]);
   const [outlineFiles, setOutlineFiles] = useState<OutlineFile[]>([]);
@@ -409,7 +431,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="flex w-full justify-start">
-          {availableTypes.map(type => (
+          {sortedAvailableTypes.map(type => (
             <TabsTrigger 
               key={type} 
               value={type} 

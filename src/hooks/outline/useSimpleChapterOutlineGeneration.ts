@@ -18,7 +18,7 @@ export function useSimpleChapterOutlineGeneration() {
     setGeneratedOutline('');
   };
 
-  const generateOutline = async (customPrompt: string, contexts: any[]) => {
+  const generateOutline = async (customPrompt: string, contexts: any[], wordsPerChapter: number = 200) => {
     setIsGenerating(true);
     
     try {
@@ -35,7 +35,8 @@ export function useSimpleChapterOutlineGeneration() {
       console.log('开始生成章纲:', {
         prompt: fullPrompt,
         contexts: contextsData,
-        userId: user?.id
+        userId: user?.id,
+        wordsPerChapter
       });
 
       // 调用 Supabase Edge Function
@@ -43,7 +44,8 @@ export function useSimpleChapterOutlineGeneration() {
         body: {
           prompt: fullPrompt,
           contexts: contextsData,
-          userId: user?.id
+          userId: user?.id,
+          wordsPerChapter
         }
       });
 
