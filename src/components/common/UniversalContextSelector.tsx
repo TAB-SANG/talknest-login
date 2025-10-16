@@ -8,6 +8,7 @@ import { FileText, Database, Tag, BookOpen, Layers, Cog, Settings, Package, Book
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { cn } from '@/lib/utils';
 import { Novel } from '@/types/novel';
 import { OutlineFile } from '@/types/outline';
 import { TagDimensionsFile } from '@/types/tagDimensionsFile';
@@ -291,12 +292,19 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   };
 
   const getTabLabel = (type: ContextType) => {
+    const isDetailedOutline = libraryType === 'detailed' && type === 'outline';
+    
     switch (type) {
       case 'outline-rules': return '大纲规则';
       case 'detailed-rules': return '细纲规则';
       case 'chapter-rules': return '章纲规则';
       case 'novel': return '小说';
-      case 'outline': return '大纲';
+      case 'outline': 
+        return isDetailedOutline ? (
+          <span className="flex items-center gap-1">
+            大纲 <span className="text-primary">⭐</span>
+          </span>
+        ) : '大纲';
       case 'detailed': return '细纲';
       case 'chapter': return '章纲';
       case 'material': return '素材';
@@ -391,10 +399,25 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         )}
       </div>
 
+      {libraryType === 'detailed' && (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
+          <p className="text-sm text-primary">
+            ⭐ 推荐从"大纲"中选择内容，AI将基于大纲生成细纲
+          </p>
+        </div>
+      )}
+
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="flex w-full justify-start">
           {availableTypes.map(type => (
-            <TabsTrigger key={type} value={type} className="flex-1 whitespace-nowrap">
+            <TabsTrigger 
+              key={type} 
+              value={type} 
+              className={cn(
+                "flex-1 whitespace-nowrap",
+                libraryType === 'detailed' && type === 'outline' && "bg-primary/10 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+              )}
+            >
               {getTabLabel(type)}
             </TabsTrigger>
           ))}

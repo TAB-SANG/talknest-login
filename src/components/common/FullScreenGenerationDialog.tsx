@@ -38,6 +38,8 @@ interface FullScreenGenerationDialogProps {
   onContinueConversation: (message: string, conversationHistory: Message[]) => Promise<void>;
   conversationHistory: Message[];
   onSaveContent: (content: string, title: string) => Promise<void>;
+  showConfigPanel?: boolean;
+  configPanel?: React.ReactNode;
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -97,7 +99,9 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   onGenerate,
   onContinueConversation,
   conversationHistory,
-  onSaveContent
+  onSaveContent,
+  showConfigPanel = false,
+  configPanel
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -211,31 +215,42 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
         </div>
 
         {/* 主体区域 */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* 上下文选择区域（可折叠） */}
-          {conversationHistory.length === 0 && (
-            <Collapsible open={isContextOpen} onOpenChange={setIsContextOpen}>
-              <div className="border-b">
-                <CollapsibleTrigger className="w-full px-6 py-3 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                  <span className="font-medium">选择上下文</span>
-                  <ChevronDown className={cn("w-4 h-4 transition-transform", isContextOpen && "rotate-180")} />
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="px-6 pb-4">
-                    <UniversalContextSelector
-                      availableTypes={availableContextTypes as any || []}
-                      selectedContexts={selectedContexts}
-                      onContextChange={setSelectedContexts}
-                      libraryType={libraryType}
-                    />
-                  </div>
-                </CollapsibleContent>
+        <div className="flex-1 flex overflow-hidden">
+          {/* 左侧配置面板（可选） */}
+          {showConfigPanel && configPanel && (
+            <div className="w-80 border-r flex flex-col">
+              <div className="p-4 border-b">
+                {configPanel}
               </div>
-            </Collapsible>
+            </div>
           )}
 
-          {/* 对话历史区域 */}
-          {conversationHistory.length > 0 ? (
+          {/* 右侧对话区域 */}
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {/* 上下文选择区域（可折叠） */}
+            {conversationHistory.length === 0 && (
+              <Collapsible open={isContextOpen} onOpenChange={setIsContextOpen}>
+                <div className="border-b">
+                  <CollapsibleTrigger className="w-full px-6 py-3 flex items-center justify-between hover:bg-muted/50 transition-colors">
+                    <span className="font-medium">选择上下文</span>
+                    <ChevronDown className={cn("w-4 h-4 transition-transform", isContextOpen && "rotate-180")} />
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="px-6 pb-4">
+                      <UniversalContextSelector
+                        availableTypes={availableContextTypes as any || []}
+                        selectedContexts={selectedContexts}
+                        onContextChange={setSelectedContexts}
+                        libraryType={libraryType}
+                      />
+                    </div>
+                  </CollapsibleContent>
+                </div>
+              </Collapsible>
+            )}
+
+            {/* 对话历史区域 */}
+            {conversationHistory.length > 0 ? (
             <ScrollArea className="flex-1 px-6 py-4" ref={scrollRef}>
               <div className="space-y-6">
                 {conversationHistory.map((message) => (
@@ -309,10 +324,10 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                 </div>
               </div>
             </div>
-          )}
+            )}
 
-          {/* 输入区域 */}
-          <div className="border-t px-6 py-4">
+            {/* 输入区域 */}
+            <div className="border-t px-6 py-4">
             {conversationHistory.length === 0 ? (
               <div className="space-y-3">
                 <Textarea
@@ -370,8 +385,9 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                     <Send className="w-4 h-4" />
                   )}
                 </Button>
-              </div>
-            )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

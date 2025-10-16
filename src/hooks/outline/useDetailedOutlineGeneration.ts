@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { DetailedOutlineConfig } from '@/components/v2/novel/DetailedOutlineConfigDialog';
 
 export interface Message {
   id: string;
@@ -10,44 +9,51 @@ export interface Message {
   timestamp: Date;
 }
 
+interface ContextItem {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  content?: string;
+}
+
 export const useDetailedOutlineGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
-  const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
-  const [config, setConfig] = useState<DetailedOutlineConfig | null>(null);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  const [totalChapters, setTotalChapters] = useState(1000);
+  const [totalWords, setTotalWords] = useState(1000000);
 
-  const openConfigDialog = () => {
-    setIsConfigDialogOpen(true);
+  const openGenerateDialog = () => {
+    setIsGenerateDialogOpen(true);
+    setGeneratedOutline('');
+    setConversationHistory([]);
+    setTotalChapters(1000);
+    setTotalWords(1000000);
+  };
+
+  const closeGenerateDialog = () => {
+    setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
     setConversationHistory([]);
   };
 
-  const closeConfigDialog = () => {
-    setIsConfigDialogOpen(false);
-  };
-
-  const confirmConfig = (dialogConfig: DetailedOutlineConfig) => {
-    setConfig(dialogConfig);
-    setIsConfigDialogOpen(false);
-    setIsGenerateDialogOpen(true);
-  };
-
-  const startGeneration = async (customPrompt: string) => {
-    if (!config) {
-      toast.error('配置信息丢失');
-      return;
-    }
-
+  const startGeneration = async (customPrompt: string, contexts: ContextItem[]) => {
     setIsGenerating(true);
     
     try {
+      // 从contexts中提取大纲内容
+      const outlineContext = contexts.find(ctx => ctx.type === 'outline');
+      const outlineContent = outlineContext?.content || '';
+
+      // 构建其他上下文
       let contextContent = '';
-      if (config.contexts && config.contexts.length > 0) {
-        contextContent = config.contexts.map(ctx => 
-          `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`
-        ).join('\n');
+      if (contexts && contexts.length > 0) {
+        contextContent = contexts
+          .filter(ctx => ctx.type !== 'outline')
+          .map(ctx => `### ${ctx.name} (${ctx.type})\n${ctx.content || ''}\n`)
+          .join('\n');
       }
 
       const userMessage: Message = {
@@ -61,9 +67,9 @@ export const useDetailedOutlineGeneration = () => {
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           customPrompt,
-          outlineContent: config.outlineContent,
-          totalChapters: config.totalChapters,
-          totalWords: config.totalWords,
+          outlineContent,
+          totalChapters,
+          totalWords,
           additionalContext: contextContent,
         }
       });
@@ -91,26 +97,14 @@ export const useDetailedOutlineGeneration = () => {
     }
   };
 
-  const continueConversation = async (message: string) => {
-    if (!config) {
-      toast.error('配置信息丢失');
-      return;
-    }
-
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content: message,
-      timestamp: new Date()
-    };
-    setConversationHistory(prev => [...prev, userMessage]);
+  const continueConversation = async (message: string, history: Message[]) => {
     setIsGenerating(true);
 
     try {
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           prompt: message,
-          conversationHistory: [...conversationHistory, userMessage].map(msg => ({
+          conversationHistory: history.map(msg => ({
             role: msg.role,
             content: msg.content
           })),
@@ -140,25 +134,18 @@ export const useDetailedOutlineGeneration = () => {
     }
   };
 
-  const closeGenerateDialog = () => {
-    setIsGenerateDialogOpen(false);
-    setGeneratedOutline('');
-    setConversationHistory([]);
-    setConfig(null);
-  };
-
   return {
     isGenerating,
     isGenerateDialogOpen,
-    isConfigDialogOpen,
     generatedOutline,
-    config,
     conversationHistory,
-    openConfigDialog,
-    closeConfigDialog,
-    confirmConfig,
+    totalChapters,
+    totalWords,
+    setTotalChapters,
+    setTotalWords,
+    openGenerateDialog,
+    closeGenerateDialog,
     startGeneration,
     continueConversation,
-    closeGenerateDialog,
   };
 };

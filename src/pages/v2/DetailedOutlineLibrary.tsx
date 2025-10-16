@@ -7,7 +7,6 @@ import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRul
 import { useAuth } from '@/hooks/useAuth';
 import SimpleRuleForm from '@/components/simple-rule/SimpleRuleForm';
 import SimpleRuleCard from '@/components/simple-rule/SimpleRuleCard';
-import { DetailedOutlineGenerationDialog } from '@/components/v2/novel/DetailedOutlineGenerationDialog';
 import { SimpleRule } from '@/types/simpleRule';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
@@ -15,7 +14,8 @@ import { DetailedOutlineFileService } from '@/services/DetailedOutlineFileServic
 import { useDetailedOutlineGeneration } from '@/hooks/outline/useDetailedOutlineGeneration';
 import { OutlineFile } from '@/types/outline';
 import { ContentViewEditDialog } from '@/components/v2/novel/ContentViewEditDialog';
-import { DetailedOutlineConfigDialog } from '@/components/v2/novel/DetailedOutlineConfigDialog';
+import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
+import { DetailedOutlineConfigPanel } from '@/components/v2/novel/DetailedOutlineConfigPanel';
 import {
   Dialog,
   DialogContent,
@@ -45,16 +45,16 @@ const DetailedOutlineLibrary = () => {
   const {
     isGenerating,
     isGenerateDialogOpen,
-    isConfigDialogOpen,
     generatedOutline,
-    config,
     conversationHistory,
-    openConfigDialog,
-    closeConfigDialog,
-    confirmConfig,
+    totalChapters,
+    totalWords,
+    setTotalChapters,
+    setTotalWords,
+    openGenerateDialog,
+    closeGenerateDialog,
     startGeneration,
     continueConversation,
-    closeGenerateDialog,
   } = useDetailedOutlineGeneration();
 
   const {
@@ -108,26 +108,23 @@ const DetailedOutlineLibrary = () => {
 
   // 生成细纲处理 - 打开配置对话框
   const handleGenerateOutline = () => {
-    openConfigDialog();
+    openGenerateDialog();
   };
 
-  // 保存生成的细纲
-  const handleSaveOutline = async (title: string, content: string) => {
+  // 保存生成的细纲 - 参数顺序为(content, title)以匹配FullScreenGenerationDialog
+  const handleSaveOutline = async (content: string, title: string) => {
     try {
       const success = DetailedOutlineFileService.saveFile(title, content);
       if (success) {
         toast.success('细纲保存成功');
         loadDetailedFiles();
         closeGenerateDialog();
-        return true;
       } else {
         toast.error('保存细纲失败');
-        return false;
       }
     } catch (error) {
       console.error('保存细纲失败:', error);
       toast.error('保存细纲失败');
-      return false;
     }
   };
 
@@ -426,23 +423,26 @@ const DetailedOutlineLibrary = () => {
         />
 
 
-        {/* 细纲配置对话框 */}
-        <DetailedOutlineConfigDialog
-          open={isConfigDialogOpen}
-          onClose={closeConfigDialog}
-          onConfirm={confirmConfig}
-        />
-
-        {/* 细纲生成对话框 */}
-        <DetailedOutlineGenerationDialog
-          open={isGenerateDialogOpen}
+        {/* 细纲生成对话框 - 统一使用 FullScreenGenerationDialog */}
+        <FullScreenGenerationDialog
+          isOpen={isGenerateDialogOpen}
           onClose={closeGenerateDialog}
           isGenerating={isGenerating}
+          libraryType="detailed"
+          availableContextTypes={['outline', 'chapter', 'detailed', 'novel']}
           onGenerate={startGeneration}
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
-          generatedContent={generatedOutline}
           onSaveContent={handleSaveOutline}
+          showConfigPanel={true}
+          configPanel={
+            <DetailedOutlineConfigPanel
+              totalChapters={totalChapters}
+              totalWords={totalWords}
+              onChaptersChange={setTotalChapters}
+              onWordsChange={setTotalWords}
+            />
+          }
         />
 
         {/* 新建文件对话框 */}
