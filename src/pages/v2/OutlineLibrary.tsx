@@ -414,6 +414,9 @@ const OutlineLibrary = () => {
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveOutline}
+          recommendedContexts={[
+            { type: 'outline', side: 'left', hint: '推荐使用大纲规则' }
+          ]}
         />
 
         {/* 编辑大纲对话框 */}

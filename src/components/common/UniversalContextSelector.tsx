@@ -48,18 +48,26 @@ const FIXED_TAB_ORDER: ContextType[] = [
   'imitation'   // 仿写
 ];
 
+export interface RecommendedContext {
+  type: ContextType;
+  side?: 'left' | 'right';  // 左侧(原文/规则) 或 右侧(生成文件)
+  hint?: string;             // 提示文字
+}
+
 interface UniversalContextSelectorProps {
   onContextChange: (contexts: ContextItem[]) => void;
   selectedContexts: ContextItem[];
   availableTypes: ContextType[];
   libraryType: 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
+  recommendedContexts?: RecommendedContext[];  // 新增推荐配置
 }
 
 const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   onContextChange,
   selectedContexts,
   availableTypes,
-  libraryType
+  libraryType,
+  recommendedContexts = []
 }) => {
   // 按固定顺序排序可用类型
   const sortedAvailableTypes = React.useMemo(() => {
@@ -313,27 +321,44 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
     }
   };
 
+  // 判断是否推荐的标签页
+  const isRecommendedTab = (type: ContextType) => {
+    return recommendedContexts.some(rec => rec.type === type);
+  };
+
+  // 获取推荐的侧边
+  const getRecommendedSide = (type: ContextType) => {
+    return recommendedContexts.find(rec => rec.type === type)?.side;
+  };
+
+  // 获取推荐提示
+  const getRecommendedHint = (type: ContextType) => {
+    return recommendedContexts.find(rec => rec.type === type)?.hint;
+  };
+
   const getTabLabel = (type: ContextType) => {
-    const isDetailedOutline = libraryType === 'detailed' && type === 'outline';
+    const isRecommended = isRecommendedTab(type);
     
-    switch (type) {
-      case 'outline-rules': return '大纲规则';
-      case 'detailed-rules': return '细纲规则';
-      case 'chapter-rules': return '章纲规则';
-      case 'novel': return '小说';
-      case 'outline': 
-        return isDetailedOutline ? (
-          <span className="flex items-center gap-1">
-            大纲 <span className="text-primary">⭐</span>
-          </span>
-        ) : '大纲';
-      case 'detailed': return '细纲';
-      case 'chapter': return '章纲';
-      case 'material': return '素材';
-      case 'summary': return '摘要';
-      case 'imitation': return '仿写';
-      default: return type;
-    }
+    const labelMap: Record<string, string> = {
+      'outline-rules': '大纲规则',
+      'detailed-rules': '细纲规则',
+      'chapter-rules': '章纲规则',
+      'novel': '小说',
+      'outline': '大纲',
+      'detailed': '细纲',
+      'chapter': '章纲',
+      'material': '素材',
+      'summary': '摘要',
+      'imitation': '仿写'
+    };
+
+    const label = labelMap[type] || type;
+    
+    return isRecommended ? (
+      <span className="flex items-center gap-1">
+        {label} <span className="text-primary">⭐</span>
+      </span>
+    ) : label;
   };
 
   const renderRuleFiles = (ruleFiles: SimpleRuleFile[], type: string) => (
@@ -421,14 +446,6 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         )}
       </div>
 
-      {libraryType === 'detailed' && (
-        <div className="rounded-lg border border-primary/20 bg-primary/5 p-3">
-          <p className="text-sm text-primary">
-            ⭐ 推荐从"大纲"中选择内容，AI将基于大纲生成细纲
-          </p>
-        </div>
-      )}
-
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="flex w-full justify-start">
           {sortedAvailableTypes.map(type => (
@@ -437,7 +454,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
               value={type} 
               className={cn(
                 "flex-1 whitespace-nowrap",
-                libraryType === 'detailed' && type === 'outline' && "bg-primary/10 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
+                isRecommendedTab(type) && "bg-primary/10 border-primary/30 border-2"
               )}
             >
               {getTabLabel(type)}
@@ -540,12 +557,26 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
           <TabsContent value="outline" className="space-y-2">
+            {getRecommendedSide('outline') && getRecommendedHint('outline') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('outline')}
+                </p>
+              </div>
+            )}
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
-                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+                <TabsTrigger value="left" className={cn(getRecommendedSide('outline') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（规则）
+                  {getRecommendedSide('outline') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('outline') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('outline') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="left">
+              <TabsContent value="left" className={cn(getRecommendedSide('outline') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {outlineRules.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -581,7 +612,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right">
+              <TabsContent value="right" className={cn(getRecommendedSide('outline') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {outlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -624,12 +655,26 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 细纲 */}
         {availableTypes.includes('detailed') && (
           <TabsContent value="detailed" className="space-y-2">
+            {getRecommendedSide('detailed') && getRecommendedHint('detailed') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('detailed')}
+                </p>
+              </div>
+            )}
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
-                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+                <TabsTrigger value="left" className={cn(getRecommendedSide('detailed') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（规则）
+                  {getRecommendedSide('detailed') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('detailed') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('detailed') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="left">
+              <TabsContent value="left" className={cn(getRecommendedSide('detailed') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {detailedRules.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -665,7 +710,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right">
+              <TabsContent value="right" className={cn(getRecommendedSide('detailed') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {detailedOutlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -708,12 +753,26 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
           <TabsContent value="chapter" className="space-y-2">
+            {getRecommendedSide('chapter') && getRecommendedHint('chapter') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('chapter')}
+                </p>
+              </div>
+            )}
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
-                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+                <TabsTrigger value="left" className={cn(getRecommendedSide('chapter') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（规则）
+                  {getRecommendedSide('chapter') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('chapter') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('chapter') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="left">
+              <TabsContent value="left" className={cn(getRecommendedSide('chapter') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {chapterRules.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -749,7 +808,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right">
+              <TabsContent value="right" className={cn(getRecommendedSide('chapter') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {chapterFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -792,12 +851,26 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 素材 */}
         {availableTypes.includes('material') && (
           <TabsContent value="material" className="space-y-2">
+            {getRecommendedSide('material') && getRecommendedHint('material') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('material')}
+                </p>
+              </div>
+            )}
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left">左侧文件（原文件）</TabsTrigger>
-                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+                <TabsTrigger value="left" className={cn(getRecommendedSide('material') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（原文件）
+                  {getRecommendedSide('material') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('material') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('material') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="left">
+              <TabsContent value="left" className={cn(getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {materialOriginalFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -833,7 +906,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right">
+              <TabsContent value="right" className={cn(getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {materialFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -876,12 +949,26 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 摘要 */}
         {availableTypes.includes('summary') && (
           <TabsContent value="summary" className="space-y-2">
+            {getRecommendedSide('summary') && getRecommendedHint('summary') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('summary')}
+                </p>
+              </div>
+            )}
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left">左侧文件（原文件）</TabsTrigger>
-                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+                <TabsTrigger value="left" className={cn(getRecommendedSide('summary') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（原文件）
+                  {getRecommendedSide('summary') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('summary') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('summary') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="left">
+              <TabsContent value="left" className={cn(getRecommendedSide('summary') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[300px]">
                   {summaryOriginalNovels.map(novel => (
                     <Collapsible key={novel.id} open={expandedNovels.has(`summary-${novel.id}`)}>
@@ -947,7 +1034,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right">
+              <TabsContent value="right" className={cn(getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {summaryFiles.map(file => (
                     <Card key={file.id} className="mb-2">
@@ -990,11 +1077,33 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 仿写 */}
         {availableTypes.includes('imitation') && (
           <TabsContent value="imitation" className="space-y-2">
-            <Tabs defaultValue="right" className="w-full">
-              <TabsList className="grid w-full grid-cols-1 mb-2">
-                <TabsTrigger value="right">仿写文件</TabsTrigger>
+            {getRecommendedSide('imitation') && getRecommendedHint('imitation') && (
+              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
+                <p className="text-sm text-primary flex items-center gap-2">
+                  <span>⭐</span>
+                  {getRecommendedHint('imitation')}
+                </p>
+              </div>
+            )}
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2">
+                <TabsTrigger value="left" className={cn(getRecommendedSide('imitation') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  左侧文件（原文件）
+                  {getRecommendedSide('imitation') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
+                <TabsTrigger value="right" className={cn(getRecommendedSide('imitation') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
+                  右侧文件（生成）
+                  {getRecommendedSide('imitation') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
+                </TabsTrigger>
               </TabsList>
-              <TabsContent value="right">
+              <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-[200px]">
+                  <div className="text-center text-muted-foreground py-4">
+                    暂无原文件
+                  </div>
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
                 <ScrollArea className="h-[200px]">
                   {imitationFiles.map(file => (
                     <Card key={file.id} className="mb-2">

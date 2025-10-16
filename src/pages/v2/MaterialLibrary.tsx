@@ -521,7 +521,10 @@ const MaterialLibrary = () => {
           onClose={closeGenerateDialog} 
           onSaveContent={handleSaveContent} 
           libraryType="material" 
-          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']} 
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          recommendedContexts={[
+            { type: 'material', side: 'left', hint: '推荐使用原文件（素材）' }
+          ]}
         />
 
         {/* 文件导入对话框 */}

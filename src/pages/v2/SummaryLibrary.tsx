@@ -499,6 +499,9 @@ const SummaryLibrary = () => {
           onSaveContent={handleSaveContent}
           libraryType="summary"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          recommendedContexts={[
+            { type: 'summary', side: 'left', hint: '推荐使用原文件' }
+          ]}
         />
 
         {/* 原文件导入对话框 */}

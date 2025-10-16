@@ -442,6 +442,10 @@ const ChapterOutlineLibrary = () => {
               onWordsPerChapterChange={setWordsPerChapter}
             />
           }
+          recommendedContexts={[
+            { type: 'detailed', side: 'right', hint: '推荐使用生成的细纲' },
+            { type: 'chapter', side: 'left', hint: '推荐使用章纲规则' }
+          ]}
         />
 
         {/* 编辑章纲对话框 */}

@@ -443,6 +443,10 @@ const DetailedOutlineLibrary = () => {
               onNovelWordsChange={setTotalNovelWords}
             />
           }
+          recommendedContexts={[
+            { type: 'outline', side: 'right', hint: '推荐使用生成的大纲' },
+            { type: 'detailed', side: 'left', hint: '推荐使用细纲规则' }
+          ]}
         />
 
         {/* 新建文件对话框 */}

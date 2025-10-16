@@ -26,6 +26,12 @@ interface ContextItem {
 
 export type LibraryType = 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
 
+export interface RecommendedContext {
+  type: string;
+  side?: 'left' | 'right';
+  hint?: string;
+}
+
 interface UniversalGenerationDialogProps {
   isOpen: boolean;
   isGenerating: boolean;
@@ -35,6 +41,7 @@ interface UniversalGenerationDialogProps {
   onSaveContent: (title: string, content: string) => Promise<boolean | void>;
   libraryType: LibraryType;
   availableContextTypes: ContextType[];
+  recommendedContexts?: RecommendedContext[];
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -124,7 +131,8 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
   onClose,
   onSaveContent,
   libraryType,
-  availableContextTypes
+  availableContextTypes,
+  recommendedContexts
 }) => {
   const [customPrompt, setCustomPrompt] = useState('');
   const [contentTitle, setContentTitle] = useState('');
@@ -219,6 +227,7 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
               selectedContexts={selectedContexts}
               availableTypes={availableContextTypes}
               libraryType={libraryType}
+              recommendedContexts={recommendedContexts as any}
             />
             
             <div className="space-y-2">

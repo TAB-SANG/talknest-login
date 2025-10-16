@@ -496,6 +496,9 @@ const ImitationLibrary = () => {
           isGenerating={isGenerating}
           libraryType="imitation"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
+          recommendedContexts={[
+            { type: 'imitation', side: 'left', hint: '推荐使用原文件' }
+          ]}
         />
 
         {/* 导入原文件对话框 */}

@@ -28,6 +28,12 @@ interface ContextItem {
   content?: string;
 }
 
+export interface RecommendedContext {
+  type: string;
+  side?: 'left' | 'right';
+  hint?: string;
+}
+
 interface FullScreenGenerationDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -40,6 +46,7 @@ interface FullScreenGenerationDialogProps {
   onSaveContent: (content: string, title: string) => Promise<void>;
   showConfigPanel?: boolean;
   configPanel?: React.ReactNode;
+  recommendedContexts?: RecommendedContext[];
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -101,7 +108,8 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   conversationHistory,
   onSaveContent,
   showConfigPanel = false,
-  configPanel
+  configPanel,
+  recommendedContexts
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -242,6 +250,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                         selectedContexts={selectedContexts}
                         onContextChange={setSelectedContexts}
                         libraryType={libraryType}
+                        recommendedContexts={recommendedContexts as any}
                       />
                     </div>
                   </CollapsibleContent>
