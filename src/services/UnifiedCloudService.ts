@@ -5,8 +5,8 @@ import { toast } from 'sonner';
 export interface CloudFile {
   id: string;
   name: string;
-  type: 'novel' | 'settings' | 'outline' | 'tags' | 'chapter_outline';
-  subtype?: string;
+  type: 'novel' | 'settings' | 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation' | 'tags';
+  subtype?: 'rules' | 'generated' | 'original' | 'complete';
   content: any;
   size: number;
   createdAt: string;
@@ -19,6 +19,59 @@ export class UnifiedCloudService {
 
   constructor(userId: string) {
     this.userId = userId;
+  }
+
+  /**
+   * 检查是否存在同名文件
+   */
+  async checkDuplicateFile(name: string, type: string, subtype?: string): Promise<CloudFile | null> {
+    try {
+      let query = supabase
+        .from('cloud_files' as any)
+        .select('*')
+        .eq('user_id', this.userId)
+        .eq('name', name)
+        .eq('type', type);
+      
+      if (subtype) {
+        query = query.eq('subtype', subtype);
+      }
+      
+      const { data, error } = await query.maybeSingle();
+      
+      if (error || !data) {
+        return null;
+      }
+      
+      return {
+        id: (data as any).id,
+        name: (data as any).name,
+        type: (data as any).type,
+        subtype: (data as any).subtype,
+        content: (data as any).content,
+        size: (data as any).size,
+        createdAt: (data as any).created_at,
+        updatedAt: (data as any).updated_at,
+        userId: (data as any).user_id
+      };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /**
+   * 生成副本文件名
+   */
+  generateCopyName(originalName: string, existingNames: string[]): string {
+    let counter = 1;
+    let newName = `${originalName}_${counter}`;
+    
+    while (existingNames.includes(newName)) {
+      counter++;
+      newName = `${originalName}_${counter}`;
+    }
+    
+    return newName;
   }
 
   /**

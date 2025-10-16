@@ -119,7 +119,7 @@ const EnhancedCloudManager: React.FC = () => {
           const success = await cloudService.uploadFile({
             name: `小说库备份-${new Date().toLocaleDateString()}`,
             type: 'novel',
-            subtype: 'library',
+            subtype: 'complete',
             content: novelData,
             size: JSON.stringify(novelData).length
           });
@@ -135,7 +135,6 @@ const EnhancedCloudManager: React.FC = () => {
           const success = await cloudService.uploadFile({
             name: `AI设置备份-${new Date().toLocaleDateString()}`,
             type: 'settings',
-            subtype: 'ai_settings',
             content: localData.settings,
             size: JSON.stringify(localData.settings).length
           });
@@ -166,7 +165,8 @@ const EnhancedCloudManager: React.FC = () => {
         try {
           const success = await cloudService.uploadFile({
             name: `章纲文件备份-${new Date().toLocaleDateString()}`,
-            type: 'chapter_outline',
+            type: 'chapter',
+            subtype: 'generated',
             content: { files: localData.chapterOutlines },
             size: JSON.stringify(localData.chapterOutlines).length
           });
@@ -286,11 +286,11 @@ const EnhancedCloudManager: React.FC = () => {
             }
             break;
           
-          case 'chapter_outline':
-            navigate('/outline-library', { 
+          case 'chapter':
+            navigate('/v2/chapter-outlines', { 
               state: { 
                 cloudFile: file,
-                loadAction: 'loadCloudChapterOutline'
+                loadAction: 'loadCloudFile'
               } 
             });
             break;

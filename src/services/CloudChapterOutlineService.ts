@@ -20,7 +20,8 @@ export class CloudChapterOutlineService {
       // 准备章纲文件数据
       const chapterOutlineData = {
         name: file.name,
-        type: 'chapter_outline' as const,
+        type: 'chapter' as const,
+        subtype: 'generated' as const,
         content: {
           id: file.id,
           name: file.name,
@@ -62,7 +63,7 @@ export class CloudChapterOutlineService {
       
       // 过滤出章纲文件并转换格式
       const chapterOutlineFiles: ChapterOutlineFile[] = cloudFiles
-        .filter(file => file.type === 'chapter_outline')
+        .filter(file => file.type === 'chapter' && file.subtype === 'generated')
         .map(file => {
           const content = file.content as any;
           return {
