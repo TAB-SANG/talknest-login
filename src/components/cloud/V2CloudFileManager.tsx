@@ -287,63 +287,77 @@ export const V2CloudFileManager: React.FC = () => {
           <TabsTrigger value="imitation">仿写</TabsTrigger>
         </TabsList>
 
-        {Object.entries(groupedFiles).map(([type, sides]) => (
-          <TabsContent key={type} value={type} className="space-y-4">
-            {/* 检查是否有文件 */}
-            {sides.left.length === 0 && sides.right.length === 0 ? (
-              <Card>
-                <CardContent className="flex flex-col items-center justify-center p-12">
-                  <Upload className="w-12 h-12 text-muted-foreground/50 mb-4" />
-                  <p className="text-muted-foreground">暂无云端文件</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* 左侧：规则/原文 */}
+        {Object.entries(groupedFiles).map(([type, sides]) => {
+          const allFiles = [...sides.left, ...sides.right];
+          const isNovelType = type === 'novel';
+          
+          return (
+            <TabsContent key={type} value={type} className="space-y-4">
+              {/* 检查是否有文件 */}
+              {allFiles.length === 0 ? (
+                <Card>
+                  <CardContent className="flex flex-col items-center justify-center p-12">
+                    <Upload className="w-12 h-12 text-muted-foreground/50 mb-4" />
+                    <p className="text-muted-foreground">暂无云端文件</p>
+                  </CardContent>
+                </Card>
+              ) : isNovelType ? (
+                // 小说类型：单列显示
                 <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-muted-foreground">
-                    {type === 'outline' || type === 'detailed' || type === 'chapter' 
-                      ? '规则文件' 
-                      : '原文文件'}
-                  </h3>
+                  <h3 className="text-sm font-medium text-muted-foreground">小说文件</h3>
                   <ScrollArea className="h-[500px]">
                     <div className="space-y-3 pr-4">
-                      {sides.left.length > 0 ? (
-                        sides.left.map(renderFileCard)
-                      ) : (
-                        <Card>
-                          <CardContent className="flex items-center justify-center p-8">
-                            <p className="text-sm text-muted-foreground">暂无文件</p>
-                          </CardContent>
-                        </Card>
-                      )}
+                      {allFiles.map(renderFileCard)}
                     </div>
                   </ScrollArea>
                 </div>
+              ) : (
+                // 其他类型：左右两列显示
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* 左侧：规则/原文 */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">
+                      {type === 'outline' || type === 'detailed' || type === 'chapter' 
+                        ? '规则文件' 
+                        : '原文文件'}
+                    </h3>
+                    <ScrollArea className="h-[500px]">
+                      <div className="space-y-3 pr-4">
+                        {sides.left.length > 0 ? (
+                          sides.left.map(renderFileCard)
+                        ) : (
+                          <Card>
+                            <CardContent className="flex items-center justify-center p-8">
+                              <p className="text-sm text-muted-foreground">暂无文件</p>
+                            </CardContent>
+                          </Card>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
 
-                {/* 右侧：生成/完整 */}
-                <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-muted-foreground">
-                    {type === 'novel' ? '完整小说' : '生成文件'}
-                  </h3>
-                  <ScrollArea className="h-[500px]">
-                    <div className="space-y-3 pr-4">
-                      {sides.right.length > 0 ? (
-                        sides.right.map(renderFileCard)
-                      ) : (
-                        <Card>
-                          <CardContent className="flex items-center justify-center p-8">
-                            <p className="text-sm text-muted-foreground">暂无文件</p>
-                          </CardContent>
-                        </Card>
-                      )}
-                    </div>
-                  </ScrollArea>
+                  {/* 右侧：生成/完整 */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">生成文件</h3>
+                    <ScrollArea className="h-[500px]">
+                      <div className="space-y-3 pr-4">
+                        {sides.right.length > 0 ? (
+                          sides.right.map(renderFileCard)
+                        ) : (
+                          <Card>
+                            <CardContent className="flex items-center justify-center p-8">
+                              <p className="text-sm text-muted-foreground">暂无文件</p>
+                            </CardContent>
+                          </Card>
+                        )}
+                      </div>
+                    </ScrollArea>
+                  </div>
                 </div>
-              </div>
-            )}
-          </TabsContent>
-        ))}
+              )}
+            </TabsContent>
+          );
+        })}
       </Tabs>
     </div>
   );
