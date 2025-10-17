@@ -23,7 +23,7 @@ export type NovelContextType = {
   // Novel management
   novels: Novel[];
   currentNovel: Novel | null;
-  createNovel: (title: string, description: string) => Promise<Novel>;
+  createNovel: (title: string, description: string, additionalData?: Partial<Novel>) => Promise<Novel>;
   selectNovel: (id: string) => void;
   updateNovelTitle: (novelId: string, title: string) => Promise<void>;
   setNovels: React.Dispatch<React.SetStateAction<Novel[]>>;

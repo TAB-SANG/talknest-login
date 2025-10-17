@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { Novel } from '@/types/novel';
 
 export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const createNovel = async (title: string, description: string): Promise<Novel> => {
+  const createNovel = async (title: string, description: string, additionalData?: Partial<Novel>): Promise<Novel> => {
     try {
       const newNovel: Novel = {
         id: crypto.randomUUID(),
@@ -14,6 +14,7 @@ export function useNovelCreate(novels: Novel[], setNovels: React.Dispatch<React.
         tags: [],
         createdAt: new Date(),
         updatedAt: new Date(),
+        ...additionalData, // 允许传入额外数据（如封面、章节等）
       };
 
       const updatedNovels = [...novels, newNovel];

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Button } from '@/components/ui/button';
 import { Plus, Upload, Trash2, CheckSquare, X } from 'lucide-react';
@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { useNovel } from '@/contexts/NovelContext';
 import CreateNovelDialog from '@/components/novel/CreateNovelDialog';
 import NovelCard from '@/components/novel/NovelCard';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Novel } from '@/types/novel';
 import {
   AlertDialog,
@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { CloudFile } from '@/services/UnifiedCloudService';
 
 const NovelLibrary = () => {
   const {
@@ -29,12 +30,62 @@ const NovelLibrary = () => {
     deleteNovel
   } = useNovel();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedNovelIds, setSelectedNovelIds] = useState<string[]>([]);
   const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      
+      try {
+        // 使用副本名称（如果有）或原始名称
+        const novelTitle = copyName || cloudFile.name;
+        
+        // 从云端文件内容创建小说
+        const content = cloudFile.content as any;
+        
+        const newNovel: Novel = {
+          id: crypto.randomUUID(),
+          title: novelTitle,
+          description: content.description || '',
+          summary: content.summary || '',
+          tags: content.tags || [],
+          chapters: content.chapters || [],
+          cover: content.cover,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        const updatedNovels = [...novels, newNovel];
+        setNovels(updatedNovels);
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+        
+        toast({
+          title: '加载成功',
+          description: `小说"${novelTitle}"已从云端加载到本地库`,
+        });
+        
+        // 清除状态，避免重复加载
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端小说失败:', error);
+        toast({
+          title: '加载失败',
+          description: '从云端加载小说时出错',
+          variant: 'destructive'
+        });
+      }
+    }
+  }, [location.state]);
   const handleCreateNovel = async (title: string, description: string) => {
     await createNovel(title, description);
     setShowCreateDialog(false);
