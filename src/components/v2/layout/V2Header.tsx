@@ -30,7 +30,7 @@ export const V2Header: React.FC = () => {
           <div className="flex items-center gap-4">
             
             <div className="h-6 w-px bg-border" />
-            <h1 className="text-xl font-bold text-foreground">写作系统 V2</h1>
+            <h1 className="text-xl font-bold text-foreground">恭喜宿主觉醒码子系统，码子即可变强</h1>
           </div>
 
           <div className="flex items-center gap-4">
