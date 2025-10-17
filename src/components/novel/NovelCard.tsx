@@ -91,65 +91,66 @@ const NovelCard = ({
     }
   }, [novel.id]);
   return <div className={cn(
-      "bg-background rounded border hover:shadow-md transition-all overflow-hidden group",
-      selectionMode && selected && "ring-2 ring-primary"
+      "bg-card rounded-lg border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-300 overflow-hidden group backdrop-blur-sm",
+      selectionMode && selected && "ring-2 ring-primary shadow-lg"
     )}>
       {/* 封面区域 - 可点击进入小说 */}
       <div 
-        className="relative aspect-[3/4] bg-gradient-to-br from-blue-400 to-purple-600 cursor-pointer" 
+        className="relative aspect-[2/3] bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 cursor-pointer overflow-hidden" 
         onClick={handleClick}
       >
-        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-400 to-purple-600 relative overflow-hidden">
+        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 relative overflow-hidden">
             {/* 背景装饰 */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/20 via-transparent to-pink-500/20"></div>
-            <div className="absolute top-4 right-4 w-16 h-16 bg-white/10 rounded-full blur-xl"></div>
-            <div className="absolute bottom-6 left-6 w-8 h-8 bg-yellow-300/20 rounded-full blur-sm"></div>
+            <div className="absolute inset-0 bg-gradient-to-tr from-purple-600/30 via-transparent to-pink-600/30 animate-pulse"></div>
+            <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-2xl"></div>
+            <div className="absolute bottom-6 left-6 w-12 h-12 bg-yellow-300/20 rounded-full blur-lg"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
             
-            <div className="text-white text-center relative z-10 px-2">
-              <p className="font-bold text-xs tracking-wide drop-shadow-lg bg-gradient-to-r from-white via-purple-100 to-pink-100 bg-clip-text text-transparent filter drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] leading-tight line-clamp-2">
+            <div className="text-white text-center relative z-10 px-3">
+              <p className="font-bold text-sm tracking-wide drop-shadow-2xl leading-snug line-clamp-3 mb-1.5">
                 {novel.title}
               </p>
-              <div className="mt-1 w-8 h-0.5 bg-gradient-to-r from-transparent via-white/80 to-transparent mx-auto"></div>
+              <div className="w-10 h-0.5 bg-gradient-to-r from-transparent via-white/90 to-transparent mx-auto"></div>
             </div>
           </div>}
         
         {/* 选择模式下的复选框 */}
         {selectionMode && (
-          <div className="absolute top-1 left-1">
+          <div className="absolute top-2 left-2 z-10">
             <div className={cn(
-              "w-4 h-4 rounded border flex items-center justify-center transition-all",
+              "w-5 h-5 rounded border-2 flex items-center justify-center transition-all shadow-lg",
               selected 
-                ? "bg-primary border-primary" 
-                : "bg-background/80 border-white backdrop-blur-sm"
+                ? "bg-primary border-primary scale-110" 
+                : "bg-background/90 border-white/80 backdrop-blur-sm"
             )}>
-              {selected && <Check className="w-3 h-3 text-primary-foreground" />}
+              {selected && <Check className="w-3.5 h-3.5 text-primary-foreground" />}
             </div>
           </div>
         )}
 
         {/* 右上角操作按钮 */}
         {!selectionMode && (
-          <div className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          <div className="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 transition-all duration-200">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button size="sm" variant="secondary" className="h-5 w-5 p-0" onClick={e => e.stopPropagation()}>
-                <MoreVertical className="h-2.5 w-2.5" />
+              <Button size="sm" variant="secondary" className="h-7 w-7 p-0 shadow-lg hover:scale-110 transition-transform" onClick={e => e.stopPropagation()}>
+                <MoreVertical className="h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align="end" className="w-36">
               <DropdownMenuItem onClick={e => {
               e.stopPropagation();
               handleEdit();
             }}>
-                <Edit className="h-3 w-3 mr-1.5" />
-                <span className="text-xs">编辑小说</span>
+                <Edit className="h-3.5 w-3.5 mr-2" />
+                <span className="text-sm">编辑小说</span>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={e => {
               e.stopPropagation();
               handleChangeCover();
             }}>
-                <Image className="h-3 w-3 mr-1.5" />
-                <span className="text-xs">更换封面</span>
+                <Image className="h-3.5 w-3.5 mr-2" />
+                <span className="text-sm">更换封面</span>
               </DropdownMenuItem>
               <DropdownMenuItem 
                 onClick={e => {
@@ -158,8 +159,8 @@ const NovelCard = ({
                 }}
                 className="text-destructive focus:text-destructive"
               >
-                <Trash2 className="h-3 w-3 mr-1.5" />
-                <span className="text-xs">删除小说</span>
+                <Trash2 className="h-3.5 w-3.5 mr-2" />
+                <span className="text-sm">删除小说</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -168,9 +169,9 @@ const NovelCard = ({
       </div>
 
       {/* 底部信息 - 不可点击 */}
-      <div className="p-1.5 bg-gradient-to-r from-background via-background/95 to-background border-t border-border/50">
-        <div className="flex items-start gap-1 mb-1">
-          <h3 className="font-semibold text-[10px] text-foreground truncate tracking-wide leading-tight hover:text-primary transition-colors duration-200 flex-1">
+      <div className="p-2.5 bg-card/50 backdrop-blur-sm border-t border-border/50">
+        <div className="flex items-start gap-1.5 mb-1.5">
+          <h3 className="font-semibold text-sm text-foreground truncate tracking-tight leading-tight hover:text-primary transition-colors duration-200 flex-1">
             {novel.title}
           </h3>
           {novel.description && (
@@ -179,14 +180,14 @@ const NovelCard = ({
                 <Button 
                   variant="ghost" 
                   size="sm" 
-                  className="h-4 w-4 p-0 hover:bg-primary/10 rounded-full transition-colors"
+                  className="h-5 w-5 p-0 hover:bg-primary/10 rounded-full transition-all hover:scale-110"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <Info className="h-2.5 w-2.5 text-muted-foreground hover:text-primary" />
+                  <Info className="h-3 w-3 text-muted-foreground hover:text-primary transition-colors" />
                 </Button>
               </HoverCardTrigger>
               <HoverCardContent 
-                className="w-80 p-4 bg-background border border-border shadow-lg z-50" 
+                className="w-80 p-4 bg-card border border-border shadow-xl z-50 backdrop-blur-sm" 
                 side="top"
                 align="end"
               >
@@ -201,10 +202,10 @@ const NovelCard = ({
           )}
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-[10px] text-muted-foreground font-medium bg-muted/50 px-1.5 py-0.5 rounded-full">
+          <span className="text-xs text-muted-foreground font-medium bg-primary/5 px-2 py-0.5 rounded-full border border-primary/10">
             共 {novel.chapters?.length || 0} 章
           </span>
-          <div className="w-1 h-1 bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse"></div>
+          <div className="w-1.5 h-1.5 bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse shadow-sm"></div>
         </div>
       </div>
 
