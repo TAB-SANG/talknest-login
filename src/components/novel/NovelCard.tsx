@@ -96,7 +96,7 @@ const NovelCard = ({
     )}>
       {/* 封面区域 - 可点击进入小说 */}
       <div 
-        className="relative aspect-[2/3] bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 cursor-pointer overflow-hidden" 
+        className="relative aspect-[2/2.4] bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 cursor-pointer overflow-hidden" 
         onClick={handleClick}
       >
         {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 relative overflow-hidden">
@@ -169,8 +169,8 @@ const NovelCard = ({
       </div>
 
       {/* 底部信息 - 不可点击 */}
-      <div className="p-2.5 bg-card/50 backdrop-blur-sm border-t border-border/50">
-        <div className="flex items-start gap-1.5 mb-1.5">
+      <div className="p-1.5 bg-card/50 backdrop-blur-sm border-t border-border/50">
+        <div className="flex items-start gap-1.5">
           <h3 className="font-semibold text-sm text-foreground truncate tracking-tight leading-tight hover:text-primary transition-colors duration-200 flex-1">
             {novel.title}
           </h3>
@@ -200,12 +200,6 @@ const NovelCard = ({
               </HoverCardContent>
             </HoverCard>
           )}
-        </div>
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground font-medium bg-primary/5 px-2 py-0.5 rounded-full border border-primary/10">
-            共 {novel.chapters?.length || 0} 章
-          </span>
-          <div className="w-1.5 h-1.5 bg-gradient-to-r from-primary to-secondary rounded-full animate-pulse shadow-sm"></div>
         </div>
       </div>
 
