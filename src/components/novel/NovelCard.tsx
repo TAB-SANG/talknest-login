@@ -169,7 +169,6 @@ const NovelCard = ({
                     size="sm"
                     className="w-full h-auto p-0 justify-start gap-2 hover:bg-transparent"
                   >
-                    <Cloud className="h-3.5 w-3.5" />
                     <span className="text-sm">上传云端</span>
                   </CloudUploadButton>
                 </DropdownMenuItem>
