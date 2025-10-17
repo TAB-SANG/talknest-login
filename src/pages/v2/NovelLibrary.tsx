@@ -53,26 +53,76 @@ const NovelLibrary = () => {
         // 从云端文件内容创建小说
         const content = cloudFile.content as any;
         
-        const newNovel: Novel = {
-          id: crypto.randomUUID(),
-          title: novelTitle,
-          description: content.description || '',
-          summary: content.summary || '',
-          tags: content.tags || [],
-          chapters: content.chapters || [],
-          cover: content.cover,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
+        if (copyName) {
+          // 生成副本：创建新小说
+          const newNovel: Novel = {
+            id: crypto.randomUUID(),
+            title: novelTitle,
+            description: content.description || '',
+            summary: content.summary || '',
+            tags: content.tags || [],
+            chapters: content.chapters || [],
+            cover: content.cover,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          };
 
-        const updatedNovels = [...novels, newNovel];
-        setNovels(updatedNovels);
-        localStorage.setItem('novels', JSON.stringify(updatedNovels));
-        
-        toast({
-          title: '加载成功',
-          description: `小说"${novelTitle}"已从云端加载到本地库`,
-        });
+          const updatedNovels = [...novels, newNovel];
+          setNovels(updatedNovels);
+          localStorage.setItem('novels', JSON.stringify(updatedNovels));
+          
+          toast({
+            title: '加载成功',
+            description: `已创建副本"${novelTitle}"`,
+          });
+        } else {
+          // 覆盖模式：找到同名小说并覆盖
+          const existingNovelIndex = novels.findIndex(n => n.title === cloudFile.name);
+          
+          if (existingNovelIndex !== -1) {
+            // 覆盖现有小说
+            const updatedNovels = [...novels];
+            updatedNovels[existingNovelIndex] = {
+              ...updatedNovels[existingNovelIndex],
+              description: content.description || updatedNovels[existingNovelIndex].description,
+              summary: content.summary || updatedNovels[existingNovelIndex].summary,
+              tags: content.tags || updatedNovels[existingNovelIndex].tags,
+              chapters: content.chapters || updatedNovels[existingNovelIndex].chapters,
+              cover: content.cover || updatedNovels[existingNovelIndex].cover,
+              updatedAt: new Date(),
+            };
+            
+            setNovels(updatedNovels);
+            localStorage.setItem('novels', JSON.stringify(updatedNovels));
+            
+            toast({
+              title: '加载成功',
+              description: `已覆盖小说"${cloudFile.name}"`,
+            });
+          } else {
+            // 如果找不到同名小说，创建新小说
+            const newNovel: Novel = {
+              id: crypto.randomUUID(),
+              title: novelTitle,
+              description: content.description || '',
+              summary: content.summary || '',
+              tags: content.tags || [],
+              chapters: content.chapters || [],
+              cover: content.cover,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+
+            const updatedNovels = [...novels, newNovel];
+            setNovels(updatedNovels);
+            localStorage.setItem('novels', JSON.stringify(updatedNovels));
+            
+            toast({
+              title: '加载成功',
+              description: `小说"${novelTitle}"已从云端加载到本地库`,
+            });
+          }
+        }
         
         // 清除状态，避免重复加载
         navigate(location.pathname, { replace: true, state: {} });
@@ -85,7 +135,7 @@ const NovelLibrary = () => {
         });
       }
     }
-  }, [location.state]);
+  }, [location.state, novels, setNovels, navigate, toast]);
   const handleCreateNovel = async (title: string, description: string) => {
     await createNovel(title, description);
     setShowCreateDialog(false);

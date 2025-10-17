@@ -17,9 +17,13 @@ import { useSummaryGeneration } from '@/hooks/summary/useSummaryGeneration';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CloudFile } from '@/services/UnifiedCloudService';
 
 const SummaryLibrary = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [showSummariesPanel, setShowSummariesPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -238,6 +242,75 @@ const SummaryLibrary = () => {
     loadSummaryFiles();
     loadOriginalFiles();
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      const fileSubtype = cloudFile.subtype;
+      
+      try {
+        const fileName = copyName || cloudFile.name;
+        
+        if (fileSubtype === 'original') {
+          // 加载原文件
+          const content = cloudFile.content as any;
+          const novelName = content.novelName || '未命名小说';
+          const chapterName = content.chapterName || fileName;
+          const fileContent = content.content || '';
+          
+          if (copyName) {
+            SummaryOriginalService.saveFile(novelName, chapterName, fileContent);
+            loadOriginalFiles();
+            toast.success(`已创建原文件副本"${chapterName}"`);
+          } else {
+            const existingFiles = SummaryOriginalService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.chapterName === cloudFile.name);
+            
+            if (existingFile) {
+              SummaryOriginalService.updateFile(existingFile.id, novelName, chapterName, fileContent);
+              loadOriginalFiles();
+              toast.success(`已覆盖原文件"${cloudFile.name}"`);
+            } else {
+              SummaryOriginalService.saveFile(novelName, chapterName, fileContent);
+              loadOriginalFiles();
+              toast.success(`原文件"${chapterName}"已从云端加载`);
+            }
+          }
+        } else {
+          // 加载摘要文件
+          const content = (cloudFile.content as any).content || '';
+          
+          if (copyName) {
+            SummaryService.saveFile(fileName, content);
+            loadSummaryFiles();
+            toast.success(`已创建摘要副本"${fileName}"`);
+          } else {
+            const existingFiles = SummaryService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              SummaryService.updateFile(existingFile.id, fileName, content);
+              loadSummaryFiles();
+              toast.success(`已覆盖摘要"${cloudFile.name}"`);
+            } else {
+              SummaryService.saveFile(fileName, content);
+              loadSummaryFiles();
+              toast.success(`摘要"${fileName}"已从云端加载`);
+            }
+          }
+        }
+        
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端文件失败:', error);
+        toast.error('从云端加载文件时出错');
+      }
+    }
+  }, [location.state, navigate]);
 
   return (
     <V2Layout>

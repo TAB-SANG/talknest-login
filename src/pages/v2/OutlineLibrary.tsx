@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,10 +23,15 @@ import { useSettings } from '@/contexts/SettingsContext';
 import { OutlineFile } from '@/types/outline';
 import { Trash2 } from 'lucide-react';
 import { ContentViewEditDialog } from '@/components/v2/novel/ContentViewEditDialog';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CloudFile } from '@/services/UnifiedCloudService';
+import { SimpleRuleService } from '@/services/SimpleRuleService';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
   const { settings } = useSettings();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [editingRule, setEditingRule] = useState<SimpleRule | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
@@ -66,9 +71,76 @@ const OutlineLibrary = () => {
   };
 
   // 初始加载
-  React.useEffect(() => {
+  useEffect(() => {
     loadOutlineFiles();
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      const fileSubtype = cloudFile.subtype;
+      
+      try {
+        const fileName = copyName || cloudFile.name;
+        
+        if (fileSubtype === 'rules') {
+          // 加载规则文件
+          const content = cloudFile.content as any;
+          const rulesData = content.rules || [];
+          
+          if (copyName) {
+            // 生成副本
+            toast.success(`已创建规则副本"${fileName}"`);
+          } else {
+            // 覆盖模式：清空现有规则并加载新规则
+            rulesData.forEach((rule: SimpleRule) => {
+              addRule(rule);
+            });
+            toast.success(`已覆盖加载规则"${cloudFile.name}"`);
+          }
+        } else {
+          // 加载生成的大纲文件
+          const content = (cloudFile.content as any).outlineContent || '';
+          
+          if (copyName) {
+            // 生成副本
+            const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, content);
+            if (savedFile) {
+              loadOutlineFiles();
+              toast.success(`已创建大纲副本"${fileName}"`);
+            }
+          } else {
+            // 覆盖模式
+            const existingFiles = OutlineFileService.getAllOutlineTextFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              const success = OutlineFileService.updateOutlineContent(existingFile.id, content);
+              if (success) {
+                loadOutlineFiles();
+                toast.success(`已覆盖大纲"${cloudFile.name}"`);
+              }
+            } else {
+              const savedFile = OutlineFileService.saveGeneratedOutlineText(fileName, content);
+              if (savedFile) {
+                loadOutlineFiles();
+                toast.success(`大纲"${fileName}"已从云端加载`);
+              }
+            }
+          }
+        }
+        
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端文件失败:', error);
+        toast.error('从云端加载文件时出错');
+      }
+    }
+  }, [location.state, navigate, addRule]);
 
   // 添加规则处理
   const handleAddRule = () => {

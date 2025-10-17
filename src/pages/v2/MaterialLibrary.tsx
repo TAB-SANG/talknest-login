@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -15,8 +15,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CloudFile } from '@/services/UnifiedCloudService';
 const MaterialLibrary = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [showFilesPanel, setShowFilesPanel] = useState(true);
   const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -209,10 +213,78 @@ const MaterialLibrary = () => {
   };
 
   // 初始化加载
-  React.useEffect(() => {
+  useEffect(() => {
     loadOriginalFiles();
     loadMaterialFiles();
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      const fileSubtype = cloudFile.subtype;
+      
+      try {
+        const fileName = copyName || cloudFile.name;
+        
+        if (fileSubtype === 'original') {
+          // 加载原文件
+          const content = cloudFile.content as any;
+          const fileContent = content.content || '';
+          const chapterName = content.chapterName || fileName;
+          
+          if (copyName) {
+            MaterialService.saveOriginalFile(fileName, fileContent, chapterName);
+            loadOriginalFiles();
+            toast.success(`已创建原文件副本"${fileName}"`);
+          } else {
+            const existingFiles = MaterialService.getAllOriginalFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              MaterialService.updateOriginalFile(existingFile.id, fileName, fileContent, chapterName);
+              loadOriginalFiles();
+              toast.success(`已覆盖原文件"${cloudFile.name}"`);
+            } else {
+              MaterialService.saveOriginalFile(fileName, fileContent, chapterName);
+              loadOriginalFiles();
+              toast.success(`原文件"${fileName}"已从云端加载`);
+            }
+          }
+        } else {
+          // 加载素材文件
+          const content = (cloudFile.content as any).content || '';
+          
+          if (copyName) {
+            MaterialService.saveFile(fileName, content);
+            loadMaterialFiles();
+            toast.success(`已创建素材副本"${fileName}"`);
+          } else {
+            const existingFiles = MaterialService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              MaterialService.updateFile(existingFile.id, fileName, content);
+              loadMaterialFiles();
+              toast.success(`已覆盖素材"${cloudFile.name}"`);
+            } else {
+              MaterialService.saveFile(fileName, content);
+              loadMaterialFiles();
+              toast.success(`素材"${fileName}"已从云端加载`);
+            }
+          }
+        }
+        
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端文件失败:', error);
+        toast.error('从云端加载文件时出错');
+      }
+    }
+  }, [location.state, navigate]);
   return <V2Layout>
       <div className="space-y-6">
         {/* 页面标题 */}

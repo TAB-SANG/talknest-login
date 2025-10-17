@@ -27,9 +27,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CloudFile } from '@/services/UnifiedCloudService';
 
 const ChapterOutlineLibrary = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [editingRule, setEditingRule] = useState<SimpleRule | null>(null);
   const [ruleFormOpen, setRuleFormOpen] = useState(false);
   const [showRulesPanel, setShowRulesPanel] = useState(true);
@@ -68,6 +72,69 @@ const ChapterOutlineLibrary = () => {
   useEffect(() => {
     loadChapterFiles();
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      const fileSubtype = cloudFile.subtype;
+      
+      try {
+        const fileName = copyName || cloudFile.name;
+        
+        if (fileSubtype === 'rules') {
+          // 加载规则文件
+          const content = cloudFile.content as any;
+          const rulesData = content.rules || [];
+          
+          if (copyName) {
+            toast.success(`已创建规则副本"${fileName}"`);
+          } else {
+            rulesData.forEach((rule: SimpleRule) => {
+              addRule(rule);
+            });
+            toast.success(`已覆盖加载规则"${cloudFile.name}"`);
+          }
+        } else {
+          // 加载生成的章纲文件
+          const content = (cloudFile.content as any).textContent || '';
+          
+          if (copyName) {
+            const success = ChapterOutlineFileService.saveFile(fileName, content);
+            if (success) {
+              loadChapterFiles();
+              toast.success(`已创建章纲副本"${fileName}"`);
+            }
+          } else {
+            const existingFiles = ChapterOutlineFileService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              const success = ChapterOutlineFileService.updateTextContent(existingFile.id, content);
+              if (success) {
+                loadChapterFiles();
+                toast.success(`已覆盖章纲"${cloudFile.name}"`);
+              }
+            } else {
+              const success = ChapterOutlineFileService.saveFile(fileName, content);
+              if (success) {
+                loadChapterFiles();
+                toast.success(`章纲"${fileName}"已从云端加载`);
+              }
+            }
+          }
+        }
+        
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端文件失败:', error);
+        toast.error('从云端加载文件时出错');
+      }
+    }
+  }, [location.state, navigate, addRule]);
 
   const loadChapterFiles = () => {
     const files = ChapterOutlineFileService.getSortedFiles();

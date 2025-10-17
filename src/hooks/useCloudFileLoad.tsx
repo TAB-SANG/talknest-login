@@ -20,7 +20,8 @@ export const useCloudFileLoad = () => {
       // 显示重复文件对话框
       setDuplicateFileName(file.name);
       setPendingLoadFile(file);
-      setOnLoadCallback(() => onLoad);
+      // 修复：正确存储回调函数
+      setOnLoadCallback(() => (cloudFile: CloudFile, copyName?: string) => onLoad(cloudFile, copyName));
       setShowDuplicateDialog(true);
     } else {
       // 直接加载

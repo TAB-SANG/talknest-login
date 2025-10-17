@@ -17,9 +17,13 @@ import { useImitationGeneration } from '@/hooks/imitation/useImitationGeneration
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { CloudFile } from '@/services/UnifiedCloudService';
 
 const ImitationLibrary = () => {
   const { user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [showOriginalPanel, setShowOriginalPanel] = useState(true);
   const [showImitationsPanel, setShowImitationsPanel] = useState(true);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -237,6 +241,75 @@ const ImitationLibrary = () => {
     loadImitationFiles();
     loadOriginalFiles();
   }, []);
+
+  // 处理云端文件加载
+  useEffect(() => {
+    const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;
+    
+    if (state?.cloudFile && state.loadAction === 'loadCloudFile') {
+      const cloudFile = state.cloudFile;
+      const copyName = state.copyName;
+      const fileSubtype = cloudFile.subtype;
+      
+      try {
+        const fileName = copyName || cloudFile.name;
+        
+        if (fileSubtype === 'original') {
+          // 加载原文件
+          const content = cloudFile.content as any;
+          const novelName = content.novelName || '未命名小说';
+          const chapterName = content.chapterName || fileName;
+          const fileContent = content.content || '';
+          
+          if (copyName) {
+            ImitationOriginalService.saveFile(novelName, chapterName, fileContent);
+            loadOriginalFiles();
+            toast.success(`已创建原文件副本"${chapterName}"`);
+          } else {
+            const existingFiles = ImitationOriginalService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.chapterName === cloudFile.name);
+            
+            if (existingFile) {
+              ImitationOriginalService.updateFile(existingFile.id, novelName, chapterName, fileContent);
+              loadOriginalFiles();
+              toast.success(`已覆盖原文件"${cloudFile.name}"`);
+            } else {
+              ImitationOriginalService.saveFile(novelName, chapterName, fileContent);
+              loadOriginalFiles();
+              toast.success(`原文件"${chapterName}"已从云端加载`);
+            }
+          }
+        } else {
+          // 加载仿写文件
+          const content = (cloudFile.content as any).content || '';
+          
+          if (copyName) {
+            ImitationService.saveFile(fileName, content);
+            loadImitationFiles();
+            toast.success(`已创建仿写副本"${fileName}"`);
+          } else {
+            const existingFiles = ImitationService.getAllFiles();
+            const existingFile = existingFiles.find(f => f.name === cloudFile.name);
+            
+            if (existingFile) {
+              ImitationService.updateFile(existingFile.id, content);
+              loadImitationFiles();
+              toast.success(`已覆盖仿写"${cloudFile.name}"`);
+            } else {
+              ImitationService.saveFile(fileName, content);
+              loadImitationFiles();
+              toast.success(`仿写"${fileName}"已从云端加载`);
+            }
+          }
+        }
+        
+        navigate(location.pathname, { replace: true, state: {} });
+      } catch (error) {
+        console.error('加载云端文件失败:', error);
+        toast.error('从云端加载文件时出错');
+      }
+    }
+  }, [location.state, navigate]);
 
   return (
     <V2Layout>
