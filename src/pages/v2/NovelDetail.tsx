@@ -18,7 +18,7 @@ import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
 import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
-import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles, Check } from 'lucide-react';
+import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles, Check, Key } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
@@ -856,7 +856,9 @@ const NovelDetail = () => {
               <Button variant="outline" size="sm" className="h-7 text-xs flex-1" onClick={handleAddChapter}>
                 新建章
               </Button>
-              
+              <Button variant="outline" size="sm" className="h-7 w-7 p-0" title="设置 API Key">
+                <Key className="w-3 h-3" />
+              </Button>
             </div>
           </div>
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload, Edit, Cloud } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, Library, ChevronLeft, ChevronRight, Upload, Edit, Cloud, Key } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -220,6 +220,15 @@ const OutlineLibrary = () => {
           >
             {showFilesPanel ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             {showFilesPanel ? '隐藏' : '显示'}文件面板
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            title="设置 API Key"
+          >
+            <Key className="w-4 h-4" />
+            设置 API Key
           </Button>
           <Button 
             size="sm" 
