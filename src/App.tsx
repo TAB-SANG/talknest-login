@@ -25,6 +25,7 @@ import V2SummaryLibrary from '@/pages/v2/SummaryLibrary';
 import V2ImitationLibrary from '@/pages/v2/ImitationLibrary';
 import V2Statistics from '@/pages/v2/Statistics';
 import V2Announcements from '@/pages/v2/Announcements';
+import V2Profile from '@/pages/v2/Profile';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -131,6 +132,16 @@ function App() {
           <Route path="/v2/announcements" element={
             <ProtectedRoute>
               <V2Announcements />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/profile" element={
+            <ProtectedRoute>
+              <V2Profile />
+            </ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <V2Profile />
             </ProtectedRoute>
           } />
           
