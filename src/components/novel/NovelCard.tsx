@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Upload, MoreVertical, Edit, Image, Info, Trash2, Check } from 'lucide-react';
+import { Upload, MoreVertical, Edit, Image, Info, Trash2, Check, Cloud } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { Novel } from '@/types/novel';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +27,7 @@ const NovelCard = ({
   selectionMode = false,
   selected = false
 }: NovelCardProps) => {
+  const { user } = useAuth();
   const [coverImage, setCoverImage] = useState<string | null>(null);
   const [showEditDialog, setShowEditDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -152,6 +155,25 @@ const NovelCard = ({
                 <Image className="h-3.5 w-3.5 mr-2" />
                 <span className="text-sm">更换封面</span>
               </DropdownMenuItem>
+              {user && (
+                <DropdownMenuItem 
+                  onClick={e => e.stopPropagation()}
+                  onSelect={(e) => e.preventDefault()}
+                >
+                  <CloudUploadButton
+                    data={novel}
+                    fileName={novel.title}
+                    fileType="novel"
+                    fileSubtype="complete"
+                    variant="ghost"
+                    size="sm"
+                    className="w-full h-auto p-0 justify-start gap-2 hover:bg-transparent"
+                  >
+                    <Cloud className="h-3.5 w-3.5" />
+                    <span className="text-sm">上传云端</span>
+                  </CloudUploadButton>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem 
                 onClick={e => {
                   e.stopPropagation();

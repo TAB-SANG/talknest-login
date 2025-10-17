@@ -96,14 +96,14 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
       size={size}
       onClick={handleUpload}
       disabled={uploading || !data}
-      className={`gap-2 ${className}`}
+      className={className}
     >
       {uploading ? (
         <Loader2 className="h-4 w-4 animate-spin" />
       ) : (
         <Cloud className="h-4 w-4" />
       )}
-      {children || '上传到云端'}
+      {children}
     </Button>
   );
 };
