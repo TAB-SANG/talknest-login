@@ -23,6 +23,8 @@ import {
   Upload
 } from 'lucide-react';
 import DuplicateFileDialog from './DuplicateFileDialog';
+import { DuplicateNameDialog } from './DuplicateNameDialog';
+import { useCloudFileLoad } from '@/hooks/useCloudFileLoad';
 
 export const V2CloudFileManager: React.FC = () => {
   const { user } = useAuth();
@@ -31,6 +33,17 @@ export const V2CloudFileManager: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [deletingFileId, setDeletingFileId] = useState<string | null>(null);
   const [selectedTab, setSelectedTab] = useState('novel');
+
+  // 使用云端文件加载hook
+  const {
+    showDuplicateDialog,
+    setShowDuplicateDialog,
+    duplicateFileName,
+    checkAndLoad,
+    handleOverwrite,
+    handleCreateCopy,
+    handleCancel
+  } = useCloudFileLoad();
 
   // 加载云端文件
   const loadFiles = async () => {
@@ -78,25 +91,28 @@ export const V2CloudFileManager: React.FC = () => {
 
   // 加载到库
   const handleLoadToLibrary = (file: CloudFile) => {
-    const routes: Record<string, string> = {
-      novel: '/v2/novels',
-      outline: '/v2/outlines',
-      detailed: '/v2/detailed-outlines',
-      chapter: '/v2/chapter-outlines',
-      material: '/v2/materials',
-      summary: '/v2/summaries',
-      imitation: '/v2/imitations'
-    };
+    checkAndLoad(file, (fileToLoad, copyName) => {
+      const routes: Record<string, string> = {
+        novel: '/v2/novels',
+        outline: '/v2/outlines',
+        detailed: '/v2/detailed-outlines',
+        chapter: '/v2/chapter-outlines',
+        material: '/v2/materials',
+        summary: '/v2/summaries',
+        imitation: '/v2/imitations'
+      };
 
-    const route = routes[file.type];
-    if (route) {
-      navigate(route, { 
-        state: { 
-          cloudFile: file, 
-          loadAction: 'loadCloudFile' 
-        } 
-      });
-    }
+      const route = routes[fileToLoad.type];
+      if (route) {
+        navigate(route, { 
+          state: { 
+            cloudFile: fileToLoad, 
+            loadAction: 'loadCloudFile',
+            copyName: copyName // 传递副本名称
+          } 
+        });
+      }
+    });
   };
 
   // 获取文件图标
@@ -359,6 +375,16 @@ export const V2CloudFileManager: React.FC = () => {
           );
         })}
       </Tabs>
+
+      {/* 同名文件对话框 */}
+      <DuplicateNameDialog
+        open={showDuplicateDialog}
+        onOpenChange={setShowDuplicateDialog}
+        fileName={duplicateFileName}
+        onOverwrite={handleOverwrite}
+        onCreateCopy={handleCreateCopy}
+        onCancel={handleCancel}
+      />
     </div>
   );
 };
