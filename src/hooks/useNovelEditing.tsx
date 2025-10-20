@@ -3,20 +3,16 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useNovel } from '@/contexts/NovelContext';
-import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
-import { supabase } from '@/integrations/supabase/client';
 
 export function useNovelEditing() {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const { 
     novels,
     createNovel,
     selectNovel, 
     deleteNovel,
-    updateNovelTitle,
-    syncToSupabase
+    updateNovelTitle
   } = useNovel();
   
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,34 +48,8 @@ export function useNovelEditing() {
   const handleDeleteNovel = async (novelId: string) => {
     try {
       setIsLoading(true);
-      
       await deleteNovel(novelId);
-      
-      if (user) {
-        try {
-          const { error: chaptersError } = await supabase
-            .from('novel_chapters')
-            .delete()
-            .eq('novel_id', novelId);
-          
-          if (chaptersError) throw chaptersError;
-          
-          const { error: novelError } = await supabase
-            .from('novels')
-            .delete()
-            .eq('id', novelId)
-            .eq('user_id', user.id);
-          
-          if (novelError) throw novelError;
-          
-          toast.success('小说已删除并同步到云端');
-        } catch (error) {
-          console.error('云端删除失败:', error);
-          toast.error('本地删除成功，但云端删除失败');
-        }
-      } else {
-        toast.success('小说已删除');
-      }
+      toast.success('小说已删除');
     } catch (error) {
       console.error('删除小说失败:', error);
       toast.error('删除小说失败');
