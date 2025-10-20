@@ -45,22 +45,17 @@ export function useNovelStorage() {
 
   const saveNovelsToStorage = (novelsToSave: Novel[]) => {
     try {
-      const timestamp = new Date().toISOString();
       const novelsData = JSON.stringify(novelsToSave);
       
-      // 保存到主存储
+      // 只保存到主存储，不创建任何备份
       localStorage.setItem('novels', novelsData);
-      
-      // 同时创建备份（防止数据丢失）
-      localStorage.setItem('novels_backup', novelsData);
-      localStorage.setItem('novels_backup_timestamp', timestamp);
       
       // 触发自定义事件通知其他组件数据已更新
       window.dispatchEvent(new CustomEvent('novelsUpdated', { 
         detail: { novels: novelsToSave } 
       }));
       
-      console.log('小说数据已保存到 localStorage 并触发更新事件，数量:', novelsToSave.length);
+      console.log('小说数据已保存到 localStorage，数量:', novelsToSave.length);
       return true;
     } catch (error) {
       console.error('保存到 localStorage 失败:', error);
@@ -93,24 +88,9 @@ export function useNovelStorage() {
 
   const clearLocalStorage = (): boolean => {
     try {
-      // 清除主存储和所有备份
-      const keysToRemove = [
-        'novels',
-        'novels_backup',
-        'novels_safe_backup',
-        'novels_emergency_backup',
-        'novels_final_backup',
-        'novels_premerge_backup',
-        'currentNovelId'
-      ];
-      
-      keysToRemove.forEach(key => localStorage.removeItem(key));
-      
-      // 同时清除时间戳
-      const timestampKeys = keysToRemove
-        .filter(k => k.includes('novels'))
-        .map(k => `${k}_timestamp`);
-      timestampKeys.forEach(key => localStorage.removeItem(key));
+      // 只清除主存储
+      localStorage.removeItem('novels');
+      localStorage.removeItem('currentNovelId');
       
       setNovels([]);
       setCurrentNovelId(null);
@@ -120,7 +100,7 @@ export function useNovelStorage() {
         detail: { novels: [] } 
       }));
       
-      console.log('已清除所有小说数据和备份');
+      console.log('已清除所有小说数据');
       return true;
     } catch (error) {
       console.error('清除本地存储失败:', error);
@@ -142,66 +122,10 @@ export function useNovelStorage() {
     return newId;
   };
 
+  // 禁用自动合并功能 - 只通过手动"加载到库"按钮触发
   const mergeNovels = (cloudNovels: Novel[]): Novel[] => {
-    try {
-      console.log('开始合并小说:', {
-        cloudNovels: cloudNovels.length,
-        localNovels: novels.length
-      });
-      
-      const mergedNovels = [...novels];
-      const existingIds = new Set(novels.map(novel => novel.id));
-      const existingTitles = new Set(novels.map(novel => novel.title));
-      
-      // 处理云端小说
-      cloudNovels.forEach(cloudNovel => {
-        console.log('处理云端小说:', cloudNovel.title, cloudNovel.id);
-        
-        // 检查ID冲突
-        const finalId = generateUniqueId(cloudNovel.id, existingIds);
-        if (finalId !== cloudNovel.id) {
-          console.log(`ID冲突，从 ${cloudNovel.id} 更改为 ${finalId}`);
-        }
-        
-        // 检查标题冲突
-        let finalTitle = cloudNovel.title;
-        let titleCounter = 1;
-        while (existingTitles.has(finalTitle)) {
-          finalTitle = `${cloudNovel.title} (${titleCounter})`;
-          titleCounter++;
-        }
-        
-        if (finalTitle !== cloudNovel.title) {
-          console.log(`标题冲突，从 "${cloudNovel.title}" 更改为 "${finalTitle}"`);
-        }
-        
-        // 创建最终的小说对象
-        const finalNovel: Novel = {
-          ...cloudNovel,
-          id: finalId,
-          title: finalTitle,
-          updatedAt: new Date() // 标记为最新更新
-        };
-        
-        // 添加到合并列表
-        mergedNovels.push(finalNovel);
-        existingIds.add(finalId);
-        existingTitles.add(finalTitle);
-        
-        console.log('成功添加小说:', finalTitle);
-      });
-      
-      console.log('合并完成，总小说数:', mergedNovels.length);
-      
-      // 更新状态和存储
-      setNovels(mergedNovels);
-      saveNovelsToStorage(mergedNovels);
-      
-      return mergedNovels;
-    } catch (error) {
-      console.error('合并小说数据失败:', error);
-      return novels;
-    }
+    console.warn('mergeNovels 已禁用自动合并，请使用云端文件管理器的"加载到库"按钮');
+    return novels; // 不做任何合并，直接返回当前本地小说
   };
 
   const updateNovels = (newNovels: Novel[]) => {
