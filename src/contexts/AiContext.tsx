@@ -98,16 +98,6 @@ export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     novelState.setNovels(updatedNovels);
   };
 
-  // 自动加载云端数据
-  useEffect(() => {
-    if (aiIntegration.isLoggedIn) {
-      console.info('用户已登录，尝试自动加载云端数据');
-      aiIntegration.loadFromSupabase().catch(error => {
-        console.error('自动加载云端数据失败:', error);
-      });
-    }
-  }, [aiIntegration.isLoggedIn]);
-
   const contextValue: AiContextType = {
     // 小说状态
     novels: novelState.novels,

@@ -39,18 +39,7 @@ export function useNovelEditing() {
       setIsLoading(true);
       const newNovel = await createNovel(title, description);
       
-      if (user) {
-        try {
-          await syncToSupabase(newNovel.id);
-          toast.success('小说创建成功并已同步到云端');
-        } catch (error) {
-          console.error('同步到云端失败:', error);
-          toast.success('小说创建成功，但同步到云端失败');
-        }
-      } else {
-        toast.success('小说创建成功');
-      }
-      
+      toast.success('小说创建成功');
       setIsCreateDialogOpen(false);
     } catch (error) {
       console.error('创建小说失败:', error);
