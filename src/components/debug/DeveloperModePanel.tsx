@@ -5,14 +5,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Save, X, RefreshCw, Code, Eye, Copy, Download } from 'lucide-react';
+import { Save, X, RefreshCw, Code, Eye, Download, ChevronDown, ChevronRight, FileText } from 'lucide-react';
 import { DEFAULT_SYSTEM_PROMPTS } from '@/types/settings';
-import { formatPrompt } from '@/utils/promptFormatter';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
 interface DeveloperModePanelProps {
   isOpen: boolean;
@@ -27,7 +26,8 @@ interface ApiLog {
   data: any;
   formattedPrompt?: any;
   aiFunction?: string;
-  userPrompt?: string;
+  aiType?: string; // 小说、大纲、细纲、章纲、素材、摘要、仿写
+  fullContent?: string; // 发送给AI的完整文本
 }
 
 export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({ 
@@ -36,7 +36,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
 }) => {
   const { settings, updateSettings, saveSettings, isSaving } = useSettings();
   const [apiLogs, setApiLogs] = useState<ApiLog[]>([]);
-  const [selectedLog, setSelectedLog] = useState<ApiLog | null>(null);
+  const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   const [localPrompts, setLocalPrompts] = useState({
     writing: '',
     summary: '',
@@ -57,9 +57,46 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     const handleApiCall = (event: any) => {
       const { type, url, data, formattedPrompt } = event.detail;
       
-      // 提取AI函数名称和用户提示
-      const aiFunction = url.split('/').pop()?.replace('-ai', '') || '';
-      const userPrompt = type === 'request' ? (data.prompt || data.content || '') : '';
+      // 只记录request类型的调用
+      if (type !== 'request') return;
+      
+      // 提取AI函数名称
+      const aiFunction = url.split('/').pop()?.replace('_ai', '') || '';
+      
+      // 映射AI函数到中文类型
+      const aiTypeMap: Record<string, string> = {
+        'xiaoshuochuangzuo': '小说',
+        'dagang': '大纲',
+        'xigang': '细纲',
+        'zhanggang': '章纲',
+        'sucai': '素材',
+        'zhaiyao': '摘要',
+        'fangxie': '仿写',
+        'runse': '润色',
+        'jiaodui': '校对'
+      };
+      
+      const aiType = aiTypeMap[aiFunction] || aiFunction;
+      
+      // 构建完整内容文本
+      let fullContent = '';
+      if (formattedPrompt) {
+        if (formattedPrompt.systemMessage) {
+          fullContent += '=== 系统提示词 ===\n' + formattedPrompt.systemMessage + '\n\n';
+        }
+        if (formattedPrompt.contextSections?.length > 0) {
+          fullContent += '=== 上下文信息 ===\n';
+          formattedPrompt.contextSections.forEach((section: any) => {
+            fullContent += `\n【${section.label}】\n${section.content}\n`;
+          });
+          fullContent += '\n';
+        }
+        if (formattedPrompt.userMessage) {
+          fullContent += '=== 用户输入 ===\n' + formattedPrompt.userMessage;
+        }
+      } else {
+        fullContent = data.prompt || data.content || JSON.stringify(data, null, 2);
+      }
       
       const newLog: ApiLog = {
         id: Date.now().toString(),
@@ -69,9 +106,10 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         data,
         formattedPrompt,
         aiFunction,
-        userPrompt: userPrompt.length > 100 ? userPrompt.substring(0, 100) + '...' : userPrompt
+        aiType,
+        fullContent
       };
-      setApiLogs(prev => [newLog, ...prev.slice(0, 49)]); // 保留最近50条
+      setApiLogs(prev => [newLog, ...prev.slice(0, 99)]); // 保留最近100条
     };
 
     window.addEventListener('api-debug-log', handleApiCall);
@@ -94,10 +132,23 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     }));
   };
 
+  // 切换日志展开状态
+  const toggleLogExpand = (logId: string) => {
+    setExpandedLogs(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(logId)) {
+        newSet.delete(logId);
+      } else {
+        newSet.add(logId);
+      }
+      return newSet;
+    });
+  };
+
   // 复制内容到剪贴板
-  const copyToClipboard = (content: string, label: string) => {
+  const copyToClipboard = (content: string) => {
     navigator.clipboard.writeText(content).then(() => {
-      toast.success(`${label}已复制到剪贴板`);
+      toast.success('内容已复制到剪贴板');
     });
   };
 
@@ -120,7 +171,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   // 清空日志
   const clearLogs = () => {
     setApiLogs([]);
-    setSelectedLog(null);
+    setExpandedLogs(new Set());
     toast.success('调试日志已清空');
   };
 
@@ -176,166 +227,99 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
           </TabsList>
 
           <TabsContent value="ai-logs" className="h-full">
-            <div className="grid grid-cols-2 gap-4 h-full">
-              {/* 左侧：AI调用日志列表 */}
-              <Card className="h-full">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm">AI调用日志</CardTitle>
-                    <div className="flex gap-1">
-                      <Button variant="outline" size="sm" onClick={exportLogs}>
-                        <Download className="w-3 h-3" />
-                      </Button>
-                      <Button variant="outline" size="sm" onClick={clearLogs}>
-                        清空
-                      </Button>
-                    </div>
+            <Card className="h-full">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-sm">AI调用日志 ({apiLogs.length})</CardTitle>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={exportLogs}>
+                      <Download className="w-4 h-4 mr-1" />
+                      导出
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={clearLogs}>
+                      清空
+                    </Button>
                   </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <ScrollArea className="h-[calc(100%-60px)]">
-                    {apiLogs.length === 0 ? (
-                      <div className="text-center py-8 text-muted-foreground text-sm">
-                        暂无AI调用记录<br/>
-                        <span className="text-xs">使用AI功能时会在这里记录调用详情</span>
-                      </div>
-                    ) : (
-                      <div className="space-y-1 p-3">
-                        {apiLogs.map((log) => (
-                          <div
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <ScrollArea className="h-[calc(100%-60px)]">
+                  {apiLogs.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <FileText className="w-12 h-12 mx-auto mb-3 opacity-20" />
+                      <p className="text-sm">暂无AI调用记录</p>
+                      <p className="text-xs mt-1">使用AI功能时会在这里记录调用详情</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y">
+                      {apiLogs.map((log) => {
+                        const isExpanded = expandedLogs.has(log.id);
+                        return (
+                          <Collapsible
                             key={log.id}
-                            onClick={() => setSelectedLog(log)}
-                            className={`p-3 rounded cursor-pointer text-xs border transition-colors ${
-                              selectedLog?.id === log.id 
-                                ? 'bg-primary/10 border-primary' 
-                                : 'hover:bg-muted/50 border-transparent'
-                            }`}
+                            open={isExpanded}
+                            onOpenChange={() => toggleLogExpand(log.id)}
                           >
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <Badge variant={log.type === 'request' ? 'default' : 'secondary'} className="text-[10px]">
-                                  {log.type === 'request' ? '请求' : '响应'}
-                                </Badge>
-                                <Badge variant="outline" className="text-[10px] capitalize">
-                                  {log.aiFunction || 'unknown'}
-                                </Badge>
+                            <CollapsibleTrigger className="w-full">
+                              <div className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
+                                <div className="flex items-center gap-3">
+                                  {isExpanded ? (
+                                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                  )}
+                                  <FileText className="w-4 h-4 text-primary" />
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="default" className="text-xs">
+                                      {log.aiType || log.aiFunction}
+                                    </Badge>
+                                    <span className="text-sm text-muted-foreground">
+                                      {new Date(log.timestamp).toLocaleString('zh-CN', {
+                                        month: '2-digit',
+                                        day: '2-digit',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        second: '2-digit'
+                                      })}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
-                              <span className="text-muted-foreground text-[10px]">
-                                {new Date(log.timestamp).toLocaleTimeString()}
-                              </span>
-                            </div>
-                            {log.type === 'request' && log.userPrompt && (
-                              <div className="text-muted-foreground text-[11px] leading-relaxed">
-                                {log.userPrompt}
-                              </div>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </CardContent>
-              </Card>
-
-              {/* 右侧：详细信息 */}
-              <Card className="h-full">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm">
-                    {selectedLog ? `${selectedLog.aiFunction || 'AI'} 调用详情` : '调试详情'}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {selectedLog ? (
-                    <ScrollArea className="h-[calc(100%-60px)]">
-                      <div className="p-3 space-y-4">
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <Label className="text-xs font-medium">AI函数</Label>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => copyToClipboard(selectedLog.url, 'URL')}
-                            >
-                              <Copy className="w-3 h-3" />
-                            </Button>
-                          </div>
-                          <div className="bg-muted p-2 rounded text-xs font-mono">
-                            {selectedLog.url}
-                          </div>
-                        </div>
-
-                        {selectedLog.formattedPrompt && (
-                          <div>
-                            <div className="flex items-center justify-between mb-2">
-                              <Label className="text-xs font-medium">发送给AI的完整内容</Label>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => copyToClipboard(
-                                  JSON.stringify(selectedLog.formattedPrompt, null, 2), 
-                                  '完整AI提示词'
-                                )}
-                              >
-                                <Copy className="w-3 h-3" />
-                              </Button>
-                            </div>
-                            <div className="bg-muted p-3 rounded text-xs">
-                              <div className="mb-3">
-                                <Badge variant="outline" className="mb-2">系统提示词</Badge>
-                                <pre className="whitespace-pre-wrap bg-background p-2 rounded text-[11px] leading-relaxed">
-                                  {selectedLog.formattedPrompt.systemMessage}
-                                </pre>
-                              </div>
-                              {selectedLog.formattedPrompt.contextSections?.map((section: any, idx: number) => (
-                                <div key={idx} className="mb-3">
-                                  <Badge variant="secondary" className="mb-2">{section.label}</Badge>
-                                  <pre className="whitespace-pre-wrap bg-background p-2 rounded text-[11px] leading-relaxed text-muted-foreground">
-                                    {section.content}
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                              <div className="px-4 pb-4 space-y-3">
+                                <div className="flex items-center justify-between">
+                                  <Label className="text-xs font-medium text-muted-foreground">
+                                    发送给AI的完整内容
+                                  </Label>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      copyToClipboard(log.fullContent || '');
+                                    }}
+                                    className="h-7"
+                                  >
+                                    <FileText className="w-3 h-3 mr-1" />
+                                    复制全文
+                                  </Button>
+                                </div>
+                                <div className="bg-muted rounded-lg p-3 max-h-96 overflow-y-auto">
+                                  <pre className="text-xs whitespace-pre-wrap font-mono leading-relaxed">
+                                    {log.fullContent || '无内容'}
                                   </pre>
                                 </div>
-                              ))}
-                              <div>
-                                <Badge variant="default" className="mb-2">用户输入</Badge>
-                                <pre className="whitespace-pre-wrap bg-background p-2 rounded text-[11px] leading-relaxed">
-                                  {selectedLog.formattedPrompt.userMessage}
-                                </pre>
                               </div>
-                            </div>
-                          </div>
-                        )}
-
-                        <div>
-                          <div className="flex items-center justify-between mb-2">
-                            <Label className="text-xs font-medium">
-                              {selectedLog.type === 'request' ? '请求原始数据' : 'AI响应数据'}
-                            </Label>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => copyToClipboard(
-                                JSON.stringify(selectedLog.data, null, 2), 
-                                selectedLog.type === 'request' ? '请求数据' : '响应数据'
-                              )}
-                            >
-                              <Copy className="w-3 h-3" />
-                            </Button>
-                          </div>
-                          <div className="bg-muted p-2 rounded text-xs font-mono">
-                            <pre className="whitespace-pre-wrap text-[11px] leading-relaxed">
-                              {JSON.stringify(selectedLog.data, null, 2)}
-                            </pre>
-                          </div>
-                        </div>
-                      </div>
-                    </ScrollArea>
-                  ) : (
-                    <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                      选择一个AI调用查看详情
+                            </CollapsibleContent>
+                          </Collapsible>
+                        );
+                      })}
                     </div>
                   )}
-                </CardContent>
-              </Card>
-            </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="prompts" className="h-full overflow-y-auto">
