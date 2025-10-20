@@ -2,7 +2,11 @@
 import { toast } from 'sonner';
 import { Novel, NovelChapter } from '@/types/novel';
 
-export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
+export function useChapterOperations(
+  novels: Novel[], 
+  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>,
+  saveNovelsToStorage?: (novels: Novel[]) => boolean
+) {
   const addChapter = async (novelId: string, title: string, content: string): Promise<NovelChapter> => {
     try {
       const novel = novels.find(n => n.id === novelId);
@@ -27,8 +31,12 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
       setNovels(updatedNovels);
       
-      // 保存到localStorage
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      // 使用统一的保存方法
+      if (saveNovelsToStorage) {
+        saveNovelsToStorage(updatedNovels);
+      } else {
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      }
       
       console.info('章节添加成功:', { novelId, chapterId: newChapter.id, title });
       return newChapter;
@@ -56,8 +64,12 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
       setNovels(updatedNovels);
       
-      // 保存到localStorage
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      // 使用统一的保存方法
+      if (saveNovelsToStorage) {
+        saveNovelsToStorage(updatedNovels);
+      } else {
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      }
       
       console.info('章节更新成功:', { novelId, chapterId, title });
     } catch (error) {
@@ -80,8 +92,12 @@ export function useChapterOperations(novels: Novel[], setNovels: React.Dispatch<
 
       setNovels(updatedNovels);
       
-      // 保存到localStorage
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      // 使用统一的保存方法
+      if (saveNovelsToStorage) {
+        saveNovelsToStorage(updatedNovels);
+      } else {
+        localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      }
       
       console.info('章节删除成功:', { novelId, chapterId });
     } catch (error) {

@@ -45,11 +45,21 @@ export function useNovelStorage() {
 
   const saveNovelsToStorage = (novelsToSave: Novel[]) => {
     try {
-      localStorage.setItem('novels', JSON.stringify(novelsToSave));
+      const timestamp = new Date().toISOString();
+      const novelsData = JSON.stringify(novelsToSave);
+      
+      // 保存到主存储
+      localStorage.setItem('novels', novelsData);
+      
+      // 同时创建备份（防止数据丢失）
+      localStorage.setItem('novels_backup', novelsData);
+      localStorage.setItem('novels_backup_timestamp', timestamp);
+      
       // 触发自定义事件通知其他组件数据已更新
       window.dispatchEvent(new CustomEvent('novelsUpdated', { 
         detail: { novels: novelsToSave } 
       }));
+      
       console.log('小说数据已保存到 localStorage 并触发更新事件，数量:', novelsToSave.length);
       return true;
     } catch (error) {
@@ -83,14 +93,34 @@ export function useNovelStorage() {
 
   const clearLocalStorage = (): boolean => {
     try {
-      localStorage.removeItem('novels');
-      localStorage.removeItem('currentNovelId');
+      // 清除主存储和所有备份
+      const keysToRemove = [
+        'novels',
+        'novels_backup',
+        'novels_safe_backup',
+        'novels_emergency_backup',
+        'novels_final_backup',
+        'novels_premerge_backup',
+        'currentNovelId'
+      ];
+      
+      keysToRemove.forEach(key => localStorage.removeItem(key));
+      
+      // 同时清除时间戳
+      const timestampKeys = keysToRemove
+        .filter(k => k.includes('novels'))
+        .map(k => `${k}_timestamp`);
+      timestampKeys.forEach(key => localStorage.removeItem(key));
+      
       setNovels([]);
       setCurrentNovelId(null);
+      
       // 触发更新事件
       window.dispatchEvent(new CustomEvent('novelsUpdated', { 
         detail: { novels: [] } 
       }));
+      
+      console.log('已清除所有小说数据和备份');
       return true;
     } catch (error) {
       console.error('清除本地存储失败:', error);

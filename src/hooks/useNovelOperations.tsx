@@ -4,10 +4,14 @@ import { useNovelCreate } from './novel/useNovelCreate';
 import { useChapterOperations } from './novel/useChapterOperations';
 import { useChapterOrder } from './novel/useChapterOrder';
 
-export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<React.SetStateAction<Novel[]>>) {
-  const { createNovel, deleteNovel } = useNovelCreate(novels, setNovels);
-  const { addChapter, updateChapter, deleteChapter } = useChapterOperations(novels, setNovels);
-  const { moveChapterUp, moveChapterDown } = useChapterOrder(novels, setNovels);
+export function useNovelOperations(
+  novels: Novel[], 
+  setNovels: React.Dispatch<React.SetStateAction<Novel[]>>,
+  saveNovelsToStorage: (novels: Novel[]) => boolean
+) {
+  const { createNovel, deleteNovel } = useNovelCreate(novels, setNovels, saveNovelsToStorage);
+  const { addChapter, updateChapter, deleteChapter } = useChapterOperations(novels, setNovels, saveNovelsToStorage);
+  const { moveChapterUp, moveChapterDown } = useChapterOrder(novels, setNovels, saveNovelsToStorage);
 
   const updateNovelTitle = async (novelId: string, title: string) => {
     try {
@@ -24,7 +28,7 @@ export function useNovelOperations(novels: Novel[], setNovels: React.Dispatch<Re
       };
 
       setNovels(updatedNovels);
-      localStorage.setItem('novels', JSON.stringify(updatedNovels));
+      saveNovelsToStorage(updatedNovels);
     } catch (error) {
       console.error('更新小说标题失败:', error);
       throw error;

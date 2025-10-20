@@ -12,7 +12,8 @@ export function useNovelState() {
     selectNovel,
     clearLocalStorage,
     mergeNovels,
-    handleFileSystemStorage
+    handleFileSystemStorage,
+    saveNovelsToStorage
   } = useNovelStorage();
 
   const {
@@ -24,10 +25,12 @@ export function useNovelState() {
     importNovels
   } = useNovelFileSystem(novels, setNovels);
 
-  // 当文件系统启用状态或小说变更时，尝试保存到文件系统
+  // 只在文件系统启用状态变化时保存
   useEffect(() => {
-    handleFileSystemStorage(isFileSystemEnabled);
-  }, [isFileSystemEnabled, novels]);
+    if (isFileSystemEnabled) {
+      handleFileSystemStorage(isFileSystemEnabled);
+    }
+  }, [isFileSystemEnabled]);
 
   return {
     novels,
@@ -42,6 +45,7 @@ export function useNovelState() {
     loadFromFileSystem,
     enableFileSystem,
     exportAllNovels,
-    importNovels
+    importNovels,
+    saveNovelsToStorage
   };
 }

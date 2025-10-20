@@ -55,7 +55,11 @@ const AiContext = createContext<AiContextType | undefined>(undefined);
 
 export const AiProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const novelState = useNovelState();
-  const novelOperations = useNovelOperations(novelState.novels, novelState.setNovels);
+  const novelOperations = useNovelOperations(
+    novelState.novels, 
+    novelState.setNovels, 
+    novelState.saveNovelsToStorage
+  );
   const aiIntegration = useNovelAiIntegration(novelState.novels, novelState.mergeNovels);
   
   // 定义正确的updateNovelSummary函数

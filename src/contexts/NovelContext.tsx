@@ -9,7 +9,11 @@ const NovelContext = createContext<NovelContextType | undefined>(undefined);
 
 export function NovelProvider({ children }: { children: React.ReactNode }) {
   const novelState = useNovelState();
-  const novelOperations = useNovelOperations(novelState.novels, novelState.setNovels);
+  const novelOperations = useNovelOperations(
+    novelState.novels, 
+    novelState.setNovels, 
+    novelState.saveNovelsToStorage
+  );
   const aiIntegration = useNovelAiIntegration(novelState.novels, novelState.mergeNovels);
 
   return (
