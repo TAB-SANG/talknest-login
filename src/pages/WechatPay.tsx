@@ -32,8 +32,6 @@ const WechatPay = () => {
   useEffect(() => {
     const membershipTier = searchParams.get('tier');
     const amount = searchParams.get('amount');
-    const agentCode = searchParams.get('agent');
-    const referralCode = searchParams.get('referral');
     
     if (!membershipTier || !amount || !user) {
       toast.error('支付参数错误');
@@ -41,24 +39,22 @@ const WechatPay = () => {
       return;
     }
 
-    console.log('支付页面参数:', { membershipTier, amount, agentCode, referralCode });
-    createWechatOrder(membershipTier, parseFloat(amount), agentCode || '', referralCode || '');
+    console.log('支付页面参数:', { membershipTier, amount });
+    createWechatOrder(membershipTier, parseFloat(amount));
   }, [searchParams, user]);
 
   // 创建微信支付订单
-  const createWechatOrder = async (membershipTier: string, amount: number, agentCode: string, referralCode: string) => {
+  const createWechatOrder = async (membershipTier: string, amount: number) => {
     try {
       setIsLoading(true);
       
-      console.log('创建微信支付订单:', { membershipTier, amount, userId: user?.id, agentCode, referralCode });
+      console.log('创建微信支付订单:', { membershipTier, amount, userId: user?.id });
 
       const { data, error } = await supabase.functions.invoke('wechat-pay', {
         body: {
           membershipTier,
           amount,
-          userId: user?.id,
-          agentCode,
-          referralCode
+          userId: user?.id
         }
       });
 
@@ -366,7 +362,6 @@ const WechatPay = () => {
               <ul className="text-blue-600 space-y-1">
                 <li>• 请在30分钟内完成支付</li>
                 <li>• 支付完成后系统每2秒自动检测</li>
-                <li>• 试用会员每月只能购买一次</li>
                 <li>• 如长时间未检测到，可点击手动检查</li>
                 <li>• 如遇问题请联系客服</li>
               </ul>

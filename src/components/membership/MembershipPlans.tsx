@@ -4,11 +4,8 @@ import { MembershipCard, MembershipTier } from './MembershipCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { Stars, Shield } from 'lucide-react';
 import { useTokenCount } from '@/hooks/useTokenCount';
-import { useMembership } from '@/hooks/useMembership';
-import { AgentSelector } from './AgentSelector';
 import { useNavigate } from 'react-router-dom';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
@@ -17,7 +14,7 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   name: '测试阶段会员',
   price: 1,
   wordLimit: 500000, // 50万token
-  features: ['每月50万token', '基础AI模型', '每月限购一次', '测试专享']
+  features: ['每月50万token', '基础AI模型', '无限次购买', '测试专享']
 }, {
   id: 'basic',
   name: '基础会员',
@@ -53,37 +50,7 @@ export const MembershipPlans = ({
   const { user } = useAuth();
   const navigate = useNavigate();
   const { updateTokenCount, loadTokenUsage } = useTokenCount();
-  
-  const {
-    isProcessing, 
-    setIsProcessing,
-    agentCode,
-    setAgentCode,
-    agents
-  } = useMembership(open);
-
-  // 检查用户是否已购买过试用会员
-  const checkTrialPurchaseLimit = async (tierId: string) => {
-    if (tierId !== 'trial') return true;
-    
-    const currentDate = new Date();
-    const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
-    
-    const { data: purchases, error } = await supabase
-      .from('transactions')
-      .select('*')
-      .eq('user_id', user?.id)
-      .eq('membership_tier', 'trial')
-      .gte('created_at', firstDayOfMonth.toISOString())
-      .limit(1);
-      
-    if (error) {
-      console.error('查询试用会员购买记录失败:', error);
-      return false;
-    }
-    
-    return purchases.length === 0;
-  };
+  const [isProcessing, setIsProcessing] = React.useState(false);
 
   const handleSelectPlan = async (tierId: string) => {
     if (!user) {
@@ -94,22 +61,9 @@ export const MembershipPlans = ({
     setIsProcessing(true);
     
     try {
-      // 验证代理码
-      if (!agentCode) {
-        toast.error('请选择代理');
-        return;
-      }
-      
       const selectedTier = MEMBERSHIP_TIERS.find(tier => tier.id === tierId);
       if (!selectedTier) {
         toast.error('未找到选择的会员方案');
-        return;
-      }
-
-      // 检查试用会员购买限制
-      const canPurchase = await checkTrialPurchaseLimit(tierId);
-      if (!canPurchase) {
-        toast.error('测试阶段会员每月只能购买一次，请下月再试');
         return;
       }
 
@@ -122,12 +76,11 @@ export const MembershipPlans = ({
         tierId, 
         originalPrice: selectedTier.price,
         finalPrice, 
-        userId: user.id, 
-        agentCode
+        userId: user.id
       });
       
-      // 跳转到微信支付页面，不再传递推荐码
-      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}&agent=${agentCode}`);
+      // 跳转到微信支付页面
+      navigate(`/wechat-pay?tier=${tierId}&amount=${finalPrice}`);
       onOpenChange(false);
       
     } catch (error) {
@@ -155,14 +108,6 @@ export const MembershipPlans = ({
             选择适合您需求的会员方案，立即提升写作效率和AI生成能力。
           </SheetDescription>
         </SheetHeader>
-        
-        <div className="max-w-3xl mx-auto mb-6 space-y-4 bg-muted/20 p-4 rounded-lg">
-          <AgentSelector 
-            agentCode={agentCode}
-            setAgentCode={setAgentCode}
-            agents={agents}
-          />
-        </div>
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 p-4 pb-20">
           {MEMBERSHIP_TIERS.map(tier => (
