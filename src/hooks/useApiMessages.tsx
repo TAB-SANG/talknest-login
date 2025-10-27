@@ -178,7 +178,7 @@ export function useApiMessages() {
       
       // **修复：使用正确的Supabase项目引用**
       const projectRef = 'fsbrmyqvzfbndwtkiugd'; // 项目引用ID
-      const apiUrl = `https://api.novel-writer.top/functions/v1/writing-ai`;
+      const apiUrl = `https://${projectRef}.supabase.co/functions/v1/writing-ai`;
       
       console.log('调用API URL:', apiUrl);
       

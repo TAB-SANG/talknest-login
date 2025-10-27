@@ -30,7 +30,7 @@ export function useNetworkStatus() {
       const origin = window.location.origin;
       const testEndpoints = [
         `${origin}/robots.txt`,
-        'https://api.novel-writer.top'
+        'https://fsbrmyqvzfbndwtkiugd.supabase.co'
       ];
 
       for (const endpoint of testEndpoints) {

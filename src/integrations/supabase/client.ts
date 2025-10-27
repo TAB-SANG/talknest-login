@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-const SUPABASE_URL = "https://api.novel-writer.top";
+const SUPABASE_URL = "https://fsbrmyqvzfbndwtkiugd.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzYnJteXF2emZibmR3dGtpdWdkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NDMzMzcwOTQsImV4cCI6MjA1ODkxMzA5NH0.6Plqm2805vjfIUiO_8rUr2-6iVhDmksOvdHlsbOF1Mc";
 
 // Import the supabase client like this:
