@@ -137,7 +137,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/zhaiyao_ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/zhaiyao_ai`;
 
       // 创建请求头，参考其他成功的AI调用方式
       const headers = new Headers();
@@ -283,7 +283,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/writing-ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/writing-ai`;
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');
@@ -413,7 +413,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/tags-ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/tags-ai`;
 
       const headers = new Headers();
       headers.append('Content-Type', 'application/json');

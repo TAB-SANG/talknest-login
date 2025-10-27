@@ -28,7 +28,7 @@ export const NetworkStatus: React.FC = () => {
     const checkConnectionQuality = async () => {
       try {
         const startTime = Date.now();
-        const response = await fetch('https://fsbrmyqvzfbndwtkiugd.supabase.co/ping', { 
+        const response = await fetch('https://api.novel-writer.top/ping', { 
           method: 'GET',
           cache: 'no-store'
         });

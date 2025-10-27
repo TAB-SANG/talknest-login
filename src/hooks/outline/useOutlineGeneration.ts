@@ -85,7 +85,7 @@ export const useOutlineGeneration = () => {
     try {
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/dagang_ai`;
       
       // 构建上下文内容
       let contextContent = '';
@@ -246,7 +246,7 @@ export const useOutlineGeneration = () => {
     
     try {
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/dagang_ai`;
       
       let authToken = null;
       try {

@@ -191,7 +191,7 @@ export const AiWritingDialog: React.FC<AiWritingDialogProps> = ({
     try {
       // 使用固定的项目ID构建完整API URL
       const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/xiaoshuochuangzuo_ai`;
+      const apiUrl = `https://api.novel-writer.top/functions/v1/xiaoshuochuangzuo_ai`;
 
       // 构建上下文内容
       const contextContent = buildContextContent();
