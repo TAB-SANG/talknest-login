@@ -252,24 +252,22 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                     <ChevronDown className={cn("w-4 h-4 transition-transform", isContextOpen && "rotate-180")} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <ScrollArea className="max-h-[400px]">
-                      <div className="px-6 pb-4">
-                        <UniversalContextSelector
-                          availableTypes={availableContextTypes as any || []}
-                          selectedContexts={selectedContexts}
-                          onContextChange={setSelectedContexts}
-                          libraryType={libraryType}
-                          recommendedContexts={recommendedContexts as any}
-                        />
-                      </div>
-                    </ScrollArea>
+                    <div className="px-6 pb-4 max-h-[400px] overflow-y-auto">
+                      <UniversalContextSelector
+                        availableTypes={availableContextTypes as any || []}
+                        selectedContexts={selectedContexts}
+                        onContextChange={setSelectedContexts}
+                        libraryType={libraryType}
+                        recommendedContexts={recommendedContexts as any}
+                      />
+                    </div>
                   </CollapsibleContent>
                 </div>
               </Collapsible>
             )}
 
             {/* 对话历史区域 */}
-            {conversationHistory.length > 0 ? (
+            {conversationHistory.length > 0 && (
             <div className="flex-1 overflow-hidden">
               <ScrollArea className="h-full px-6 py-4">
                 <div className="space-y-6" ref={scrollRef}>
@@ -337,20 +335,6 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                   )}
                 </div>
               </ScrollArea>
-            </div>
-          ) : (
-            <div className="flex-1 flex items-center justify-center px-6">
-              <div className="text-center space-y-4 max-w-2xl">
-                <div className="p-4 bg-muted rounded-full w-fit mx-auto">
-                  <Bot className="w-12 h-12 text-muted-foreground" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-medium mb-2">开始与AI对话</h3>
-                  <p className="text-sm text-muted-foreground">
-                    输入您的需求，AI将为您生成内容。生成后可以继续对话进行调整。
-                  </p>
-                </div>
-              </div>
             </div>
             )}
 
