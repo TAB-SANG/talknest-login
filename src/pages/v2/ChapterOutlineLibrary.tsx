@@ -515,7 +515,7 @@ const ChapterOutlineLibrary = () => {
           onClose={closeGenerateDialog}
           isGenerating={isGenerating}
           libraryType="chapter"
-          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation', 'chapter-rules']}
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
           onGenerate={(prompt, contexts) => generateOutline(prompt, contexts, wordsPerChapter)}
           onContinueConversation={async (message, history) => {
             // 章纲库暂不支持继续对话

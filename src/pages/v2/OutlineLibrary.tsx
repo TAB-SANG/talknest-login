@@ -512,7 +512,7 @@ const OutlineLibrary = () => {
           onClose={closeGenerateDialog}
           isGenerating={isGenerating}
           libraryType="outline"
-          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation', 'outline-rules']}
+          availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
           onGenerate={generateOutline}
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
