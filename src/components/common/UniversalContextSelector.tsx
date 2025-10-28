@@ -548,64 +548,14 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
-          <TabsContent value="outline" className="space-y-2">
-            {getRecommendedSide('outline') && getRecommendedHint('outline') && (
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
-                <p className="text-sm text-primary flex items-center gap-2">
-                  <span>⭐</span>
-                  {getRecommendedHint('outline')}
-                </p>
-              </div>
-            )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left" className={cn(getRecommendedSide('outline') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  左侧文件（规则）
-                  {getRecommendedSide('outline') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-                <TabsTrigger value="right" className={cn(getRecommendedSide('outline') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  右侧文件（生成）
-                  {getRecommendedSide('outline') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('outline') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
-                  {outlineRules.map(file => (
-                    <Card key={file.id} className="mb-2">
-                      <CardContent className="p-3">
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id={`outline-rule-${file.id}`}
-                            checked={isSelected(file.id, 'outline-rules')}
-                            onCheckedChange={(checked) => handleItemToggle({
-                              id: file.id,
-                              type: 'outline-rules',
-                              name: file.name,
-                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
-                            }, checked as boolean)}
-                          />
-                          <div className="flex items-center space-x-2 flex-1">
-                            {getIcon('outline-rules')}
-                            <div>
-                              <div className="font-medium text-sm">{file.name}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {file.rules.length} 规则
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                  {outlineRules.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无大纲规则文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('outline') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+          <TabsContent value="outline" className="space-y-2 mt-6">
+            <ScrollArea className="h-[450px] border rounded-md p-3">
+              {outlineFiles.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8">
+                  暂无大纲文件
+                </div>
+              ) : (
+                <div className="space-y-2">
                   {outlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -633,77 +583,22 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                  {outlineFiles.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无大纲生成文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-            </Tabs>
+                </div>
+              )}
+            </ScrollArea>
           </TabsContent>
         )}
 
         {/* 细纲 */}
         {availableTypes.includes('detailed') && (
-          <TabsContent value="detailed" className="space-y-2">
-            {getRecommendedSide('detailed') && getRecommendedHint('detailed') && (
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
-                <p className="text-sm text-primary flex items-center gap-2">
-                  <span>⭐</span>
-                  {getRecommendedHint('detailed')}
-                </p>
-              </div>
-            )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left" className={cn(getRecommendedSide('detailed') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  左侧文件（规则）
-                  {getRecommendedSide('detailed') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-                <TabsTrigger value="right" className={cn(getRecommendedSide('detailed') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  右侧文件（生成）
-                  {getRecommendedSide('detailed') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('detailed') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
-                  {detailedRules.map(file => (
-                    <Card key={file.id} className="mb-2">
-                      <CardContent className="p-3">
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id={`detailed-rule-${file.id}`}
-                            checked={isSelected(file.id, 'detailed-rules')}
-                            onCheckedChange={(checked) => handleItemToggle({
-                              id: file.id,
-                              type: 'detailed-rules',
-                              name: file.name,
-                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
-                            }, checked as boolean)}
-                          />
-                          <div className="flex items-center space-x-2 flex-1">
-                            {getIcon('detailed-rules')}
-                            <div>
-                              <div className="font-medium text-sm">{file.name}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {file.rules.length} 规则
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                  {detailedRules.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无细纲规则文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('detailed') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+          <TabsContent value="detailed" className="space-y-2 mt-6">
+            <ScrollArea className="h-[450px] border rounded-md p-3">
+              {detailedOutlineFiles.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8">
+                  暂无细纲文件
+                </div>
+              ) : (
+                <div className="space-y-2">
                   {detailedOutlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -731,77 +626,22 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                  {detailedOutlineFiles.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无细纲生成文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-            </Tabs>
+                </div>
+              )}
+            </ScrollArea>
           </TabsContent>
         )}
 
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
-          <TabsContent value="chapter" className="space-y-2">
-            {getRecommendedSide('chapter') && getRecommendedHint('chapter') && (
-              <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
-                <p className="text-sm text-primary flex items-center gap-2">
-                  <span>⭐</span>
-                  {getRecommendedHint('chapter')}
-                </p>
-              </div>
-            )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
-                <TabsTrigger value="left" className={cn(getRecommendedSide('chapter') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  左侧文件（规则）
-                  {getRecommendedSide('chapter') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-                <TabsTrigger value="right" className={cn(getRecommendedSide('chapter') === 'right' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
-                  右侧文件（生成）
-                  {getRecommendedSide('chapter') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('chapter') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
-                  {chapterRules.map(file => (
-                    <Card key={file.id} className="mb-2">
-                      <CardContent className="p-3">
-                        <div className="flex items-center space-x-2">
-                          <Checkbox
-                            id={`chapter-rule-${file.id}`}
-                            checked={isSelected(file.id, 'chapter-rules')}
-                            onCheckedChange={(checked) => handleItemToggle({
-                              id: file.id,
-                              type: 'chapter-rules',
-                              name: file.name,
-                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
-                            }, checked as boolean)}
-                          />
-                          <div className="flex items-center space-x-2 flex-1">
-                            {getIcon('chapter-rules')}
-                            <div>
-                              <div className="font-medium text-sm">{file.name}</div>
-                              <div className="text-xs text-muted-foreground">
-                                {file.rules.length} 规则
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                  {chapterRules.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无章纲规则文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('chapter') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+          <TabsContent value="chapter" className="space-y-2 mt-6">
+            <ScrollArea className="h-[450px] border rounded-md p-3">
+              {chapterFiles.length === 0 ? (
+                <div className="text-center text-muted-foreground py-8">
+                  暂无章纲文件
+                </div>
+              ) : (
+                <div className="space-y-2">
                   {chapterFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -829,14 +669,9 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                  {chapterFiles.length === 0 && (
-                    <div className="text-center text-muted-foreground py-4">
-                      暂无章纲生成文件
-                    </div>
-                  )}
-                </ScrollArea>
-              </TabsContent>
-            </Tabs>
+                </div>
+              )}
+            </ScrollArea>
           </TabsContent>
         )}
 
@@ -862,8 +697,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('material') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="left" className={cn(getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   {materialOriginalFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -898,8 +733,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="right" className={cn(getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   {materialFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -960,8 +795,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('summary') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('summary') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="left" className={cn(getRecommendedSide('summary') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   {summaryOriginalNovels.map(novel => (
                     <Collapsible key={novel.id} open={expandedNovels.has(`summary-${novel.id}`)}>
                       <Card className="mb-2">
@@ -1026,8 +861,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="right" className={cn(getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   {summaryFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1088,15 +923,15 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('imitation') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   <div className="text-center text-muted-foreground py-4">
                     暂无原文件
                   </div>
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[300px]">
+              <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
+                <ScrollArea className="h-[450px]">
                   {imitationFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
