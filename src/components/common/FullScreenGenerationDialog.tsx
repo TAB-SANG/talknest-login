@@ -339,14 +339,14 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
             )}
 
             {/* 输入区域 */}
-            <div className="border-t px-6 py-3">
+            <div className="border-t px-6 py-4">
             {conversationHistory.length === 0 ? (
-              <div className="space-y-2">
+              <div className="space-y-3">
                 <Textarea
                   value={customPrompt}
                   onChange={(e) => setCustomPrompt(e.target.value)}
                   placeholder={config.promptPlaceholder}
-                  className="min-h-[60px] resize-none"
+                  className="min-h-[100px] resize-none"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                       handleStartGeneration();
@@ -379,7 +379,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                   value={currentInput}
                   onChange={(e) => setCurrentInput(e.target.value)}
                   placeholder="继续提出修改要求，例如：把第一章改成..."
-                  className="min-h-[50px] resize-none flex-1"
+                  className="min-h-[80px] resize-none flex-1"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
                       handleContinueConversation();
