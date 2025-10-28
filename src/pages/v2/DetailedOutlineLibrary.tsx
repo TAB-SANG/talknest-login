@@ -54,6 +54,8 @@ const DetailedOutlineLibrary = () => {
     conversationHistory,
     totalChapters,
     totalNovelWords,
+    currentBatch,
+    totalBatches,
     setTotalChapters,
     setTotalNovelWords,
     openGenerateDialog,
@@ -521,6 +523,8 @@ const DetailedOutlineLibrary = () => {
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveOutline}
+          currentBatch={currentBatch}
+          totalBatches={totalBatches}
           showConfigPanel={true}
           configPanel={
             <DetailedOutlineConfigPanel

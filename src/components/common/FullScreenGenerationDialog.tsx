@@ -47,6 +47,8 @@ interface FullScreenGenerationDialogProps {
   showConfigPanel?: boolean;
   configPanel?: React.ReactNode;
   recommendedContexts?: RecommendedContext[];
+  currentBatch?: number;
+  totalBatches?: number;
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -109,7 +111,9 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   onSaveContent,
   showConfigPanel = false,
   configPanel,
-  recommendedContexts
+  recommendedContexts,
+  currentBatch = 0,
+  totalBatches = 0,
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -312,7 +316,14 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                     <div className="bg-muted rounded-lg p-4">
                       <div className="flex items-center gap-2">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm">正在生成中...</span>
+                        <span className="text-sm">
+                          正在生成中...
+                          {totalBatches > 0 && (
+                            <span className="ml-2 text-primary font-medium">
+                              ({currentBatch}/{totalBatches})
+                            </span>
+                          )}
+                        </span>
                       </div>
                     </div>
                   </div>

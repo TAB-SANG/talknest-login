@@ -30,6 +30,11 @@ export const useDetailedOutlineGeneration = () => {
   // 固定的细纲生成策略
   const OUTLINE_TOTAL_WORDS = 20000; // 细纲固定2万字
   const WORDS_PER_SEGMENT = 2000; // 固定每段2000字
+  
+  // 分批生成状态
+  const [currentBatch, setCurrentBatch] = useState(0);
+  const [totalBatches, setTotalBatches] = useState(0);
+  const [accumulatedContent, setAccumulatedContent] = useState('');
 
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
@@ -47,6 +52,7 @@ export const useDetailedOutlineGeneration = () => {
 
   const startGeneration = async (customPrompt: string, contexts: ContextItem[]) => {
     setIsGenerating(true);
+    setAccumulatedContent('');
     
     try {
       // 从contexts中提取大纲内容
@@ -70,12 +76,12 @@ export const useDetailedOutlineGeneration = () => {
       };
       setConversationHistory(prev => [...prev, userMessage]);
 
-      // 构建完整的提示内容
-      let fullPrompt = customPrompt;
-      if (outlineContent) {
-        fullPrompt += `\n\n## 大纲内容\n${outlineContent}`;
-      }
-      fullPrompt += `\n\n## 生成要求\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n细纲总字数: ${OUTLINE_TOTAL_WORDS}\n每段字数: ${WORDS_PER_SEGMENT}`;
+      // 计算总批次数
+      const batches = Math.ceil(OUTLINE_TOTAL_WORDS / WORDS_PER_SEGMENT);
+      setTotalBatches(batches);
+      setCurrentBatch(0);
+
+      console.log(`开始分批生成细纲，共${batches}批，每批${WORDS_PER_SEGMENT}字`);
 
       // 构建上下文数组
       const contextsArray = [];
@@ -86,57 +92,116 @@ export const useDetailedOutlineGeneration = () => {
         });
       }
 
-      console.log('开始调用细纲生成API...', { 
-        promptLength: fullPrompt.length,
-        contextsCount: contextsArray.length,
+      // 开始分批生成
+      await generateBatch(1, batches, customPrompt, outlineContent, contextsArray, '');
+    } catch (error: any) {
+      console.error('生成细纲失败:', error);
+      const errorMessage = error?.message || error?.toString() || '未知错误';
+      toast.error(`生成细纲失败: ${errorMessage}`);
+      setIsGenerating(false);
+    }
+  };
+
+  /**
+   * 分批生成函数
+   */
+  const generateBatch = async (
+    batchNum: number,
+    totalBatches: number,
+    originalPrompt: string,
+    outlineContent: string,
+    contextsArray: any[],
+    previousContent: string
+  ) => {
+    try {
+      setCurrentBatch(batchNum);
+      
+      // 构建当前批次的提示
+      let batchPrompt = originalPrompt;
+      
+      if (batchNum === 1) {
+        // 第一批：包含完整的需求和大纲
+        if (outlineContent) {
+          batchPrompt += `\n\n## 大纲内容\n${outlineContent}`;
+        }
+        batchPrompt += `\n\n## 生成要求\n这是细纲的第${batchNum}部分（共${totalBatches}部分）\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n当前段落字数: ${WORDS_PER_SEGMENT}字\n\n请开始生成细纲的第一部分内容。`;
+      } else {
+        // 后续批次：提供已生成的内容和继续指令
+        batchPrompt = `继续生成细纲的第${batchNum}部分（共${totalBatches}部分）。\n\n已生成的内容：\n${previousContent.slice(-1000)}\n\n请继续生成后续${WORDS_PER_SEGMENT}字的细纲内容，保持风格和逻辑的连贯性。`;
+      }
+
+      console.log(`生成第${batchNum}/${totalBatches}批...`, { 
+        promptLength: batchPrompt.length,
         userId: user?.id 
       });
 
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
-          prompt: fullPrompt,
-          contexts: contextsArray,
+          prompt: batchPrompt,
+          contexts: batchNum === 1 ? contextsArray : [],
           userId: user?.id,
+          batchInfo: {
+            current: batchNum,
+            total: totalBatches,
+            targetWords: WORDS_PER_SEGMENT,
+            chapterRange: `批次${batchNum}/${totalBatches}`
+          }
         }
       });
 
-      console.log('API响应:', { data, error });
+      console.log(`第${batchNum}批API响应:`, { data, error });
 
       if (error) {
         console.error('API错误详情:', error);
-        toast.error(`生成失败: ${error.message || '未知错误'}`);
+        toast.error(`第${batchNum}批生成失败: ${error.message || '未知错误'}`);
         throw error;
       }
 
-      if (!data) {
+      if (!data || !data.content) {
         console.error('API返回数据为空');
-        toast.error('生成失败: API返回数据为空');
-        return;
+        toast.error(`第${batchNum}批生成失败: API返回数据为空`);
+        throw new Error('API返回数据为空');
       }
 
-      const outline = data.content || '';
-      console.log('生成的细纲长度:', outline.length);
+      const batchContent = data.content || '';
+      const newAccumulatedContent = previousContent + '\n\n' + batchContent;
       
-      if (outline) {
+      setAccumulatedContent(newAccumulatedContent);
+      setGeneratedOutline(newAccumulatedContent);
+      
+      console.log(`第${batchNum}批生成完成，字数: ${batchContent.length}`);
+      toast.success(`第${batchNum}/${totalBatches}批生成完成`);
+
+      // 如果还有下一批，继续生成
+      if (batchNum < totalBatches) {
+        // 等待一小段时间，避免API限流
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        await generateBatch(
+          batchNum + 1,
+          totalBatches,
+          originalPrompt,
+          outlineContent,
+          contextsArray,
+          newAccumulatedContent
+        );
+      } else {
+        // 所有批次完成
         const assistantMessage: Message = {
           id: Date.now().toString(),
           role: 'assistant',
-          content: outline,
+          content: newAccumulatedContent,
           timestamp: new Date()
         };
         setConversationHistory(prev => [...prev, assistantMessage]);
-        setGeneratedOutline(outline);
-        toast.success('细纲生成成功');
-      } else {
-        console.warn('生成的细纲内容为空');
-        toast.warning('生成的细纲内容为空');
+        toast.success('细纲生成完成！');
+        setIsGenerating(false);
       }
     } catch (error: any) {
-      console.error('生成细纲失败:', error);
+      console.error(`第${batchNum}批生成失败:`, error);
       const errorMessage = error?.message || error?.toString() || '未知错误';
-      toast.error(`生成细纲失败: ${errorMessage}`);
-    } finally {
+      toast.error(`第${batchNum}批生成失败: ${errorMessage}`);
       setIsGenerating(false);
+      throw error;
     }
   };
 
@@ -204,6 +269,8 @@ export const useDetailedOutlineGeneration = () => {
     conversationHistory,
     totalChapters,
     totalNovelWords,
+    currentBatch,
+    totalBatches,
     setTotalChapters,
     setTotalNovelWords,
     openGenerateDialog,
