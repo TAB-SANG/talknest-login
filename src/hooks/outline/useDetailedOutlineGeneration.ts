@@ -86,6 +86,12 @@ export const useDetailedOutlineGeneration = () => {
         });
       }
 
+      console.log('开始调用细纲生成API...', { 
+        promptLength: fullPrompt.length,
+        contextsCount: contextsArray.length,
+        userId: user?.id 
+      });
+
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           prompt: fullPrompt,
@@ -94,9 +100,22 @@ export const useDetailedOutlineGeneration = () => {
         }
       });
 
-      if (error) throw error;
+      console.log('API响应:', { data, error });
+
+      if (error) {
+        console.error('API错误详情:', error);
+        toast.error(`生成失败: ${error.message || '未知错误'}`);
+        throw error;
+      }
+
+      if (!data) {
+        console.error('API返回数据为空');
+        toast.error('生成失败: API返回数据为空');
+        return;
+      }
 
       const outline = data.content || '';
+      console.log('生成的细纲长度:', outline.length);
       
       if (outline) {
         const assistantMessage: Message = {
@@ -108,10 +127,14 @@ export const useDetailedOutlineGeneration = () => {
         setConversationHistory(prev => [...prev, assistantMessage]);
         setGeneratedOutline(outline);
         toast.success('细纲生成成功');
+      } else {
+        console.warn('生成的细纲内容为空');
+        toast.warning('生成的细纲内容为空');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('生成细纲失败:', error);
-      toast.error('生成细纲失败');
+      const errorMessage = error?.message || error?.toString() || '未知错误';
+      toast.error(`生成细纲失败: ${errorMessage}`);
     } finally {
       setIsGenerating(false);
     }
@@ -121,6 +144,8 @@ export const useDetailedOutlineGeneration = () => {
     setIsGenerating(true);
 
     try {
+      console.log('继续对话...', { messageLength: message.length, historyCount: history.length });
+
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           prompt: message,
@@ -132,9 +157,22 @@ export const useDetailedOutlineGeneration = () => {
         }
       });
 
-      if (error) throw error;
+      console.log('对话API响应:', { data, error });
+
+      if (error) {
+        console.error('对话API错误:', error);
+        toast.error(`回复失败: ${error.message || '未知错误'}`);
+        throw error;
+      }
+
+      if (!data) {
+        console.error('对话API返回数据为空');
+        toast.error('回复失败: API返回数据为空');
+        return;
+      }
 
       const content = data.content || '';
+      console.log('回复内容长度:', content.length);
       
       if (content) {
         const assistantMessage: Message = {
@@ -146,10 +184,14 @@ export const useDetailedOutlineGeneration = () => {
         setConversationHistory(prev => [...prev, assistantMessage]);
         setGeneratedOutline(content);
         toast.success('回复生成成功');
+      } else {
+        console.warn('回复内容为空');
+        toast.warning('回复内容为空');
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('继续对话失败:', error);
-      toast.error('继续对话失败');
+      const errorMessage = error?.message || error?.toString() || '未知错误';
+      toast.error(`继续对话失败: ${errorMessage}`);
     } finally {
       setIsGenerating(false);
     }
