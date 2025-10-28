@@ -454,26 +454,6 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
           ))}
         </TabsList>
 
-        {/* 大纲规则 */}
-        {availableTypes.includes('outline-rules') && (
-          <TabsContent value="outline-rules" className="space-y-2">
-            {renderRuleFiles(outlineRules, 'outline-rules')}
-          </TabsContent>
-        )}
-
-        {/* 细纲规则 */}
-        {availableTypes.includes('detailed-rules') && (
-          <TabsContent value="detailed-rules" className="space-y-2">
-            {renderRuleFiles(detailedRules, 'detailed-rules')}
-          </TabsContent>
-        )}
-
-        {/* 章纲规则 */}
-        {availableTypes.includes('chapter-rules') && (
-          <TabsContent value="chapter-rules" className="space-y-2">
-            {renderRuleFiles(chapterRules, 'chapter-rules')}
-          </TabsContent>
-        )}
 
         {/* 小说 */}
         {availableTypes.includes('novel') && (
@@ -548,14 +528,50 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
-          <TabsContent value="outline" className="space-y-2 mt-6">
-            <ScrollArea className="h-[450px] border rounded-md p-3">
-              {outlineFiles.length === 0 ? (
-                <div className="text-center text-muted-foreground py-8">
-                  暂无大纲文件
-                </div>
-              ) : (
-                <div className="space-y-2">
+          <TabsContent value="outline" className="space-y-2">
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
+                  {outlineRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`outline-rule-${file.id}`}
+                            checked={isSelected(file.id, 'outline-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'outline-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('outline-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {outlineRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无大纲规则文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
                   {outlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -575,7 +591,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                             <div>
                               <div className="font-medium text-sm">{file.name}</div>
                               <div className="text-xs text-muted-foreground">
-                                {file.rules?.length || 0} 规则
+                                大纲内容
                               </div>
                             </div>
                           </div>
@@ -583,22 +599,63 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                </div>
-              )}
-            </ScrollArea>
+                  {outlineFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无大纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 细纲 */}
         {availableTypes.includes('detailed') && (
-          <TabsContent value="detailed" className="space-y-2 mt-6">
-            <ScrollArea className="h-[450px] border rounded-md p-3">
-              {detailedOutlineFiles.length === 0 ? (
-                <div className="text-center text-muted-foreground py-8">
-                  暂无细纲文件
-                </div>
-              ) : (
-                <div className="space-y-2">
+          <TabsContent value="detailed" className="space-y-2">
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
+                  {detailedRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`detailed-rule-${file.id}`}
+                            checked={isSelected(file.id, 'detailed-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'detailed-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('detailed-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {detailedRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无细纲规则文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
                   {detailedOutlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -626,22 +683,63 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                </div>
-              )}
-            </ScrollArea>
+                  {detailedOutlineFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无细纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
-          <TabsContent value="chapter" className="space-y-2 mt-6">
-            <ScrollArea className="h-[450px] border rounded-md p-3">
-              {chapterFiles.length === 0 ? (
-                <div className="text-center text-muted-foreground py-8">
-                  暂无章纲文件
-                </div>
-              ) : (
-                <div className="space-y-2">
+          <TabsContent value="chapter" className="space-y-2">
+            <Tabs defaultValue="left" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
+                <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
+                <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
+              </TabsList>
+              <TabsContent value="left" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
+                  {chapterRules.map(file => (
+                    <Card key={file.id} className="mb-2">
+                      <CardContent className="p-3">
+                        <div className="flex items-center space-x-2">
+                          <Checkbox
+                            id={`chapter-rule-${file.id}`}
+                            checked={isSelected(file.id, 'chapter-rules')}
+                            onCheckedChange={(checked) => handleItemToggle({
+                              id: file.id,
+                              type: 'chapter-rules',
+                              name: file.name,
+                              content: file.rules.map(r => `${r.name}: ${r.content}`).join('\n\n')
+                            }, checked as boolean)}
+                          />
+                          <div className="flex items-center space-x-2 flex-1">
+                            {getIcon('chapter-rules')}
+                            <div>
+                              <div className="font-medium text-sm">{file.name}</div>
+                              <div className="text-xs text-muted-foreground">
+                                {file.rules.length} 规则
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                  {chapterRules.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无章纲规则文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+              <TabsContent value="right" className="mt-4">
+                <ScrollArea className="h-[450px] border rounded-md p-3">
                   {chapterFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -669,9 +767,14 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                       </CardContent>
                     </Card>
                   ))}
-                </div>
-              )}
-            </ScrollArea>
+                  {chapterFiles.length === 0 && (
+                    <div className="text-center text-muted-foreground py-4">
+                      暂无章纲生成文件
+                    </div>
+                  )}
+                </ScrollArea>
+              </TabsContent>
+            </Tabs>
           </TabsContent>
         )}
 
