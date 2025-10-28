@@ -252,15 +252,17 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                     <ChevronDown className={cn("w-4 h-4 transition-transform", isContextOpen && "rotate-180")} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="px-6 pb-4">
-                      <UniversalContextSelector
-                        availableTypes={availableContextTypes as any || []}
-                        selectedContexts={selectedContexts}
-                        onContextChange={setSelectedContexts}
-                        libraryType={libraryType}
-                        recommendedContexts={recommendedContexts as any}
-                      />
-                    </div>
+                    <ScrollArea className="max-h-[400px]">
+                      <div className="px-6 pb-4">
+                        <UniversalContextSelector
+                          availableTypes={availableContextTypes as any || []}
+                          selectedContexts={selectedContexts}
+                          onContextChange={setSelectedContexts}
+                          libraryType={libraryType}
+                          recommendedContexts={recommendedContexts as any}
+                        />
+                      </div>
+                    </ScrollArea>
                   </CollapsibleContent>
                 </div>
               </Collapsible>
