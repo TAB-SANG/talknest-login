@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 
 export interface Message {
   id: string;
@@ -18,6 +19,7 @@ interface ContextItem {
 }
 
 export const useDetailedOutlineGeneration = () => {
+  const { user } = useAuth();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
@@ -68,14 +70,27 @@ export const useDetailedOutlineGeneration = () => {
       };
       setConversationHistory(prev => [...prev, userMessage]);
 
+      // 构建完整的提示内容
+      let fullPrompt = customPrompt;
+      if (outlineContent) {
+        fullPrompt += `\n\n## 大纲内容\n${outlineContent}`;
+      }
+      fullPrompt += `\n\n## 生成要求\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n细纲总字数: ${OUTLINE_TOTAL_WORDS}\n每段字数: ${WORDS_PER_SEGMENT}`;
+
+      // 构建上下文数组
+      const contextsArray = [];
+      if (contextContent) {
+        contextsArray.push({
+          type: 'additional_context',
+          content: contextContent
+        });
+      }
+
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
-          customPrompt,
-          outlineContent,
-          totalChapters,
-          totalNovelWords, // 期望小说总字数
-          outlineTotalWords: OUTLINE_TOTAL_WORDS, // 细纲总字数（固定2万）
-          additionalContext: contextContent,
+          prompt: fullPrompt,
+          contexts: contextsArray,
+          userId: user?.id,
         }
       });
 
@@ -109,10 +124,11 @@ export const useDetailedOutlineGeneration = () => {
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           prompt: message,
-          conversationHistory: history.map(msg => ({
-            role: msg.role,
+          contexts: history.map(msg => ({
+            type: msg.role,
             content: msg.content
           })),
+          userId: user?.id,
         }
       });
 
