@@ -131,7 +131,11 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   // 自动滚动到底部
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      const scrollElement = scrollRef.current;
+      // 使用 setTimeout 确保 DOM 更新完成后再滚动
+      setTimeout(() => {
+        scrollElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, 100);
     }
   }, [conversationHistory, isGenerating]);
 
@@ -264,72 +268,74 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
 
             {/* 对话历史区域 */}
             {conversationHistory.length > 0 ? (
-            <ScrollArea className="flex-1 px-6 py-4" ref={scrollRef}>
-              <div className="space-y-6">
-                {conversationHistory.map((message) => (
-                  <div
-                    key={message.id}
-                    className={cn(
-                      "flex gap-3",
-                      message.role === 'user' ? 'justify-end' : 'justify-start'
-                    )}
-                  >
-                    {message.role === 'assistant' && (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Bot className="w-5 h-5 text-primary" />
-                      </div>
-                    )}
+            <div className="flex-1 overflow-hidden">
+              <ScrollArea className="h-full px-6 py-4">
+                <div className="space-y-6" ref={scrollRef}>
+                  {conversationHistory.map((message) => (
                     <div
+                      key={message.id}
                       className={cn(
-                        "max-w-[80%] rounded-lg p-4",
-                        message.role === 'user'
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted'
+                        "flex gap-3",
+                        message.role === 'user' ? 'justify-end' : 'justify-start'
                       )}
                     >
-                      <div className="whitespace-pre-wrap break-words">{message.content}</div>
                       {message.role === 'assistant' && (
-                        <div className="mt-3 pt-3 border-t border-border/50">
-                          <Button
-                            size="sm"
-                            onClick={() => handleOpenSaveDialog(message.content)}
-                            className="gap-2"
-                          >
-                            <Save className="w-4 h-4" />
-                            {config.saveButtonText}
-                          </Button>
+                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <Bot className="w-5 h-5 text-primary" />
+                        </div>
+                      )}
+                      <div
+                        className={cn(
+                          "max-w-[80%] rounded-lg p-4",
+                          message.role === 'user'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-muted'
+                        )}
+                      >
+                        <div className="whitespace-pre-wrap break-words">{message.content}</div>
+                        {message.role === 'assistant' && (
+                          <div className="mt-3 pt-3 border-t border-border/50">
+                            <Button
+                              size="sm"
+                              onClick={() => handleOpenSaveDialog(message.content)}
+                              className="gap-2"
+                            >
+                              <Save className="w-4 h-4" />
+                              {config.saveButtonText}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                      {message.role === 'user' && (
+                        <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
+                          <User className="w-5 h-5 text-primary-foreground" />
                         </div>
                       )}
                     </div>
-                    {message.role === 'user' && (
-                      <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-primary-foreground" />
+                  ))}
+                  {isGenerating && (
+                    <div className="flex gap-3">
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <Bot className="w-5 h-5 text-primary" />
                       </div>
-                    )}
-                  </div>
-                ))}
-                {isGenerating && (
-                  <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Bot className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="bg-muted rounded-lg p-4">
-                      <div className="flex items-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm">
-                          正在生成中...
-                          {totalBatches > 0 && (
-                            <span className="ml-2 text-primary font-medium">
-                              ({currentBatch}/{totalBatches})
-                            </span>
-                          )}
-                        </span>
+                      <div className="bg-muted rounded-lg p-4">
+                        <div className="flex items-center gap-2">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          <span className="text-sm">
+                            正在生成中...
+                            {totalBatches > 0 && (
+                              <span className="ml-2 text-primary font-medium">
+                                ({currentBatch}/{totalBatches})
+                              </span>
+                            )}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
+                  )}
+                </div>
+              </ScrollArea>
+            </div>
           ) : (
             <div className="flex-1 flex items-center justify-center px-6">
               <div className="text-center space-y-4 max-w-2xl">
