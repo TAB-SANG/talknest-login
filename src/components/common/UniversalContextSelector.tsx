@@ -37,7 +37,7 @@ interface ContextItem {
 
 export type ContextType = 'outline-rules' | 'detailed-rules' | 'chapter-rules' | 'novel' | 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
 
-// 固定的标签页顺序
+// 固定的标签页顺序（不包含规则类型，规则在各自类型内部访问）
 const FIXED_TAB_ORDER: ContextType[] = [
   'novel',      // 小说
   'outline',    // 大纲
@@ -132,10 +132,10 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
       }
     }
 
-    // 加载大纲文件
+    // 加载大纲文件（生成的大纲文本文件）
     if (availableTypes.includes('outline')) {
       try {
-        const files = OutlineFileService.getAllFiles();
+        const files = OutlineFileService.getAllOutlineTextFiles();
         setOutlineFiles(files);
       } catch (error) {
         console.error('加载大纲文件失败:', error);
@@ -362,7 +362,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   };
 
   const renderRuleFiles = (ruleFiles: SimpleRuleFile[], type: string) => (
-    <ScrollArea className="h-[200px]">
+    <ScrollArea className="h-[300px]">
       {ruleFiles.map(file => (
         <Card key={file.id} className="mb-2">
           <CardContent className="p-3">
@@ -399,7 +399,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   );
 
   const renderFileList = (files: OutlineFile[], type: string, emptyText: string) => (
-    <ScrollArea className="h-[200px]">
+    <ScrollArea className="h-[300px]">
       {files.map(file => (
         <Card key={file.id} className="mb-2">
           <CardContent className="p-3">
@@ -437,14 +437,6 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium">选择上下文内容</Label>
-        {selectedContexts.length > 0 && (
-          <Badge variant="secondary">
-            已选择 {selectedContexts.length} 项
-          </Badge>
-        )}
-      </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="flex w-full justify-start">
@@ -486,7 +478,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 小说 */}
         {availableTypes.includes('novel') && (
           <TabsContent value="novel" className="space-y-2">
-            <ScrollArea className="h-[300px]">
+            <ScrollArea className="h-[400px]">
               {novels.map(novel => (
                 <Collapsible key={novel.id} open={expandedNovels.has(novel.id)}>
                   <Card className="mb-2">
@@ -577,7 +569,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('outline') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {outlineRules.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -613,7 +605,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('outline') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {outlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -675,7 +667,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('detailed') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {detailedRules.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -711,7 +703,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('detailed') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {detailedOutlineFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -773,7 +765,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('chapter') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {chapterRules.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -809,7 +801,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('chapter') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {chapterFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -871,7 +863,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {materialOriginalFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -907,7 +899,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {materialFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1035,7 +1027,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {summaryFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1097,14 +1089,14 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </TabsTrigger>
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   <div className="text-center text-muted-foreground py-4">
                     暂无原文件
                   </div>
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
-                <ScrollArea className="h-[200px]">
+                <ScrollArea className="h-[300px]">
                   {imitationFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">

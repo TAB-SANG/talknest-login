@@ -5,6 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Badge } from '@/components/ui/badge';
 import { X, Minimize2, Maximize2, Send, Loader2, Save, User, Bot } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import UniversalContextSelector from './UniversalContextSelector';
@@ -248,11 +249,20 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
               <Collapsible open={isContextOpen} onOpenChange={setIsContextOpen}>
                 <div className="border-b">
                   <CollapsibleTrigger className="w-full px-6 py-3 flex items-center justify-between hover:bg-muted/50 transition-colors">
-                    <span className="font-medium">选择上下文</span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-semibold text-base">{config.title}</span>
+                      <span className="text-muted-foreground">-</span>
+                      <span className="font-medium text-sm">选择上下文内容</span>
+                      {selectedContexts.length > 0 && (
+                        <Badge variant="secondary" className="ml-2">
+                          已选择 {selectedContexts.length} 项
+                        </Badge>
+                      )}
+                    </div>
                     <ChevronDown className={cn("w-4 h-4 transition-transform", isContextOpen && "rotate-180")} />
                   </CollapsibleTrigger>
                   <CollapsibleContent>
-                    <div className="px-6 pb-4 max-h-[400px] overflow-y-auto">
+                    <div className="px-6 pb-4 max-h-[calc(100vh-400px)] overflow-y-auto">
                       <UniversalContextSelector
                         availableTypes={availableContextTypes as any || []}
                         selectedContexts={selectedContexts}
