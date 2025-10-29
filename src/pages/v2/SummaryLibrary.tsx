@@ -317,18 +317,18 @@ const SummaryLibrary = () => {
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-indigo-500 to-purple-500 rounded-lg text-white">
-              <BookmarkMinus className="w-6 h-6" />
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-indigo-500 to-violet-600 rounded-xl text-white shadow-lg">
+              <BookmarkMinus className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">摘要库</h1>
-              <p className="text-muted-foreground">管理摘要文件，AI生成摘要，存储摘要内容</p>
+              <h1 className="text-title-1 text-foreground">摘要库</h1>
+              <p className="text-body text-muted-foreground mt-1">管理摘要文件，AI生成摘要，存储摘要内容</p>
             </div>
           </div>
           {user && (
-            <div className="text-sm text-muted-foreground">
-              用户: {user.email}
+            <div className="text-caption text-muted-foreground font-medium">
+              {user.email}
             </div>
           )}
         </div>
@@ -380,10 +380,10 @@ const SummaryLibrary = () => {
             <div className={`${showSummariesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      原文件（摘要）
+                      <span>原文件（摘要）</span>
                     </div>
                     <Button 
                       size="sm" 

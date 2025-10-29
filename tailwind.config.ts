@@ -26,6 +26,19 @@ export default {
 			spacing: {
 				'18': '4.5rem',
 			},
+			fontSize: {
+				'title-1': ['28px', { lineHeight: '1.3', letterSpacing: '-0.02em', fontWeight: '700' }],
+				'title-2': ['22px', { lineHeight: '1.35', letterSpacing: '-0.01em', fontWeight: '600' }],
+				'title-3': ['18px', { lineHeight: '1.4', letterSpacing: '-0.005em', fontWeight: '600' }],
+				'body': ['14px', { lineHeight: '1.6', fontWeight: '400' }],
+				'caption': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
+			},
+			fontWeight: {
+				'medium': '500',
+				'semibold': '600',
+				'bold': '700',
+				'extrabold': '800',
+			},
 			borderRadius: {
 				lg: 'var(--radius)',
 				md: 'calc(var(--radius) - 2px)',

@@ -316,18 +316,18 @@ const ImitationLibrary = () => {
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-lg text-white">
-              <Copy className="w-6 h-6" />
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-teal-500 to-cyan-600 rounded-xl text-white shadow-lg">
+              <Copy className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">仿写库</h1>
-              <p className="text-muted-foreground">管理仿写文件，AI生成仿写，存储仿写内容</p>
+              <h1 className="text-title-1 text-foreground">仿写库</h1>
+              <p className="text-body text-muted-foreground mt-1">管理仿写文件，AI生成仿写，存储仿写内容</p>
             </div>
           </div>
           {user && (
-            <div className="text-sm text-muted-foreground">
-              用户: {user.email}
+            <div className="text-caption text-muted-foreground font-medium">
+              {user.email}
             </div>
           )}
         </div>
@@ -379,10 +379,10 @@ const ImitationLibrary = () => {
             <div className={`${showImitationsPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      原文件（小说）
+                      <span>原文件（小说）</span>
                     </div>
                     <Button 
                       size="sm" 

@@ -2,7 +2,7 @@ import React from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { MessageSquare, Calendar } from 'lucide-react';
+import { MessageSquare, Calendar, Bell } from 'lucide-react';
 
 const Announcements = () => {
   return (
@@ -10,11 +10,16 @@ const Announcements = () => {
       <div className="space-y-6 pb-20">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">公告栏</h1>
-            <p className="text-muted-foreground">
-              查看最新的系统公告和更新信息
-            </p>
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl text-white shadow-lg">
+              <Bell className="w-7 h-7" />
+            </div>
+            <div>
+              <h1 className="text-title-1 text-foreground">公告栏</h1>
+              <p className="text-body text-muted-foreground mt-1">
+                查看最新的系统公告和更新信息
+              </p>
+            </div>
           </div>
         </div>
 

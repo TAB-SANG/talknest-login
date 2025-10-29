@@ -266,18 +266,18 @@ const ChapterOutlineLibrary = () => {
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-orange-500 to-yellow-500 rounded-lg text-white">
-              <Calendar className="w-6 h-6" />
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl text-white shadow-lg">
+              <Calendar className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">章纲库</h1>
-              <p className="text-muted-foreground">管理章纲规则，AI生成章纲，存储章纲文件</p>
+              <h1 className="text-title-1 text-foreground">章纲库</h1>
+              <p className="text-body text-muted-foreground mt-1">管理章纲规则，AI生成章纲，存储章纲文件</p>
             </div>
           </div>
           {user && (
-            <div className="text-sm text-muted-foreground">
-              用户: {user.email}
+            <div className="text-caption text-muted-foreground font-medium">
+              {user.email}
             </div>
           )}
         </div>
@@ -329,10 +329,10 @@ const ChapterOutlineLibrary = () => {
             <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Settings className="w-5 h-5 text-primary" />
-                      章纲规则
+                      <span>章纲规则</span>
                     </div>
                     <div className="flex gap-2">
                       {user && rules.length > 0 && (
@@ -400,10 +400,10 @@ const ChapterOutlineLibrary = () => {
             <div className={`${showRulesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      章纲文件库
+                      <span>章纲文件库</span>
                     </div>
                     <Button
                       size="sm"

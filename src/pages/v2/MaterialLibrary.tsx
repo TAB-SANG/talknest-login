@@ -289,17 +289,17 @@ const MaterialLibrary = () => {
       <div className="space-y-6">
         {/* 页面标题 */}
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg text-white">
-              <Package className="w-6 h-6" />
+          <div className="flex items-center gap-4">
+            <div className="p-3 bg-gradient-to-br from-rose-500 to-pink-600 rounded-xl text-white shadow-lg">
+              <Package className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-2xl font-bold">素材库</h1>
-              <p className="text-muted-foreground">管理写作素材文件，AI生成素材，存储素材内容</p>
+              <h1 className="text-title-1 text-foreground">素材库</h1>
+              <p className="text-body text-muted-foreground mt-1">管理写作素材文件，AI生成素材，存储素材内容</p>
             </div>
           </div>
-          {user && <div className="text-sm text-muted-foreground">
-              用户: {user.email}
+          {user && <div className="text-caption text-muted-foreground font-medium">
+              {user.email}
             </div>}
         </div>
 
@@ -329,10 +329,10 @@ const MaterialLibrary = () => {
           {showOriginalPanel && <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      原文件（素材）
+                      <span>原文件（素材）</span>
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" onClick={() => setImportDialogOpen(true)} className="gap-1">
@@ -409,10 +409,10 @@ const MaterialLibrary = () => {
           {showFilesPanel && <div className={`${showOriginalPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-lg flex items-center justify-between">
+                  <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Package className="w-5 h-5 text-primary" />
-                      素材文件库
+                      <span>素材文件库</span>
                     </div>
                     <Button
                       size="sm"
