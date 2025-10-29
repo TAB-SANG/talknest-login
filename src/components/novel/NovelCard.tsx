@@ -94,26 +94,27 @@ const NovelCard = ({
     }
   }, [novel.id]);
   return <div className={cn(
-      "bg-card rounded-lg border border-border/50 hover:border-primary/30 hover:shadow-lg transition-all duration-300 overflow-hidden group backdrop-blur-sm",
-      selectionMode && selected && "ring-2 ring-primary shadow-lg"
+      "bg-card rounded-xl border border-border/40 hover:border-primary/40 transition-all duration-300 ease-out overflow-hidden group",
+      "shadow-card hover:shadow-card-hover will-change-transform transform hover:-translate-y-1",
+      selectionMode && selected && "ring-2 ring-primary shadow-purple-glow scale-[0.98]"
     )}>
       {/* 封面区域 - 可点击进入小说 */}
       <div 
-        className="relative aspect-[2/2.4] bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 cursor-pointer overflow-hidden" 
+        className="relative aspect-[2/2.4] bg-gradient-to-br from-primary-400 via-primary-600 to-primary-800 cursor-pointer overflow-hidden" 
         onClick={handleClick}
       >
-        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-blue-500 via-purple-500 to-pink-500 relative overflow-hidden">
+        {coverImage ? <img src={coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out" /> : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-400 via-primary-600 to-primary-800 relative overflow-hidden">
             {/* 背景装饰 */}
-            <div className="absolute inset-0 bg-gradient-to-tr from-purple-600/30 via-transparent to-pink-600/30 animate-pulse"></div>
-            <div className="absolute top-4 right-4 w-20 h-20 bg-white/10 rounded-full blur-2xl"></div>
-            <div className="absolute bottom-6 left-6 w-12 h-12 bg-yellow-300/20 rounded-full blur-lg"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
+            <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/20 via-transparent to-primary-700/20"></div>
+            <div className="absolute top-4 right-4 w-20 h-20 bg-white/5 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-6 left-6 w-16 h-16 bg-primary-300/10 rounded-full blur-2xl"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
             
-            <div className="text-white text-center relative z-10 px-3">
-              <p className="font-bold text-sm tracking-wide drop-shadow-2xl leading-snug line-clamp-3 mb-1.5">
+            <div className="text-white text-center relative z-10 px-4">
+              <p className="font-bold text-[15px] tracking-wide drop-shadow-2xl leading-snug line-clamp-3 mb-2">
                 {novel.title}
               </p>
-              <div className="w-10 h-0.5 bg-gradient-to-r from-transparent via-white/90 to-transparent mx-auto"></div>
+              <div className="w-12 h-0.5 bg-gradient-to-r from-transparent via-white to-transparent mx-auto opacity-90"></div>
             </div>
           </div>}
         
@@ -190,9 +191,9 @@ const NovelCard = ({
       </div>
 
       {/* 底部信息 - 不可点击 */}
-      <div className="p-1.5 bg-card/50 backdrop-blur-sm border-t border-border/50">
-        <div className="flex items-start gap-1.5">
-          <h3 className="font-semibold text-sm text-foreground truncate tracking-tight leading-tight hover:text-primary transition-colors duration-200 flex-1">
+      <div className="p-3 bg-card/80 backdrop-blur-md border-t border-border/30">
+        <div className="flex items-start gap-2">
+          <h3 className="font-semibold text-[15px] text-foreground truncate tracking-tight leading-tight hover:text-primary transition-colors duration-200 flex-1">
             {novel.title}
           </h3>
           {novel.description && (

@@ -8,16 +8,16 @@ export const colors = {
   primary: {
     DEFAULT: 'hsl(var(--primary))',
     foreground: 'hsl(var(--primary-foreground))',
-    50: '#F3F0FF',
-    100: '#E9E3FF',
-    200: '#D4C8FF',
-    300: '#B8A5FF',
-    400: '#9B87F5',
-    500: '#7E69AB',
-    600: '#6E59A5',
-    700: '#5A3E9D',
-    800: '#4A308F', 
-    900: '#392275'
+    50: '#FAF5FF',
+    100: '#F3E8FF',
+    200: '#E9D5FF',
+    300: '#D8B4FE',
+    400: '#C084FC',
+    500: '#A78BFA',
+    600: '#8B5CF6',
+    700: '#7C3AED',
+    800: '#6D28D9', 
+    900: '#5B21B6'
   },
   secondary: {
     DEFAULT: 'hsl(var(--secondary))',

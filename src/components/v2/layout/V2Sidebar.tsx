@@ -68,25 +68,26 @@ export const V2Sidebar: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <aside className="w-52 border-r border-border bg-background flex flex-col h-full">
-      <div className="flex-1 p-4 overflow-y-auto">
+    <aside className="w-56 border-r border-border/50 bg-background flex flex-col h-full">
+      <div className="flex-1 p-5 overflow-y-auto">
         {/* 码字系统区域 - 可点击 */}
         <div 
-          className="mb-6 p-3 bg-muted/30 rounded-lg border cursor-pointer hover:bg-muted/40 transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+          className="mb-8 p-4 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/20 cursor-pointer hover:from-primary/10 hover:to-primary/15 hover:border-primary/30 transition-all duration-300 shadow-sm hover:shadow-purple-glow/50 will-change-transform transform hover:-translate-y-0.5"
           onClick={() => navigate('/v2/novels')}
         >
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-              <span className="text-sm font-medium">码</span>
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-md">
+              <span className="text-base font-bold text-white">码</span>
             </div>
             <div>
-              <p className="font-medium text-sm">码字系统</p>
+              <p className="font-semibold text-base text-foreground">码字系统</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Writing System</p>
             </div>
           </div>
         </div>
 
         {/* 导航菜单 */}
-        <nav className="space-y-1">
+        <nav className="space-y-1.5">
           {navigationItems.map((item) => {
             const IconComponent = item.icon;
             const isActive = location.pathname === item.href;
@@ -96,13 +97,19 @@ export const V2Sidebar: React.FC = () => {
                 key={item.href}
                 to={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 rounded text-sm transition-colors",
+                  "relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ease-out group",
                   isActive
-                    ? "bg-primary/10 text-primary font-medium"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                    ? "bg-gradient-to-r from-primary/15 to-primary/5 text-primary font-semibold shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/40 font-medium"
                 )}
               >
-                <IconComponent className="w-4 h-4" />
+                {isActive && (
+                  <div className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-gradient-to-b from-primary-500 to-primary-700 rounded-r-full shadow-purple-glow" />
+                )}
+                <IconComponent className={cn(
+                  "w-4 h-4 transition-transform duration-200",
+                  isActive ? "scale-110" : "group-hover:scale-105"
+                )} />
                 {item.title}
               </NavLink>
             );

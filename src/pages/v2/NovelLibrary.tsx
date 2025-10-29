@@ -224,21 +224,21 @@ const NovelLibrary = () => {
     }
   };
   return <V2Layout>
-      <div className="space-y-6">
+      <div className="space-y-8 px-6 py-6">
         {/* 左侧按钮区域 */}
-        <div className="flex gap-3 mb-6 items-center">
+        <div className="flex gap-3 items-center">
           {!selectionMode ? (
             <>
               <Button 
                 onClick={() => setShowCreateDialog(true)} 
-                className="gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+                className="gap-2 h-10 px-6 bg-gradient-to-r from-primary-500 to-primary-700 hover:from-primary-600 hover:to-primary-800 text-white border-0 shadow-button hover:shadow-button-hover will-change-transform transform hover:-translate-y-0.5 transition-all duration-200 ease-out font-medium"
               >
                 <Plus className="w-4 h-4" />
                 新建作品
               </Button>
               <Button 
                 onClick={handleImportNovels} 
-                className="gap-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white border-0 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all duration-200"
+                className="gap-2 h-10 px-6 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white border-0 shadow-button hover:shadow-button-hover will-change-transform transform hover:-translate-y-0.5 transition-all duration-200 ease-out font-medium"
               >
                 <Upload className="w-4 h-4" />
                 本地导入作品
@@ -246,7 +246,7 @@ const NovelLibrary = () => {
               <Button 
                 onClick={handleToggleSelectionMode}
                 variant="outline"
-                className="gap-2 border-primary/30 hover:border-primary/50"
+                className="gap-2 h-10 px-5 border-primary/30 hover:border-primary/50 hover:bg-primary/5 transition-all duration-200"
               >
                 <CheckSquare className="w-4 h-4" />
                 批量管理
@@ -290,7 +290,7 @@ const NovelLibrary = () => {
                 <p className="text-lg mb-2">暂无作品</p>
                 <p className="text-sm">点击"新建作品"开始创作您的第一部小说</p>
               </div>
-            </div> : <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+            </div> : <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
               {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard 
                 key={novel.id} 
                 novel={novel} 

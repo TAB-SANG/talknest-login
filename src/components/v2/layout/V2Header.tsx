@@ -24,21 +24,23 @@ export const V2Header: React.FC = () => {
       toast.error('退出登录失败');
     }
   };
-  return <header className="border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-      <div className="container mx-auto px-6 py-4">
+  return <header className="border-b border-border/50 bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 sticky top-0 z-50 shadow-sm">
+      <div className="container mx-auto px-8 py-5">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             
-            <div className="h-6 w-px bg-border" />
-            <h1 className="text-xl font-bold text-foreground">恭喜宿主觉醒码子系统，码子即可变强</h1>
+            <div className="h-8 w-px bg-border/60" />
+            <h1 className="text-2xl font-bold text-foreground tracking-tight">恭喜宿主觉醒码子系统,码子即可变强</h1>
           </div>
 
           <div className="flex items-center gap-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-2">
-                  <User className="w-4 h-4" />
-                  {user?.email || '用户'}
+                <Button variant="ghost" size="sm" className="gap-2 h-9 px-4 hover:bg-primary/5 transition-colors">
+                  <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="font-medium">{user?.email || '用户'}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
