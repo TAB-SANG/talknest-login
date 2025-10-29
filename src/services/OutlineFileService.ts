@@ -6,7 +6,7 @@ const GENERATED_OUTLINES_KEY = 'generatedOutlines';
 const OUTLINE_TEXT_FILES_KEY = 'outlineTextFiles'; // 专门用于存储生成的大纲文本文件
 
 // 最大文件数量
-const MAX_FILES = 50;
+const MAX_FILES = 10000;
 
 /**
  * 大纲文件服务类

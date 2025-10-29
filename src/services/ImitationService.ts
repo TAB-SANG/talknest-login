@@ -8,7 +8,7 @@ export interface ImitationFile {
 
 export class ImitationService {
   private static readonly STORAGE_KEY = 'imitation_files';
-  private static readonly MAX_FILES = 50;
+  private static readonly MAX_FILES = 10000;
 
   static getAllFiles(): ImitationFile[] {
     try {

@@ -10,7 +10,7 @@ export interface SummaryOriginalFile {
 
 export class SummaryOriginalService {
   private static readonly STORAGE_KEY = 'summary_original_files';
-  private static readonly MAX_FILES = 100;
+  private static readonly MAX_FILES = 10000;
 
   static getAllFiles(): SummaryOriginalFile[] {
     try {

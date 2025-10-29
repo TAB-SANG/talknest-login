@@ -18,7 +18,7 @@ export interface MaterialFile {
 export class MaterialService {
   private static readonly ORIGINAL_STORAGE_KEY = 'original_material_files';
   private static readonly MATERIAL_STORAGE_KEY = 'material_files';
-  private static readonly MAX_FILES = 50;
+  private static readonly MAX_FILES = 10000;
 
   // 原文件（素材）管理
   static getAllOriginalFiles(): OriginalMaterialFile[] {
