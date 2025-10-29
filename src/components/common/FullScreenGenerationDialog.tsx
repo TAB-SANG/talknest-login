@@ -125,6 +125,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   const [showSaveDialog, setShowSaveDialog] = useState(false);
   const [contentToSave, setContentToSave] = useState('');
   const [isContextOpen, setIsContextOpen] = useState(true);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   
   const config = getDialogConfig(libraryType);
@@ -140,7 +141,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
     }
   }, [conversationHistory, isGenerating]);
 
-  // 重置状态
+  // 重置状态并刷新上下文数据
   useEffect(() => {
     if (!isOpen) {
       setCustomPrompt('');
@@ -149,6 +150,9 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
       setShowSaveDialog(false);
       setContentToSave('');
       setIsContextOpen(true);
+    } else {
+      // 对话框打开时触发刷新，确保加载最新文件
+      setRefreshTrigger(prev => prev + 1);
     }
   }, [isOpen]);
 
@@ -269,6 +273,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                         onContextChange={setSelectedContexts}
                         libraryType={libraryType}
                         recommendedContexts={recommendedContexts as any}
+                        refreshTrigger={refreshTrigger}
                       />
                     </div>
                   </CollapsibleContent>

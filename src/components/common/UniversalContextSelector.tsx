@@ -22,6 +22,7 @@ import { MaterialService, MaterialFile, OriginalMaterialFile } from '@/services/
 import { SummaryService, SummaryFile } from '@/services/SummaryService';
 import { SummaryOriginalService } from '@/services/SummaryOriginalService';
 import { ImitationService, ImitationFile } from '@/services/ImitationService';
+import { ImitationOriginalService, ImitationOriginalFile } from '@/services/ImitationOriginalService';
 import { DetailedOutlineFileService } from '@/services/DetailedOutlineFileService';
 import { useKnowledgeBase } from '@/hooks/settings/useKnowledgeBase';
 import { useAuth } from '@/hooks/useAuth';
@@ -60,6 +61,7 @@ interface UniversalContextSelectorProps {
   availableTypes: ContextType[];
   libraryType: 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
   recommendedContexts?: RecommendedContext[];  // 新增推荐配置
+  refreshTrigger?: number;  // 新增刷新触发器
 }
 
 const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
@@ -67,7 +69,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   selectedContexts,
   availableTypes,
   libraryType,
-  recommendedContexts = []
+  recommendedContexts = [],
+  refreshTrigger = 0
 }) => {
   // 按固定顺序排序可用类型
   const sortedAvailableTypes = React.useMemo(() => {
@@ -94,6 +97,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   const [summaryFiles, setSummaryFiles] = useState<SummaryFile[]>([]);
   const [summaryOriginalNovels, setSummaryOriginalNovels] = useState<Novel[]>([]);
   const [imitationFiles, setImitationFiles] = useState<ImitationFile[]>([]);
+  const [imitationOriginalFiles, setImitationOriginalFiles] = useState<ImitationOriginalFile[]>([]);
   const [detailedOutlineFiles, setDetailedOutlineFiles] = useState<OutlineFile[]>([]);
   const [activeTab, setActiveTab] = useState('');
   const [expandedNovels, setExpandedNovels] = useState<Set<string>>(new Set());
@@ -224,6 +228,9 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
       try {
         const files = ImitationService.getAllFiles();
         setImitationFiles(files);
+        // 加载仿写原文件
+        const originalFiles = ImitationOriginalService.getAllFiles();
+        setImitationOriginalFiles(originalFiles);
       } catch (error) {
         console.error('加载仿写文件失败:', error);
       }
@@ -243,7 +250,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
     if (user && (availableTypes.includes('outline') || availableTypes.includes('detailed') || availableTypes.includes('chapter') || availableTypes.includes('material') || availableTypes.includes('summary') || availableTypes.includes('imitation'))) {
       loadKnowledgeBase().catch(console.error);
     }
-  }, [availableTypes, user]); // 移除 loadKnowledgeBase 依赖避免循环
+  }, [availableTypes, user, refreshTrigger]); // 添加 refreshTrigger 依赖
 
   // 解析知识库内容
   useEffect(() => {
@@ -1028,9 +1035,80 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
               </TabsList>
               <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
                 <ScrollArea className="h-[550px]">
-                  <div className="text-center text-muted-foreground py-4">
-                    暂无原文件
-                  </div>
+                  {(() => {
+                    // 按小说名称分组原文件
+                    const groupedFiles = imitationOriginalFiles.reduce((acc, file) => {
+                      if (!acc[file.novelName]) {
+                        acc[file.novelName] = [];
+                      }
+                      acc[file.novelName].push(file);
+                      return acc;
+                    }, {} as Record<string, ImitationOriginalFile[]>);
+
+                    return Object.keys(groupedFiles).length > 0 ? (
+                      Object.entries(groupedFiles).map(([novelName, files]) => (
+                        <Collapsible key={novelName} open={expandedNovels.has(`imitation-${novelName}`)}>
+                          <Card className="mb-2">
+                            <CardContent className="p-3">
+                              <div className="flex items-center space-x-2">
+                                <CollapsibleTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 w-6 p-0"
+                                    onClick={() => toggleNovelExpand(`imitation-${novelName}`)}
+                                  >
+                                    {expandedNovels.has(`imitation-${novelName}`) ? (
+                                      <ChevronDown className="h-4 w-4" />
+                                    ) : (
+                                      <ChevronRight className="h-4 w-4" />
+                                    )}
+                                  </Button>
+                                </CollapsibleTrigger>
+                                <div className="flex items-center space-x-2 flex-1">
+                                  {getIcon('novel')}
+                                  <div>
+                                    <div className="font-medium text-sm">{novelName}</div>
+                                    <div className="text-xs text-muted-foreground">
+                                      {files.length} 个章节
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <CollapsibleContent className="mt-2 ml-8 space-y-1">
+                                {files.map((file) => (
+                                  <div key={file.id} className="flex items-center space-x-2 p-2 hover:bg-accent/50 rounded">
+                                    <Checkbox
+                                      id={`imitation-original-${file.id}`}
+                                      checked={isSelected(file.id, 'imitation-original')}
+                                      onCheckedChange={(checked) => 
+                                        handleItemToggle({
+                                          id: file.id,
+                                          type: 'imitation-original',
+                                          name: `${file.novelName} - ${file.chapterName}`,
+                                          content: file.content || ''
+                                        }, checked as boolean)
+                                      }
+                                    />
+                                    <label
+                                      htmlFor={`imitation-original-${file.id}`}
+                                      className="text-sm cursor-pointer flex-1"
+                                    >
+                                      {file.chapterName}
+                                    </label>
+                                  </div>
+                                ))}
+                              </CollapsibleContent>
+                            </CardContent>
+                          </Card>
+                        </Collapsible>
+                      ))
+                    ) : (
+                      <div className="text-center text-muted-foreground py-4">
+                        暂无原文件
+                      </div>
+                    );
+                  })()}
                 </ScrollArea>
               </TabsContent>
               <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
