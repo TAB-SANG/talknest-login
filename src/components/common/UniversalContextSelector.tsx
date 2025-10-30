@@ -4,7 +4,9 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { FileText, Database, Tag, BookOpen, Layers, Cog, Settings, Package, BookmarkMinus, Copy, ChevronDown, ChevronRight } from 'lucide-react';
+import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
+import { FileText, Database, Tag, BookOpen, Layers, Cog, Settings, Package, BookmarkMinus, Copy, ChevronDown, ChevronRight, Info } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -55,6 +57,18 @@ export interface RecommendedContext {
   hint?: string;             // 提示文字
 }
 
+interface GenerationConfig {
+  // 大纲库配置
+  outlineWordCount?: number; // 3000-5000
+  // 章纲库配置
+  chapterCount?: number; // 1-1000
+  // 素材库配置
+  materialWordCount?: number; // 1000-5000
+  // 仿写库配置
+  imitationWordsPerChapter?: number; // 1000-4000
+  imitationTotalChapters?: number; // 1-100
+}
+
 interface UniversalContextSelectorProps {
   onContextChange: (contexts: ContextItem[]) => void;
   selectedContexts: ContextItem[];
@@ -62,6 +76,8 @@ interface UniversalContextSelectorProps {
   libraryType: 'outline' | 'detailed' | 'chapter' | 'material' | 'summary' | 'imitation';
   recommendedContexts?: RecommendedContext[];  // 新增推荐配置
   refreshTrigger?: number;  // 新增刷新触发器
+  config?: GenerationConfig; // 生成配置
+  onConfigChange?: (config: GenerationConfig) => void; // 配置变更回调
 }
 
 const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
@@ -70,8 +86,29 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   availableTypes,
   libraryType,
   recommendedContexts = [],
-  refreshTrigger = 0
+  refreshTrigger = 0,
+  config = {},
+  onConfigChange
 }) => {
+  // 配置状态
+  const [outlineWordCount, setOutlineWordCount] = useState(config.outlineWordCount || 4000);
+  const [chapterCount, setChapterCount] = useState(config.chapterCount || 100);
+  const [materialWordCount, setMaterialWordCount] = useState(config.materialWordCount || 3000);
+  const [imitationWordsPerChapter, setImitationWordsPerChapter] = useState(config.imitationWordsPerChapter || 2000);
+  const [imitationTotalChapters, setImitationTotalChapters] = useState(config.imitationTotalChapters || 10);
+
+  // 当配置变化时通知父组件
+  useEffect(() => {
+    if (onConfigChange) {
+      onConfigChange({
+        outlineWordCount,
+        chapterCount,
+        materialWordCount,
+        imitationWordsPerChapter,
+        imitationTotalChapters
+      });
+    }
+  }, [outlineWordCount, chapterCount, materialWordCount, imitationWordsPerChapter, imitationTotalChapters, onConfigChange]);
   // 按固定顺序排序可用类型
   const sortedAvailableTypes = React.useMemo(() => {
     return [...availableTypes].sort((a, b) => {
@@ -536,6 +573,33 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
           <TabsContent value="outline" className="space-y-2">
+            {/* 大纲生成配置 */}
+            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-primary" />
+                    <Label className="text-sm font-semibold">生成配置</Label>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs text-muted-foreground">生成字数</Label>
+                      <span className="text-sm font-medium text-primary">{outlineWordCount} 字</span>
+                    </div>
+                    <Slider
+                      value={[outlineWordCount]}
+                      onValueChange={(value) => setOutlineWordCount(value[0])}
+                      min={3000}
+                      max={5000}
+                      step={100}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">生成字数范围：3000-5000字</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
                 <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
@@ -704,6 +768,35 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
           <TabsContent value="chapter" className="space-y-2">
+            {/* 章纲生成配置 */}
+            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-primary" />
+                    <Label className="text-sm font-semibold">生成配置</Label>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">章节数量</Label>
+                    <Input
+                      type="number"
+                      value={chapterCount}
+                      onChange={(e) => {
+                        const value = parseInt(e.target.value) || 100;
+                        setChapterCount(Math.max(1, Math.min(1000, value)));
+                      }}
+                      min={1}
+                      max={1000}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      章节数范围：1-1000章，每章100-300字，每批10章
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             <Tabs defaultValue="left" className="w-full">
               <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
                 <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
@@ -788,6 +881,33 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 素材 */}
         {availableTypes.includes('material') && (
           <TabsContent value="material" className="space-y-2">
+            {/* 素材生成配置 */}
+            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+              <CardContent className="p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-primary" />
+                    <Label className="text-sm font-semibold">生成配置</Label>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label className="text-xs text-muted-foreground">生成字数</Label>
+                      <span className="text-sm font-medium text-primary">{materialWordCount} 字</span>
+                    </div>
+                    <Slider
+                      value={[materialWordCount]}
+                      onValueChange={(value) => setMaterialWordCount(value[0])}
+                      min={1000}
+                      max={5000}
+                      step={100}
+                      className="w-full"
+                    />
+                    <p className="text-xs text-muted-foreground">生成字数范围：1000-5000字</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {getRecommendedSide('material') && getRecommendedHint('material') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">
@@ -886,6 +1006,24 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 摘要 */}
         {availableTypes.includes('summary') && (
           <TabsContent value="summary" className="space-y-2">
+            {/* 摘要生成说明 */}
+            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 dark:from-blue-950/30 dark:to-blue-900/30 dark:border-blue-800/50">
+              <CardContent className="p-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <Label className="text-sm font-semibold text-blue-700 dark:text-blue-300">批量生成说明</Label>
+                  </div>
+                  <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
+                    <p>• 每章摘要：100-300字</p>
+                    <p>• 批量生成：每批10章</p>
+                    <p>• 总批次：根据选择的章节数自动计算（总章节数 ÷ 10）</p>
+                    <p>• 最多支持：1000章</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {getRecommendedSide('summary') && getRecommendedHint('summary') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">
@@ -1014,6 +1152,58 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
         {/* 仿写 */}
         {availableTypes.includes('imitation') && (
           <TabsContent value="imitation" className="space-y-2">
+            {/* 仿写生成配置 */}
+            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+              <CardContent className="p-4">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Settings className="h-4 w-4 text-primary" />
+                    <Label className="text-sm font-semibold">生成配置</Label>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* 每章字数配置 */}
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label className="text-xs text-muted-foreground">每章字数</Label>
+                        <span className="text-sm font-medium text-primary">{imitationWordsPerChapter} 字</span>
+                      </div>
+                      <Slider
+                        value={[imitationWordsPerChapter]}
+                        onValueChange={(value) => setImitationWordsPerChapter(value[0])}
+                        min={1000}
+                        max={4000}
+                        step={100}
+                        className="w-full"
+                      />
+                      <p className="text-xs text-muted-foreground">范围：1000-4000字/章</p>
+                    </div>
+
+                    {/* 生成章数配置 */}
+                    <div className="space-y-2">
+                      <Label className="text-xs text-muted-foreground">生成章数</Label>
+                      <Input
+                        type="number"
+                        value={imitationTotalChapters}
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 10;
+                          setImitationTotalChapters(Math.max(1, Math.min(100, value)));
+                        }}
+                        min={1}
+                        max={100}
+                        className="w-full"
+                      />
+                      <p className="text-xs text-muted-foreground">范围：1-100章</p>
+                    </div>
+                  </div>
+
+                  <div className="text-xs text-primary bg-primary/10 rounded p-2">
+                    共生成 {imitationTotalChapters} 章，每章约 {imitationWordsPerChapter} 字
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
             {getRecommendedSide('imitation') && getRecommendedHint('imitation') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">

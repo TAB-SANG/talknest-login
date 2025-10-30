@@ -32,11 +32,19 @@ export interface RecommendedContext {
   hint?: string;
 }
 
+export interface GenerationConfig {
+  outlineWordCount?: number;
+  chapterCount?: number;
+  materialWordCount?: number;
+  imitationWordsPerChapter?: number;
+  imitationTotalChapters?: number;
+}
+
 interface UniversalGenerationDialogProps {
   isOpen: boolean;
   isGenerating: boolean;
   generatedContent: string;
-  onGenerate: (prompt: string, contexts?: ContextItem[]) => Promise<void>;
+  onGenerate: (prompt: string, contexts?: ContextItem[], config?: GenerationConfig) => Promise<void>;
   onClose: () => void;
   onSaveContent: (title: string, content: string) => Promise<boolean | void>;
   libraryType: LibraryType;
@@ -141,6 +149,7 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
   const [generationTime, setGenerationTime] = useState<string>('');
   const [isNameRequired, setIsNameRequired] = useState(false);
   const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
+  const [generationConfig, setGenerationConfig] = useState<GenerationConfig>({});
 
   const config = getDialogConfig(libraryType);
 
@@ -165,7 +174,7 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
     }
     // 设置生成时间
     setGenerationTime(new Date().toLocaleString('zh-CN'));
-    await onGenerate(customPrompt, selectedContexts);
+    await onGenerate(customPrompt, selectedContexts, generationConfig);
   };
 
   // 监听生成完成事件
@@ -228,6 +237,8 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
               availableTypes={availableContextTypes}
               libraryType={libraryType}
               recommendedContexts={recommendedContexts as any}
+              config={generationConfig}
+              onConfigChange={setGenerationConfig}
             />
             
             <div className="space-y-2">
