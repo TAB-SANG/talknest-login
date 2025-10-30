@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CloudFile } from '@/services/UnifiedCloudService';
+import { ImitationConfigPanel } from '@/components/v2/novel/ImitationConfigPanel';
 
 const ImitationLibrary = () => {
   const { user } = useAuth();
@@ -45,6 +46,8 @@ const ImitationLibrary = () => {
   const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [wordsPerChapter, setWordsPerChapter] = useState(2000);
+  const [totalChapters, setTotalChapters] = useState(10);
 
   const { 
     isGenerating, 
@@ -603,6 +606,15 @@ const ImitationLibrary = () => {
           }}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveContent}
+          showConfigPanel={true}
+          configPanel={
+            <ImitationConfigPanel
+              wordsPerChapter={wordsPerChapter}
+              totalChapters={totalChapters}
+              onWordsPerChapterChange={setWordsPerChapter}
+              onTotalChaptersChange={setTotalChapters}
+            />
+          }
           recommendedContexts={[
             { type: 'imitation', side: 'left', hint: '推荐使用原文件' }
           ]}

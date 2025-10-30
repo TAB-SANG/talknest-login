@@ -26,6 +26,7 @@ import { ContentViewEditDialog } from '@/components/v2/novel/ContentViewEditDial
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CloudFile } from '@/services/UnifiedCloudService';
 import { SimpleRuleService } from '@/services/SimpleRuleService';
+import { OutlineConfigPanel } from '@/components/v2/novel/OutlineConfigPanel';
 
 const OutlineLibrary = () => {
   const { user } = useAuth();
@@ -41,6 +42,7 @@ const OutlineLibrary = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [wordCount, setWordCount] = useState(4000);
 
   const {
     isGenerating,
@@ -517,6 +519,13 @@ const OutlineLibrary = () => {
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveOutline}
+          showConfigPanel={true}
+          configPanel={
+            <OutlineConfigPanel
+              wordCount={wordCount}
+              onWordCountChange={setWordCount}
+            />
+          }
           recommendedContexts={[
             { type: 'outline', side: 'left', hint: '推荐使用大纲规则' }
           ]}

@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CloudFile } from '@/services/UnifiedCloudService';
+import { SummaryConfigPanel } from '@/components/v2/novel/SummaryConfigPanel';
 
 const SummaryLibrary = () => {
   const { user } = useAuth();
@@ -604,6 +605,8 @@ const SummaryLibrary = () => {
           }}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveContent}
+          showConfigPanel={true}
+          configPanel={<SummaryConfigPanel />}
           recommendedContexts={[
             { type: 'summary', side: 'left', hint: '推荐使用原文件' }
           ]}

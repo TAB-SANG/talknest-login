@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CloudFile } from '@/services/UnifiedCloudService';
+import { MaterialConfigPanel } from '@/components/v2/novel/MaterialConfigPanel';
 const MaterialLibrary = () => {
   const { user } = useAuth();
   const location = useLocation();
@@ -38,6 +39,7 @@ const MaterialLibrary = () => {
   const [editMaterialContent, setEditMaterialContent] = useState('');
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [wordCount, setWordCount] = useState(4000);
 
   const {
     isGenerating,
@@ -620,6 +622,13 @@ const MaterialLibrary = () => {
           }}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveContent}
+          showConfigPanel={true}
+          configPanel={
+            <MaterialConfigPanel
+              wordCount={wordCount}
+              onWordCountChange={setWordCount}
+            />
+          }
           recommendedContexts={[
             { type: 'material', side: 'left', hint: '推荐使用原文件（素材）' }
           ]}
