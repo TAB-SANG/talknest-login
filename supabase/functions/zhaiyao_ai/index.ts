@@ -34,7 +34,13 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { 
+      prompt, 
+      contexts = [], 
+      userId,
+      batchInfo, // 新增：批量生成信息
+      chaptersPerBatch = 10 // 新增：每批章节数
+    } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -73,17 +79,22 @@ serve(async (req) => {
       }
     }
 
-    console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    if (batchInfo) {
+      console.log(`摘要AI函数被调用 - 批量生成 批次${batchInfo.current}/${batchInfo.total}，每批${chaptersPerBatch}章`);
+    } else {
+      console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    }
 
     // 构建系统提示
     const systemPrompt = `你是一个专业的摘要生成助手。请根据用户提供的内容，生成高质量的摘要。
 
 要求：
-1. 摘要简洁明了，抓住核心要点
-2. 保持原文的主要信息和逻辑结构
-3. 语言流畅自然，条理清晰
-4. 长度适中，突出重点内容
+1. 每章摘要约100-300字
+2. 摘要简洁明了，抓住核心要点
+3. 保持原文的主要信息和逻辑结构
+4. 语言流畅自然，条理清晰
 5. 适合作为内容概览使用
+${batchInfo ? `6. 本次生成第${batchInfo.current}批（共${batchInfo.total}批），每批${chaptersPerBatch}章` : ''}
 
 请用中文回复，提供完整的摘要内容。`;
 

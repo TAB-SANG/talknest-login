@@ -42,7 +42,8 @@ serve(async (req) => {
       conversationHistory = [],
       outlinePrompt,
       outlineContext,
-      additionalContext 
+      additionalContext,
+      targetWordCount = 4000 // 新增：目标字数配置（3000-5000）
     } = await req.json();
 
     // 使用customPrompt或prompt（兼容两种调用方式）
@@ -102,6 +103,7 @@ serve(async (req) => {
 3. 人物设定鲜明，关系明确
 4. 主题突出，内容丰富
 5. 适合后续章节创作
+6. 字数要求：约 ${targetWordCount} 字
 
 如果用户提出修改要求，请基于之前的对话内容进行调整，保持整体的连贯性。
 

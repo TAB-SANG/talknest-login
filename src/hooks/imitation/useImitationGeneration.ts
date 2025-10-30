@@ -21,6 +21,8 @@ export const useImitationGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [apiKey, setApiKey] = useState<string>('');
+  const [wordsPerChapter, setWordsPerChapter] = useState(2000); // 1000-4000
+  const [totalChapters, setTotalChapters] = useState(10); // 1-100章
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
@@ -75,6 +77,7 @@ export const useImitationGeneration = () => {
           prompt,
           contexts: formattedContexts,
           userId: user?.id,
+          wordsPerChapter,
           conversationHistory: conversationHistory.map(m => ({
             role: m.role,
             content: m.content
@@ -117,6 +120,10 @@ export const useImitationGeneration = () => {
     isGenerating,
     isGenerateDialogOpen,
     conversationHistory,
+    wordsPerChapter,
+    totalChapters,
+    setWordsPerChapter,
+    setTotalChapters,
     openGenerateDialog,
     closeGenerateDialog,
     generateImitation,

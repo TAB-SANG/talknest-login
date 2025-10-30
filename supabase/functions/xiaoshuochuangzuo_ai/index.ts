@@ -34,7 +34,13 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { 
+      prompt, 
+      contexts = [], 
+      userId,
+      targetWords = 2000, // 新增：目标字数（最大5000）
+      wordMargin = 300 // 新增：字数误差
+    } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -84,6 +90,7 @@ serve(async (req) => {
 3. 人物刻画鲜明，对话真实
 4. 细节描写丰富，画面感强
 5. 风格统一，符合小说体裁
+6. 字数要求：约${targetWords}字（±${wordMargin}字）
 
 请用中文回复，提供完整的小说内容。`;
 

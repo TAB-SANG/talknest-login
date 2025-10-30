@@ -15,7 +15,9 @@ export function useChapterOutlineGeneration() {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
-  const [totalChapters, setTotalChapters] = useState(0);
+  const [totalChapters, setTotalChapters] = useState(100); // 默认100章
+  const [wordsPerChapter, setWordsPerChapter] = useState(200); // 默认200字/章（100-300）
+  const [chaptersPerBatch] = useState(10); // 固定每批10章
   const [progress, setProgress] = useState<ChapterOutlineProgress>({
     current: 0,
     total: 0,
@@ -36,27 +38,15 @@ export function useChapterOutlineGeneration() {
     setIsConfigDialogOpen(false);
   };
 
-  const startGeneration = useCallback((chapters: number, outlineContent: string) => {
-    setTotalChapters(chapters);
-    setIsConfigDialogOpen(false);
-    setIsGenerateDialogOpen(true);
-    setGeneratedOutline('');
-    setProgress({
-      current: 0,
-      total: chapters,
-      status: 'idle',
-      generatedContents: []
-    });
-
-    generateAllChapters(chapters, outlineContent);
-  }, []);
-
-  const generateSingleChapter = async (
-    chapterNumber: number,
-    totalChapters: number,
+  const generateBatch = async (
+    batchNum: number,
+    totalBatches: number,
     outlineContent: string
   ): Promise<string> => {
-    const customPrompt = `请为小说的第${chapterNumber}章生成详细的章纲。`;
+    const startChapter = (batchNum - 1) * chaptersPerBatch + 1;
+    const endChapter = Math.min(batchNum * chaptersPerBatch, totalChapters);
+    
+    const customPrompt = `请为小说的第${startChapter}-${endChapter}章生成详细的章纲（共${endChapter - startChapter + 1}章）。`;
 
     const contexts = [
       {
@@ -66,7 +56,7 @@ export function useChapterOutlineGeneration() {
       }
     ];
 
-    console.log(`生成章纲 ${chapterNumber}/${totalChapters}`);
+    console.log(`生成章纲批次 ${batchNum}/${totalBatches}（第${startChapter}-${endChapter}章）`);
 
     const { data, error } = await supabase.functions.invoke('zhanggang_ai', {
       body: {
@@ -74,9 +64,11 @@ export function useChapterOutlineGeneration() {
         contexts,
         userId: user?.id,
         batchInfo: {
-          current: chapterNumber,
-          total: totalChapters
-        }
+          current: batchNum,
+          total: totalBatches
+        },
+        wordsPerChapter,
+        chaptersPerBatch
       }
     });
 
@@ -91,34 +83,29 @@ export function useChapterOutlineGeneration() {
     return data.content;
   };
 
-  const generateAllChapters = async (
-    chapters: number,
-    outlineContent: string
-  ) => {
+  const generateAllBatches = async (outlineContent: string) => {
     setIsGenerating(true);
     setProgress(prev => ({ ...prev, status: 'generating' }));
 
     const generatedContents: string[] = [];
+    const totalBatches = Math.ceil(totalChapters / chaptersPerBatch);
 
     try {
-      for (let i = 1; i <= chapters; i++) {
+      for (let batchNum = 1; batchNum <= totalBatches; batchNum++) {
         setProgress({
-          current: i,
-          total: chapters,
+          current: batchNum,
+          total: totalBatches,
           status: 'generating',
           generatedContents: [...generatedContents]
         });
 
-        const content = await generateSingleChapter(i, chapters, outlineContent);
+        const content = await generateBatch(batchNum, totalBatches, outlineContent);
         generatedContents.push(content);
 
-        const fullContent = generatedContents.map((c, idx) => 
-          `【第${idx + 1}章】\n\n${c}`
-        ).join('\n\n---\n\n');
-        
+        const fullContent = generatedContents.join('\n\n---\n\n');
         setGeneratedOutline(fullContent);
 
-        console.log(`完成章纲 ${i}/${chapters}`);
+        console.log(`完成批次 ${batchNum}/${totalBatches}`);
       }
 
       setProgress(prev => ({ 
@@ -127,15 +114,11 @@ export function useChapterOutlineGeneration() {
         generatedContents 
       }));
 
-      toast.success(`章纲生成完成，共${chapters}章`);
+      toast.success(`章纲生成完成，共${totalChapters}章，分${totalBatches}批生成`);
       triggerAIComplete();
 
-      const finalContent = generatedContents.map((c, idx) => 
-        `【第${idx + 1}章】\n\n${c}`
-      ).join('\n\n---\n\n');
-
       window.dispatchEvent(new CustomEvent('chapter-outline-generation-complete', {
-        detail: { content: finalContent }
+        detail: { content: generatedContents.join('\n\n---\n\n') }
       }));
 
     } catch (error: any) {
@@ -147,8 +130,23 @@ export function useChapterOutlineGeneration() {
     }
   };
 
+  const startGeneration = useCallback((chapters: number, outlineContent: string) => {
+    setTotalChapters(chapters);
+    setIsConfigDialogOpen(false);
+    setIsGenerateDialogOpen(true);
+    setGeneratedOutline('');
+    setProgress({
+      current: 0,
+      total: Math.ceil(chapters / chaptersPerBatch),
+      status: 'idle',
+      generatedContents: []
+    });
+
+    generateAllBatches(outlineContent);
+  }, [chaptersPerBatch]);
+
   const resumeGeneration = useCallback(async (
-    startChapter: number,
+    startBatch: number,
     outlineContent: string
   ) => {
     if (totalChapters === 0) {
@@ -160,23 +158,21 @@ export function useChapterOutlineGeneration() {
     setProgress(prev => ({ ...prev, status: 'generating' }));
 
     const generatedContents = [...progress.generatedContents];
+    const totalBatches = Math.ceil(totalChapters / chaptersPerBatch);
 
     try {
-      for (let i = startChapter; i <= totalChapters; i++) {
+      for (let batchNum = startBatch; batchNum <= totalBatches; batchNum++) {
         setProgress({
-          current: i,
-          total: totalChapters,
+          current: batchNum,
+          total: totalBatches,
           status: 'generating',
           generatedContents: [...generatedContents]
         });
 
-        const content = await generateSingleChapter(i, totalChapters, outlineContent);
+        const content = await generateBatch(batchNum, totalBatches, outlineContent);
         generatedContents.push(content);
 
-        const fullContent = generatedContents.map((c, idx) => 
-          `【第${idx + 1}章】\n\n${c}`
-        ).join('\n\n---\n\n');
-        
+        const fullContent = generatedContents.join('\n\n---\n\n');
         setGeneratedOutline(fullContent);
       }
 
@@ -196,7 +192,7 @@ export function useChapterOutlineGeneration() {
     } finally {
       setIsGenerating(false);
     }
-  }, [totalChapters, progress]);
+  }, [totalChapters, progress, chaptersPerBatch]);
 
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
@@ -220,7 +216,11 @@ export function useChapterOutlineGeneration() {
     isConfigDialogOpen,
     generatedOutline,
     totalChapters,
+    wordsPerChapter,
+    chaptersPerBatch,
     progress,
+    setTotalChapters,
+    setWordsPerChapter,
     openConfigDialog,
     closeConfigDialog,
     startGeneration,
