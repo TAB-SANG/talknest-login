@@ -480,23 +480,171 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="flex gap-4 h-full">
+      {/* 左侧配置栏 */}
+      <div className="w-72 flex-shrink-0 border-r pr-4 overflow-y-auto">
+        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20 sticky top-0">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-sm">
+              <Settings className="h-4 w-4" />
+              生成配置
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {/* 大纲库配置 */}
+            {libraryType === 'outline' && (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">大纲字数</Label>
+                    <span className="text-sm text-muted-foreground">{outlineWordCount}字</span>
+                  </div>
+                  <Slider
+                    value={[outlineWordCount]}
+                    onValueChange={(value) => setOutlineWordCount(value[0])}
+                    min={3000}
+                    max={5000}
+                    step={100}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    推荐范围：3000-5000字
+                  </p>
+                </div>
+              </div>
+            )}
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="flex w-full justify-start">
-          {sortedAvailableTypes.map(type => (
-            <TabsTrigger 
-              key={type} 
-              value={type} 
-              className={cn(
-                "flex-1 whitespace-nowrap",
-                isRecommendedTab(type) && "bg-primary/10 border-primary/30 border-2"
-              )}
-            >
-              {getTabLabel(type)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+            {/* 章纲库配置 */}
+            {libraryType === 'chapter' && (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">章节数量</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={chapterCount}
+                    onChange={(e) => setChapterCount(Math.max(1, Math.min(1000, parseInt(e.target.value) || 1)))}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    范围：1-1000章，每章100-300字
+                  </p>
+                </div>
+                <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                  <CardContent className="pt-3 pb-3">
+                    <div className="flex gap-2">
+                      <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                      <p className="text-xs text-blue-800 dark:text-blue-200">
+                        批量生成，每批10章
+                      </p>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* 素材库配置 */}
+            {libraryType === 'material' && (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">素材字数</Label>
+                    <span className="text-sm text-muted-foreground">{materialWordCount}字</span>
+                  </div>
+                  <Slider
+                    value={[materialWordCount]}
+                    onValueChange={(value) => setMaterialWordCount(value[0])}
+                    min={1000}
+                    max={5000}
+                    step={100}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    推荐范围：1000-5000字
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* 摘要库配置 */}
+            {libraryType === 'summary' && (
+              <div className="space-y-3">
+                <Card className="bg-blue-50 dark:bg-blue-950/20 border-blue-200 dark:border-blue-800">
+                  <CardContent className="pt-3 pb-3">
+                    <div className="flex gap-2">
+                      <Info className="h-4 w-4 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
+                      <div className="space-y-1">
+                        <p className="text-xs font-medium text-blue-800 dark:text-blue-200">
+                          批量生成说明
+                        </p>
+                        <p className="text-xs text-blue-700 dark:text-blue-300">
+                          每章100-300字，每批10章
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* 仿写库配置 */}
+            {libraryType === 'imitation' && (
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm font-medium">每章字数</Label>
+                    <span className="text-sm text-muted-foreground">{imitationWordsPerChapter}字</span>
+                  </div>
+                  <Slider
+                    value={[imitationWordsPerChapter]}
+                    onValueChange={(value) => setImitationWordsPerChapter(value[0])}
+                    min={1000}
+                    max={4000}
+                    step={100}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    范围：1000-4000字/章
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">生成章数</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={imitationTotalChapters}
+                    onChange={(e) => setImitationTotalChapters(Math.max(1, Math.min(100, parseInt(e.target.value) || 1)))}
+                    className="w-full"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    范围：1-100章
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* 右侧上下文选择区域 */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+          <TabsList className="flex-shrink-0 flex-wrap justify-start gap-1">
+            {sortedAvailableTypes.map(type => (
+              <TabsTrigger 
+                key={type} 
+                value={type} 
+                className={cn(
+                  "whitespace-nowrap",
+                  isRecommendedTab(type) && "bg-primary/10 border-primary/30 border-2"
+                )}
+              >
+                {getTabLabel(type)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
 
         {/* 小说 */}
@@ -572,35 +720,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 大纲 */}
         {availableTypes.includes('outline') && (
-          <TabsContent value="outline" className="space-y-2">
-            {/* 大纲生成配置 */}
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-              <CardContent className="p-4">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Settings className="h-4 w-4 text-primary" />
-                    <Label className="text-sm font-semibold">生成配置</Label>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs text-muted-foreground">生成字数</Label>
-                      <span className="text-sm font-medium text-primary">{outlineWordCount} 字</span>
-                    </div>
-                    <Slider
-                      value={[outlineWordCount]}
-                      onValueChange={(value) => setOutlineWordCount(value[0])}
-                      min={3000}
-                      max={5000}
-                      step={100}
-                      className="w-full"
-                    />
-                    <p className="text-xs text-muted-foreground">生成字数范围：3000-5000字</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Tabs defaultValue="left" className="w-full">
+          <TabsContent value="outline" className="flex-1 flex flex-col min-h-0 mt-4">
+            <Tabs defaultValue="left" className="flex-1 flex flex-col min-h-0">
               <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
                 <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
                 <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
@@ -767,37 +888,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 章纲 */}
         {availableTypes.includes('chapter') && (
-          <TabsContent value="chapter" className="space-y-2">
-            {/* 章纲生成配置 */}
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-              <CardContent className="p-4">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Settings className="h-4 w-4 text-primary" />
-                    <Label className="text-sm font-semibold">生成配置</Label>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">章节数量</Label>
-                    <Input
-                      type="number"
-                      value={chapterCount}
-                      onChange={(e) => {
-                        const value = parseInt(e.target.value) || 100;
-                        setChapterCount(Math.max(1, Math.min(1000, value)));
-                      }}
-                      min={1}
-                      max={1000}
-                      className="w-full"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      章节数范围：1-1000章，每章100-300字，每批10章
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Tabs defaultValue="left" className="w-full">
+          <TabsContent value="chapter" className="flex-1 flex flex-col min-h-0 mt-4">
+            <Tabs defaultValue="left" className="flex-1 flex flex-col min-h-0">
               <TabsList className="grid w-full grid-cols-2 mb-2 mt-4">
                 <TabsTrigger value="left">左侧文件（规则）</TabsTrigger>
                 <TabsTrigger value="right">右侧文件（生成）</TabsTrigger>
@@ -880,34 +972,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 素材 */}
         {availableTypes.includes('material') && (
-          <TabsContent value="material" className="space-y-2">
-            {/* 素材生成配置 */}
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-              <CardContent className="p-4">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <Settings className="h-4 w-4 text-primary" />
-                    <Label className="text-sm font-semibold">生成配置</Label>
-                  </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs text-muted-foreground">生成字数</Label>
-                      <span className="text-sm font-medium text-primary">{materialWordCount} 字</span>
-                    </div>
-                    <Slider
-                      value={[materialWordCount]}
-                      onValueChange={(value) => setMaterialWordCount(value[0])}
-                      min={1000}
-                      max={5000}
-                      step={100}
-                      className="w-full"
-                    />
-                    <p className="text-xs text-muted-foreground">生成字数范围：1000-5000字</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
+          <TabsContent value="material" className="flex-1 flex flex-col min-h-0 mt-4">
             {getRecommendedSide('material') && getRecommendedHint('material') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">
@@ -916,8 +981,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </p>
               </div>
             )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
+            <Tabs defaultValue="left" className="flex-1 flex flex-col min-h-0">
+              <TabsList className="flex-shrink-0 grid w-full grid-cols-2 mb-2">
                 <TabsTrigger value="left" className={cn(getRecommendedSide('material') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
                   左侧文件（原文件）
                   {getRecommendedSide('material') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
@@ -927,8 +992,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('material') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="left" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('material') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {materialOriginalFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -963,8 +1028,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="right" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('material') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {materialFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1005,25 +1070,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 摘要 */}
         {availableTypes.includes('summary') && (
-          <TabsContent value="summary" className="space-y-2">
-            {/* 摘要生成说明 */}
-            <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 dark:from-blue-950/30 dark:to-blue-900/30 dark:border-blue-800/50">
-              <CardContent className="p-4">
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                    <Label className="text-sm font-semibold text-blue-700 dark:text-blue-300">批量生成说明</Label>
-                  </div>
-                  <div className="space-y-1 text-xs text-blue-700 dark:text-blue-300">
-                    <p>• 每章摘要：100-300字</p>
-                    <p>• 批量生成：每批10章</p>
-                    <p>• 总批次：根据选择的章节数自动计算（总章节数 ÷ 10）</p>
-                    <p>• 最多支持：1000章</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
+          <TabsContent value="summary" className="flex-1 flex flex-col min-h-0 mt-4">
             {getRecommendedSide('summary') && getRecommendedHint('summary') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">
@@ -1032,8 +1079,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </p>
               </div>
             )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
+            <Tabs defaultValue="left" className="flex-1 flex flex-col min-h-0">
+              <TabsList className="flex-shrink-0 grid w-full grid-cols-2 mb-2">
                 <TabsTrigger value="left" className={cn(getRecommendedSide('summary') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
                   左侧文件（原文件）
                   {getRecommendedSide('summary') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
@@ -1043,8 +1090,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('summary') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('summary') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="left" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('summary') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {summaryOriginalNovels.map(novel => (
                     <Collapsible key={novel.id} open={expandedNovels.has(`summary-${novel.id}`)}>
                       <Card className="mb-2">
@@ -1109,8 +1156,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   )}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="right" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('summary') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {summaryFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1151,59 +1198,7 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
 
         {/* 仿写 */}
         {availableTypes.includes('imitation') && (
-          <TabsContent value="imitation" className="space-y-2">
-            {/* 仿写生成配置 */}
-            <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-              <CardContent className="p-4">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Settings className="h-4 w-4 text-primary" />
-                    <Label className="text-sm font-semibold">生成配置</Label>
-                  </div>
-                  
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {/* 每章字数配置 */}
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label className="text-xs text-muted-foreground">每章字数</Label>
-                        <span className="text-sm font-medium text-primary">{imitationWordsPerChapter} 字</span>
-                      </div>
-                      <Slider
-                        value={[imitationWordsPerChapter]}
-                        onValueChange={(value) => setImitationWordsPerChapter(value[0])}
-                        min={1000}
-                        max={4000}
-                        step={100}
-                        className="w-full"
-                      />
-                      <p className="text-xs text-muted-foreground">范围：1000-4000字/章</p>
-                    </div>
-
-                    {/* 生成章数配置 */}
-                    <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">生成章数</Label>
-                      <Input
-                        type="number"
-                        value={imitationTotalChapters}
-                        onChange={(e) => {
-                          const value = parseInt(e.target.value) || 10;
-                          setImitationTotalChapters(Math.max(1, Math.min(100, value)));
-                        }}
-                        min={1}
-                        max={100}
-                        className="w-full"
-                      />
-                      <p className="text-xs text-muted-foreground">范围：1-100章</p>
-                    </div>
-                  </div>
-
-                  <div className="text-xs text-primary bg-primary/10 rounded p-2">
-                    共生成 {imitationTotalChapters} 章，每章约 {imitationWordsPerChapter} 字
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
+          <TabsContent value="imitation" className="flex-1 flex flex-col min-h-0 mt-4">
             {getRecommendedSide('imitation') && getRecommendedHint('imitation') && (
               <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 mb-3">
                 <p className="text-sm text-primary flex items-center gap-2">
@@ -1212,8 +1207,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                 </p>
               </div>
             )}
-            <Tabs defaultValue="left" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-2">
+            <Tabs defaultValue="left" className="flex-1 flex flex-col min-h-0">
+              <TabsList className="flex-shrink-0 grid w-full grid-cols-2 mb-2">
                 <TabsTrigger value="left" className={cn(getRecommendedSide('imitation') === 'left' && "relative after:absolute after:top-1 after:right-1 after:content-['⭐'] after:text-xs after:text-primary")}>
                   左侧文件（原文件）
                   {getRecommendedSide('imitation') === 'left' && <Badge variant="default" className="ml-2">推荐</Badge>}
@@ -1223,8 +1218,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   {getRecommendedSide('imitation') === 'right' && <Badge variant="default" className="ml-2">推荐</Badge>}
                 </TabsTrigger>
               </TabsList>
-              <TabsContent value="left" className={cn(getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="left" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('imitation') === 'left' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {(() => {
                     // 按小说名称分组原文件
                     const groupedFiles = imitationOriginalFiles.reduce((acc, file) => {
@@ -1301,8 +1296,8 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
                   })()}
                 </ScrollArea>
               </TabsContent>
-              <TabsContent value="right" className={cn(getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2 mt-4")}>
-                <ScrollArea className="h-[550px]">
+              <TabsContent value="right" className={cn("flex-1 overflow-y-auto mt-4", getRecommendedSide('imitation') === 'right' && "ring-2 ring-primary/30 rounded-lg p-2")}>
+                <ScrollArea className="h-full">
                   {imitationFiles.map(file => (
                     <Card key={file.id} className="mb-2">
                       <CardContent className="p-3">
@@ -1340,31 +1335,29 @@ const UniversalContextSelector: React.FC<UniversalContextSelectorProps> = ({
             </Tabs>
           </TabsContent>
         )}
-      </Tabs>
 
-      {selectedContexts.length > 0 && (
-        <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">已选择的上下文内容:</Label>
-          <ScrollArea className="h-[80px] border rounded-md p-2">
-            <div className="flex flex-wrap gap-1">
+        {/* 已选择的上下文显示 */}
+        {selectedContexts.length > 0 && (
+          <div className="mt-4 pt-4 border-t flex-shrink-0">
+            <h3 className="text-sm font-medium mb-2">已选择的上下文 ({selectedContexts.length})</h3>
+            <div className="flex flex-wrap gap-2">
               {selectedContexts.map((ctx, index) => (
-                <Badge key={`${ctx.type}-${ctx.id}-${index}`} variant="secondary" className="text-xs">
+                <Badge key={`${ctx.type}-${ctx.id}-${index}`} variant="secondary" className="flex items-center gap-1">
                   {getIcon(ctx.type)}
-                  <span className="ml-1">{ctx.name}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-4 w-4 p-0 ml-1"
+                  <span className="max-w-[200px] truncate">{ctx.name}</span>
+                  <button
                     onClick={() => handleItemToggle(ctx, false)}
+                    className="ml-1 hover:text-destructive"
                   >
                     ×
-                  </Button>
+                  </button>
                 </Badge>
               ))}
             </div>
-          </ScrollArea>
-        </div>
-      )}
+          </div>
+        )}
+        </Tabs>
+      </div>
     </div>
   );
 };
