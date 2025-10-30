@@ -45,6 +45,10 @@ const ImitationLibrary = () => {
   const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [generationConfig, setGenerationConfig] = useState({
+    imitationWordsPerChapter: 2000,
+    imitationTotalChapters: 10
+  });
 
   const { 
     isGenerating, 
@@ -597,7 +601,15 @@ const ImitationLibrary = () => {
           isGenerating={isGenerating}
           libraryType="imitation"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={handleGenerate}
+          onGenerate={(prompt, contexts, config) => {
+            if (config) {
+              setGenerationConfig({
+                imitationWordsPerChapter: config.imitationWordsPerChapter || 2000,
+                imitationTotalChapters: config.imitationTotalChapters || 10
+              });
+            }
+            return handleGenerate(prompt, contexts);
+          }}
           onContinueConversation={async (message) => {
             await continueConversation(message);
           }}

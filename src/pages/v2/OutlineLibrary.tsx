@@ -41,6 +41,9 @@ const OutlineLibrary = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [generationConfig, setGenerationConfig] = useState({
+    outlineWordCount: 4000
+  });
 
   const {
     isGenerating,
@@ -513,7 +516,12 @@ const OutlineLibrary = () => {
           isGenerating={isGenerating}
           libraryType="outline"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={generateOutline}
+          onGenerate={(prompt, contexts, config) => {
+            if (config?.outlineWordCount) {
+              setGenerationConfig({ outlineWordCount: config.outlineWordCount });
+            }
+            return generateOutline(prompt, contexts);
+          }}
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveOutline}
