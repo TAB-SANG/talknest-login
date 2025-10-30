@@ -53,6 +53,8 @@ const ImitationLibrary = () => {
     isGenerating, 
     isGenerateDialogOpen,
     conversationHistory,
+    currentBatch,
+    totalBatches,
     openGenerateDialog,
     closeGenerateDialog,
     generateImitation,
@@ -80,7 +82,7 @@ const ImitationLibrary = () => {
   // AI生成处理
   const handleGenerate = async (prompt: string, contexts?: { id: string; type: string; name: string; content?: string }[]) => {
     try {
-      await generateImitation(prompt, contexts);
+      await generateImitation(prompt, contexts, wordsPerChapter, totalChapters);
     } catch (error: any) {
       console.error('生成失败:', error);
       toast.error(error.message || '生成失败');
@@ -598,6 +600,8 @@ const ImitationLibrary = () => {
           isOpen={isGenerateDialogOpen}
           onClose={closeGenerateDialog}
           isGenerating={isGenerating}
+          currentBatch={currentBatch}
+          totalBatches={totalBatches}
           libraryType="imitation"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
           onGenerate={handleGenerate}
