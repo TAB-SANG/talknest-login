@@ -218,7 +218,7 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[1200px] max-h-[90vh]">
+      <DialogContent className="sm:max-w-[900px]">
         <DialogHeader>
           <DialogTitle>{config.title}</DialogTitle>
         </DialogHeader>
@@ -231,17 +231,15 @@ const UniversalGenerationDialog: React.FC<UniversalGenerationDialogProps> = ({
           
           <TabsContent value="prompt" className="space-y-4">
             {/* 上下文选择区域 */}
-            <div className="h-[500px]">
-              <UniversalContextSelector
+            <UniversalContextSelector
               onContextChange={setSelectedContexts}
               selectedContexts={selectedContexts}
               availableTypes={availableContextTypes}
               libraryType={libraryType}
               recommendedContexts={recommendedContexts as any}
-                config={generationConfig}
-                onConfigChange={setGenerationConfig}
-              />
-            </div>
+              config={generationConfig}
+              onConfigChange={setGenerationConfig}
+            />
             
             <div className="space-y-2">
               <Label htmlFor="customPrompt">{config.requirementLabel}</Label>
