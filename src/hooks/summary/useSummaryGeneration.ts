@@ -21,7 +21,6 @@ export function useSummaryGeneration() {
   const [summaries, setSummaries] = useState<ChapterSummary[]>([]);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
-  const [chaptersPerBatch] = useState(10); // 固定每批10章
   const { user } = useAuth();
 
   const openGenerateDialog = () => {
@@ -177,7 +176,6 @@ export function useSummaryGeneration() {
     summaries,
     isGenerateDialogOpen,
     conversationHistory,
-    chaptersPerBatch,
     openGenerateDialog,
     closeGenerateDialog,
     generateChapterSummary,

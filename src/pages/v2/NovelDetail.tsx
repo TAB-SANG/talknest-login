@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
 import OneClickContinueDialog from '@/components/v2/novel/OneClickContinueDialog';
 import OneClickContinueButton from '@/components/v2/novel/OneClickContinueButton';
+import GenerationConfigDrawer from '@/components/v2/novel/GenerationConfigDrawer';
 import { useContinueWriting } from '@/hooks/novel/useContinueWriting';
 const NovelDetail = () => {
   const {
@@ -98,6 +99,7 @@ const NovelDetail = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [continueDialogOpen, setContinueDialogOpen] = useState(false);
+  const [configDrawerOpen, setConfigDrawerOpen] = useState(false);
 
   // 一键续写hook
   const {
@@ -1163,6 +1165,15 @@ const NovelDetail = () => {
         onStartGeneration={handleStartContinueWriting}
         onSaveToChapter={handleSaveContinueContent}
         onRegenerate={handleRegenerateContinue}
+        onOpenConfig={() => setConfigDrawerOpen(true)}
+      />
+
+      {/* 配置侧边抽屉 */}
+      <GenerationConfigDrawer
+        open={configDrawerOpen}
+        onOpenChange={setConfigDrawerOpen}
+        settings={continueSettings}
+        onSettingsChange={updateContinueSettings}
       />
 
       {/* 智能校对对话框 */}

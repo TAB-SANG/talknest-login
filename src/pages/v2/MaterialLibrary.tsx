@@ -38,9 +38,6 @@ const MaterialLibrary = () => {
   const [editMaterialContent, setEditMaterialContent] = useState('');
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
-  const [generationConfig, setGenerationConfig] = useState({
-    materialWordCount: 3000
-  });
 
   const {
     isGenerating,
@@ -617,12 +614,7 @@ const MaterialLibrary = () => {
           isGenerating={isGenerating}
           libraryType="material"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={(prompt, contexts, config) => {
-            if (config?.materialWordCount) {
-              setGenerationConfig({ materialWordCount: config.materialWordCount });
-            }
-            return handleGenerate(prompt, contexts);
-          }}
+          onGenerate={handleGenerate}
           onContinueConversation={async (message) => {
             await continueConversation(message);
           }}

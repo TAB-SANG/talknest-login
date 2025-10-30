@@ -35,21 +35,13 @@ export interface RecommendedContext {
   hint?: string;
 }
 
-export interface GenerationConfig {
-  outlineWordCount?: number;
-  chapterCount?: number;
-  materialWordCount?: number;
-  imitationWordsPerChapter?: number;
-  imitationTotalChapters?: number;
-}
-
 interface FullScreenGenerationDialogProps {
   isOpen: boolean;
   onClose: () => void;
   isGenerating: boolean;
   libraryType: LibraryType;
   availableContextTypes?: string[];
-  onGenerate: (prompt: string, contexts: ContextItem[], config?: GenerationConfig) => Promise<void>;
+  onGenerate: (prompt: string, contexts: ContextItem[]) => Promise<void>;
   onContinueConversation: (message: string, conversationHistory: Message[]) => Promise<void>;
   conversationHistory: Message[];
   onSaveContent: (content: string, title: string) => Promise<void | boolean>;
@@ -127,7 +119,6 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
   const [selectedContexts, setSelectedContexts] = useState<ContextItem[]>([]);
-  const [generationConfig, setGenerationConfig] = useState<GenerationConfig>({});
   const [currentInput, setCurrentInput] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [saveTitle, setSaveTitle] = useState('');
@@ -168,7 +159,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   // 开始生成
   const handleStartGeneration = async () => {
     if (!customPrompt.trim()) return;
-    await onGenerate(customPrompt, selectedContexts, generationConfig);
+    await onGenerate(customPrompt, selectedContexts);
     setCustomPrompt('');
     setIsContextOpen(false);
   };
@@ -283,8 +274,6 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                         libraryType={libraryType}
                         recommendedContexts={recommendedContexts as any}
                         refreshTrigger={refreshTrigger}
-                        config={generationConfig}
-                        onConfigChange={setGenerationConfig}
                       />
                     </div>
                   </CollapsibleContent>

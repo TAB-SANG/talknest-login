@@ -34,15 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { 
-      sourceText, 
-      targetStyle, 
-      prompt, 
-      contexts = [], 
-      userId,
-      batchInfo, // 新增：批量生成信息
-      wordsPerChapter = 2000 // 新增：每章字数（1000-4000）
-    } = await req.json();
+    const { sourceText, targetStyle, prompt, contexts = [], userId } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -81,11 +73,7 @@ serve(async (req) => {
       }
     }
 
-    if (batchInfo) {
-      console.log(`仿写AI函数被调用 - 批量生成 第${batchInfo.current}章（共${batchInfo.total}章），每章约${wordsPerChapter}字`);
-    } else {
-      console.log('仿写AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
-    }
+    console.log('仿写AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
     // 构建系统提示
     const systemPrompt = `你是一个专业的文本仿写助手。请根据用户提供的参考文本和要求，创作具有相似风格和特点的新内容。
@@ -96,7 +84,6 @@ serve(async (req) => {
 3. 创作新的内容，避免直接复制原文
 4. 确保仿写内容质量高、逻辑清晰
 5. 符合目标风格的特色和要求
-${batchInfo ? `6. 本次生成第${batchInfo.current}章（共${batchInfo.total}章），每章约${wordsPerChapter}字` : `6. 字数要求：约${wordsPerChapter}字`}
 
 请用中文回复，提供高质量的仿写内容。`;
 

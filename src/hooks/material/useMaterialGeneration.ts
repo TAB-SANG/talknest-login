@@ -13,7 +13,6 @@ export const useMaterialGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
-  const [targetWordCount, setTargetWordCount] = useState(3000); // 新增：目标字数（1000-5000）
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
@@ -47,7 +46,6 @@ export const useMaterialGeneration = () => {
           prompt,
           contexts: formattedContexts,
           userId: user?.id,
-          targetWordCount, // 新增：传递目标字数
           conversationHistory: conversationHistory.map(m => ({
             role: m.role,
             content: m.content
@@ -80,8 +78,6 @@ export const useMaterialGeneration = () => {
     isGenerating,
     isGenerateDialogOpen,
     conversationHistory,
-    targetWordCount,
-    setTargetWordCount,
     openGenerateDialog,
     closeGenerateDialog,
     generateMaterial,

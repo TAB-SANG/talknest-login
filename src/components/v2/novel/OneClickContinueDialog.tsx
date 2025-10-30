@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,8 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Save, RefreshCw, Sparkles } from 'lucide-react';
+import { Loader2, Save, RefreshCw, Settings, Sparkles } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
-import { Card, CardContent } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 
 interface OneClickContinueDialogProps {
   open: boolean;
@@ -28,6 +25,7 @@ interface OneClickContinueDialogProps {
   onStartGeneration: () => void;
   onSaveToChapter: () => void;
   onRegenerate: () => void;
+  onOpenConfig: () => void;
 }
 
 const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
@@ -39,14 +37,9 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
   onStartGeneration,
   onSaveToChapter,
   onRegenerate,
+  onOpenConfig,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
-  
-  // 配置状态
-  const [continueWordCount, setContinueWordCount] = useState(2000);
-  const [continueWordMargin, setContinueWordMargin] = useState(300);
-  const [continueReadPreviousChapters, setContinueReadPreviousChapters] = useState(0);
-  const [continueReadNextChapters, setContinueReadNextChapters] = useState(1);
 
   // 自动滚动到底部
   useEffect(() => {
@@ -90,89 +83,21 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl h-[85vh] flex flex-col p-6">
+      <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
         <DialogHeader>
-          <DialogTitle className="text-2xl">一键续写</DialogTitle>
+          <div className="flex items-center justify-between">
+            <DialogTitle>一键续写</DialogTitle>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenConfig}
+              disabled={isGenerating}
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              配置
+            </Button>
+          </div>
         </DialogHeader>
-        
-        {/* 配置卡片 */}
-        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="h-5 w-5 text-primary" />
-              <h3 className="font-semibold text-foreground">生成配置</h3>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* 续写字数 */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label className="text-sm font-medium">续写字数</Label>
-                  <span className="text-sm text-muted-foreground">{continueWordCount}字</span>
-                </div>
-                <Slider
-                  value={[continueWordCount]}
-                  onValueChange={([value]) => setContinueWordCount(value)}
-                  min={1000}
-                  max={5000}
-                  step={100}
-                  className="accent-primary"
-                  disabled={isGenerating}
-                />
-              </div>
-              
-              {/* 字数误差 */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label className="text-sm font-medium">字数误差</Label>
-                  <span className="text-sm text-muted-foreground">±{continueWordMargin}字</span>
-                </div>
-                <Slider
-                  value={[continueWordMargin]}
-                  onValueChange={([value]) => setContinueWordMargin(value)}
-                  min={100}
-                  max={500}
-                  step={50}
-                  className="accent-primary"
-                  disabled={isGenerating}
-                />
-              </div>
-              
-              {/* 向前读取 */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label className="text-sm font-medium">向前读取章节</Label>
-                  <span className="text-sm text-muted-foreground">{continueReadPreviousChapters}章</span>
-                </div>
-                <Slider
-                  value={[continueReadPreviousChapters]}
-                  onValueChange={([value]) => setContinueReadPreviousChapters(value)}
-                  min={0}
-                  max={5}
-                  step={1}
-                  className="accent-primary"
-                  disabled={isGenerating}
-                />
-              </div>
-              
-              {/* 向后读取 */}
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <Label className="text-sm font-medium">向后读取章节</Label>
-                  <span className="text-sm text-muted-foreground">{continueReadNextChapters}章</span>
-                </div>
-                <Slider
-                  value={[continueReadNextChapters]}
-                  onValueChange={([value]) => setContinueReadNextChapters(value)}
-                  min={0}
-                  max={5}
-                  step={1}
-                  className="accent-primary"
-                  disabled={isGenerating}
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
 
         {/* 状态栏 */}
         <div className="space-y-2 pb-4">
@@ -196,31 +121,27 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
         </div>
 
         {/* 内容区域 */}
-        <Card className="flex-1 overflow-hidden">
-          <CardContent className="p-0 h-full">
-            <ScrollArea className="h-full p-4" ref={contentRef}>
-              {generatedContent ? (
-                <div className="prose prose-sm max-w-none whitespace-pre-wrap">
-                  {generatedContent}
+        <ScrollArea className="flex-1 border rounded-lg p-4" ref={contentRef}>
+          {generatedContent ? (
+            <div className="prose prose-sm max-w-none whitespace-pre-wrap">
+              {generatedContent}
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground">
+              {progress.status === 'idle' ? (
+                <div className="text-center space-y-2">
+                  <Sparkles className="h-8 w-8 mx-auto opacity-50" />
+                  <p>点击"开始续写"生成内容</p>
                 </div>
-              ) : (
-                <div className="flex items-center justify-center h-full text-muted-foreground">
-                  {progress.status === 'idle' ? (
-                    <div className="text-center space-y-2">
-                      <Sparkles className="h-8 w-8 mx-auto opacity-50" />
-                      <p>点击"开始续写"生成内容</p>
-                    </div>
-                  ) : progress.status === 'preparing' ? (
-                    <div className="text-center space-y-2">
-                      <Loader2 className="h-8 w-8 mx-auto animate-spin" />
-                      <p>正在准备上下文...</p>
-                    </div>
-                  ) : null}
+              ) : progress.status === 'preparing' ? (
+                <div className="text-center space-y-2">
+                  <Loader2 className="h-8 w-8 mx-auto animate-spin" />
+                  <p>正在准备上下文...</p>
                 </div>
-              )}
-            </ScrollArea>
-          </CardContent>
-        </Card>
+              ) : null}
+            </div>
+          )}
+        </ScrollArea>
 
         {/* 底部按钮 */}
         <DialogFooter className="flex justify-between sm:justify-between">

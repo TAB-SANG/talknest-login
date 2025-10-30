@@ -21,7 +21,6 @@ export const useOutlineGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
-  const [targetWordCount, setTargetWordCount] = useState(4000); // 新增：目标字数（3000-5000）
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -147,8 +146,7 @@ export const useOutlineGeneration = () => {
           userId: user?.id,
           outlinePrompt: settings?.outlinePrompt,
           outlineContext: settings?.outlineContext,
-          additionalContext: contextContent,
-          targetWordCount // 新增：传递目标字数
+          additionalContext: contextContent
         })
       });
 
@@ -331,8 +329,6 @@ export const useOutlineGeneration = () => {
     isGenerateDialogOpen,
     generatedOutline,
     conversationHistory,
-    targetWordCount,
-    setTargetWordCount,
     openGenerateDialog,
     generateOutline,
     continueConversation,

@@ -46,9 +46,6 @@ const ChapterOutlineLibrary = () => {
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
   const [wordsPerChapter, setWordsPerChapter] = useState(200);
-  const [generationConfig, setGenerationConfig] = useState({
-    chapterCount: 100
-  });
 
   const {
     isGenerating,
@@ -519,12 +516,7 @@ const ChapterOutlineLibrary = () => {
           isGenerating={isGenerating}
           libraryType="chapter"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={(prompt, contexts, config) => {
-            if (config?.chapterCount) {
-              setGenerationConfig({ chapterCount: config.chapterCount });
-            }
-            return generateOutline(prompt, contexts, wordsPerChapter);
-          }}
+          onGenerate={(prompt, contexts) => generateOutline(prompt, contexts, wordsPerChapter)}
           onContinueConversation={async (message, history) => {
             // 章纲库暂不支持继续对话
           }}

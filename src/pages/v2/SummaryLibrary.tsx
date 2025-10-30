@@ -46,7 +46,6 @@ const SummaryLibrary = () => {
   const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
-  const [generationConfig, setGenerationConfig] = useState({});
 
   const { 
     isGenerating, 
@@ -599,12 +598,7 @@ const SummaryLibrary = () => {
           isGenerating={isGenerating}
           libraryType="summary"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={(prompt, contexts, config) => {
-            if (config) {
-              setGenerationConfig(config);
-            }
-            return handleGenerate(prompt, contexts);
-          }}
+          onGenerate={handleGenerate}
           onContinueConversation={async (message) => {
             await continueConversation(message);
           }}

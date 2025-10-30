@@ -19,10 +19,7 @@ export function useContinueWriting() {
     maxTokens: 0
   });
   const [generatedContent, setGeneratedContent] = useState('');
-  const [settings, setSettings] = useState<GenerationSettings>({
-    ...getDefaultGenerationSettings(),
-    continueWordCount: 2000 // 设置默认续写字数为2000（最大5000）
-  });
+  const [settings, setSettings] = useState<GenerationSettings>(getDefaultGenerationSettings());
 
   /**
    * 准备上下文内容

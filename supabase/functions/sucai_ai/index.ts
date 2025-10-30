@@ -34,13 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { 
-      prompt, 
-      materialType, 
-      contexts = [], 
-      userId,
-      targetWordCount = 3000 // 新增：目标字数配置（1000-5000）
-    } = await req.json();
+    const { prompt, materialType, contexts = [], userId } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -146,7 +140,6 @@ serve(async (req) => {
 4. 逻辑清晰，结构完整
 5. 语言优美，适合文学创作
 6. 为后续创作提供充分的素材支撑
-7. 字数要求：约 ${targetWordCount} 字
 
 请用中文回复，提供完整的创作素材。`;
         break;
