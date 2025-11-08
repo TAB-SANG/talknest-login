@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface Message {
   id: string;
@@ -40,6 +41,22 @@ export const useMaterialGeneration = () => {
         type: ctx.type || 'info',
         content: ctx.content || String(ctx)
       })) || [];
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'sucai',
+        userPrompt: prompt,
+        contexts: formattedContexts,
+        requestBody: {
+          prompt,
+          contexts: formattedContexts,
+          userId: user?.id,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('sucai_ai', {
         body: {

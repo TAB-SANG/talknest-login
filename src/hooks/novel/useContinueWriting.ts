@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { GenerationSettings, getDefaultGenerationSettings, ContextType, CONTEXT_PRIORITY } from '@/types/generation';
 import { estimateTokens, autoTrimContexts, ContextContent } from '@/utils/tokenEstimator';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 interface ContinueWritingProgress {
   status: 'idle' | 'preparing' | 'generating' | 'success' | 'error';
@@ -156,6 +157,21 @@ ${contextPrompt}
 4. 保持人物性格一致
 
 请直接输出小说内容，不要添加任何说明或注释。`;
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'xiaoshuochuangzuo',
+        userPrompt: fullPrompt,
+        contexts: trimmedContexts.map(ctx => ({
+          type: ctx.type,
+          content: ctx.content
+        })),
+        requestBody: {
+          prompt: fullPrompt,
+          targetWords,
+          wordMargin
+        }
+      });
 
       // 调用AI生成
       const { data, error } = await supabase.functions.invoke('xiaoshuochuangzuo_ai', {

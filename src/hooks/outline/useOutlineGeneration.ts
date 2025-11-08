@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface Message {
   id: string;
@@ -129,6 +130,25 @@ export const useOutlineGeneration = () => {
       }
       
       console.log("准备调用边缘函数，认证令牌状态:", authToken ? "有效" : "无效");
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'dagang',
+        systemPrompt: settings?.outlinePrompt,
+        userPrompt: customPrompt,
+        contexts: contexts?.length ? contexts.map(ctx => ({
+          type: ctx.type,
+          name: ctx.name,
+          content: ctx.content
+        })) : [],
+        requestBody: {
+          customPrompt,
+          userId: user?.id,
+          outlinePrompt: settings?.outlinePrompt,
+          outlineContext: settings?.outlineContext,
+          additionalContext: contextContent
+        }
+      });
 
       // 创建请求头
       const headers = new Headers();
@@ -264,6 +284,24 @@ export const useOutlineGeneration = () => {
       if (authToken) {
         headers.append('Authorization', `Bearer ${authToken}`);
       }
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'dagang',
+        userPrompt: message,
+        contexts: [...history, userMessage].map(msg => ({
+          type: `对话-${msg.role}`,
+          content: msg.content
+        })),
+        requestBody: {
+          prompt: message,
+          conversationHistory: [...history, userMessage].map(msg => ({
+            role: msg.role,
+            content: msg.content
+          })),
+          userId: user?.id
+        }
+      });
 
       // 发送请求，包含对话历史
       const response = await fetch(apiUrl, {

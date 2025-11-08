@@ -254,64 +254,80 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
                     <div className="divide-y">
                       {apiLogs.map((log) => {
                         const isExpanded = expandedLogs.has(log.id);
+                        const getFirstLine = (content: string) => {
+                          const firstLine = content.split('\n')[0];
+                          return firstLine.length > 80 ? firstLine.slice(0, 80) + '...' : firstLine;
+                        };
+                        
                         return (
                           <Collapsible
                             key={log.id}
                             open={isExpanded}
                             onOpenChange={() => toggleLogExpand(log.id)}
                           >
-                            <CollapsibleTrigger className="w-full">
-                              <div className="flex items-center justify-between p-4 hover:bg-muted/50 transition-colors">
-                                <div className="flex items-center gap-3">
-                                  {isExpanded ? (
-                                    <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                                  ) : (
-                                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                                  )}
-                                  <FileText className="w-4 h-4 text-primary" />
-                                  <div className="flex items-center gap-2">
-                                    <Badge variant="default" className="text-xs">
-                                      {log.aiType || log.aiFunction}
-                                    </Badge>
-                                    <span className="text-sm text-muted-foreground">
-                                      {new Date(log.timestamp).toLocaleString('zh-CN', {
-                                        month: '2-digit',
-                                        day: '2-digit',
-                                        hour: '2-digit',
-                                        minute: '2-digit',
-                                        second: '2-digit'
-                                      })}
-                                    </span>
+                            <div className="border-b last:border-b-0 hover:bg-muted/30 transition-colors">
+                              <CollapsibleTrigger className="w-full p-3">
+                                <div className="flex items-start gap-3 text-left">
+                                  <FileText className="w-4 h-4 mt-0.5 text-primary flex-shrink-0" />
+                                  <div className="flex-1 min-w-0">
+                                    {/* 文件名行 */}
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <Badge variant="default" className="text-xs">
+                                        {log.aiType || log.aiFunction}
+                                      </Badge>
+                                      <span className="text-xs text-muted-foreground">
+                                        {new Date(log.timestamp).toLocaleString('zh-CN', {
+                                          month: '2-digit',
+                                          day: '2-digit',
+                                          hour: '2-digit',
+                                          minute: '2-digit',
+                                          second: '2-digit'
+                                        })}
+                                      </span>
+                                    </div>
+                                    {/* 内容第一行（仅未展开时显示） */}
+                                    {!isExpanded && (
+                                      <div className="text-xs text-muted-foreground truncate">
+                                        {getFirstLine(log.fullContent || '')}
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex-shrink-0">
+                                    {isExpanded ? (
+                                      <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                                    ) : (
+                                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                                    )}
                                   </div>
                                 </div>
-                              </div>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                              <div className="px-4 pb-4 space-y-3">
-                                <div className="flex items-center justify-between">
-                                  <Label className="text-xs font-medium text-muted-foreground">
-                                    发送给AI的完整内容
-                                  </Label>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      copyToClipboard(log.fullContent || '');
-                                    }}
-                                    className="h-7"
-                                  >
-                                    <FileText className="w-3 h-3 mr-1" />
-                                    复制全文
-                                  </Button>
+                              </CollapsibleTrigger>
+                              <CollapsibleContent>
+                                <div className="px-3 pb-3 space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <Label className="text-xs font-medium text-muted-foreground">
+                                      完整内容
+                                    </Label>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        copyToClipboard(log.fullContent || '');
+                                      }}
+                                      className="h-7"
+                                    >
+                                      <FileText className="w-3 h-3 mr-1" />
+                                      复制
+                                    </Button>
+                                  </div>
+                                  <div className="bg-muted/50 rounded-md p-3 max-h-96 overflow-y-auto">
+                                    <pre className="text-xs whitespace-pre-wrap font-mono leading-relaxed">
+                                      {log.fullContent || '无内容'}
+                                    </pre>
+                                  </div>
                                 </div>
-                                <div className="bg-muted rounded-lg p-3 max-h-96 overflow-y-auto">
-                                  <pre className="text-xs whitespace-pre-wrap font-mono leading-relaxed">
-                                    {log.fullContent || '无内容'}
-                                  </pre>
-                                </div>
-                              </div>
-                            </CollapsibleContent>
+                              </CollapsibleContent>
+                            </div>
                           </Collapsible>
                         );
                       })}

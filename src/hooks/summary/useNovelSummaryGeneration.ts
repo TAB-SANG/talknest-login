@@ -16,6 +16,7 @@ import {
   parseChapterRange 
 } from '@/utils/summarySegmentation';
 import { Novel } from '@/types/novel';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 interface GenerationProgress {
   current: number;
@@ -38,6 +39,22 @@ export const useNovelSummaryGeneration = () => {
   ): Promise<string> => {
     try {
       const { data: { user } } = await supabase.auth.getUser();
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'summary',
+        userPrompt: `生成${chapterRange}的${summaryType === 'single-chapter' ? '单章' : '合并'}摘要`,
+        contexts: [{
+          type: '章节内容',
+          content: novelContent
+        }],
+        requestBody: {
+          novelContent,
+          userId: user?.id,
+          summaryType,
+          chapterRange
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('summary_ai', {
         body: {

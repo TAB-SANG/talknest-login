@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export function useSimpleChapterOutlineGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -37,6 +38,19 @@ export function useSimpleChapterOutlineGeneration() {
         contexts: contextsData,
         userId: user?.id,
         wordsPerChapter
+      });
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'zhanggang',
+        userPrompt: fullPrompt,
+        contexts: contextsData,
+        requestBody: {
+          prompt: fullPrompt,
+          contexts: contextsData,
+          userId: user?.id,
+          wordsPerChapter
+        }
       });
 
       // 调用 Supabase Edge Function

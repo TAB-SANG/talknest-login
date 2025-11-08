@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface Message {
   id: string;
@@ -135,6 +136,24 @@ export const useDetailedOutlineGeneration = () => {
         userId: user?.id 
       });
 
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'xigang',
+        userPrompt: batchPrompt,
+        contexts: batchNum === 1 ? contextsArray : [],
+        requestBody: {
+          prompt: batchPrompt,
+          contexts: batchNum === 1 ? contextsArray : [],
+          userId: user?.id,
+          batchInfo: {
+            current: batchNum,
+            total: totalBatches,
+            targetWords: WORDS_PER_SEGMENT,
+            chapterRange: `批次${batchNum}/${totalBatches}`
+          }
+        }
+      });
+
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {
           prompt: batchPrompt,
@@ -210,6 +229,24 @@ export const useDetailedOutlineGeneration = () => {
 
     try {
       console.log('继续对话...', { messageLength: message.length, historyCount: history.length });
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'xigang',
+        userPrompt: message,
+        contexts: history.map(msg => ({
+          type: `对话-${msg.role}`,
+          content: msg.content
+        })),
+        requestBody: {
+          prompt: message,
+          contexts: history.map(msg => ({
+            type: msg.role,
+            content: msg.content
+          })),
+          userId: user?.id
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('xigang_ai', {
         body: {

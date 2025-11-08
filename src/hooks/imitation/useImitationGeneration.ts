@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface Message {
   id: string;
@@ -93,6 +94,22 @@ export const useImitationGeneration = () => {
           content: ctx.content || ''
         })) || [];
 
+        // 记录AI调用日志
+        logAiCall({
+          aiFunction: 'fangxie',
+          userPrompt: prompt,
+          contexts: formattedContexts,
+          requestBody: {
+            prompt,
+            contexts: formattedContexts,
+            userId: user?.id,
+            conversationHistory: conversationHistory.map(m => ({
+              role: m.role,
+              content: m.content
+            }))
+          }
+        });
+
         const { data, error } = await supabase.functions.invoke('fangxie_ai', {
           body: {
             prompt,
@@ -165,6 +182,24 @@ export const useImitationGeneration = () => {
         type: ctx.type,
         content: ctx.content || ''
       })) : [];
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'fangxie',
+        userPrompt: batchPrompt,
+        contexts: formattedContexts,
+        requestBody: {
+          prompt: batchPrompt,
+          contexts: formattedContexts,
+          userId: userId,
+          batchInfo: {
+            current: batchNum,
+            total: totalBatches,
+            targetWords: wordsPerChapter,
+            chapterRange: `第${batchNum}章/共${totalBatches}章`
+          }
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('fangxie_ai', {
         body: {

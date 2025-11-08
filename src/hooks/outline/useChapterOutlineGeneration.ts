@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface ChapterOutlineProgress {
   current: number;
@@ -67,6 +68,22 @@ export function useChapterOutlineGeneration() {
     ];
 
     console.log(`生成章纲 ${chapterNumber}/${totalChapters}`);
+
+    // 记录AI调用日志
+    logAiCall({
+      aiFunction: 'zhanggang',
+      userPrompt: customPrompt,
+      contexts: contexts,
+      requestBody: {
+        prompt: customPrompt,
+        contexts,
+        userId: user?.id,
+        batchInfo: {
+          current: chapterNumber,
+          total: totalChapters
+        }
+      }
+    });
 
     const { data, error } = await supabase.functions.invoke('zhanggang_ai', {
       body: {

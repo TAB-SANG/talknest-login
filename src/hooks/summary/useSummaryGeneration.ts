@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 export interface Message {
   id: string;
@@ -47,6 +48,30 @@ export function useSummaryGeneration() {
         timestamp: new Date()
       };
       setConversationHistory(prev => [...prev, userMessage]);
+
+      const promptText = `请为以下章节生成简洁的摘要（100-300字）：\n\n章节标题：${chapterTitle}\n\n章节内容：\n${chapterContent}`;
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'zhaiyao',
+        userPrompt: promptText,
+        contexts: conversationHistory.map(m => ({
+          type: `对话-${m.role}`,
+          content: m.content
+        })),
+        requestBody: {
+          prompt: promptText,
+          userId: user?.id,
+          chapterInfo: {
+            index: chapterIndex,
+            title: chapterTitle
+          },
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
         body: {
@@ -95,6 +120,24 @@ export function useSummaryGeneration() {
         timestamp: new Date()
       };
       setConversationHistory(prev => [...prev, userMessage]);
+
+      // 记录AI调用日志
+      logAiCall({
+        aiFunction: 'zhaiyao',
+        userPrompt: message,
+        contexts: conversationHistory.map(m => ({
+          type: `对话-${m.role}`,
+          content: m.content
+        })),
+        requestBody: {
+          prompt: message,
+          userId: user?.id,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
 
       const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
         body: {
