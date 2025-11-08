@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Trash2, Edit, Key, Cloud } from 'lucide-react';
+import { Calendar, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Trash2, Edit, Key, Cloud, Maximize2 } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useSimpleChapterRules } from '@/hooks/simple-rule/useSimpleChapterRules';
 import { useAuth } from '@/hooks/useAuth';
@@ -51,10 +51,13 @@ const ChapterOutlineLibrary = () => {
     isGenerating,
     isGenerateDialogOpen,
     generatedOutline,
+    isMinimized,
     openGenerateDialog,
     generateOutline,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
+    minimizeDialog,
+    restoreDialog,
   } = useSimpleChapterOutlineGeneration();
 
   const {
@@ -320,6 +323,19 @@ const ChapterOutlineLibrary = () => {
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成章纲'}
           </Button>
+          
+          {/* 恢复按钮（仅在最小化且对话框打开时显示） */}
+          {isGenerateDialogOpen && isMinimized && (
+            <Button 
+              size="sm" 
+              onClick={restoreDialog}
+              variant="outline"
+              className="gap-2"
+            >
+              <Maximize2 className="w-4 h-4" />
+              查看生成结果
+            </Button>
+          )}
         </div>
 
         {/* 二栏布局 */}
@@ -524,6 +540,8 @@ const ChapterOutlineLibrary = () => {
           onSaveContent={async (content, title) => {
             await handleSaveOutline(title, content);
           }}
+          isMinimized={isMinimized}
+          onMinimize={minimizeDialog}
           showConfigPanel={true}
           configPanel={
             <ChapterOutlineConfigPanel

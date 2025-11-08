@@ -23,6 +23,7 @@ export function useChapterOutlineGeneration() {
     status: 'idle',
     generatedContents: []
   });
+  const [isMinimized, setIsMinimized] = useState(false);
   const { user } = useAuth();
 
   const triggerAIComplete = () => {
@@ -218,6 +219,7 @@ export function useChapterOutlineGeneration() {
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
+    setIsMinimized(false);
   };
 
   const closeGenerateDialog = () => {
@@ -229,6 +231,15 @@ export function useChapterOutlineGeneration() {
       status: 'idle',
       generatedContents: []
     });
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   return {
@@ -238,6 +249,7 @@ export function useChapterOutlineGeneration() {
     generatedOutline,
     totalChapters,
     progress,
+    isMinimized,
     openConfigDialog,
     closeConfigDialog,
     startGeneration,
@@ -245,6 +257,8 @@ export function useChapterOutlineGeneration() {
     openGenerateDialog,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
-    setGeneratedOutline
+    setGeneratedOutline,
+    minimizeDialog,
+    restoreDialog,
   };
 }

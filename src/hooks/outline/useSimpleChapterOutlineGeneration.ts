@@ -8,6 +8,7 @@ export function useSimpleChapterOutlineGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
+  const [isMinimized, setIsMinimized] = useState(false);
   const { user } = useAuth();
 
   const triggerAIComplete = () => {
@@ -17,6 +18,7 @@ export function useSimpleChapterOutlineGeneration() {
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
+    setIsMinimized(false);
   };
 
   const generateOutline = async (customPrompt: string, contexts: any[], wordsPerChapter: number = 200) => {
@@ -107,16 +109,28 @@ export function useSimpleChapterOutlineGeneration() {
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   return {
     isGenerating,
     isGenerateDialogOpen,
     generatedOutline,
+    isMinimized,
     openGenerateDialog,
     generateOutline,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
     setGeneratedOutline,
+    minimizeDialog,
+    restoreDialog,
   };
 }

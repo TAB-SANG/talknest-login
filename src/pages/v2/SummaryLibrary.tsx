@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud } from 'lucide-react';
+import { BookmarkMinus, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud, Maximize2 } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useAuth } from '@/hooks/useAuth';
 import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
@@ -52,10 +52,13 @@ const SummaryLibrary = () => {
     isGenerating, 
     isGenerateDialogOpen,
     conversationHistory,
+    isMinimized,
     openGenerateDialog,
     closeGenerateDialog,
     generateChapterSummary,
-    continueConversation 
+    continueConversation,
+    minimizeDialog,
+    restoreDialog,
   } = useSummaryGeneration();
 
   // 加载摘要文件
@@ -372,6 +375,19 @@ const SummaryLibrary = () => {
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成摘要'}
           </Button>
+          
+          {/* 恢复按钮（仅在最小化且对话框打开时显示） */}
+          {isGenerateDialogOpen && isMinimized && (
+            <Button 
+              size="sm" 
+              onClick={restoreDialog}
+              variant="outline"
+              className="gap-2"
+            >
+              <Maximize2 className="w-4 h-4" />
+              查看生成结果
+            </Button>
+          )}
         </div>
 
         {/* 二栏布局 */}
@@ -605,6 +621,8 @@ const SummaryLibrary = () => {
           }}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveContent}
+          isMinimized={isMinimized}
+          onMinimize={minimizeDialog}
           showConfigPanel={true}
           configPanel={<SummaryConfigPanel />}
           recommendedContexts={[

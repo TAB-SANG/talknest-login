@@ -14,15 +14,26 @@ export const useMaterialGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
     setIsGenerateDialogOpen(true);
+    setIsMinimized(false);
   };
 
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setConversationHistory([]);
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   const generateMaterial = async (prompt: string, contexts?: any[]) => {
@@ -95,9 +106,12 @@ export const useMaterialGeneration = () => {
     isGenerating,
     isGenerateDialogOpen,
     conversationHistory,
+    isMinimized,
     openGenerateDialog,
     closeGenerateDialog,
     generateMaterial,
-    continueConversation
+    continueConversation,
+    minimizeDialog,
+    restoreDialog,
   };
 };

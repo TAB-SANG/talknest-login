@@ -22,6 +22,7 @@ export const useOutlineGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  const [isMinimized, setIsMinimized] = useState(false);
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -35,6 +36,7 @@ export const useOutlineGeneration = () => {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
     setConversationHistory([]);
+    setIsMinimized(false);
   };
 
   // 生成大纲（首次生成）
@@ -360,6 +362,15 @@ export const useOutlineGeneration = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
     setConversationHistory([]);
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   return {
@@ -367,11 +378,14 @@ export const useOutlineGeneration = () => {
     isGenerateDialogOpen,
     generatedOutline,
     conversationHistory,
+    isMinimized,
     openGenerateDialog,
     generateOutline,
     continueConversation,
     closeGenerateDialog,
     setIsGenerateDialogOpen,
-    setGeneratedOutline
+    setGeneratedOutline,
+    minimizeDialog,
+    restoreDialog,
   };
 };

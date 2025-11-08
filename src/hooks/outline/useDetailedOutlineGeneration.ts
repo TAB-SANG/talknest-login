@@ -27,6 +27,7 @@ export const useDetailedOutlineGeneration = () => {
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [totalChapters, setTotalChapters] = useState(1000);
   const [totalNovelWords, setTotalNovelWords] = useState(1000000);
+  const [isMinimized, setIsMinimized] = useState(false);
   
   // 固定的细纲生成策略
   const OUTLINE_TOTAL_WORDS = 20000; // 细纲固定2万字
@@ -43,12 +44,22 @@ export const useDetailedOutlineGeneration = () => {
     setConversationHistory([]);
     setTotalChapters(1000);
     setTotalNovelWords(1000000);
+    setIsMinimized(false);
   };
 
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
     setConversationHistory([]);
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   const startGeneration = async (customPrompt: string, contexts: ContextItem[]) => {
@@ -308,11 +319,14 @@ export const useDetailedOutlineGeneration = () => {
     totalNovelWords,
     currentBatch,
     totalBatches,
+    isMinimized,
     setTotalChapters,
     setTotalNovelWords,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
     continueConversation,
+    minimizeDialog,
+    restoreDialog,
   };
 };

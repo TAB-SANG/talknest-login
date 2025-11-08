@@ -22,16 +22,27 @@ export function useSummaryGeneration() {
   const [summaries, setSummaries] = useState<ChapterSummary[]>([]);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  const [isMinimized, setIsMinimized] = useState(false);
   const { user } = useAuth();
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
     setIsGenerateDialogOpen(true);
+    setIsMinimized(false);
   };
 
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setConversationHistory([]);
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   const generateChapterSummary = async (
@@ -219,11 +230,14 @@ export function useSummaryGeneration() {
     summaries,
     isGenerateDialogOpen,
     conversationHistory,
+    isMinimized,
     openGenerateDialog,
     closeGenerateDialog,
     generateChapterSummary,
     generateAllSummaries,
     formatSummaries,
-    continueConversation
+    continueConversation,
+    minimizeDialog,
+    restoreDialog,
   };
 }

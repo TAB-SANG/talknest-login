@@ -22,6 +22,7 @@ export const useImitationGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [apiKey, setApiKey] = useState<string>('');
+  const [isMinimized, setIsMinimized] = useState(false);
   
   // 分批生成状态
   const [currentBatch, setCurrentBatch] = useState(0);
@@ -31,11 +32,21 @@ export const useImitationGeneration = () => {
   const openGenerateDialog = () => {
     setConversationHistory([]);
     setIsGenerateDialogOpen(true);
+    setIsMinimized(false);
   };
 
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setConversationHistory([]);
+    setIsMinimized(false);
+  };
+
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  const restoreDialog = () => {
+    setIsMinimized(false);
   };
 
   const checkApiKey = async (): Promise<boolean> => {
@@ -279,12 +290,15 @@ export const useImitationGeneration = () => {
     conversationHistory,
     currentBatch,
     totalBatches,
+    isMinimized,
     openGenerateDialog,
     closeGenerateDialog,
     generateImitation,
     continueConversation,
     checkApiKey,
     apiKey,
-    setApiKey
+    setApiKey,
+    minimizeDialog,
+    restoreDialog,
   };
 };

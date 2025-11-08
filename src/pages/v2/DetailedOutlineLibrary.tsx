@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight, Trash2, Edit, Key, Loader2, Cloud } from 'lucide-react';
+import { FileText, Plus, Sparkles, Settings, List, ChevronLeft, ChevronRight, Trash2, Edit, Key, Loader2, Cloud, Maximize2 } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useSimpleDetailedRules } from '@/hooks/simple-rule/useSimpleDetailedRules';
 import { useAuth } from '@/hooks/useAuth';
@@ -56,12 +56,15 @@ const DetailedOutlineLibrary = () => {
     totalNovelWords,
     currentBatch,
     totalBatches,
+    isMinimized,
     setTotalChapters,
     setTotalNovelWords,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
     continueConversation,
+    minimizeDialog,
+    restoreDialog,
   } = useDetailedOutlineGeneration();
 
   const {
@@ -322,6 +325,21 @@ const DetailedOutlineLibrary = () => {
             <Sparkles className="w-4 h-4" />
             {isGenerating ? '生成中...' : 'AI生成细纲'}
           </Button>
+          
+          {/* 恢复按钮（仅在最小化且对话框打开时显示） */}
+          {isGenerateDialogOpen && isMinimized && (
+            <Button 
+              size="sm" 
+              onClick={restoreDialog}
+              variant="outline"
+              className="gap-2"
+            >
+              <Maximize2 className="w-4 h-4" />
+              {isGenerating 
+                ? `查看进度 (${currentBatch}/${totalBatches})` 
+                : '查看生成结果'}
+            </Button>
+          )}
         </div>
 
         {/* 二栏布局 */}
@@ -525,6 +543,8 @@ const DetailedOutlineLibrary = () => {
           onSaveContent={handleSaveOutline}
           currentBatch={currentBatch}
           totalBatches={totalBatches}
+          isMinimized={isMinimized}
+          onMinimize={minimizeDialog}
           showConfigPanel={true}
           configPanel={
             <DetailedOutlineConfigPanel

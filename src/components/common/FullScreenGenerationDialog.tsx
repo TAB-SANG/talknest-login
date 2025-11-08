@@ -51,6 +51,8 @@ interface FullScreenGenerationDialogProps {
   recommendedContexts?: RecommendedContext[];
   currentBatch?: number;
   totalBatches?: number;
+  isMinimized?: boolean;
+  onMinimize?: () => void;
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -116,6 +118,8 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   recommendedContexts,
   currentBatch = 0,
   totalBatches = 0,
+  isMinimized = false,
+  onMinimize,
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -226,7 +230,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog open={isOpen && !isMinimized} onOpenChange={handleClose}>
       <DialogContent 
         className={cn(
           "p-0 transition-all duration-300 flex flex-col [&>button]:hidden gap-0 border-0",
@@ -245,14 +249,27 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
               size="icon"
               onClick={() => setWindowMode(windowMode === 'maximized' ? 'minimized' : 'maximized')}
               className="h-8 w-8"
+              title={windowMode === 'maximized' ? '窗口化' : '最大化'}
             >
               {windowMode === 'maximized' ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </Button>
+            {onMinimize && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onMinimize}
+                className="h-8 w-8"
+                title="最小化"
+              >
+                <Minimize2 className="w-4 h-4" />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"
               onClick={handleClose}
               className="h-8 w-8"
+              title="关闭"
             >
               <X className="w-4 h-4" />
             </Button>
