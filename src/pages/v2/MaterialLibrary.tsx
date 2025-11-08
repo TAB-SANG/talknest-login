@@ -45,10 +45,13 @@ const MaterialLibrary = () => {
     isGenerating,
     isGenerateDialogOpen,
     conversationHistory,
+    isMinimized,
     openGenerateDialog,
     generateMaterial,
     closeGenerateDialog,
-    continueConversation
+    continueConversation,
+    minimizeDialog,
+    restoreDialog,
   } = useMaterialGeneration();
 
   // 加载原文件
