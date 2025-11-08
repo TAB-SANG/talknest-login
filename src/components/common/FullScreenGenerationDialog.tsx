@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import UniversalContextSelector from './UniversalContextSelector';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown } from 'lucide-react';
+import { toast } from 'sonner';
 
 export interface Message {
   id: string;
@@ -202,6 +203,28 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
     onClose();
   };
 
+  // 阻止在生成期间或有未保存内容时点击外部关闭
+  const handleInteractOutside = (e: Event) => {
+    if (isGenerating) {
+      e.preventDefault();
+      toast.warning('正在生成中，请等待完成后再关闭', {
+        description: '您可以点击右上角的关闭按钮来取消生成'
+      });
+      return;
+    }
+    
+    if (conversationHistory.length > 0) {
+      const hasUnsaved = conversationHistory.some(msg => msg.role === 'assistant');
+      if (hasUnsaved) {
+        e.preventDefault();
+        toast.warning('有未保存的内容', {
+          description: '请先保存内容或使用右上角的关闭按钮'
+        });
+        return;
+      }
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent 
@@ -211,6 +234,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
             ? "!fixed !inset-0 !max-w-none !h-screen !w-screen !translate-x-0 !translate-y-0 rounded-none" 
             : "w-[90vw] h-[85vh] max-w-6xl"
         )}
+        onInteractOutside={handleInteractOutside}
       >
         {/* 标题栏 */}
         <div className="flex items-center justify-between px-6 py-4 border-b">
