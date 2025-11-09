@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export interface Message {
   id: string;
@@ -65,6 +66,7 @@ export function useSummaryGeneration() {
       // 记录AI调用日志
       logAiCall({
         aiFunction: 'zhaiyao',
+        systemPrompt: getSystemPrompt('zhaiyao'),
         userPrompt: promptText,
         contexts: conversationHistory.map(m => ({
           type: `对话-${m.role}`,
@@ -135,6 +137,7 @@ export function useSummaryGeneration() {
       // 记录AI调用日志
       logAiCall({
         aiFunction: 'zhaiyao',
+        systemPrompt: getSystemPrompt('zhaiyao'),
         userPrompt: message,
         contexts: conversationHistory.map(m => ({
           type: `对话-${m.role}`,

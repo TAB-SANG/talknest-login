@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export interface ChapterOutlineProgress {
   current: number;
@@ -73,6 +74,7 @@ export function useChapterOutlineGeneration() {
     // 记录AI调用日志
     logAiCall({
       aiFunction: 'zhanggang',
+      systemPrompt: getSystemPrompt('zhanggang', { wordsPerChapter: 200 }),
       userPrompt: customPrompt,
       contexts: contexts,
       requestBody: {

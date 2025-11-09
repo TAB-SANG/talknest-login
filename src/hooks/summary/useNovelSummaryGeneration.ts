@@ -17,6 +17,7 @@ import {
 } from '@/utils/summarySegmentation';
 import { Novel } from '@/types/novel';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 interface GenerationProgress {
   current: number;
@@ -42,7 +43,8 @@ export const useNovelSummaryGeneration = () => {
 
       // 记录AI调用日志
       logAiCall({
-        aiFunction: 'summary',
+        aiFunction: 'zhaiyao',
+        systemPrompt: getSystemPrompt('zhaiyao'),
         userPrompt: `生成${chapterRange}的${summaryType === 'single-chapter' ? '单章' : '合并'}摘要`,
         contexts: [{
           type: '章节内容',

@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { GenerationSettings, getDefaultGenerationSettings, ContextType, CONTEXT_PRIORITY } from '@/types/generation';
 import { estimateTokens, autoTrimContexts, ContextContent } from '@/utils/tokenEstimator';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 interface ContinueWritingProgress {
   status: 'idle' | 'preparing' | 'generating' | 'success' | 'error';
@@ -161,6 +162,7 @@ ${contextPrompt}
       // 记录AI调用日志
       logAiCall({
         aiFunction: 'xiaoshuochuangzuo',
+        systemPrompt: getSystemPrompt('xiaoshuochuangzuo'),
         userPrompt: fullPrompt,
         contexts: trimmedContexts.map(ctx => ({
           type: ctx.type,

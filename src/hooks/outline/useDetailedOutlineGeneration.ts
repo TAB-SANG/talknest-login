@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export interface Message {
   id: string;
@@ -150,6 +151,7 @@ export const useDetailedOutlineGeneration = () => {
       // 记录AI调用日志
       logAiCall({
         aiFunction: 'xigang',
+        systemPrompt: getSystemPrompt('xigang'),
         userPrompt: batchPrompt,
         contexts: batchNum === 1 ? contextsArray : [],
         requestBody: {
@@ -244,6 +246,7 @@ export const useDetailedOutlineGeneration = () => {
       // 记录AI调用日志
       logAiCall({
         aiFunction: 'xigang',
+        systemPrompt: getSystemPrompt('xigang'),
         userPrompt: message,
         contexts: history.map(msg => ({
           type: `对话-${msg.role}`,

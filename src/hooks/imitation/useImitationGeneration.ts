@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export interface Message {
   id: string;
@@ -108,6 +109,7 @@ export const useImitationGeneration = () => {
         // 记录AI调用日志
         logAiCall({
           aiFunction: 'fangxie',
+          systemPrompt: getSystemPrompt('fangxie'),
           userPrompt: prompt,
           contexts: formattedContexts,
           requestBody: {
