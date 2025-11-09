@@ -55,7 +55,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   // 监听API调用
   useEffect(() => {
     const handleApiCall = (event: any) => {
-      const { type, url, data, formattedPrompt } = event.detail;
+      const { type, url, data, formattedPrompt, fullContent } = event.detail;
       
       // 只记录request类型的调用
       if (type !== 'request') return;
@@ -78,24 +78,29 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       
       const aiType = aiTypeMap[aiFunction] || aiFunction;
       
-      // 构建完整内容文本
-      let fullContent = '';
-      if (formattedPrompt) {
-        if (formattedPrompt.systemMessage) {
-          fullContent += '=== 系统提示词 ===\n' + formattedPrompt.systemMessage + '\n\n';
+      // 直接使用传递的 fullContent，如果不存在则 fallback 重新构建
+      let finalContent = fullContent;
+      
+      if (!finalContent) {
+        // Fallback: 从其他字段重新构建
+        if (formattedPrompt) {
+          finalContent = '';
+          if (formattedPrompt.systemMessage) {
+            finalContent += '=== 系统提示词 ===\n' + formattedPrompt.systemMessage + '\n\n';
+          }
+          if (formattedPrompt.contextSections?.length > 0) {
+            finalContent += '=== 上下文信息 ===\n';
+            formattedPrompt.contextSections.forEach((section: any) => {
+              finalContent += `\n【${section.label}】\n${section.content}\n`;
+            });
+            finalContent += '\n';
+          }
+          if (formattedPrompt.userMessage) {
+            finalContent += '=== 用户输入 ===\n' + formattedPrompt.userMessage;
+          }
+        } else {
+          finalContent = data.prompt || data.content || JSON.stringify(data, null, 2);
         }
-        if (formattedPrompt.contextSections?.length > 0) {
-          fullContent += '=== 上下文信息 ===\n';
-          formattedPrompt.contextSections.forEach((section: any) => {
-            fullContent += `\n【${section.label}】\n${section.content}\n`;
-          });
-          fullContent += '\n';
-        }
-        if (formattedPrompt.userMessage) {
-          fullContent += '=== 用户输入 ===\n' + formattedPrompt.userMessage;
-        }
-      } else {
-        fullContent = data.prompt || data.content || JSON.stringify(data, null, 2);
       }
       
       const newLog: ApiLog = {
@@ -107,7 +112,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
         formattedPrompt,
         aiFunction,
         aiType,
-        fullContent
+        fullContent: finalContent
       };
       setApiLogs(prev => [newLog, ...prev.slice(0, 99)]); // 保留最近100条
     };
