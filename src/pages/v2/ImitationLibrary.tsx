@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Copy, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud, Maximize2, Minimize2 } from 'lucide-react';
+import { Copy, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud, Maximize2 } from 'lucide-react';
+import MaximizedEditorDialog from '@/components/common/MaximizedEditorDialog';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useAuth } from '@/hooks/useAuth';
 import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
@@ -40,16 +40,12 @@ const ImitationLibrary = () => {
   // 编辑原文件
   const [editOriginalDialogOpen, setEditOriginalDialogOpen] = useState(false);
   const [editingOriginal, setEditingOriginal] = useState<ImitationOriginalFile | null>(null);
-  const [editOriginalNovelName, setEditOriginalNovelName] = useState('');
-  const [editOriginalChapterName, setEditOriginalChapterName] = useState('');
   const [editOriginalContent, setEditOriginalContent] = useState('');
   const [collapsedNovels, setCollapsedNovels] = useState<Record<string, boolean>>({});
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
   const [wordsPerChapter, setWordsPerChapter] = useState(2000);
   const [totalChapters, setTotalChapters] = useState(10);
-  const [isImitationMaximized, setIsImitationMaximized] = useState(false);
-  const [isOriginalMaximized, setIsOriginalMaximized] = useState(false);
 
   const { 
     isGenerating, 
@@ -165,44 +161,50 @@ const ImitationLibrary = () => {
   };
 
   // 保存编辑的仿写
-  const handleSaveEditedImitation = () => {
-    if (!editingImitation) return;
+  const handleSaveEditedImitation = async (content: string, title: string): Promise<boolean> => {
+    if (!editingImitation) return false;
     
-    const success = ImitationService.updateFile(editingImitation.id, editImitationContent);
+    const success = ImitationService.updateFile(editingImitation.id, content);
     if (success) {
-      loadImitationFiles();
+      setImitationFiles(prev => 
+        prev.map(f => 
+          f.id === editingImitation.id 
+            ? { ...f, content, updatedAt: new Date().toISOString() }
+            : f
+        )
+      );
       toast.success('更新成功');
-      setEditImitationDialogOpen(false);
+      return true;
     } else {
       toast.error('更新失败');
+      return false;
     }
   };
 
   // 打开编辑原文件对话框
   const handleEditOriginal = (file: ImitationOriginalFile) => {
     setEditingOriginal(file);
-    setEditOriginalNovelName(file.novelName);
-    setEditOriginalChapterName(file.chapterName);
     setEditOriginalContent(file.content);
     setEditOriginalDialogOpen(true);
   };
 
-  // 保存编辑的原文件
-  const handleSaveEditedOriginal = () => {
-    if (!editingOriginal) return;
+  // 保存编辑的原文件  
+  const handleSaveEditedOriginal = async (content: string, title: string): Promise<boolean> => {
+    if (!editingOriginal) return false;
     
-    const success = ImitationOriginalService.updateFile(
+    const success = await ImitationOriginalService.updateFile(
       editingOriginal.id,
-      editOriginalNovelName,
-      editOriginalChapterName,
-      editOriginalContent
+      editingOriginal.novelName,
+      editingOriginal.chapterName,
+      content
     );
     if (success) {
       loadOriginalFiles();
       toast.success('更新成功');
-      setEditOriginalDialogOpen(false);
+      return true;
     } else {
       toast.error('更新失败');
+      return false;
     }
   };
 
@@ -673,102 +675,26 @@ const ImitationLibrary = () => {
         </Dialog>
 
         {/* 编辑仿写文件对话框 */}
-        <Dialog open={editImitationDialogOpen} onOpenChange={(open) => {
-          setEditImitationDialogOpen(open);
-          if (!open) setIsImitationMaximized(false);
-        }}>
-          <DialogContent className={isImitationMaximized ? "max-w-[95vw] h-[95vh]" : "sm:max-w-[700px] max-h-[90vh]"}>
-            <DialogHeader>
-              <DialogTitle className="flex items-center justify-between">
-                <span>编辑仿写文件</span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsImitationMaximized(!isImitationMaximized)}
-                  className="h-6 w-6"
-                >
-                  {isImitationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                </Button>
-              </DialogTitle>
-            </DialogHeader>
-            <div className={isImitationMaximized ? "space-y-4 py-4 flex-1 flex flex-col min-h-0" : "space-y-4 py-4"}>
-              <div className="space-y-2">
-                <Label>文件名</Label>
-                <Input value={editingImitation?.name || ''} disabled />
-              </div>
-              <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                <Label>内容</Label>
-                <Textarea
-                  value={editImitationContent}
-                  onChange={(e) => setEditImitationContent(e.target.value)}
-                  className={isImitationMaximized ? "flex-1 font-mono text-sm resize-none" : "min-h-[300px] font-mono text-sm"}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditImitationDialogOpen(false)}>
-                取消
-              </Button>
-              <Button onClick={handleSaveEditedImitation}>
-                保存
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <MaximizedEditorDialog
+          open={editImitationDialogOpen}
+          onOpenChange={setEditImitationDialogOpen}
+          title={editingImitation?.name || '仿写文件'}
+          content={editImitationContent}
+          onSave={handleSaveEditedImitation}
+          autoSave={true}
+          fileType="imitation"
+        />
 
         {/* 编辑原文件对话框 */}
-        <Dialog open={editOriginalDialogOpen} onOpenChange={(open) => {
-          setEditOriginalDialogOpen(open);
-          if (!open) setIsOriginalMaximized(false);
-        }}>
-          <DialogContent className={isOriginalMaximized ? "max-w-[95vw] h-[95vh]" : "sm:max-w-[700px] max-h-[90vh]"}>
-            <DialogHeader>
-              <DialogTitle className="flex items-center justify-between">
-                <span>编辑原文件</span>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsOriginalMaximized(!isOriginalMaximized)}
-                  className="h-6 w-6"
-                >
-                  {isOriginalMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-                </Button>
-              </DialogTitle>
-            </DialogHeader>
-            <div className={isOriginalMaximized ? "space-y-4 py-4 flex-1 flex flex-col min-h-0" : "space-y-4 py-4"}>
-              <div className="space-y-2">
-                <Label>小说名称</Label>
-                <Input
-                  value={editOriginalNovelName}
-                  onChange={(e) => setEditOriginalNovelName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label>章节名称</Label>
-                <Input
-                  value={editOriginalChapterName}
-                  onChange={(e) => setEditOriginalChapterName(e.target.value)}
-                />
-              </div>
-              <div className="space-y-2 flex-1 flex flex-col min-h-0">
-                <Label>内容</Label>
-                <Textarea
-                  value={editOriginalContent}
-                  onChange={(e) => setEditOriginalContent(e.target.value)}
-                  className={isOriginalMaximized ? "flex-1 font-mono text-sm resize-none" : "min-h-[300px] font-mono text-sm"}
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setEditOriginalDialogOpen(false)}>
-                取消
-              </Button>
-              <Button onClick={handleSaveEditedOriginal}>
-                保存
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <MaximizedEditorDialog
+          open={editOriginalDialogOpen}
+          onOpenChange={setEditOriginalDialogOpen}
+          title={editingOriginal ? `${editingOriginal.novelName} - ${editingOriginal.chapterName}` : '原文'}
+          content={editOriginalContent}
+          onSave={handleSaveEditedOriginal}
+          readOnly={true}
+          fileType="original"
+        />
 
         {/* 新建文件对话框 */}
         <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
