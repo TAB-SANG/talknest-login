@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { logAiCall } from '@/utils/aiDebugLogger';
@@ -29,6 +29,9 @@ export const useImitationGeneration = () => {
   const [currentBatch, setCurrentBatch] = useState(0);
   const [totalBatches, setTotalBatches] = useState(0);
   const [accumulatedContent, setAccumulatedContent] = useState('');
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
@@ -74,6 +77,7 @@ export const useImitationGeneration = () => {
     wordsPerChapter?: number,
     totalChapters?: number
   ): Promise<string> => {
+    shouldAbortRef.current = false; // 重置终止标志
     setIsGenerating(true);
     setAccumulatedContent('');
     
@@ -175,6 +179,12 @@ export const useImitationGeneration = () => {
     wordsPerChapter: number,
     userId?: string
   ) => {
+    // 检查是否需要终止
+    if (shouldAbortRef.current) {
+      console.log('仿写生成已被用户终止');
+      return;
+    }
+    
     try {
       setCurrentBatch(batchNum);
       
@@ -302,5 +312,10 @@ export const useImitationGeneration = () => {
     setApiKey,
     minimizeDialog,
     restoreDialog,
+    abortGeneration: () => {
+      shouldAbortRef.current = true;
+      setIsGenerating(false);
+      toast.info('已终止仿写生成');
+    },
   };
 };

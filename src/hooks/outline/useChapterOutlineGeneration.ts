@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -34,6 +34,9 @@ export function useChapterOutlineGeneration() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const { user } = useAuth();
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   const triggerAIComplete = () => {
     window.dispatchEvent(new CustomEvent('ai-operation-complete'));
@@ -123,6 +126,7 @@ export function useChapterOutlineGeneration() {
     chapters: number,
     outlineContent: string
   ) => {
+    shouldAbortRef.current = false; // 重置终止标志
     setIsGenerating(true);
     setProgress(prev => ({ ...prev, status: 'generating' }));
 
@@ -130,6 +134,12 @@ export function useChapterOutlineGeneration() {
 
     try {
       for (let i = 1; i <= chapters; i++) {
+        // 检查是否需要终止
+        if (shouldAbortRef.current) {
+          console.log('章纲生成已被用户终止');
+          toast.info('已终止章纲生成');
+          break;
+        }
         setProgress({
           current: i,
           total: chapters,
@@ -206,6 +216,12 @@ export function useChapterOutlineGeneration() {
 
     try {
       for (let i = startChapter; i <= totalChapters; i++) {
+        // 检查是否需要终止
+        if (shouldAbortRef.current) {
+          console.log('章纲续传已被用户终止');
+          toast.info('已终止章纲续传');
+          break;
+        }
         setProgress({
           current: i,
           total: totalChapters,
@@ -327,6 +343,13 @@ export function useChapterOutlineGeneration() {
     setIsMinimized(false);
   };
 
+  // 终止生成
+  const abortGeneration = () => {
+    shouldAbortRef.current = true;
+    setIsGenerating(false);
+    toast.info('已终止章纲生成');
+  };
+
   return {
     isGenerating,
     isGenerateDialogOpen,
@@ -347,5 +370,6 @@ export function useChapterOutlineGeneration() {
     restoreDialog,
     conversationHistory,
     continueConversation,
+    abortGeneration,
   };
 }

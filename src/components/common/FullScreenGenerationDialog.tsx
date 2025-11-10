@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { X, Minimize2, Maximize2, Send, Loader2, Save, User, Bot } from 'lucide-react';
+import { X, Minimize2, Maximize2, Send, Loader2, Save, User, Bot, StopCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import UniversalContextSelector from './UniversalContextSelector';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -53,6 +53,7 @@ interface FullScreenGenerationDialogProps {
   totalBatches?: number;
   isMinimized?: boolean;
   onMinimize?: () => void;
+  onAbort?: () => void;
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -120,6 +121,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   totalBatches = 0,
   isMinimized = false,
   onMinimize,
+  onAbort,
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -196,8 +198,21 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
     }
   };
 
+  // 终止生成
+  const handleAbort = () => {
+    if (onAbort) {
+      onAbort();
+      toast.info('已终止生成');
+    }
+  };
+
   // 关闭确认
   const handleClose = () => {
+    // 如果正在生成，先终止
+    if (isGenerating && onAbort) {
+      onAbort();
+    }
+    
     if (conversationHistory.length > 0) {
       const hasUnsaved = conversationHistory.some(msg => msg.role === 'assistant');
       if (hasUnsaved && !confirm('关闭后对话记录将丢失，确定要关闭吗？')) {
@@ -211,8 +226,8 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   const handleInteractOutside = (e: Event) => {
     if (isGenerating) {
       e.preventDefault();
-      toast.warning('正在生成中，请等待完成后再关闭', {
-        description: '您可以点击右上角的关闭按钮来取消生成'
+      toast.warning('正在生成中，请先终止生成', {
+        description: '您可以点击"终止生成"按钮立即停止'
       });
       return;
     }
@@ -244,6 +259,18 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <h2 className="text-xl font-semibold">{config.title}</h2>
           <div className="flex items-center gap-2">
+            {isGenerating && onAbort && (
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={handleAbort}
+                className="gap-2"
+                title="立即终止生成"
+              >
+                <StopCircle className="w-4 h-4" />
+                终止生成
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"

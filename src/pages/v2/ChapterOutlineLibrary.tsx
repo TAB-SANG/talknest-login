@@ -58,6 +58,7 @@ const ChapterOutlineLibrary = () => {
     setIsGenerateDialogOpen,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   } = useSimpleChapterOutlineGeneration();
 
   const {

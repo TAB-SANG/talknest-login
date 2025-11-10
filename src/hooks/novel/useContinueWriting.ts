@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { GenerationSettings, getDefaultGenerationSettings, ContextType, CONTEXT_PRIORITY } from '@/types/generation';
@@ -30,6 +30,9 @@ export function useContinueWriting() {
   const [generatedContent, setGeneratedContent] = useState('');
   const [settings, setSettings] = useState<GenerationSettings>(getDefaultGenerationSettings());
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   /**
    * 准备上下文内容
@@ -326,5 +329,10 @@ ${contextPrompt}
     reset,
     conversationHistory,
     continueConversation,
+    abortGeneration: () => {
+      shouldAbortRef.current = true;
+      setIsGenerating(false);
+      toast.info('已终止续写生成');
+    },
   };
 }

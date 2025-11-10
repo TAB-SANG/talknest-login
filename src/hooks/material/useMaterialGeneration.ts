@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { logAiCall } from '@/utils/aiDebugLogger';
@@ -16,6 +16,9 @@ export const useMaterialGeneration = () => {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [isMinimized, setIsMinimized] = useState(false);
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
@@ -115,5 +118,10 @@ export const useMaterialGeneration = () => {
     continueConversation,
     minimizeDialog,
     restoreDialog,
+    abortGeneration: () => {
+      shouldAbortRef.current = true;
+      setIsGenerating(false);
+      toast.info('已终止素材生成');
+    },
   };
 };

@@ -48,8 +48,8 @@ const SummaryLibrary = () => {
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
 
-  const { 
-    isGenerating, 
+  const {
+    isGenerating,
     isGenerateDialogOpen,
     conversationHistory,
     isMinimized,
@@ -59,6 +59,7 @@ const SummaryLibrary = () => {
     continueConversation,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   } = useSummaryGeneration();
 
   // 加载摘要文件

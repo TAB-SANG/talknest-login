@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
@@ -23,6 +23,9 @@ export const useOutlineGeneration = () => {
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [isMinimized, setIsMinimized] = useState(false);
+  
+  // AbortController用于取消请求
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // 触发AI操作完成事件
   const triggerAIComplete = () => {
@@ -83,6 +86,9 @@ export const useOutlineGeneration = () => {
 
     console.log('开始生成大纲，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
 
+    // 创建新的AbortController
+    abortControllerRef.current = new AbortController();
+    
     setIsGenerating(true);
     
     try {
@@ -169,7 +175,8 @@ export const useOutlineGeneration = () => {
           outlinePrompt: settings?.outlinePrompt,
           outlineContext: settings?.outlineContext,
           additionalContext: contextContent
-        })
+        }),
+        signal: abortControllerRef.current?.signal // 添加取消信号
       });
 
       console.log("响应状态:", response.status, response.statusText);
@@ -228,6 +235,12 @@ export const useOutlineGeneration = () => {
         toast.warning('大纲生成完成，但内容为空');
       }
     } catch (error) {
+      // 忽略取消请求的错误
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.log('大纲生成已被用户终止');
+        return;
+      }
+      
       console.error('生成大纲失败:', error);
       const errorMessage = error instanceof Error ? error.message : '未知错误';
       toast.error(`生成大纲失败: ${errorMessage}`);
@@ -240,6 +253,7 @@ export const useOutlineGeneration = () => {
       }
     } finally {
       setIsGenerating(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -264,6 +278,9 @@ export const useOutlineGeneration = () => {
       return;
     }
 
+    // 创建新的AbortController
+    abortControllerRef.current = new AbortController();
+    
     setIsGenerating(true);
     
     try {
@@ -316,7 +333,8 @@ export const useOutlineGeneration = () => {
             content: msg.content
           })),
           userId: user?.id,
-        })
+        }),
+        signal: abortControllerRef.current?.signal // 添加取消信号
       });
 
       if (!response.ok) {
@@ -349,11 +367,18 @@ export const useOutlineGeneration = () => {
         toast.warning('生成完成，但内容为空');
       }
     } catch (error) {
+      // 忽略取消请求的错误
+      if (error instanceof Error && error.name === 'AbortError') {
+        console.log('对话已被用户终止');
+        return;
+      }
+      
       console.error('继续对话失败:', error);
       const errorMessage = error instanceof Error ? error.message : '未知错误';
       toast.error(`继续对话失败: ${errorMessage}`);
     } finally {
       setIsGenerating(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -373,6 +398,16 @@ export const useOutlineGeneration = () => {
     setIsMinimized(false);
   };
 
+  // 终止生成
+  const abortGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+      setIsGenerating(false);
+      toast.info('已终止大纲生成');
+    }
+  };
+
   return {
     isGenerating,
     isGenerateDialogOpen,
@@ -387,5 +422,6 @@ export const useOutlineGeneration = () => {
     setGeneratedOutline,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   };
 };

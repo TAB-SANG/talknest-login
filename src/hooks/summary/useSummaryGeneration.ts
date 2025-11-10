@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -25,6 +25,9 @@ export function useSummaryGeneration() {
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [isMinimized, setIsMinimized] = useState(false);
   const { user } = useAuth();
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   const openGenerateDialog = () => {
     setConversationHistory([]);
@@ -242,5 +245,10 @@ export function useSummaryGeneration() {
     continueConversation,
     minimizeDialog,
     restoreDialog,
+    abortGeneration: () => {
+      shouldAbortRef.current = true;
+      setIsGenerating(false);
+      toast.info('已终止摘要生成');
+    },
   };
 }

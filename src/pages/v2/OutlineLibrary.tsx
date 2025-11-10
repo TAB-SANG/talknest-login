@@ -56,6 +56,7 @@ const OutlineLibrary = () => {
     setIsGenerateDialogOpen,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   } = useOutlineGeneration();
 
   const {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,6 +38,9 @@ export const useDetailedOutlineGeneration = () => {
   const [currentBatch, setCurrentBatch] = useState(0);
   const [totalBatches, setTotalBatches] = useState(0);
   const [accumulatedContent, setAccumulatedContent] = useState('');
+  
+  // 用于终止生成的标志
+  const shouldAbortRef = useRef(false);
 
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
@@ -64,6 +67,7 @@ export const useDetailedOutlineGeneration = () => {
   };
 
   const startGeneration = async (customPrompt: string, contexts: ContextItem[]) => {
+    shouldAbortRef.current = false; // 重置终止标志
     setIsGenerating(true);
     setAccumulatedContent('');
     
@@ -126,6 +130,13 @@ export const useDetailedOutlineGeneration = () => {
     contextsArray: any[],
     previousContent: string
   ) => {
+    // 检查是否需要终止
+    if (shouldAbortRef.current) {
+      console.log('细纲生成已被用户终止');
+      setIsGenerating(false);
+      return;
+    }
+    
     try {
       setCurrentBatch(batchNum);
       
@@ -331,5 +342,10 @@ export const useDetailedOutlineGeneration = () => {
     continueConversation,
     minimizeDialog,
     restoreDialog,
+    abortGeneration: () => {
+      shouldAbortRef.current = true;
+      setIsGenerating(false);
+      toast.info('已终止细纲生成');
+    },
   };
 };
