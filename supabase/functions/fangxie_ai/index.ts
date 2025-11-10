@@ -34,7 +34,23 @@ serve(async (req) => {
   }
 
   try {
-    const { sourceText, targetStyle, prompt, contexts = [], userId } = await req.json();
+    const requestBody = await req.json();
+    
+    // 支持检查API密钥
+    if (requestBody.checkApiKey) {
+      return new Response(
+        JSON.stringify({ hasApiKey: true }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
+    const { 
+      prompt, 
+      contexts = [], 
+      userId, 
+      conversationHistory = [],
+      batchInfo 
+    } = requestBody;
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -58,8 +74,8 @@ serve(async (req) => {
       const currentTokens = tokenData?.total_tokens || 0;
       const tokenLimit = profileData?.words_quota || 500000;
       
-      const inputTokens = calculateTokens((sourceText || '') + (prompt || '') + JSON.stringify(contexts));
-      const estimatedOutputTokens = Math.min(inputTokens * 2, 5000);
+      const inputTokens = calculateTokens((prompt || '') + JSON.stringify(contexts) + JSON.stringify(conversationHistory));
+      const estimatedOutputTokens = Math.min(inputTokens * 2, 8000);
       const totalEstimatedTokens = currentTokens + inputTokens + estimatedOutputTokens;
 
       if (totalEstimatedTokens > tokenLimit) {
@@ -73,7 +89,10 @@ serve(async (req) => {
       }
     }
 
-    console.log('仿写AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+    console.log('仿写AI函数被调用 - 使用DeepSeek-R1模型');
+    if (batchInfo) {
+      console.log(`批次信息: 第${batchInfo.current}/${batchInfo.total}批，目标字数: ${batchInfo.targetWords}`);
+    }
 
     // 构建系统提示
     const systemPrompt = `你是一个专业的文本仿写助手。请根据用户提供的参考文本和要求，创作具有相似风格和特点的新内容。
@@ -84,33 +103,42 @@ serve(async (req) => {
 3. 创作新的内容，避免直接复制原文
 4. 确保仿写内容质量高、逻辑清晰
 5. 符合目标风格的特色和要求
+${batchInfo ? `6. 本次生成第${batchInfo.current}章（共${batchInfo.total}章），请生成约${batchInfo.targetWords}字` : ''}
 
-请用中文回复，提供高质量的仿写内容。`;
+请用中文回复，提供高质量的仿写内容。直接输出仿写结果，不要加任何解释。`;
 
-    // 构建用户提示
-    let userPrompt = '';
+    // 构建消息历史
+    const messages: any[] = [
+      { role: "system", content: systemPrompt }
+    ];
     
-    if (sourceText) {
-      userPrompt += `参考文本：\n${sourceText}\n\n`;
+    // 添加对话历史
+    if (conversationHistory && conversationHistory.length > 0) {
+      conversationHistory.forEach((msg: any) => {
+        messages.push({
+          role: msg.role === 'user' ? 'user' : 'assistant',
+          content: msg.content
+        });
+      });
     }
     
-    if (targetStyle) {
-      userPrompt += `目标风格：${targetStyle}\n\n`;
-    }
-    
-    if (prompt) {
-      userPrompt += `仿写要求：${prompt}\n\n`;
-    }
+    // 构建当前用户提示
+    let userPrompt = prompt || '';
     
     if (contexts && contexts.length > 0) {
-      userPrompt += '其他参考信息：\n' + contexts.map((ctx: any) => 
-        `${ctx.type || '信息'}: ${ctx.content || ctx}`
-      ).join('\n') + '\n\n';
+      userPrompt += '\n\n参考信息：\n' + contexts.map((ctx: any) => 
+        `【${ctx.type || '信息'}】${ctx.content || ctx}`
+      ).join('\n\n');
     }
     
-    userPrompt += '请根据以上信息进行仿写创作。';
+    if (batchInfo) {
+      userPrompt += `\n\n当前是第${batchInfo.current}章（共${batchInfo.total}章），请生成约${batchInfo.targetWords}字的内容。`;
+    }
+    
+    messages.push({ role: "user", content: userPrompt });
 
-    const inputTokens = calculateTokens(systemPrompt + userPrompt);
+    const allMessagesText = messages.map(m => m.content).join(' ');
+    const inputTokens = calculateTokens(allMessagesText);
     console.log('输入token计算:', inputTokens);
 
     const API_URL = 'https://api.deepseek.com/v1/chat/completions';
@@ -130,11 +158,8 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             model: "deepseek-reasoner",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ],
-            max_tokens: 5000,
+            messages: messages,
+            max_tokens: batchInfo ? Math.min(batchInfo.targetWords * 2, 8000) : 5000,
             temperature: 0.8
           })
         });
