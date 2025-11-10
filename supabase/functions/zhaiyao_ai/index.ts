@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId } = await req.json();
+    const { prompt, contexts = [], userId, conversationHistory = [] } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -100,6 +100,24 @@ serve(async (req) => {
 
     const API_URL = 'https://api.deepseek.com/v1/chat/completions';
 
+    // 构建消息数组
+    const messages = [
+      { role: "system", content: systemPrompt }
+    ];
+
+    // 添加对话历史
+    if (conversationHistory && conversationHistory.length > 0) {
+      conversationHistory.forEach((msg: any) => {
+        messages.push({
+          role: msg.role,
+          content: msg.content
+        });
+      });
+    }
+
+    // 添加当前用户消息
+    messages.push({ role: "user", content: userPrompt });
+
     // 调用DeepSeek API的重试机制
     let lastError;
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -115,10 +133,7 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             model: "deepseek-reasoner",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: userPrompt }
-            ],
+            messages: messages,
             max_tokens: 2000,
             temperature: 0.5
           })

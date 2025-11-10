@@ -6,6 +6,13 @@ import { estimateTokens, autoTrimContexts, ContextContent } from '@/utils/tokenE
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 interface ContinueWritingProgress {
   status: 'idle' | 'preparing' | 'generating' | 'success' | 'error';
   currentTokens: number;
@@ -22,6 +29,7 @@ export function useContinueWriting() {
   });
   const [generatedContent, setGeneratedContent] = useState('');
   const [settings, setSettings] = useState<GenerationSettings>(getDefaultGenerationSettings());
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
 
   /**
    * 准备上下文内容
@@ -188,6 +196,22 @@ ${contextPrompt}
 
       const content = data?.content || data?.text || '';
       setGeneratedContent(content);
+      
+      // 添加到对话历史
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content: `续写${targetWords}字`,
+        timestamp: new Date()
+      };
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: content,
+        timestamp: new Date()
+      };
+      setConversationHistory([userMessage, assistantMessage]);
+      
       setProgress({
         status: 'success',
         currentTokens: finalTokens,
@@ -219,6 +243,66 @@ ${contextPrompt}
   };
 
   /**
+   * 继续对话
+   */
+  const continueConversation = async (message: string) => {
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: message,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
+
+    setIsGenerating(true);
+    try {
+      logAiCall({
+        aiFunction: 'xiaoshuochuangzuo',
+        systemPrompt: getSystemPrompt('xiaoshuochuangzuo'),
+        userPrompt: message,
+        contexts: conversationHistory.map(m => ({
+          type: `对话-${m.role}`,
+          content: m.content
+        })),
+        requestBody: {
+          prompt: message,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
+
+      const { data, error } = await supabase.functions.invoke('xiaoshuochuangzuo_ai', {
+        body: {
+          prompt: message,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
+
+      if (error) throw error;
+
+      const content = data?.content || '';
+      const assistantMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: content,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+      setGeneratedContent(content);
+      toast.success('回复生成成功');
+    } catch (error: any) {
+      toast.error(error.message || '继续对话失败');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  /**
    * 重置状态
    */
   const reset = () => {
@@ -229,6 +313,7 @@ ${contextPrompt}
       maxTokens: 0
     });
     setGeneratedContent('');
+    setConversationHistory([]);
   };
 
   return {
@@ -238,6 +323,8 @@ ${contextPrompt}
     settings,
     continueWriting,
     updateSettings,
-    reset
+    reset,
+    conversationHistory,
+    continueConversation,
   };
 }

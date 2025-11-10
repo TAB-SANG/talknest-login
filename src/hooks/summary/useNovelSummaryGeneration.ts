@@ -19,6 +19,13 @@ import { Novel } from '@/types/novel';
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 interface GenerationProgress {
   current: number;
   total: number;
@@ -29,6 +36,7 @@ interface GenerationProgress {
 export const useNovelSummaryGeneration = () => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [progress, setProgress] = useState<GenerationProgress | null>(null);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
 
   /**
    * 为单个章节范围生成摘要
@@ -333,11 +341,81 @@ export const useNovelSummaryGeneration = () => {
     };
   }, []);
 
+  /**
+   * 继续对话
+   */
+  const continueConversation = useCallback(async (message: string, novelId: string) => {
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: message,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
+
+    setIsGenerating(true);
+    try {
+      const summaryContent = getSummaryContent(novelId);
+
+      logAiCall({
+        aiFunction: 'zhaiyao',
+        systemPrompt: getSystemPrompt('zhaiyao'),
+        userPrompt: message,
+        contexts: [
+          ...conversationHistory.map(m => ({
+            type: `对话-${m.role}`,
+            content: m.content
+          })),
+          {
+            type: '当前摘要',
+            content: summaryContent
+          }
+        ],
+        requestBody: {
+          prompt: message,
+          currentSummary: summaryContent,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
+
+      const { data, error } = await supabase.functions.invoke('zhaiyao_ai', {
+        body: {
+          prompt: message,
+          currentSummary: summaryContent,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          }))
+        }
+      });
+
+      if (error) throw error;
+
+      const assistantMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: data.content || data.summary,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+      toast.success('回复生成成功');
+    } catch (error: any) {
+      toast.error(error.message || '继续对话失败');
+    } finally {
+      setIsGenerating(false);
+    }
+  }, [conversationHistory, getSummaryContent]);
+
   return {
     isGenerating,
     progress,
     generateOrUpdateSummary,
     getSummaryContent,
-    checkSummaryStatus
+    checkSummaryStatus,
+    conversationHistory,
+    continueConversation,
   };
 };

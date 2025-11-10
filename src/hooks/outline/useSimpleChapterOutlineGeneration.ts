@@ -5,11 +5,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
+export interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  timestamp: Date;
+}
+
 export function useSimpleChapterOutlineGeneration() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [isMinimized, setIsMinimized] = useState(false);
+  const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const { user } = useAuth();
 
   const triggerAIComplete = () => {
@@ -20,10 +28,20 @@ export function useSimpleChapterOutlineGeneration() {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
     setIsMinimized(false);
+    setConversationHistory([]);
   };
 
   const generateOutline = async (customPrompt: string, contexts: any[], wordsPerChapter: number = 200) => {
     setIsGenerating(true);
+    
+    // 添加用户消息到对话历史
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: customPrompt,
+      timestamp: new Date()
+    };
+    setConversationHistory([userMessage]);
     
     try {
       // 构建 prompt - 直接使用用户输入的提示词
@@ -85,6 +103,15 @@ export function useSimpleChapterOutlineGeneration() {
       setGeneratedOutline(data.content);
       toast.success('章纲生成成功');
       
+      // 添加AI回复到对话历史
+      const assistantMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.content,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+      
       // 触发AI完成事件
       triggerAIComplete();
       
@@ -108,10 +135,69 @@ export function useSimpleChapterOutlineGeneration() {
     }
   };
 
+  const continueConversation = async (message: string) => {
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: message,
+      timestamp: new Date()
+    };
+    setConversationHistory(prev => [...prev, userMessage]);
+
+    setIsGenerating(true);
+    try {
+      logAiCall({
+        aiFunction: 'zhanggang',
+        systemPrompt: getSystemPrompt('zhanggang', { wordsPerChapter: 200 }),
+        userPrompt: message,
+        contexts: conversationHistory.map(m => ({
+          type: `对话-${m.role}`,
+          content: m.content
+        })),
+        requestBody: {
+          prompt: message,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          })),
+          userId: user?.id
+        }
+      });
+
+      const { data, error } = await supabase.functions.invoke('zhanggang_ai', {
+        body: {
+          prompt: message,
+          conversationHistory: conversationHistory.map(m => ({
+            role: m.role,
+            content: m.content
+          })),
+          userId: user?.id
+        }
+      });
+
+      if (error) throw error;
+
+      const assistantMessage: Message = {
+        id: Date.now().toString(),
+        role: 'assistant',
+        content: data.content,
+        timestamp: new Date()
+      };
+      setConversationHistory(prev => [...prev, assistantMessage]);
+      setGeneratedOutline(data.content);
+      toast.success('回复生成成功');
+    } catch (error: any) {
+      toast.error(error.message || '继续对话失败');
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const closeGenerateDialog = () => {
     setIsGenerateDialogOpen(false);
     setGeneratedOutline('');
     setIsMinimized(false);
+    setConversationHistory([]);
   };
 
   const minimizeDialog = () => {
@@ -134,5 +220,7 @@ export function useSimpleChapterOutlineGeneration() {
     setGeneratedOutline,
     minimizeDialog,
     restoreDialog,
+    conversationHistory,
+    continueConversation,
   };
 }
