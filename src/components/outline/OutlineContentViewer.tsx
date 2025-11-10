@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { OutlineFile } from '@/types/outline';
 import { OutlineFileService } from '@/services/OutlineFileService';
@@ -29,6 +30,7 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [editedContent, setEditedContent] = useState('');
+  const [isMaximized, setIsMaximized] = useState(false);
   
   const { openConfigDialog } = useChapterOutlineGeneration();
 
@@ -96,8 +98,11 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
   const contentText = file.outlineContent || file.content || '暂无内容';
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col">
+    <Dialog open={open} onOpenChange={(open) => {
+      onOpenChange(open);
+      if (!open) setIsMaximized(false);
+    }}>
+      <DialogContent className={isMaximized ? "max-w-[95vw] h-[95vh] flex flex-col" : "max-w-4xl max-h-[90vh] flex flex-col"}>
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             {isEditing ? (
@@ -109,24 +114,34 @@ const OutlineContentViewer: React.FC<OutlineContentViewerProps> = ({
             ) : (
               <span>{file.name}</span>
             )}
-            {!isEditing && file.isGeneratedOutline && (
-              <div className="flex gap-2">
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  onClick={() => setIsEditing(true)}
-                >
-                  编辑
-                </Button>
-                <Button 
-                  variant="default" 
-                  size="sm"
-                  onClick={handleGenerateChapters}
-                >
-                  生成章纲
-                </Button>
-              </div>
-            )}
+            <div className="flex gap-2 items-center">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsMaximized(!isMaximized)}
+                className="h-6 w-6"
+              >
+                {isMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </Button>
+              {!isEditing && file.isGeneratedOutline && (
+                <>
+                  <Button 
+                    variant="outline" 
+                    size="sm"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    编辑
+                  </Button>
+                  <Button 
+                    variant="default" 
+                    size="sm"
+                    onClick={handleGenerateChapters}
+                  >
+                    生成章纲
+                  </Button>
+                </>
+              )}
+            </div>
           </DialogTitle>
         </DialogHeader>
 

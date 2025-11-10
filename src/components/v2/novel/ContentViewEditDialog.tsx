@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Edit, Save, X, Eye } from 'lucide-react';
+import { Edit, Save, X, Maximize2, Minimize2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface ContentViewEditDialogProps {
@@ -27,6 +27,7 @@ export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
 }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(content);
+  const [isMaximized, setIsMaximized] = useState(false);
 
   const handleEdit = () => {
     setEditContent(content);
@@ -59,12 +60,23 @@ export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px] max-h-[80vh]">
+    <Dialog open={open} onOpenChange={(open) => {
+      onOpenChange(open);
+      if (!open) setIsMaximized(false);
+    }}>
+      <DialogContent className={isMaximized ? "max-w-[95vw] h-[95vh]" : "sm:max-w-[800px] max-h-[80vh]"}>
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>{getLibraryTitle()} - {title}</span>
             <div className="flex gap-2">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsMaximized(!isMaximized)}
+                className="h-6 w-6"
+              >
+                {isMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </Button>
               {!readOnly && !isEditing && (
                 <Button
                   variant="outline"
@@ -97,16 +109,16 @@ export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-col gap-4 max-h-[60vh]">
+        <div className={isMaximized ? "flex flex-col gap-4 flex-1 min-h-0" : "flex flex-col gap-4 max-h-[60vh]"}>
           {isEditing ? (
             <Textarea
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
-              className="min-h-[400px] resize-none"
+              className={isMaximized ? "flex-1 resize-none" : "min-h-[400px] resize-none"}
               placeholder="请输入内容..."
             />
           ) : (
-            <ScrollArea className="max-h-[400px]">
+            <ScrollArea className={isMaximized ? "flex-1" : "max-h-[400px]"}>
               <div className="whitespace-pre-wrap p-4 border rounded-lg bg-muted/10">
                 {content || '暂无内容'}
               </div>

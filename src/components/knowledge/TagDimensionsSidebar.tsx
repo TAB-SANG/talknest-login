@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { X, Save, Trash2, FileText } from 'lucide-react';
+import { X, Save, Trash2, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -40,6 +40,7 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
   const [editingTags, setEditingTags] = useState<string[]>([]);
   const [fileToEdit, setFileToEdit] = useState<TagDimensionsFile | null>(null);
   const [newTagInput, setNewTagInput] = useState('');
+  const [isEditMaximized, setIsEditMaximized] = useState(false);
 
   // 文件重命名处理
   const handleRenameStart = (file: TagDimensionsFile, e: React.MouseEvent) => {
@@ -167,12 +168,25 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
       </Dialog>
 
       {/* 编辑文件内容对话框 */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+      <Dialog open={isEditDialogOpen} onOpenChange={(open) => {
+        setIsEditDialogOpen(open);
+        if (!open) setIsEditMaximized(false);
+      }}>
+        <DialogContent className={isEditMaximized ? "max-w-[95vw] h-[95vh] flex flex-col" : "sm:max-w-[600px] max-h-[90vh] flex flex-col"}>
           <DialogHeader>
-            <DialogTitle>编辑文件内容</DialogTitle>
+            <DialogTitle className="flex items-center justify-between">
+              <span>编辑文件内容</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsEditMaximized(!isEditMaximized)}
+                className="h-6 w-6"
+              >
+                {isEditMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+              </Button>
+            </DialogTitle>
           </DialogHeader>
-          <div className="py-4 space-y-4">
+          <div className={isEditMaximized ? "py-4 space-y-4 flex-1 flex flex-col min-h-0" : "py-4 space-y-4"}>
             <div className="space-y-2">
               <label className="text-sm font-medium">文件名</label>
               <Input
@@ -216,12 +230,12 @@ const TagDimensionsSidebar: React.FC<TagDimensionsSidebarProps> = ({
               </div>
             </div>
             
-            <div className="space-y-2">
+            <div className="space-y-2 flex-1 flex flex-col min-h-0">
               <label className="text-sm font-medium">文件内容</label>
               <Textarea
                 value={editingContent}
                 onChange={(e) => setEditingContent(e.target.value)}
-                rows={5}
+                className={isEditMaximized ? "flex-1 resize-none" : "min-h-[150px]"}
               />
               <p className="text-xs text-muted-foreground">提示：您可以直接编辑内容，也可以通过添加或删除标签来自动更新内容。</p>
             </div>

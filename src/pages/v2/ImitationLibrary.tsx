@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { Copy, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud, Maximize2 } from 'lucide-react';
+import { Copy, Plus, Sparkles, Settings, FileText, ChevronLeft, ChevronRight, Upload, Edit, Trash2, ChevronDown, ChevronUp, Key, Cloud, Maximize2, Minimize2 } from 'lucide-react';
 import CloudUploadButton from '@/components/cloud/CloudUploadButton';
 import { useAuth } from '@/hooks/useAuth';
 import { FullScreenGenerationDialog } from '@/components/common/FullScreenGenerationDialog';
@@ -48,6 +48,8 @@ const ImitationLibrary = () => {
   const [newFileName, setNewFileName] = useState('');
   const [wordsPerChapter, setWordsPerChapter] = useState(2000);
   const [totalChapters, setTotalChapters] = useState(10);
+  const [isImitationMaximized, setIsImitationMaximized] = useState(false);
+  const [isOriginalMaximized, setIsOriginalMaximized] = useState(false);
 
   const { 
     isGenerating, 
@@ -671,22 +673,35 @@ const ImitationLibrary = () => {
         </Dialog>
 
         {/* 编辑仿写文件对话框 */}
-        <Dialog open={editImitationDialogOpen} onOpenChange={setEditImitationDialogOpen}>
-          <DialogContent className="sm:max-w-[700px]">
+        <Dialog open={editImitationDialogOpen} onOpenChange={(open) => {
+          setEditImitationDialogOpen(open);
+          if (!open) setIsImitationMaximized(false);
+        }}>
+          <DialogContent className={isImitationMaximized ? "max-w-[95vw] h-[95vh]" : "sm:max-w-[700px] max-h-[90vh]"}>
             <DialogHeader>
-              <DialogTitle>编辑仿写文件</DialogTitle>
+              <DialogTitle className="flex items-center justify-between">
+                <span>编辑仿写文件</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsImitationMaximized(!isImitationMaximized)}
+                  className="h-6 w-6"
+                >
+                  {isImitationMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </Button>
+              </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className={isImitationMaximized ? "space-y-4 py-4 flex-1 flex flex-col min-h-0" : "space-y-4 py-4"}>
               <div className="space-y-2">
                 <Label>文件名</Label>
                 <Input value={editingImitation?.name || ''} disabled />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 flex-1 flex flex-col min-h-0">
                 <Label>内容</Label>
                 <Textarea
                   value={editImitationContent}
                   onChange={(e) => setEditImitationContent(e.target.value)}
-                  className="min-h-[300px] font-mono text-sm"
+                  className={isImitationMaximized ? "flex-1 font-mono text-sm resize-none" : "min-h-[300px] font-mono text-sm"}
                 />
               </div>
             </div>
@@ -702,12 +717,25 @@ const ImitationLibrary = () => {
         </Dialog>
 
         {/* 编辑原文件对话框 */}
-        <Dialog open={editOriginalDialogOpen} onOpenChange={setEditOriginalDialogOpen}>
-          <DialogContent className="sm:max-w-[700px]">
+        <Dialog open={editOriginalDialogOpen} onOpenChange={(open) => {
+          setEditOriginalDialogOpen(open);
+          if (!open) setIsOriginalMaximized(false);
+        }}>
+          <DialogContent className={isOriginalMaximized ? "max-w-[95vw] h-[95vh]" : "sm:max-w-[700px] max-h-[90vh]"}>
             <DialogHeader>
-              <DialogTitle>编辑原文件</DialogTitle>
+              <DialogTitle className="flex items-center justify-between">
+                <span>编辑原文件</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setIsOriginalMaximized(!isOriginalMaximized)}
+                  className="h-6 w-6"
+                >
+                  {isOriginalMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                </Button>
+              </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className={isOriginalMaximized ? "space-y-4 py-4 flex-1 flex flex-col min-h-0" : "space-y-4 py-4"}>
               <div className="space-y-2">
                 <Label>小说名称</Label>
                 <Input
@@ -722,12 +750,12 @@ const ImitationLibrary = () => {
                   onChange={(e) => setEditOriginalChapterName(e.target.value)}
                 />
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 flex-1 flex flex-col min-h-0">
                 <Label>内容</Label>
                 <Textarea
                   value={editOriginalContent}
                   onChange={(e) => setEditOriginalContent(e.target.value)}
-                  className="min-h-[300px] font-mono text-sm"
+                  className={isOriginalMaximized ? "flex-1 font-mono text-sm resize-none" : "min-h-[300px] font-mono text-sm"}
                 />
               </div>
             </div>

@@ -5,6 +5,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import ChapterOutlineTextViewer from '@/components/outline/ChapterOutlineTextViewer';
 import { ChapterOutlineFile, ChapterOutline } from '@/types/outline';
 
@@ -25,12 +27,25 @@ const ChapterOutlineViewerDialog: React.FC<ChapterOutlineViewerDialogProps> = ({
   onRename,
   onExport
 }) => {
+  const [isMaximized, setIsMaximized] = React.useState(false);
+  
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[90vh] h-[90vh] p-0 flex flex-col">
+    <Dialog open={open} onOpenChange={(open) => {
+      onOpenChange(open);
+      if (!open) setIsMaximized(false);
+    }}>
+      <DialogContent className={isMaximized ? "max-w-[95vw] h-[95vh] p-0 flex flex-col" : "max-w-6xl max-h-[90vh] h-[90vh] p-0 flex flex-col"}>
         <DialogHeader className="px-6 py-4 border-b flex-shrink-0">
-          <DialogTitle>
-            {file ? `编辑章纲：${file.name}` : '章纲文件'}
+          <DialogTitle className="flex items-center justify-between">
+            <span>{file ? `编辑章纲：${file.name}` : '章纲文件'}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsMaximized(!isMaximized)}
+              className="h-6 w-6"
+            >
+              {isMaximized ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            </Button>
           </DialogTitle>
         </DialogHeader>
         
