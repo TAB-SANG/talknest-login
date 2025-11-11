@@ -11,9 +11,13 @@ import {
   Copy,
   BarChart3,
   Bell,
-  Settings,
-  Cloud
+  User,
+  LogOut
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 const navigationItems = [
   {
@@ -66,6 +70,18 @@ const navigationItems = [
 export const V2Sidebar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success('退出登录成功');
+      navigate('/login');
+    } catch (error) {
+      console.error('退出登录失败:', error);
+      toast.error('退出登录失败');
+    }
+  };
 
   return (
     <aside className="w-56 border-r border-border/50 bg-background flex flex-col h-full">
@@ -115,6 +131,37 @@ export const V2Sidebar: React.FC = () => {
             );
           })}
         </nav>
+      </div>
+
+      {/* 底部用户中心区域 */}
+      <div className="p-5 border-t border-border/50">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button 
+              variant="ghost" 
+              className="w-full justify-start gap-3 h-auto py-3 px-4 hover:bg-primary/5 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <User className="w-4 h-4 text-primary" />
+              </div>
+              <div className="flex-1 text-left overflow-hidden">
+                <p className="text-sm font-medium text-foreground truncate">{user?.email || '用户'}</p>
+                <p className="text-xs text-muted-foreground">个人中心</p>
+              </div>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-48 mb-2">
+            <DropdownMenuItem onClick={() => navigate('/v2/profile')}>
+              <User className="w-4 h-4 mr-2" />
+              个人资料
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+              <LogOut className="w-4 h-4 mr-2" />
+              退出登录
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </aside>
   );
