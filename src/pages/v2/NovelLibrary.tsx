@@ -285,10 +285,12 @@ const NovelLibrary = () => {
 
         {/* 主要内容区域 */}
         <div className="min-h-[500px]">
-          {novels.length === 0 ? <div className="flex items-center justify-center h-[400px] text-muted-foreground">
+          {novels.length === 0 ? <div className="flex items-center justify-center h-[calc(100vh-200px)]">
               <div className="text-center">
-                <p className="text-lg mb-2">暂无作品</p>
-                <p className="text-sm">点击"新建作品"开始创作您的第一部小说</p>
+                <h1 className="font-xingkai text-6xl mb-4 bg-gradient-to-r from-purple-600 via-pink-600 to-orange-500 bg-clip-text text-transparent animate-gradient">
+                  恭喜宿主觉醒码字系统，码字即可变强
+                </h1>
+                <p className="text-sm text-muted-foreground mt-8">点击"新建作品"开始创作您的第一部小说</p>
               </div>
             </div> : <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-4">
               {novels.filter(novel => novel.title.toLowerCase().includes(searchQuery.toLowerCase())).map(novel => <NovelCard 

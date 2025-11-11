@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,6 +19,7 @@ export function useSimpleChapterOutlineGeneration() {
   const [isMinimized, setIsMinimized] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const { user } = useAuth();
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const triggerAIComplete = () => {
     window.dispatchEvent(new CustomEvent('ai-operation-complete'));
@@ -33,6 +34,7 @@ export function useSimpleChapterOutlineGeneration() {
 
   const generateOutline = async (customPrompt: string, contexts: any[], wordsPerChapter: number = 200) => {
     setIsGenerating(true);
+    abortControllerRef.current = new AbortController();
     
     // 添加用户消息到对话历史
     const userMessage: Message = {
@@ -121,6 +123,12 @@ export function useSimpleChapterOutlineGeneration() {
       }));
       
     } catch (error: any) {
+      if (error.name === 'AbortError') {
+        console.log('章纲生成已被用户终止');
+        toast.info('已终止生成');
+        return;
+      }
+      
       console.error('生成章纲失败:', error);
       
       // 更详细的错误信息
@@ -132,6 +140,7 @@ export function useSimpleChapterOutlineGeneration() {
       toast.error(errorMessage);
     } finally {
       setIsGenerating(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -145,6 +154,7 @@ export function useSimpleChapterOutlineGeneration() {
     setConversationHistory(prev => [...prev, userMessage]);
 
     setIsGenerating(true);
+    abortControllerRef.current = new AbortController();
     try {
       logAiCall({
         aiFunction: 'zhanggang',
@@ -187,9 +197,15 @@ export function useSimpleChapterOutlineGeneration() {
       setGeneratedOutline(data.content);
       toast.success('回复生成成功');
     } catch (error: any) {
+      if (error.name === 'AbortError') {
+        console.log('对话已被用户终止');
+        toast.info('已终止生成');
+        return;
+      }
       toast.error(error.message || '继续对话失败');
     } finally {
       setIsGenerating(false);
+      abortControllerRef.current = null;
     }
   };
 
@@ -208,6 +224,14 @@ export function useSimpleChapterOutlineGeneration() {
     setIsMinimized(false);
   };
 
+  const abortGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsGenerating(false);
+  };
+
   return {
     isGenerating,
     isGenerateDialogOpen,
@@ -222,5 +246,6 @@ export function useSimpleChapterOutlineGeneration() {
     restoreDialog,
     conversationHistory,
     continueConversation,
+    abortGeneration,
   };
 }

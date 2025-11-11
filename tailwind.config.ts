@@ -33,6 +33,9 @@ export default {
 				'body': ['14px', { lineHeight: '1.6', fontWeight: '400' }],
 				'caption': ['12px', { lineHeight: '1.5', fontWeight: '400' }],
 			},
+			fontFamily: {
+				'xingkai': ['"ZCOOL XiaoWei"', 'cursive'],
+			},
 			fontWeight: {
 				'medium': '500',
 				'semibold': '600',
