@@ -134,7 +134,7 @@ const NovelDetail = () => {
         continueSettings
       );
       
-      // 调用续写，传入所有准备好的上下文
+      // 调用续写，传入所有准备好的上下文和文件匹配结果
       // 步骤详情现在会在对话框中显示
       await continueWriting(
         contexts.currentChapterOutline,
@@ -147,7 +147,8 @@ const NovelDetail = () => {
         contexts.layeredSummaries,
         contexts.imitationContent,
         contexts.materialContent,
-        continueSettings
+        continueSettings,
+        contexts.foundFiles  // 传递文件匹配结果
       );
     } catch (error) {
       console.error('Continue writing error:', error);

@@ -166,7 +166,13 @@ export function useContinueWriting() {
     layeredSummaries: string,
     imitationContent: string,
     materialContent: string,
-    customSettings?: Partial<GenerationSettings>
+    customSettings?: Partial<GenerationSettings>,
+    foundFiles?: {
+      outline?: string;
+      detailedOutline?: string;
+      chapterOutline?: string;
+      summary?: string;
+    }
   ): Promise<string> => {
     setIsGenerating(true);
     
@@ -201,61 +207,104 @@ export function useContinueWriting() {
     };
 
     try {
-      // 检查并更新各个步骤状态
-      if (mainOutline) {
+      // 1. 大纲步骤 - 根据配置和文件匹配结果判断
+      const enableOutline = customSettings?.enableOutlineReading ?? settings.enableOutlineReading;
+      if (!enableOutline) {
+        updateStep('outline', 'skipped', '未配置');
+      } else if (!foundFiles?.outline) {
+        updateStep('outline', 'error', '未找到同名大纲');
+      } else if (mainOutline) {
         updateStep('outline', 'success', '已导入');
       } else {
-        updateStep('outline', 'skipped', '未配置');
+        updateStep('outline', 'error', '导入失败');
       }
 
-      if (detailedOutline) {
+      // 2. 细纲步骤 - 细纲是可选的，未找到时不显示错误
+      if (!enableOutline) {
+        updateStep('detailedOutline', 'skipped', '未配置');
+      } else if (!foundFiles?.detailedOutline) {
+        updateStep('detailedOutline', 'skipped', '未找到同名细纲');
+      } else if (detailedOutline) {
         updateStep('detailedOutline', 'success', '已导入');
       } else {
-        updateStep('detailedOutline', 'skipped', '未配置');
+        updateStep('detailedOutline', 'error', '导入失败');
       }
 
-      if (currentChapterOutline) {
+      // 3. 章纲步骤 - 章纲是必需的
+      if (!foundFiles?.chapterOutline) {
+        updateStep('chapterOutline', 'error', '未找到同名章纲');
+      } else if (currentChapterOutline) {
         updateStep('chapterOutline', 'success', '已导入');
       } else {
-        updateStep('chapterOutline', 'skipped', '未找到');
+        updateStep('chapterOutline', 'error', '未找到当前章');
       }
 
-      if (previousChapters.length > 0) {
+      // 4. 前N章内容步骤
+      const configuredPrevChapters = customSettings?.continueReadPreviousChapters ?? settings.continueReadPreviousChapters;
+      if (!configuredPrevChapters || configuredPrevChapters === 0) {
+        updateStep('previousChapters', 'skipped', '未配置');
+      } else if (previousChapters.length > 0) {
         updateStep('previousChapters', 'success', `已导入${previousChapters.length}章`);
       } else {
-        updateStep('previousChapters', 'skipped', '未配置');
+        updateStep('previousChapters', 'error', '导入失败（无可读取章节）');
       }
 
-      if (previousChapterOutlines.length > 0) {
+      // 5. 前N章章纲步骤
+      const configuredPrevOutlines = customSettings?.continueReadPreviousChapterOutlines ?? settings.continueReadPreviousChapterOutlines;
+      if (!configuredPrevOutlines || configuredPrevOutlines === 0) {
+        updateStep('previousChapterOutlines', 'skipped', '未配置');
+      } else if (!foundFiles?.chapterOutline) {
+        updateStep('previousChapterOutlines', 'error', '无同名章纲');
+      } else if (previousChapterOutlines.length > 0) {
         updateStep('previousChapterOutlines', 'success', `已导入${previousChapterOutlines.length}章`);
       } else {
-        updateStep('previousChapterOutlines', 'skipped', '未配置');
+        updateStep('previousChapterOutlines', 'error', '导入失败（无可读取章纲）');
       }
 
-      if (nextChapterOutlines.length > 0) {
+      // 6. 后N章章纲步骤
+      const configuredNextOutlines = customSettings?.continueReadNextChapterOutlines ?? settings.continueReadNextChapterOutlines;
+      if (!configuredNextOutlines || configuredNextOutlines === 0) {
+        updateStep('nextChapterOutlines', 'skipped', '未配置');
+      } else if (!foundFiles?.chapterOutline) {
+        updateStep('nextChapterOutlines', 'error', '无同名章纲');
+      } else if (nextChapterOutlines.length > 0) {
         updateStep('nextChapterOutlines', 'success', `已导入${nextChapterOutlines.length}章`);
       } else {
-        updateStep('nextChapterOutlines', 'skipped', '未配置');
+        updateStep('nextChapterOutlines', 'error', '导入失败（无可读取章纲）');
       }
 
-      if (previousSummaries.length > 0) {
+      // 7. 前N章摘要步骤
+      const configuredPrevSummaries = customSettings?.continueReadPreviousSummaries ?? settings.continueReadPreviousSummaries;
+      if (!configuredPrevSummaries || configuredPrevSummaries === 0) {
+        updateStep('previousSummaries', 'skipped', '未配置');
+      } else if (!foundFiles?.summary) {
+        updateStep('previousSummaries', 'error', '无同名摘要');
+      } else if (previousSummaries.length > 0) {
         updateStep('previousSummaries', 'success', `已导入${previousSummaries.length}段`);
       } else {
-        updateStep('previousSummaries', 'skipped', '未配置');
+        updateStep('previousSummaries', 'error', '导入失败');
       }
 
-      if (imitationContent) {
+      // 8. 仿写库步骤
+      const enableImitation = customSettings?.enableImitationReading ?? settings.enableImitationReading;
+      if (!enableImitation) {
+        updateStep('imitationContent', 'skipped', '未配置');
+      } else if (imitationContent) {
         const count = customSettings?.selectedImitationFileIds?.length || 0;
         updateStep('imitationContent', 'success', `已导入${count}个文件`);
       } else {
-        updateStep('imitationContent', 'skipped', '未配置');
+        updateStep('imitationContent', 'error', '导入失败（无选中文件）');
       }
 
-      if (materialContent) {
+      // 9. 素材库步骤
+      const enableMaterial = customSettings?.enableMaterialReading ?? settings.enableMaterialReading;
+      if (!enableMaterial) {
+        updateStep('materialContent', 'skipped', '未配置');
+      } else if (materialContent) {
         const count = customSettings?.selectedMaterialFileIds?.length || 0;
         updateStep('materialContent', 'success', `已导入${count}个文件`);
       } else {
-        updateStep('materialContent', 'skipped', '未配置');
+        updateStep('materialContent', 'error', '导入失败（无选中文件）');
       }
 
       // 准备上下文

@@ -31,7 +31,7 @@ const LoadingStepsDisplay: React.FC<LoadingStepsDisplayProps> = ({ steps }) => {
       case 'skipped':
         return 'text-muted-foreground';
       case 'error':
-        return 'text-destructive';
+        return 'text-destructive font-medium';
       default:
         return 'text-muted-foreground/50';
     }
