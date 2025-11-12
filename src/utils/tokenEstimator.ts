@@ -108,12 +108,20 @@ export function autoTrimContexts(
   // 按优先级排序（从高到低）
   const sortedContexts = [...contexts].sort((a, b) => a.priority - b.priority);
 
-  let currentTokens = estimateContextTokens(sortedContexts).totalTokens;
+  const { totalTokens: originalTokens, breakdown } = estimateContextTokens(sortedContexts);
+  let currentTokens = originalTokens;
   const removedTypes: string[] = [];
   let trimmedContexts = [...sortedContexts];
 
+  console.log('=== Token裁剪开始 ===');
+  console.log('原始Token数:', originalTokens);
+  console.log('最大Token限制:', maxTokens);
+  console.log('Token分布:', breakdown);
+  
   // 如果已经符合限制，直接返回
   if (currentTokens <= maxTokens) {
+    console.log('✓ Token数在限制内，无需裁剪');
+    console.log('===================\n');
     return {
       trimmedContexts,
       removedTypes,
@@ -121,25 +129,45 @@ export function autoTrimContexts(
     };
   }
 
+  const excessTokens = currentTokens - maxTokens;
+  console.log('需要裁剪Token数:', excessTokens);
+  console.log('\n开始裁剪流程：');
+
   // 从优先级最低的开始删除
   for (let i = trimmedContexts.length - 1; i >= 0; i--) {
     const ctx = trimmedContexts[i];
 
     // 跳过高优先级内容（优先级1-3不删除）
-    if (ctx.priority <= 3) continue;
+    if (ctx.priority <= 3) {
+      console.log(`  → 跳过高优先级上下文: ${ctx.type} (优先级${ctx.priority})`);
+      continue;
+    }
 
+    // 计算当前上下文的token数
+    const ctxTokens = estimateTokens(ctx.content);
+    
     // 删除当前上下文
+    console.log(`  → 移除上下文: ${ctx.type} (优先级${ctx.priority}, ${ctxTokens} tokens)`);
     removedTypes.push(ctx.type);
     trimmedContexts = trimmedContexts.filter((_, index) => index !== i);
 
     // 重新计算token数
+    const previousTokens = currentTokens;
     currentTokens = estimateContextTokens(trimmedContexts).totalTokens;
+    console.log(`    Token数: ${previousTokens} → ${currentTokens}`);
 
     // 如果符合限制，停止删除
     if (currentTokens <= maxTokens) {
+      console.log(`  ✓ 已达到Token限制要求`);
       break;
     }
   }
+
+  console.log('\n裁剪完成：');
+  console.log('裁剪后Token数:', currentTokens);
+  console.log('已移除的上下文:', removedTypes.length > 0 ? removedTypes.join(', ') : '无');
+  console.log('保留的上下文:', trimmedContexts.map(ctx => `${ctx.type}(${ctx.priority})`).join(', '));
+  console.log('===================\n');
 
   return {
     trimmedContexts,
