@@ -281,11 +281,12 @@ export function useContinueWriting() {
         toast.info(`为控制Token数量，已自动移除：${removedTypes.join('、')}`);
       }
 
-      setProgress({
+      setProgress(prev => ({
+        ...prev,
         status: 'generating',
         currentTokens: finalTokens,
         maxTokens
-      });
+      }));
 
       // 构建最终prompt
       const contextPrompt = trimmedContexts
@@ -358,22 +359,24 @@ ${contextPrompt}
       };
       setConversationHistory([userMessage, assistantMessage]);
       
-      setProgress({
+      setProgress(prev => ({
+        ...prev,
         status: 'success',
         currentTokens: finalTokens,
         maxTokens
-      });
+      }));
 
       toast.success('续写完成');
       return content;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : '续写失败';
-      setProgress({
+      setProgress(prev => ({
+        ...prev,
         status: 'error',
         currentTokens: 0,
         maxTokens: 0,
         error: errorMessage
-      });
+      }));
       toast.error(errorMessage);
       throw error;
     } finally {
