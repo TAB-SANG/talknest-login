@@ -13,11 +13,19 @@ export interface Message {
   timestamp: Date;
 }
 
-interface ContinueWritingProgress {
+export interface LoadingStep {
+  id: string;
+  name: string;
+  status: 'pending' | 'loading' | 'success' | 'skipped' | 'error';
+  details?: string;
+}
+
+export interface ContinueWritingProgress {
   status: 'idle' | 'preparing' | 'generating' | 'success' | 'error';
   currentTokens: number;
   maxTokens: number;
   error?: string;
+  loadingSteps?: LoadingStep[];
 }
 
 export function useContinueWriting() {
@@ -161,13 +169,95 @@ export function useContinueWriting() {
     customSettings?: Partial<GenerationSettings>
   ): Promise<string> => {
     setIsGenerating(true);
+    
+    // 初始化所有步骤
+    const initialSteps: LoadingStep[] = [
+      { id: 'outline', name: '大纲', status: 'pending' },
+      { id: 'detailedOutline', name: '细纲', status: 'pending' },
+      { id: 'chapterOutline', name: '章纲', status: 'pending' },
+      { id: 'previousChapters', name: '前N章内容', status: 'pending' },
+      { id: 'previousChapterOutlines', name: '前N章章纲', status: 'pending' },
+      { id: 'nextChapterOutlines', name: '后N章章纲', status: 'pending' },
+      { id: 'previousSummaries', name: '前N章摘要', status: 'pending' },
+      { id: 'imitationContent', name: '仿写库', status: 'pending' },
+      { id: 'materialContent', name: '素材库', status: 'pending' },
+    ];
+
     setProgress({
       status: 'preparing',
       currentTokens: 0,
-      maxTokens: customSettings?.maxContextTokens || settings.maxContextTokens
+      maxTokens: customSettings?.maxContextTokens || settings.maxContextTokens,
+      loadingSteps: initialSteps
     });
 
+    // 更新步骤状态的辅助函数
+    const updateStep = (stepId: string, status: LoadingStep['status'], details?: string) => {
+      setProgress(prev => ({
+        ...prev,
+        loadingSteps: prev.loadingSteps?.map(step => 
+          step.id === stepId ? { ...step, status, details } : step
+        )
+      }));
+    };
+
     try {
+      // 检查并更新各个步骤状态
+      if (mainOutline) {
+        updateStep('outline', 'success', '已导入');
+      } else {
+        updateStep('outline', 'skipped', '未配置');
+      }
+
+      if (detailedOutline) {
+        updateStep('detailedOutline', 'success', '已导入');
+      } else {
+        updateStep('detailedOutline', 'skipped', '未配置');
+      }
+
+      if (currentChapterOutline) {
+        updateStep('chapterOutline', 'success', '已导入');
+      } else {
+        updateStep('chapterOutline', 'skipped', '未找到');
+      }
+
+      if (previousChapters.length > 0) {
+        updateStep('previousChapters', 'success', `已导入${previousChapters.length}章`);
+      } else {
+        updateStep('previousChapters', 'skipped', '未配置');
+      }
+
+      if (previousChapterOutlines.length > 0) {
+        updateStep('previousChapterOutlines', 'success', `已导入${previousChapterOutlines.length}章`);
+      } else {
+        updateStep('previousChapterOutlines', 'skipped', '未配置');
+      }
+
+      if (nextChapterOutlines.length > 0) {
+        updateStep('nextChapterOutlines', 'success', `已导入${nextChapterOutlines.length}章`);
+      } else {
+        updateStep('nextChapterOutlines', 'skipped', '未配置');
+      }
+
+      if (previousSummaries.length > 0) {
+        updateStep('previousSummaries', 'success', `已导入${previousSummaries.length}段`);
+      } else {
+        updateStep('previousSummaries', 'skipped', '未配置');
+      }
+
+      if (imitationContent) {
+        const count = customSettings?.selectedImitationFileIds?.length || 0;
+        updateStep('imitationContent', 'success', `已导入${count}个文件`);
+      } else {
+        updateStep('imitationContent', 'skipped', '未配置');
+      }
+
+      if (materialContent) {
+        const count = customSettings?.selectedMaterialFileIds?.length || 0;
+        updateStep('materialContent', 'success', `已导入${count}个文件`);
+      } else {
+        updateStep('materialContent', 'skipped', '未配置');
+      }
+
       // 准备上下文
       const contexts = prepareContexts(
         currentChapterOutline,

@@ -134,40 +134,8 @@ const NovelDetail = () => {
         continueSettings
       );
       
-      // 显示找到的文件信息
-      const foundInfo: string[] = [];
-      if (contexts.foundFiles.outline) foundInfo.push('大纲');
-      if (contexts.foundFiles.detailedOutline) foundInfo.push('细纲');
-      if (contexts.foundFiles.chapterOutline) foundInfo.push('章纲');
-      if (contexts.foundFiles.summary) foundInfo.push('摘要');
-      if (contexts.previousChapters.length > 0) {
-        foundInfo.push(`前${contexts.previousChapters.length}章内容`);
-      }
-      if (contexts.previousChapterOutlines.length > 0) {
-        foundInfo.push(`前${contexts.previousChapterOutlines.length}章章纲`);
-      }
-      if (contexts.nextChapterOutlines.length > 0) {
-        foundInfo.push(`后${contexts.nextChapterOutlines.length}章章纲`);
-      }
-      if (contexts.previousSummaries.length > 0) {
-        foundInfo.push(`前${contexts.previousSummaries.length}段摘要`);
-      }
-      if (contexts.imitationContent) {
-        const count = continueSettings.selectedImitationFileIds?.length || 0;
-        foundInfo.push(`仿写库(${count}个文件)`);
-      }
-      if (contexts.materialContent) {
-        const count = continueSettings.selectedMaterialFileIds?.length || 0;
-        foundInfo.push(`素材库(${count}个文件)`);
-      }
-      
-      if (foundInfo.length > 0) {
-        toast.success(`✅ 已加载：${foundInfo.join('、')}`);
-      } else {
-        toast.info('⚠️ 未找到同名文件，将仅根据当前章节续写');
-      }
-      
       // 调用续写，传入所有准备好的上下文
+      // 步骤详情现在会在对话框中显示
       await continueWriting(
         contexts.currentChapterOutline,
         contexts.previousChapters,

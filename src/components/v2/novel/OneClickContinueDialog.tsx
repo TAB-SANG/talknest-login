@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Loader2, Save, RefreshCw, Settings, Sparkles } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import LoadingStepsDisplay from './LoadingStepsDisplay';
+import { LoadingStep } from '@/hooks/novel/useContinueWriting';
 
 interface OneClickContinueDialogProps {
   open: boolean;
@@ -21,6 +23,7 @@ interface OneClickContinueDialogProps {
     currentTokens: number;
     maxTokens: number;
     error?: string;
+    loadingSteps?: LoadingStep[];
   };
   onStartGeneration: () => void;
   onSaveToChapter: () => void;
@@ -119,6 +122,28 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
             </div>
           )}
         </div>
+
+        {/* 导入步骤显示 */}
+        {progress.status === 'preparing' && progress.loadingSteps && (
+          <div className="mb-4 border rounded-lg p-4 bg-muted/30 animate-fade-in">
+            <div className="text-sm font-medium mb-2 text-foreground">正在导入上下文...</div>
+            <LoadingStepsDisplay steps={progress.loadingSteps} />
+          </div>
+        )}
+
+        {/* 生成完成后显示步骤摘要 */}
+        {(progress.status === 'generating' || progress.status === 'success') && progress.loadingSteps && (
+          <div className="mb-4 border rounded-lg p-3 bg-muted/20 opacity-60">
+            <details className="cursor-pointer">
+              <summary className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
+                已导入的上下文 (点击查看详情)
+              </summary>
+              <div className="mt-2">
+                <LoadingStepsDisplay steps={progress.loadingSteps} />
+              </div>
+            </details>
+          </div>
+        )}
 
         {/* 内容区域 */}
         <ScrollArea className="flex-1 border rounded-lg p-4" ref={contentRef}>
