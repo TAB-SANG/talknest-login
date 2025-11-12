@@ -154,11 +154,6 @@ export class OutlineFileService {
     try {
       console.log('开始保存生成的大纲文本:', title, '内容长度:', content.length);
       
-      if (!content || content.trim().length === 0) {
-        console.error('大纲内容为空，无法保存');
-        return null;
-      }
-      
       // 使用独立的存储获取现有文件
       const files = this.getAllOutlineTextFiles();
       
@@ -182,7 +177,7 @@ export class OutlineFileService {
         rules: [], // 生成的大纲文本不包含规则
         createdAt: new Date().toISOString(),
         isGeneratedOutline: true,
-        outlineContent: content.trim()
+        outlineContent: content || '' // 允许空内容用于新建文件
       };
 
       files.push(newFile);
