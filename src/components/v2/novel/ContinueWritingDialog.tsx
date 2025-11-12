@@ -31,7 +31,7 @@ const ContinueWritingDialog: React.FC<ContinueWritingDialogProps> = ({
   const [wordCount, setWordCount] = useState(settings.continueWordCount);
   const [wordMargin, setWordMargin] = useState(settings.continueWordMargin);
   const [readPreviousChapters, setReadPreviousChapters] = useState(settings.continueReadPreviousChapters);
-  const [readNextChapters, setReadNextChapters] = useState(settings.continueReadNextChapters);
+  const [readNextChapters, setReadNextChapters] = useState(settings.continueReadNextChapterOutlines);
   const [maxTokens, setMaxTokens] = useState(settings.maxContextTokens);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ const ContinueWritingDialog: React.FC<ContinueWritingDialogProps> = ({
       setWordCount(settings.continueWordCount);
       setWordMargin(settings.continueWordMargin);
       setReadPreviousChapters(settings.continueReadPreviousChapters);
-      setReadNextChapters(settings.continueReadNextChapters);
+      setReadNextChapters(settings.continueReadNextChapterOutlines);
       setMaxTokens(settings.maxContextTokens);
     }
   }, [open, settings]);
@@ -49,7 +49,7 @@ const ContinueWritingDialog: React.FC<ContinueWritingDialogProps> = ({
       continueWordCount: wordCount,
       continueWordMargin: wordMargin,
       continueReadPreviousChapters: readPreviousChapters,
-      continueReadNextChapters: readNextChapters,
+      continueReadNextChapterOutlines: readNextChapters,
       maxContextTokens: maxTokens
     });
   };

@@ -1,13 +1,11 @@
 import React from 'react';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
+import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { GenerationSettings } from '@/types/generation';
 
 interface GenerationConfigDrawerProps {
@@ -25,138 +23,258 @@ const GenerationConfigDrawer: React.FC<GenerationConfigDrawerProps> = ({
 }) => {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-[400px] overflow-y-auto">
+      <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader>
           <SheetTitle>续写配置</SheetTitle>
+          <SheetDescription>
+            调整续写参数以获得最佳效果
+          </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6 py-6">
-          {/* 续写字数 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>续写字数</Label>
-              <span className="text-sm text-muted-foreground">
-                {settings.continueWordCount}字
-              </span>
-            </div>
-            <Slider
-              min={1000}
-              max={5000}
-              step={100}
-              value={[settings.continueWordCount]}
-              onValueChange={([value]) =>
-                onSettingsChange({ continueWordCount: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              每次续写生成的目标字数（1000-5000字）
-            </p>
-          </div>
+        <ScrollArea className="h-[calc(100vh-120px)] pr-4">
+          <div className="space-y-6 py-6">
+            {/* 基础配置 */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">基础设置</h3>
+              
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>续写字数</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.continueWordCount}字
+                  </span>
+                </div>
+                <Slider
+                  min={1000}
+                  max={5000}
+                  step={100}
+                  value={[settings.continueWordCount]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueWordCount: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  设置每次续写生成的目标字数
+                </p>
+              </div>
 
-          {/* 字数误差 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>字数误差范围</Label>
-              <span className="text-sm text-muted-foreground">
-                ±{settings.continueWordMargin}字
-              </span>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>字数误差范围</Label>
+                  <span className="text-sm text-muted-foreground">
+                    ±{settings.continueWordMargin}字
+                  </span>
+                </div>
+                <Slider
+                  min={100}
+                  max={500}
+                  step={50}
+                  value={[settings.continueWordMargin]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueWordMargin: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  允许实际生成字数在目标字数上下浮动的范围
+                </p>
+              </div>
             </div>
-            <Slider
-              min={100}
-              max={500}
-              step={50}
-              value={[settings.continueWordMargin]}
-              onValueChange={([value]) =>
-                onSettingsChange({ continueWordMargin: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              允许生成字数的浮动范围
-            </p>
-          </div>
 
-          {/* 向前读取章节数 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>向前读取章节数</Label>
-              <span className="text-sm text-muted-foreground">
-                {settings.continueReadPreviousChapters}章
-              </span>
+            <Separator />
+
+            {/* 内容读取配置 */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">内容读取设置</h3>
+
+              {/* 是否读取大纲 */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label>读取大纲</Label>
+                  <p className="text-xs text-muted-foreground">
+                    读取同名大纲文件作为写作参考
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.enableOutlineReading}
+                  onCheckedChange={(checked) =>
+                    onSettingsChange({ enableOutlineReading: checked })
+                  }
+                />
+              </div>
+
+              {/* 向前读取章节内容 */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>向前读取章节内容</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.continueReadPreviousChapters}章
+                  </span>
+                </div>
+                <Slider
+                  min={0}
+                  max={5}
+                  step={1}
+                  value={[settings.continueReadPreviousChapters]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueReadPreviousChapters: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  读取前N章的完整内容，用于保持风格连贯（0-5章）
+                </p>
+              </div>
+
+              {/* 向前读取章纲 */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>向前读取章纲</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.continueReadPreviousChapterOutlines}章
+                  </span>
+                </div>
+                <Slider
+                  min={0}
+                  max={10}
+                  step={1}
+                  value={[settings.continueReadPreviousChapterOutlines]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueReadPreviousChapterOutlines: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  读取前N章的章纲，了解前文情节概要（0-10章）
+                </p>
+              </div>
+
+              {/* 向后读取章纲 */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>向后读取章纲</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.continueReadNextChapterOutlines}章
+                  </span>
+                </div>
+                <Slider
+                  min={0}
+                  max={10}
+                  step={1}
+                  value={[settings.continueReadNextChapterOutlines]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueReadNextChapterOutlines: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  读取后N章的章纲，把握后续情节走向（0-10章）
+                </p>
+              </div>
+
+              {/* 向前读取摘要 */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>向前读取摘要</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.continueReadPreviousSummaries}章
+                  </span>
+                </div>
+                <Slider
+                  min={0}
+                  max={10}
+                  step={1}
+                  value={[settings.continueReadPreviousSummaries]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ continueReadPreviousSummaries: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  读取前N章的摘要，快速了解前情（0-10章）
+                </p>
+              </div>
             </div>
-            <Slider
-              min={0}
-              max={5}
-              step={1}
-              value={[settings.continueReadPreviousChapters]}
-              onValueChange={([value]) =>
-                onSettingsChange({ continueReadPreviousChapters: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              读取前面几章的完整内容，用于保持风格连贯（0-5章）
-            </p>
-          </div>
 
-          {/* 向后读取章节数 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>向后读取章节数</Label>
-              <span className="text-sm text-muted-foreground">
-                {settings.continueReadNextChapters}章
-              </span>
+            <Separator />
+
+            {/* 外部素材配置（仅开关，暂不实现文件选择） */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">外部素材设置</h3>
+
+              {/* 读取仿写库 */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label>读取仿写库</Label>
+                  <p className="text-xs text-muted-foreground">
+                    参考仿写库中的风格示例（文件选择功能待实现）
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.enableImitationReading}
+                  onCheckedChange={(checked) =>
+                    onSettingsChange({ enableImitationReading: checked })
+                  }
+                />
+              </div>
+
+              {/* 读取素材库 */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-1">
+                  <Label>读取素材库</Label>
+                  <p className="text-xs text-muted-foreground">
+                    使用素材库中的写作素材（文件选择功能待实现）
+                  </p>
+                </div>
+                <Switch
+                  checked={settings.enableMaterialReading}
+                  onCheckedChange={(checked) =>
+                    onSettingsChange({ enableMaterialReading: checked })
+                  }
+                />
+              </div>
             </div>
-            <Slider
-              min={0}
-              max={5}
-              step={1}
-              value={[settings.continueReadNextChapters]}
-              onValueChange={([value]) =>
-                onSettingsChange({ continueReadNextChapters: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              读取后面几章的章纲，用于把握情节走向（0-5章）
-            </p>
-          </div>
 
-          {/* 最大Token数 */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>最大上下文Token</Label>
-              <span className="text-sm text-muted-foreground">
-                {settings.maxContextTokens}
-              </span>
+            <Separator />
+
+            {/* 高级配置 */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">高级设置</h3>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <Label>最大上下文Token</Label>
+                  <span className="text-sm text-muted-foreground">
+                    {settings.maxContextTokens}
+                  </span>
+                </div>
+                <Slider
+                  min={10000}
+                  max={50000}
+                  step={1000}
+                  value={[settings.maxContextTokens]}
+                  onValueChange={([value]) =>
+                    onSettingsChange({ maxContextTokens: value })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  限制发送给AI的上下文总量，避免超出模型限制
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <Label>自定义提示词（可选）</Label>
+                <Textarea
+                  placeholder="例如：注意保持主角性格的冷静特点，适当增加环境描写..."
+                  value={settings.customPrompt || ''}
+                  onChange={(e) =>
+                    onSettingsChange({ customPrompt: e.target.value })
+                  }
+                  rows={4}
+                  className="resize-none"
+                />
+                <p className="text-xs text-muted-foreground">
+                  添加自定义要求，AI会在续写时参考这些指示
+                </p>
+              </div>
             </div>
-            <Slider
-              min={10000}
-              max={100000}
-              step={5000}
-              value={[settings.maxContextTokens]}
-              onValueChange={([value]) =>
-                onSettingsChange({ maxContextTokens: value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              超过此限制将自动裁剪低优先级上下文
-            </p>
           </div>
-
-          {/* 自定义提示词 */}
-          <div className="space-y-3">
-            <Label>自定义提示词（可选）</Label>
-            <Textarea
-              placeholder="例如：注意保持主角性格，加强动作描写..."
-              className="min-h-[100px]"
-              value={settings.customPrompt || ''}
-              onChange={(e) =>
-                onSettingsChange({ customPrompt: e.target.value })
-              }
-            />
-            <p className="text-xs text-muted-foreground">
-              添加额外的写作要求或指导
-            </p>
-          </div>
-        </div>
+        </ScrollArea>
       </SheetContent>
     </Sheet>
   );

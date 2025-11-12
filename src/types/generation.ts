@@ -19,9 +19,18 @@ export interface GenerationSettings {
   // 一键续写配置
   continueWordCount: number; // 1000-5000，默认2000
   continueWordMargin: number; // ±300字误差
-  continueReadPreviousChapters: number; // 0-5，默认0
-  continueReadNextChapters: number; // 0-5，默认1
+  continueReadPreviousChapters: number; // 0-5，默认0，读取前N章完整内容
+  continueReadPreviousChapterOutlines: number; // 0-10，默认2，向前读取章纲数
+  continueReadNextChapterOutlines: number; // 0-10，默认2，向后读取章纲数
+  continueReadPreviousSummaries: number; // 0-10，默认0，向前读取摘要数
+  enableOutlineReading: boolean; // 是否读取大纲，默认true
   customPrompt?: string; // 自定义提示词（可选）
+  
+  // 仿写库和素材库配置（暂不实现文件选择）
+  enableImitationReading: boolean; // 是否读取仿写库，默认false
+  selectedImitationFileIds: string[]; // 选中的仿写库文件ID列表
+  enableMaterialReading: boolean; // 是否读取素材库，默认false
+  selectedMaterialFileIds: string[]; // 选中的素材库文件ID列表
   
   // Token预算配置
   maxContextTokens: number; // 最大上下文token数，默认30000
@@ -42,7 +51,14 @@ export function getDefaultGenerationSettings(): GenerationSettings {
     continueWordCount: 2000,
     continueWordMargin: 300,
     continueReadPreviousChapters: 0,
-    continueReadNextChapters: 1,
+    continueReadPreviousChapterOutlines: 2,
+    continueReadNextChapterOutlines: 2,
+    continueReadPreviousSummaries: 0,
+    enableOutlineReading: true,
+    enableImitationReading: false,
+    selectedImitationFileIds: [],
+    enableMaterialReading: false,
+    selectedMaterialFileIds: [],
     maxContextTokens: 30000
   };
 }
