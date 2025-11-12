@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/sheet';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -6,7 +6,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { Button } from '@/components/ui/button';
+import { FileText } from 'lucide-react';
 import { GenerationSettings } from '@/types/generation';
+import { ImitationService, ImitationFile } from '@/services/ImitationService';
+import { MaterialService, MaterialFile } from '@/services/MaterialService';
+import LibraryFileMultiSelector, { LibraryType } from './LibraryFileMultiSelector';
 
 interface GenerationConfigDrawerProps {
   open: boolean;
@@ -21,7 +26,69 @@ const GenerationConfigDrawer: React.FC<GenerationConfigDrawerProps> = ({
   settings,
   onSettingsChange
 }) => {
+  const [fileSelectorOpen, setFileSelectorOpen] = useState(false);
+  const [currentLibraryType, setCurrentLibraryType] = useState<LibraryType>('imitation');
+  const [imitationFiles, setImitationFiles] = useState<ImitationFile[]>([]);
+  const [materialFiles, setMaterialFiles] = useState<MaterialFile[]>([]);
+
+  // 加载文件列表
+  useEffect(() => {
+    if (open) {
+      setImitationFiles(ImitationService.getAllFiles());
+      setMaterialFiles(MaterialService.getAllFiles());
+    }
+  }, [open]);
+
+  const handleImitationToggle = (checked: boolean) => {
+    if (checked) {
+      // 打开文件选择对话框
+      setCurrentLibraryType('imitation');
+      setFileSelectorOpen(true);
+    } else {
+      // 关闭时清空选择
+      onSettingsChange({ 
+        enableImitationReading: false,
+        selectedImitationFileIds: []
+      });
+    }
+  };
+
+  const handleMaterialToggle = (checked: boolean) => {
+    if (checked) {
+      // 打开文件选择对话框
+      setCurrentLibraryType('material');
+      setFileSelectorOpen(true);
+    } else {
+      // 关闭时清空选择
+      onSettingsChange({ 
+        enableMaterialReading: false,
+        selectedMaterialFileIds: []
+      });
+    }
+  };
+
+  const handleFileSelectionChange = (fileIds: string[]) => {
+    if (currentLibraryType === 'imitation') {
+      onSettingsChange({
+        enableImitationReading: fileIds.length > 0,
+        selectedImitationFileIds: fileIds
+      });
+    } else {
+      onSettingsChange({
+        enableMaterialReading: fileIds.length > 0,
+        selectedMaterialFileIds: fileIds
+      });
+    }
+  };
+
+  const getSelectedFileNames = (fileIds: string[], fileList: Array<{id: string; name: string}>) => {
+    return fileIds
+      .map(id => fileList.find(f => f.id === id)?.name)
+      .filter(Boolean) as string[];
+  };
+
   return (
+    <>
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
         <SheetHeader>
@@ -198,35 +265,105 @@ const GenerationConfigDrawer: React.FC<GenerationConfigDrawerProps> = ({
               <h3 className="text-sm font-semibold">外部素材设置</h3>
 
               {/* 读取仿写库 */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label>读取仿写库</Label>
-                  <p className="text-xs text-muted-foreground">
-                    参考仿写库中的风格示例（文件选择功能待实现）
-                  </p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label>读取仿写库</Label>
+                    <p className="text-xs text-muted-foreground">
+                      参考仿写库中的风格示例
+                    </p>
+                  </div>
+                  <Switch
+                    checked={settings.enableImitationReading}
+                    onCheckedChange={handleImitationToggle}
+                  />
                 </div>
-                <Switch
-                  checked={settings.enableImitationReading}
-                  onCheckedChange={(checked) =>
-                    onSettingsChange({ enableImitationReading: checked })
-                  }
-                />
+                
+                {settings.enableImitationReading && settings.selectedImitationFileIds.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        已选择 {settings.selectedImitationFileIds.length} 个文件
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setCurrentLibraryType('imitation');
+                          setFileSelectorOpen(true);
+                        }}
+                      >
+                        重新选择
+                      </Button>
+                    </div>
+                    <div className="space-y-1">
+                      {getSelectedFileNames(settings.selectedImitationFileIds, imitationFiles)
+                        .slice(0, 3)
+                        .map((name, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-xs">
+                            <FileText className="h-3 w-3 text-muted-foreground" />
+                            <span className="truncate">{name}</span>
+                          </div>
+                        ))}
+                      {settings.selectedImitationFileIds.length > 3 && (
+                        <p className="text-xs text-muted-foreground">
+                          ...还有 {settings.selectedImitationFileIds.length - 3} 个文件
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* 读取素材库 */}
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <Label>读取素材库</Label>
-                  <p className="text-xs text-muted-foreground">
-                    使用素材库中的写作素材（文件选择功能待实现）
-                  </p>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-1">
+                    <Label>读取素材库</Label>
+                    <p className="text-xs text-muted-foreground">
+                      使用素材库中的写作素材
+                    </p>
+                  </div>
+                  <Switch
+                    checked={settings.enableMaterialReading}
+                    onCheckedChange={handleMaterialToggle}
+                  />
                 </div>
-                <Switch
-                  checked={settings.enableMaterialReading}
-                  onCheckedChange={(checked) =>
-                    onSettingsChange({ enableMaterialReading: checked })
-                  }
-                />
+                
+                {settings.enableMaterialReading && settings.selectedMaterialFileIds.length > 0 && (
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs text-muted-foreground">
+                        已选择 {settings.selectedMaterialFileIds.length} 个文件
+                      </span>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setCurrentLibraryType('material');
+                          setFileSelectorOpen(true);
+                        }}
+                      >
+                        重新选择
+                      </Button>
+                    </div>
+                    <div className="space-y-1">
+                      {getSelectedFileNames(settings.selectedMaterialFileIds, materialFiles)
+                        .slice(0, 3)
+                        .map((name, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-xs">
+                            <FileText className="h-3 w-3 text-muted-foreground" />
+                            <span className="truncate">{name}</span>
+                          </div>
+                        ))}
+                      {settings.selectedMaterialFileIds.length > 3 && (
+                        <p className="text-xs text-muted-foreground">
+                          ...还有 {settings.selectedMaterialFileIds.length - 3} 个文件
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -277,6 +414,25 @@ const GenerationConfigDrawer: React.FC<GenerationConfigDrawerProps> = ({
         </ScrollArea>
       </SheetContent>
     </Sheet>
+
+    {/* 文件选择对话框 */}
+    <LibraryFileMultiSelector
+      open={fileSelectorOpen}
+      onOpenChange={setFileSelectorOpen}
+      libraryType={currentLibraryType}
+      selectedFileIds={
+        currentLibraryType === 'imitation'
+          ? settings.selectedImitationFileIds
+          : settings.selectedMaterialFileIds
+      }
+      onSelectionChange={handleFileSelectionChange}
+      files={
+        currentLibraryType === 'imitation'
+          ? imitationFiles.map(f => ({ id: f.id, name: f.name, createdAt: f.createdAt }))
+          : materialFiles.map(f => ({ id: f.id, name: f.name, createdAt: f.createdAt }))
+      }
+    />
+    </>
   );
 };
 
