@@ -67,12 +67,16 @@ export function getDefaultGenerationSettings(): GenerationSettings {
  * 上下文类型（用于Token预算管理）
  */
 export type ContextType = 
-  | 'chapterOutline'        // 当前章节章纲
-  | 'recentChapters'        // 最近N章完整内容
-  | 'nearbyChapterOutlines' // 前后M章章纲
-  | 'detailedOutline'       // 相关细纲片段
-  | 'outline'               // 完整大纲
-  | 'layeredSummaries';     // 分层摘要
+  | 'chapterOutline'           // 当前章节章纲（优先级1）
+  | 'recentChapters'           // 最近N章完整内容（优先级2）
+  | 'nearbyChapterOutlines'    // 前后M章章纲（优先级3）
+  | 'previousChapterOutlines'  // 前N章章纲（优先级4）
+  | 'previousSummaries'        // 前N章摘要（优先级5）
+  | 'detailedOutline'          // 相关细纲片段（优先级6）
+  | 'outline'                  // 完整大纲（优先级7）
+  | 'layeredSummaries'         // 分层摘要（优先级8）
+  | 'imitationContent'         // 仿写库内容（优先级9）
+  | 'materialContent';         // 素材库内容（优先级10）
 
 /**
  * 上下文优先级顺序（数字越小优先级越高）
@@ -81,16 +85,25 @@ export const CONTEXT_PRIORITY: Record<ContextType, number> = {
   chapterOutline: 1,
   recentChapters: 2,
   nearbyChapterOutlines: 3,
-  detailedOutline: 4,
-  outline: 5,
-  layeredSummaries: 6
+  previousChapterOutlines: 4,
+  previousSummaries: 5,
+  detailedOutline: 6,
+  outline: 7,
+  layeredSummaries: 8,
+  imitationContent: 9,
+  materialContent: 10
 };
 
 /**
  * Token自动裁剪策略（按优先级从低到高删除）
  */
 export const AUTO_TRIM_ORDER: ContextType[] = [
-  'detailedOutline',  // 先丢弃细纲
-  'outline',          // 再丢弃大纲
-  'nearbyChapterOutlines' // 最后丢弃章纲
+  'materialContent',         // 最先丢弃素材库
+  'imitationContent',        // 然后丢弃仿写库
+  'layeredSummaries',        // 然后丢弃分层摘要
+  'outline',                 // 然后丢弃大纲
+  'detailedOutline',         // 然后丢弃细纲
+  'previousSummaries',       // 然后丢弃前N章摘要
+  'previousChapterOutlines', // 最后丢弃前N章章纲
+  // 注意：不丢弃 chapterOutline, recentChapters, nearbyChapterOutlines
 ];

@@ -40,10 +40,14 @@ export function useContinueWriting() {
   const prepareContexts = (
     currentChapterOutline: string,
     previousChapters: string[],
+    previousChapterOutlines: string[],
     nextChapterOutlines: string[],
+    previousSummaries: string[],
     detailedOutline: string,
     mainOutline: string,
-    layeredSummaries: string
+    layeredSummaries: string,
+    imitationContent: string,
+    materialContent: string
   ): ContextContent[] => {
     const contexts: ContextContent[] = [];
 
@@ -65,7 +69,16 @@ export function useContinueWriting() {
       });
     }
 
-    // 3. 前后M章章纲
+    // 3. 前N章章纲
+    if (previousChapterOutlines.length > 0) {
+      contexts.push({
+        type: 'previousChapterOutlines',
+        content: previousChapterOutlines.join('\n\n'),
+        priority: CONTEXT_PRIORITY.previousChapterOutlines
+      });
+    }
+
+    // 4. 前后M章章纲
     if (nextChapterOutlines.length > 0) {
       contexts.push({
         type: 'nearbyChapterOutlines',
@@ -74,7 +87,16 @@ export function useContinueWriting() {
       });
     }
 
-    // 4. 相关细纲片段
+    // 5. 前N章摘要
+    if (previousSummaries.length > 0) {
+      contexts.push({
+        type: 'previousSummaries',
+        content: previousSummaries.join('\n\n'),
+        priority: CONTEXT_PRIORITY.previousSummaries
+      });
+    }
+
+    // 6. 相关细纲片段
     if (detailedOutline) {
       contexts.push({
         type: 'detailedOutline',
@@ -83,7 +105,7 @@ export function useContinueWriting() {
       });
     }
 
-    // 5. 完整大纲
+    // 7. 完整大纲
     if (mainOutline) {
       contexts.push({
         type: 'outline',
@@ -92,12 +114,30 @@ export function useContinueWriting() {
       });
     }
 
-    // 6. 分层摘要
+    // 8. 分层摘要
     if (layeredSummaries) {
       contexts.push({
         type: 'layeredSummaries',
         content: layeredSummaries,
         priority: CONTEXT_PRIORITY.layeredSummaries
+      });
+    }
+
+    // 9. 仿写库内容
+    if (imitationContent) {
+      contexts.push({
+        type: 'imitationContent',
+        content: imitationContent,
+        priority: CONTEXT_PRIORITY.imitationContent
+      });
+    }
+
+    // 10. 素材库内容
+    if (materialContent) {
+      contexts.push({
+        type: 'materialContent',
+        content: materialContent,
+        priority: CONTEXT_PRIORITY.materialContent
       });
     }
 
@@ -110,10 +150,14 @@ export function useContinueWriting() {
   const continueWriting = async (
     currentChapterOutline: string,
     previousChapters: string[],
+    previousChapterOutlines: string[],
     nextChapterOutlines: string[],
+    previousSummaries: string[],
     detailedOutline: string,
     mainOutline: string,
     layeredSummaries: string,
+    imitationContent: string,
+    materialContent: string,
     customSettings?: Partial<GenerationSettings>
   ): Promise<string> => {
     setIsGenerating(true);
@@ -128,10 +172,14 @@ export function useContinueWriting() {
       const contexts = prepareContexts(
         currentChapterOutline,
         previousChapters,
+        previousChapterOutlines,
         nextChapterOutlines,
+        previousSummaries,
         detailedOutline,
         mainOutline,
-        layeredSummaries
+        layeredSummaries,
+        imitationContent,
+        materialContent
       );
 
       // Token预算管理和自动裁剪
@@ -158,7 +206,7 @@ export function useContinueWriting() {
       const targetWords = customSettings?.continueWordCount || settings.continueWordCount;
       const wordMargin = customSettings?.continueWordMargin || settings.continueWordMargin;
 
-      const fullPrompt = `请根据以下上下文继续创作小说内容。
+      let fullPrompt = `请根据以下上下文继续创作小说内容。
 
 ${contextPrompt}
 
@@ -169,6 +217,11 @@ ${contextPrompt}
 4. 保持人物性格一致
 
 请直接输出小说内容，不要添加任何说明或注释。`;
+
+      // 集成自定义提示词
+      if (customSettings?.customPrompt && customSettings.customPrompt.trim()) {
+        fullPrompt += `\n\n用户额外要求：\n${customSettings.customPrompt}`;
+      }
 
       // 记录AI调用日志
       logAiCall({

@@ -123,21 +123,29 @@ const NovelDetail = () => {
     if (!editingChapterId) return;
 
     try {
-      // TODO: 从实际数据源获取这些信息
+      // TODO: 从实际数据源获取这些信息（步骤3将实现真实数据读取）
       const mockCurrentChapterOutline = "这是当前章节章纲...";
       const mockPreviousChapters = ["前一章内容1", "前一章内容2"];
+      const mockPreviousChapterOutlines: string[] = []; // 新增参数
       const mockNextChapterOutlines = ["下一章章纲1", "下二章章纲2"];
+      const mockPreviousSummaries: string[] = []; // 新增参数
       const mockDetailedOutline = "这是细纲内容...";
       const mockMainOutline = "这是小说大纲...";
       const mockLayeredSummaries = "这是小说摘要...";
+      const mockImitationContent = ""; // 新增参数
+      const mockMaterialContent = ""; // 新增参数
       
       await continueWriting(
         mockCurrentChapterOutline,
         mockPreviousChapters,
+        mockPreviousChapterOutlines,
         mockNextChapterOutlines,
+        mockPreviousSummaries,
         mockDetailedOutline,
         mockMainOutline,
-        mockLayeredSummaries
+        mockLayeredSummaries,
+        mockImitationContent,
+        mockMaterialContent
       );
     } catch (error) {
       console.error('Continue writing error:', error);

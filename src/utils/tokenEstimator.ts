@@ -9,6 +9,8 @@
  * - 为了安全起见，我们使用保守估算
  */
 
+import { ContextType } from '@/types/generation';
+
 /**
  * 估算文本的token数量
  * @param text 需要估算的文本
@@ -62,7 +64,7 @@ export function checkTokenLimit(text: string, maxTokens: number): {
  * 上下文内容接口
  */
 export interface ContextContent {
-  type: 'chapterOutline' | 'recentChapters' | 'nearbyChapterOutlines' | 'detailedOutline' | 'outline' | 'layeredSummaries';
+  type: ContextType;
   content: string;
   priority: number; // 优先级，数字越小越重要
 }
