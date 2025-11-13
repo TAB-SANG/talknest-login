@@ -38,6 +38,8 @@ export function useContinueWriting() {
   const [generatedContent, setGeneratedContent] = useState('');
   const [settings, setSettings] = useState<GenerationSettings>(getDefaultGenerationSettings());
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
+  const [isMinimized, setIsMinimized] = useState(false);
+  const [isMaximized, setIsMaximized] = useState(false);
   
   // 用于终止生成的标志
   const shouldAbortRef = useRef(false);
@@ -512,6 +514,29 @@ ${contextPrompt}
     });
     setGeneratedContent('');
     setConversationHistory([]);
+    setIsMinimized(false);
+    setIsMaximized(false);
+  };
+
+  /**
+   * 最小化对话框
+   */
+  const minimizeDialog = () => {
+    setIsMinimized(true);
+  };
+
+  /**
+   * 恢复对话框
+   */
+  const restoreDialog = () => {
+    setIsMinimized(false);
+  };
+
+  /**
+   * 切换最大化状态
+   */
+  const toggleMaximize = () => {
+    setIsMaximized(prev => !prev);
   };
 
   return {
@@ -524,6 +549,11 @@ ${contextPrompt}
     reset,
     conversationHistory,
     continueConversation,
+    isMinimized,
+    isMaximized,
+    minimizeDialog,
+    restoreDialog,
+    toggleMaximize,
     abortGeneration: () => {
       shouldAbortRef.current = true;
       setIsGenerating(false);

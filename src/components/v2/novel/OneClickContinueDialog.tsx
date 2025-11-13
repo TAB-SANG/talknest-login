@@ -8,10 +8,11 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Loader2, Save, RefreshCw, Settings, Sparkles } from 'lucide-react';
+import { Loader2, Save, RefreshCw, Settings, Sparkles, Minimize2, Maximize2, Minimize } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import LoadingStepsDisplay from './LoadingStepsDisplay';
 import { LoadingStep } from '@/hooks/novel/useContinueWriting';
+import { cn } from '@/lib/utils';
 
 interface OneClickContinueDialogProps {
   open: boolean;
@@ -29,6 +30,9 @@ interface OneClickContinueDialogProps {
   onSaveToChapter: () => void;
   onRegenerate: () => void;
   onOpenConfig: () => void;
+  isMaximized?: boolean;
+  onToggleMaximize?: () => void;
+  onMinimize?: () => void;
 }
 
 const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
@@ -41,6 +45,9 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
   onSaveToChapter,
   onRegenerate,
   onOpenConfig,
+  isMaximized = false,
+  onToggleMaximize,
+  onMinimize,
 }) => {
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -86,19 +93,60 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl h-[80vh] flex flex-col">
+      <DialogContent 
+        className={cn(
+          "flex flex-col transition-all duration-300",
+          isMaximized ? "max-w-[95vw] h-[95vh]" : "max-w-4xl h-[80vh]"
+        )}
+      >
         <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle>一键续写</DialogTitle>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onOpenConfig}
-              disabled={isGenerating}
-            >
-              <Settings className="h-4 w-4 mr-2" />
-              配置
-            </Button>
+          <div className="flex items-center justify-between gap-2">
+            <DialogTitle className="flex-1">一键续写</DialogTitle>
+            
+            <div className="flex items-center gap-2">
+              {/* 窗口控制按钮 */}
+              <div className="flex items-center gap-1 mr-2 border-r pr-2">
+                {onMinimize && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0 hover:bg-accent"
+                    onClick={onMinimize}
+                    disabled={isGenerating}
+                    title="最小化"
+                  >
+                    <Minimize className="h-3.5 w-3.5" />
+                  </Button>
+                )}
+                {onToggleMaximize && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0 hover:bg-accent"
+                    onClick={onToggleMaximize}
+                    title={isMaximized ? "还原窗口" : "最大化"}
+                  >
+                    {isMaximized ? (
+                      <Minimize2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    )}
+                  </Button>
+                )}
+              </div>
+
+              {/* 配置按钮 */}
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs"
+                onClick={onOpenConfig}
+                disabled={isGenerating}
+              >
+                <Settings className="h-3.5 w-3.5 mr-1.5" />
+                配置
+              </Button>
+            </div>
           </div>
         </DialogHeader>
 

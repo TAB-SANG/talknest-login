@@ -18,7 +18,7 @@ import { MaterialPanel } from '@/components/v2/novel/MaterialPanel';
 import { SummaryPanel } from '@/components/v2/novel/SummaryPanel';
 import { ImitationPanel } from '@/components/v2/novel/ImitationPanel';
 import { PolishPanel } from '@/components/v2/novel/PolishPanel';
-import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles, Check, Key } from 'lucide-react';
+import { Search, Type, Undo2, Redo2, Wand2, Plus, Search as SearchIcon, Settings, FileText, Send, ChevronDown, Edit3, Save, X, CheckCircle, List, ScrollText, Layers, ArrowLeft, ChevronUp, ChevronDown as ChevronDownIcon, Trash2, Edit, Sparkles, Check, Key, Loader2 } from 'lucide-react';
 import { useNovel } from '@/contexts/NovelContext';
 import { useAuth } from '@/hooks/useAuth';
 import { Novel } from '@/types/novel';
@@ -110,7 +110,12 @@ const NovelDetail = () => {
     settings: continueSettings,
     continueWriting,
     updateSettings: updateContinueSettings,
-    reset: resetContinueWriting
+    reset: resetContinueWriting,
+    isMinimized: isContinueMinimized,
+    isMaximized: isContinueMaximized,
+    minimizeDialog: minimizeContinueDialog,
+    restoreDialog: restoreContinueDialog,
+    toggleMaximize: toggleContinueMaximize,
   } = useContinueWriting();
 
   // 获取当前小说
@@ -821,18 +826,52 @@ const NovelDetail = () => {
                 <Wand2 className="w-3 h-3 mr-1" />
                 一键排版
               </Button>} content={getCurrentChapterContent()} onFormat={handleFormatContent} disabled={!editingChapterId} />
+          
+          {/* 一键续写按钮组 */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost" 
+              size="sm" 
+              className="h-6 px-2 text-xs" 
+              onClick={() => {
+                setContinueDialogOpen(true);
+                if (isContinueMinimized) {
+                  restoreContinueDialog();
+                }
+              }}
+              disabled={!editingChapterId || isContinueWriting}
+              title={editingChapterId ? "一键续写" : "请先选择章节进行编辑"}
+            >
+              <Sparkles className="w-3 h-3 mr-1" />
+              一键续写
+            </Button>
+            
+            {/* 最小化后的恢复按钮 */}
+            {isContinueMinimized && (
+              <Button
+                variant="default"
+                size="sm"
+                className="h-6 px-2 text-xs animate-pulse bg-primary/90 hover:bg-primary shadow-md"
+                onClick={() => {
+                  setContinueDialogOpen(true);
+                  restoreContinueDialog();
+                }}
+                title="恢复续写对话框"
+              >
+                <Sparkles className="w-3 h-3 mr-1" />
+                {isContinueWriting ? (
+                  <>
+                    <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                    生成中
+                  </>
+                ) : (
+                  continueProgress.status === 'success' ? '查看结果' : '继续续写'
+                )}
+              </Button>
+            )}
+          </div>
+          
           <Button
-            variant="ghost" 
-            size="sm" 
-            className="h-6 px-2 text-xs" 
-            onClick={() => setContinueDialogOpen(true)}
-            disabled={!editingChapterId || isContinueWriting}
-            title={editingChapterId ? "一键续写" : "请先选择章节进行编辑"}
-          >
-            <Plus className="w-3 h-3 mr-1" />
-            一键续写
-          </Button>
-          <Button 
             variant="ghost" 
             size="sm" 
             className="h-6 px-2 text-xs" 
@@ -1167,17 +1206,22 @@ const NovelDetail = () => {
     }} disabled={!editingChapterId && !selectedChapter} />
 
       {/* 一键续写对话框 */}
-      <OneClickContinueDialog
-        open={continueDialogOpen}
-        onOpenChange={setContinueDialogOpen}
-        isGenerating={isContinueWriting}
-        generatedContent={continueContent}
-        progress={continueProgress}
-        onStartGeneration={handleStartContinueWriting}
-        onSaveToChapter={handleSaveContinueContent}
-        onRegenerate={handleRegenerateContinue}
-        onOpenConfig={() => setConfigDrawerOpen(true)}
-      />
+      {!isContinueMinimized && (
+        <OneClickContinueDialog
+          open={continueDialogOpen}
+          onOpenChange={setContinueDialogOpen}
+          isGenerating={isContinueWriting}
+          generatedContent={continueContent}
+          progress={continueProgress}
+          onStartGeneration={handleStartContinueWriting}
+          onSaveToChapter={handleSaveContinueContent}
+          onRegenerate={handleRegenerateContinue}
+          onOpenConfig={() => setConfigDrawerOpen(true)}
+          isMaximized={isContinueMaximized}
+          onToggleMaximize={toggleContinueMaximize}
+          onMinimize={minimizeContinueDialog}
+        />
+      )}
 
       {/* 配置侧边抽屉 */}
       <GenerationConfigDrawer
