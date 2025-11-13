@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Badge } from '@/components/ui/badge';
-import { X, Minimize2, Maximize2, Send, Loader2, Save, User, Bot, StopCircle } from 'lucide-react';
+import { X, Minimize2, Maximize2, Send, Loader2, Save, User, Bot, StopCircle, Minimize } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import UniversalContextSelector from './UniversalContextSelector';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -288,7 +288,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
                 className="h-8 w-8"
                 title="最小化"
               >
-                <Minimize2 className="w-4 h-4" />
+                <Minimize className="w-4 h-4" />
               </Button>
             )}
             <Button
