@@ -323,6 +323,32 @@ export const keyframes = {
       transform: 'scale(4)'
     }
   },
+  // 微动画反馈 - 成功弹跳效果
+  'bounce-in': {
+    '0%': {
+      transform: 'scale(0.8)',
+      opacity: '0'
+    },
+    '50%': {
+      transform: 'scale(1.1)'
+    },
+    '100%': {
+      transform: 'scale(1)',
+      opacity: '1'
+    }
+  },
+  // 微动画反馈 - 失败震动效果
+  'shake': {
+    '0%, 100%': {
+      transform: 'translateX(0)'
+    },
+    '10%, 30%, 50%, 70%, 90%': {
+      transform: 'translateX(-4px)'
+    },
+    '20%, 40%, 60%, 80%': {
+      transform: 'translateX(4px)'
+    }
+  },
 };
 
 export const animation = {
@@ -347,4 +373,7 @@ export const animation = {
   'freedom-star-drift': 'freedom-star-drift 18s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
   'freedom-star-sparkle': 'freedom-star-sparkle 12s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
   'freedom-center-glow': 'freedom-center-glow 18s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards',
+  // 微动画反馈
+  'bounce-in': 'bounce-in 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55)',
+  'shake': 'shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97)',
 };

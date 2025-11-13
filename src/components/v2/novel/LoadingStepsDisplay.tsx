@@ -12,11 +12,11 @@ const LoadingStepsDisplay: React.FC<LoadingStepsDisplayProps> = ({ steps }) => {
       case 'loading':
         return <Loader2 className="h-4 w-4 animate-spin text-primary transition-all duration-300" />;
       case 'success':
-        return <CheckCircle className="h-4 w-4 text-green-500 animate-scale-in transition-all duration-300" />;
+        return <CheckCircle className="h-4 w-4 text-green-500 animate-bounce-in transition-all duration-300" />;
       case 'skipped':
         return <Circle className="h-4 w-4 text-muted-foreground transition-all duration-300" />;
       case 'error':
-        return <XCircle className="h-4 w-4 text-destructive animate-scale-in transition-all duration-300" />;
+        return <XCircle className="h-4 w-4 text-destructive animate-shake transition-all duration-300" />;
       default:
         return <Circle className="h-4 w-4 text-muted-foreground/50 transition-all duration-300" />;
     }
