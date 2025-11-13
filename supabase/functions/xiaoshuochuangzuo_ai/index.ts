@@ -118,6 +118,19 @@ serve(async (req) => {
     // 添加当前用户消息
     messages.push({ role: "user", content: userPrompt });
 
+    // 限制输入Token数，防止资源耗尽
+    const MAX_INPUT_TOKENS = 8000;
+    if (inputTokens > MAX_INPUT_TOKENS) {
+      console.warn(`输入Token数(${inputTokens})超过限制(${MAX_INPUT_TOKENS})，将被拒绝`);
+      return new Response(
+        JSON.stringify({ error: `输入内容过长，请减少上下文或提示词长度。当前: ${inputTokens} tokens, 限制: ${MAX_INPUT_TOKENS} tokens` }),
+        { 
+          status: 400, 
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+        }
+      );
+    }
+
     // 调用DeepSeek API的重试机制
     let lastError;
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -134,9 +147,10 @@ serve(async (req) => {
           body: JSON.stringify({
             model: "deepseek-reasoner",
             messages: messages,
-            max_tokens: 6000,
+            max_tokens: 4000, // 降低输出Token限制，减少资源消耗
             temperature: 0.8
-          })
+          }),
+          signal: AbortSignal.timeout(120000) // 2分钟超时
         });
 
         if (!response.ok) {
@@ -146,7 +160,8 @@ serve(async (req) => {
           
           if (attempt < 3) {
             console.warn(`第${attempt}次尝试失败，准备重试: ${error.message}`);
-            await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+            // 增加重试延迟，给系统更多恢复时间
+            await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
             lastError = error;
             continue;
           }
@@ -185,8 +200,23 @@ serve(async (req) => {
         console.error(`小说创作第${attempt}次尝试出错:`, error);
         lastError = error;
         
+        // 检查是否为资源限制错误
+        if (error.message?.includes('WORKER_LIMIT') || error.message?.includes('compute resources')) {
+          console.error('检测到资源限制错误，建议减少输入内容或降低Token限制');
+          return new Response(
+            JSON.stringify({ 
+              error: '服务器资源不足，请尝试：1) 减少上下文内容 2) 缩短提示词 3) 稍后重试',
+              details: error.message 
+            }),
+            { 
+              status: 503, 
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+            }
+          );
+        }
+        
         if (attempt < 3) {
-          await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+          await new Promise(resolve => setTimeout(resolve, 2000 * attempt));
         }
       }
     }
