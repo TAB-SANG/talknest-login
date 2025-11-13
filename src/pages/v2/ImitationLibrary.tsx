@@ -61,6 +61,7 @@ const ImitationLibrary = () => {
     checkApiKey,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   } = useImitationGeneration();
 
   // 加载仿写文件
@@ -634,6 +635,7 @@ const ImitationLibrary = () => {
           onSaveContent={handleSaveContent}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={
             <ImitationConfigPanel

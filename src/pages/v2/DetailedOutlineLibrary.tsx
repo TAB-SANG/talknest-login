@@ -546,6 +546,7 @@ const DetailedOutlineLibrary = () => {
           totalBatches={totalBatches}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={
             <DetailedOutlineConfigPanel

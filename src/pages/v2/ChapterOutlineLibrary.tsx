@@ -543,6 +543,7 @@ const ChapterOutlineLibrary = () => {
           }}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={
             <ChapterOutlineConfigPanel

@@ -624,6 +624,7 @@ const SummaryLibrary = () => {
           onSaveContent={handleSaveContent}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={<SummaryConfigPanel />}
           recommendedContexts={[

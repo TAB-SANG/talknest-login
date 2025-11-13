@@ -538,6 +538,7 @@ const OutlineLibrary = () => {
           onSaveContent={handleSaveOutline}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={
             <OutlineConfigPanel

@@ -52,6 +52,7 @@ const MaterialLibrary = () => {
     continueConversation,
     minimizeDialog,
     restoreDialog,
+    abortGeneration,
   } = useMaterialGeneration();
 
   // 加载原文件
@@ -640,6 +641,7 @@ const MaterialLibrary = () => {
           onSaveContent={handleSaveContent}
           isMinimized={isMinimized}
           onMinimize={minimizeDialog}
+          onAbort={abortGeneration}
           showConfigPanel={true}
           configPanel={
             <MaterialConfigPanel
