@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { useChapterEditingState } from '@/hooks/novel/useChapterEditingState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -44,9 +43,7 @@ const NovelDetail = () => {
     addChapter,
     setNovels
   } = useNovel();
-  const {
-    user
-  } = useAuth();
+  const { user } = useAuth();
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
@@ -229,8 +226,15 @@ const NovelDetail = () => {
     }
   };
   const handleEditChapter = (chapterId: string, title: string, content: string) => {
-    // 批量更新所有状态，延迟初始化历史记录
-    startEdit(chapterId, title, content);
+    setEditingChapterId(chapterId);
+    setEditingTitle(title);
+    setEditingContent(content);
+    setOriginalTitle(title);
+    setOriginalContent(content);
+    setSelectedChapterId(chapterId);
+    // 延迟初始化：先不设置历史记录，减少切换时的开销
+    setHistory([]);
+    setHistoryIndex(-1);
   };
 
   // 格式化保存内容
@@ -282,7 +286,8 @@ const NovelDetail = () => {
       console.info('自动保存成功:', { chapterId: editingChapterId });
       
       // 更新原始内容为当前保存的内容
-      saveSuccess(editingTitle, editingContent);
+      setOriginalTitle(editingTitle);
+      setOriginalContent(editingContent);
       
       // 保存完成后立即执行等待的操作并隐藏保存状态
       setIsSaving(false);
@@ -615,13 +620,17 @@ const NovelDetail = () => {
   // 处理内容变化，自动添加段落缩进
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
-    updateEditContent(value);
+    setEditingContent(value);
 
     // 延迟初始化：首次编辑时才初始化历史记录
-    if (!isHistoryInitialized) {
-      initHistory(value);
+    if (history.length === 0) {
+      setHistory([value]);
+      setHistoryIndex(0);
     } else {
-      addToHistory(value);
+      const newHistory = history.slice(0, historyIndex + 1);
+      newHistory.push(value);
+      setHistory(newHistory);
+      setHistoryIndex(newHistory.length - 1);
     }
   };
 
