@@ -10,10 +10,13 @@ export const useAdminCheck = () => {
   useEffect(() => {
     const checkAdminStatus = async () => {
       if (!user?.id) {
+        console.log('useAdminCheck: 用户未登录或无ID');
         setIsAdmin(false);
         setIsLoading(false);
         return;
       }
+
+      console.log('useAdminCheck: 检查用户管理员状态', { userId: user.id, email: user.email });
 
       try {
         const { data, error } = await supabase
@@ -21,13 +24,17 @@ export const useAdminCheck = () => {
           .select('role')
           .eq('user_id', user.id)
           .eq('role', 'admin')
-          .single();
+          .maybeSingle() as any;
 
-        if (error && error.code !== 'PGRST116') {
+        console.log('useAdminCheck: 查询结果', { data, error });
+
+        if (error) {
           console.error('检查管理员状态失败:', error);
           setIsAdmin(false);
         } else {
-          setIsAdmin(!!data);
+          const isAdminUser = !!data;
+          console.log('useAdminCheck: 是否为管理员', isAdminUser);
+          setIsAdmin(isAdminUser);
         }
       } catch (error) {
         console.error('检查管理员状态异常:', error);
