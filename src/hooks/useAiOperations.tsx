@@ -6,6 +6,7 @@ import { useAiFunctionTips } from '@/hooks/useAiFunctionTips';
 import { Novel } from '@/types/novel';
 import { toast } from 'sonner';
 import { formatPrompt } from '@/utils/promptFormatter';
+import { logAiCall } from '@/utils/aiDebugLogger';
 
 interface APIResponse {
   summary?: string;
@@ -92,13 +93,16 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
     }
   };
 
-  // 发送调试事件
-  const sendDebugEvent = (type: 'request' | 'response', url: string, data: any, formattedPrompt?: any) => {
+  // 发送调试事件 - 使用统一的 aiDebugLogger
+  const sendDebugEvent = (aiFunction: string, systemPrompt: string, contexts: any[], userPrompt: string, requestBody: any) => {
     if (settings?.isDebugMode) {
-      const event = new CustomEvent('api-debug-log', {
-        detail: { type, url, data, formattedPrompt }
+      logAiCall({
+        aiFunction,
+        systemPrompt,
+        contexts,
+        userPrompt,
+        requestBody
       });
-      window.dispatchEvent(event);
     }
   };
 
@@ -186,7 +190,13 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       };
 
       // 发送调试事件
-      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+      sendDebugEvent(
+        'zhaiyao',
+        settings?.summaryPrompt || '',
+        Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
+        `请为以下小说内容生成摘要`,
+        requestData
+      );
 
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -218,7 +228,6 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
-      sendDebugEvent('response', apiUrl, data);
 
       if (data.summary) {
         // 使用传入的更新函数来更新摘要
@@ -331,7 +340,13 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       };
 
       // 发送调试事件
-      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+      sendDebugEvent(
+        'xiaoshuochuangzuo',
+        settings?.writingPrompt || '',
+        Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
+        prompt,
+        requestData
+      );
 
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -357,7 +372,6 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
-      sendDebugEvent('response', apiUrl, data);
 
       if (data.content) {
         console.log('章节内容生成成功，字符数:', data.content.length);
@@ -456,7 +470,13 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       };
 
       // 发送调试事件
-      sendDebugEvent('request', apiUrl, requestData, formattedPrompt);
+      sendDebugEvent(
+        'tags',
+        settings?.tagsPrompt || '',
+        Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
+        prompt,
+        requestData
+      );
 
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -482,7 +502,6 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
       }
 
       const data: APIResponse = await response.json();
-      sendDebugEvent('response', apiUrl, data);
 
       if (data.tags && Array.isArray(data.tags)) {
         console.log('标签维度生成成功，数量:', data.tags.length);
