@@ -190,10 +190,10 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
 
-      // 发送调试事件
+      // 发送调试事件 - 使用开发者面板中的系统提示词
       sendDebugEvent(
         'zhaiyao',
-        settings?.summaryPrompt || '',
+        settings?.systemPrompts?.summary || '',
         Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
         `请为以下小说内容生成摘要`,
         requestData
@@ -341,10 +341,10 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
 
-      // 发送调试事件
+      // 发送调试事件 - 使用开发者面板中的系统提示词
       sendDebugEvent(
         'xiaoshuochuangzuo',
-        settings?.writingPrompt || '',
+        settings?.systemPrompts?.writing || '',
         Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
         prompt,
         requestData
@@ -472,10 +472,10 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
 
-      // 发送调试事件
+      // 发送调试事件 - 使用开发者面板中的系统提示词
       sendDebugEvent(
         'tags',
-        settings?.tagsPrompt || '',
+        settings?.systemPrompts?.tags || '',
         Object.entries(contextData).map(([key, value]) => ({ label: key as any, content: String(value) })),
         prompt,
         requestData
