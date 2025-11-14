@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { useChapterEditingState } from '@/hooks/novel/useChapterEditingState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -228,15 +229,8 @@ const NovelDetail = () => {
     }
   };
   const handleEditChapter = (chapterId: string, title: string, content: string) => {
-    setEditingChapterId(chapterId);
-    setEditingTitle(title);
-    setEditingContent(content);
-    setOriginalTitle(title);
-    setOriginalContent(content);
-    setSelectedChapterId(chapterId); // 保持选中状态
-    // 初始化历史记录
-    setHistory([content]);
-    setHistoryIndex(0);
+    // 批量更新所有状态，延迟初始化历史记录
+    startEdit(chapterId, title, content);
   };
 
   // 格式化保存内容
@@ -288,8 +282,7 @@ const NovelDetail = () => {
       console.info('自动保存成功:', { chapterId: editingChapterId });
       
       // 更新原始内容为当前保存的内容
-      setOriginalTitle(editingTitle);
-      setOriginalContent(editingContent);
+      saveSuccess(editingTitle, editingContent);
       
       // 保存完成后立即执行等待的操作并隐藏保存状态
       setIsSaving(false);
@@ -621,14 +614,15 @@ const NovelDetail = () => {
 
   // 处理内容变化，自动添加段落缩进
   const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    let value = e.target.value;
-    setEditingContent(value);
+    const value = e.target.value;
+    updateEditContent(value);
 
-    // 记录到历史记录
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push(value);
-    setHistory(newHistory);
-    setHistoryIndex(newHistory.length - 1);
+    // 延迟初始化：首次编辑时才初始化历史记录
+    if (!isHistoryInitialized) {
+      initHistory(value);
+    } else {
+      addToHistory(value);
+    }
   };
 
   // 格式化内容显示，为每个段落添加缩进和空行

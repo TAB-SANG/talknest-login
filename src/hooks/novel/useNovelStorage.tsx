@@ -2,10 +2,12 @@
 import { useState, useEffect } from 'react';
 import { Novel } from '@/types/novel';
 import { NovelFileService } from '@/services/NovelFileService';
+import { useAsyncStorage } from './useAsyncStorage';
 
 export function useNovelStorage() {
   const [novels, setNovels] = useState<Novel[]>([]);
   const [currentNovelId, setCurrentNovelId] = useState<string | null>(null);
+  const { asyncSave, syncSave } = useAsyncStorage();
 
   // 只在组件挂载时加载一次数据
   useEffect(() => {
@@ -43,19 +45,24 @@ export function useNovelStorage() {
 
   const currentNovel = novels.find(novel => novel.id === currentNovelId) || null;
 
-  const saveNovelsToStorage = (novelsToSave: Novel[]) => {
+  const saveNovelsToStorage = (novelsToSave: Novel[], immediate = false) => {
     try {
       const novelsData = JSON.stringify(novelsToSave);
       
-      // 只保存到主存储，不创建任何备份
-      localStorage.setItem('novels', novelsData);
+      // 使用异步保存优化性能，除非需要立即保存
+      if (immediate) {
+        localStorage.setItem('novels', novelsData);
+        console.log('[同步] 小说数据已保存到 localStorage，数量:', novelsToSave.length);
+      } else {
+        asyncSave('novels', novelsData);
+        console.log('[异步队列] 小说数据已加入保存队列，数量:', novelsToSave.length);
+      }
       
       // 触发自定义事件通知其他组件数据已更新
       window.dispatchEvent(new CustomEvent('novelsUpdated', { 
         detail: { novels: novelsToSave } 
       }));
       
-      console.log('小说数据已保存到 localStorage，数量:', novelsToSave.length);
       return true;
     } catch (error) {
       console.error('保存到 localStorage 失败:', error);
@@ -88,6 +95,9 @@ export function useNovelStorage() {
 
   const clearLocalStorage = (): boolean => {
     try {
+      // 确保清除前先同步保存队列
+      syncSave();
+      
       // 只清除主存储
       localStorage.removeItem('novels');
       localStorage.removeItem('currentNovelId');
