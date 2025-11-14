@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTokenCount } from '@/hooks/useTokenCount';
 import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export interface Message {
   id: string;
@@ -113,6 +114,31 @@ export const useOutlineGeneration = () => {
         outlineContextProvided: !!settings?.outlineContext,
         contextsCount: contexts?.length || 0,
         contextContentLength: contextContent.length
+      });
+
+      // 记录AI调用日志
+      const systemPrompt = getSystemPrompt('dagang');
+      const logContexts = [
+        { type: '大纲提示词', content: settings?.outlinePrompt || '' },
+        { type: '大纲上下文', content: settings?.outlineContext || '' },
+        ...contexts.map((ctx: any) => ({
+          type: ctx.type || ctx.name || '上下文',
+          content: ctx.content || ''
+        }))
+      ];
+      
+      logAiCall({
+        aiFunction: 'dagang',
+        systemPrompt,
+        contexts: logContexts,
+        userPrompt: customPrompt,
+        requestBody: {
+          prompt: customPrompt,
+          contexts: contextContent,
+          userId: user?.id,
+          outlinePrompt: settings?.outlinePrompt,
+          outlineContext: settings?.outlineContext
+        }
       });
 
       // 获取认证令牌
