@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -6,8 +6,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { RefreshCw, Code, Settings, AlertTriangle } from 'lucide-react';
+import { RefreshCw, Code, Settings, AlertTriangle, Terminal } from 'lucide-react';
 import { AISettings } from '@/types/settings';
+import { DeveloperModePanel } from '@/components/debug/DeveloperModePanel';
 
 interface DeveloperSettingsProps {
   settings: AISettings;
@@ -20,6 +21,8 @@ const DeveloperSettings = ({
   updateField,
   resetToDefault
 }: DeveloperSettingsProps) => {
+  const [debugPanelOpen, setDebugPanelOpen] = useState(false);
+  
   const handleSystemPromptChange = (aiType: keyof AISettings['systemPrompts'], value: string) => {
     updateField('systemPrompts', {
       ...settings.systemPrompts,
@@ -69,6 +72,26 @@ const DeveloperSettings = ({
               onCheckedChange={(checked) => updateField('isDebugMode', checked)}
             />
           </div>
+
+          {settings.isDebugMode && (
+            <>
+              <Separator />
+              <div className="space-y-2">
+                <Label>AI 调用日志</Label>
+                <Button 
+                  variant="outline" 
+                  className="w-full"
+                  onClick={() => setDebugPanelOpen(true)}
+                >
+                  <Terminal className="mr-2 h-4 w-4" />
+                  打开 AI 调用日志面板
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  查看所有 AI 调用的详细日志和提示词内容
+                </p>
+              </div>
+            </>
+          )}
           
           {!settings.isDeveloperMode && (
             <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
@@ -243,6 +266,11 @@ const DeveloperSettings = ({
           </Card>
         </div>
       )}
+
+      <DeveloperModePanel 
+        isOpen={debugPanelOpen} 
+        onClose={() => setDebugPanelOpen(false)} 
+      />
     </div>
   );
 };
