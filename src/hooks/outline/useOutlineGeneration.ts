@@ -200,6 +200,7 @@ export const useOutlineGeneration = () => {
           userId: user?.id,
           outlinePrompt: settings?.outlinePrompt,
           outlineContext: settings?.outlineContext,
+          systemPrompt: settings?.systemPrompts?.outline, // 传递系统提示词
           additionalContext: contextContent
         }),
         signal: abortControllerRef.current?.signal // 添加取消信号

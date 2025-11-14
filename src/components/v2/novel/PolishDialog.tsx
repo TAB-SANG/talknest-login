@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Sparkles, Send, Copy, Save, Clock, User, Bot, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { useSettings } from '@/contexts/SettingsContext';
 import { supabase } from '@/integrations/supabase/client';
 import QuickActionPanel from '@/components/polish/QuickActionPanel';
 import RequirementManager from '@/components/polish/RequirementManager';
@@ -44,6 +45,7 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
   const {
     user
   } = useAuth();
+  const { settings } = useSettings();
   const {
     requirements,
     addRequirement,
@@ -104,8 +106,8 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     setMessages(prev => [...prev, userMessage, loadingMessage]);
     setActiveTab('result');
     
-    // 记录AI调用日志
-    const systemPrompt = getSystemPrompt('runse');
+    // 记录AI调用日志 - 使用开发者面板中的系统提示词
+    const systemPrompt = settings?.systemPrompts?.polish || getSystemPrompt('runse');
     const contexts = [
       {
         type: '原始内容',
@@ -137,7 +139,8 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
         body: {
           content: originalContent,
           requirements: finalPrompt,
-          userId: user.id
+          userId: user.id,
+          systemPrompt: settings?.systemPrompts?.polish // 传递系统提示词
         }
       });
       if (error) {

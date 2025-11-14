@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId, conversationHistory = [] } = await req.json();
+    const { prompt, contexts = [], userId, conversationHistory = [], systemPrompt: customSystemPrompt } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -75,8 +75,8 @@ serve(async (req) => {
 
     console.log('小说创作AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
-    // 构建系统提示
-    const systemPrompt = `你是一个专业的小说创作助手。请根据用户的需求，创作高质量的小说内容。
+    // 构建系统提示 - 优先使用前端传递的系统提示词
+    const defaultSystemPrompt = `你是一个专业的小说创作助手。请根据用户的需求，创作高质量的小说内容。
 
 要求：
 1. 文笔流畅自然，语言生动
@@ -86,6 +86,9 @@ serve(async (req) => {
 5. 风格统一，符合小说体裁
 
 请用中文回复，提供完整的小说内容。`;
+    
+    const systemPrompt = customSystemPrompt || defaultSystemPrompt;
+    console.log('使用系统提示词:', customSystemPrompt ? '自定义' : '默认');
 
     // 构建用户提示
     let userPrompt = prompt;

@@ -42,7 +42,8 @@ serve(async (req) => {
       conversationHistory = [],
       outlinePrompt,
       outlineContext,
-      additionalContext 
+      additionalContext,
+      systemPrompt: customSystemPrompt
     } = await req.json();
 
     // 使用customPrompt或prompt（兼容两种调用方式）
@@ -93,8 +94,8 @@ serve(async (req) => {
 
     console.log('大纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
-    // 构建系统提示
-    const systemPrompt = `你是一个专业的小说大纲创作助手。请根据用户的需求，生成详细、有逻辑性的小说大纲。
+    // 构建系统提示 - 优先使用前端传递的系统提示词
+    const defaultSystemPrompt = `你是一个专业的小说大纲创作助手。请根据用户的需求，生成详细、有逻辑性的小说大纲。
 
 要求：
 1. 大纲结构清晰，层次分明
@@ -106,6 +107,9 @@ serve(async (req) => {
 如果用户提出修改要求，请基于之前的对话内容进行调整，保持整体的连贯性。
 
 请用中文回复，提供完整的大纲内容。`;
+
+    const systemPrompt = customSystemPrompt || defaultSystemPrompt;
+    console.log('使用系统提示词:', customSystemPrompt ? '自定义' : '默认');
 
     // 构建消息数组
     const messages: any[] = [{ role: "system", content: systemPrompt }];

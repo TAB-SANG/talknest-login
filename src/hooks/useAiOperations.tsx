@@ -185,6 +185,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         userId: user.id,
         summaryPrompt: settings?.summaryPrompt,
         summaryContext: settings?.summaryContext,
+        systemPrompt: settings?.systemPrompts?.summary, // 传递系统提示词
         additionalContext: contextContent,
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
@@ -335,6 +336,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         userId: user.id,
         writingPrompt: settings?.writingPrompt,
         writingContext: settings?.writingContext,
+        systemPrompt: settings?.systemPrompts?.writing, // 传递系统提示词
         additionalContext: contextContent,
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
@@ -465,6 +467,7 @@ export default function useAiOperations(novels: Novel[], updateNovelSummary: (no
         userId: user.id,
         tagsPrompt: settings?.tagsPrompt,
         tagsContext: settings?.tagsContext,
+        systemPrompt: settings?.systemPrompts?.tags, // 传递系统提示词
         additionalContext: contextContent,
         formattedPrompt: settings?.isDebugMode ? formattedPrompt : undefined
       };
