@@ -3,9 +3,11 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useAdminCheck } from './useAdminCheck';
 
 export function useTokenCount() {
   const { user } = useAuth();
+  const { isAdmin } = useAdminCheck();
   const [totalTokens, setTotalTokens] = useState(0);
   const [totalUsage, setTotalUsage] = useState(0);
   const [tokenLimit, setTokenLimit] = useState(0);
@@ -48,7 +50,8 @@ export function useTokenCount() {
       setTokenLimit(limit);
       setTotalTokens(usage);
       setTotalUsage(Math.round((usage / limit) * 100));
-      setIsLimitExceeded(usage >= limit);
+      // 管理员账号不受token限制
+      setIsLimitExceeded(!isAdmin && usage >= limit);
       
       console.log('Token使用量已更新:', { usage, limit, percentage: Math.round((usage / limit) * 100) });
       
@@ -66,7 +69,8 @@ export function useTokenCount() {
     const updatedTotal = totalTokens + newTokens;
     setTotalTokens(updatedTotal);
     setTotalUsage(Math.round((updatedTotal / tokenLimit) * 100));
-    setIsLimitExceeded(updatedTotal >= tokenLimit);
+    // 管理员账号不受token限制
+    setIsLimitExceeded(!isAdmin && updatedTotal >= tokenLimit);
 
     try {
       const { error } = await supabase
@@ -87,6 +91,8 @@ export function useTokenCount() {
 
   // 检查是否超出限制
   const checkLimit = (additionalTokens: number = 0): boolean => {
+    // 管理员账号不受token限制
+    if (isAdmin) return false;
     return totalTokens + additionalTokens >= tokenLimit;
   };
 
