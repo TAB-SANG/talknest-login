@@ -6,6 +6,8 @@ import { useTokenCount } from '@/hooks/useTokenCount';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { ChatMode } from '@/hooks/useChatMode';
+import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 export function useApiMessages() {
   const { getSettings } = useSettings();
@@ -261,6 +263,25 @@ export function useApiMessages() {
       headers.append('x-client-info', 'web-client');
       
       console.log(`开始发送请求到: ${apiUrl}`);
+      
+      // 记录AI调用日志
+      const systemPrompt = getSystemPrompt('xiaoshuochuangzuo');
+      const contexts = mode === 'chat' 
+        ? []
+        : [
+            { type: '小说摘要', content: novel?.summary || '' },
+            { type: '最新章节内容', content: lastContent },
+            { type: '写作提示词', content: currentSettings.writingPrompt || '' },
+            { type: '写作上下文', content: currentSettings.writingContext || '' }
+          ];
+      
+      logAiCall({
+        aiFunction: 'xiaoshuochuangzuo',
+        systemPrompt,
+        contexts,
+        userPrompt: prompt,
+        requestBody
+      });
       
       // 优先使用 Supabase Functions 客户端调用（自动携带会话，更稳健）
       try {
