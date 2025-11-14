@@ -165,18 +165,45 @@ serve(async (req) => {
           throw new Error('API响应中没有找到章纲内容');
         }
 
-        const outputTokens = calculateTokens(content);
-        console.log('输出token计算:', outputTokens);
+        // ✅ 使用DeepSeek API返回的实际token数（精准计价）
+        if (!data.usage || !data.usage.total_tokens) {
+          console.error('API未返回token使用数据:', data);
+          throw new Error('API未返回token使用数据');
+        }
 
-        // 更新用户token使用量
+        const actualPromptTokens = data.usage.prompt_tokens;
+        const actualCompletionTokens = data.usage.completion_tokens;
+        const actualTotalTokens = data.usage.total_tokens;
+
+        console.log('✅ 实际token使用:', { total: actualTotalTokens });
+
+        // 更新用户token使用量（使用原子操作）
         if (userId) {
-          const totalNewTokens = inputTokens + outputTokens;
-          await supabase
-            .from('token_usage')
-            .upsert({
+          await supabase.rpc('increment_user_tokens', {
+            p_user_id: userId,
+            p_delta: actualTotalTokens
+          });
+
+          // 获取动态价格配置并记录日志
+          const { data: pricingData } = await supabase.rpc('get_active_pricing');
+          if (pricingData && pricingData.length > 0) {
+            const pricing = pricingData[0];
+            const inputCost = (actualPromptTokens / 1000) * pricing.input_price * (1 + pricing.markup_percentage / 100);
+            const outputCost = (actualCompletionTokens / 1000) * pricing.output_price * (1 + pricing.markup_percentage / 100);
+            const totalCost = inputCost + outputCost;
+
+            await supabase.from('token_usage_logs').insert({
               user_id: userId,
-              total_tokens: supabase.rpc('increment', { delta: totalNewTokens })
+              function_name: 'zhanggang_ai',
+              prompt_tokens: actualPromptTokens,
+              completion_tokens: actualCompletionTokens,
+              total_tokens: actualTotalTokens,
+              input_cost: inputCost,
+              output_cost: outputCost,
+              total_cost: totalCost,
+              markup_percentage: pricing.markup_percentage
             });
+          }
         }
 
         return new Response(
