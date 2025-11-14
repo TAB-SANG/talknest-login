@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/SettingsContext';
-import { Save, X, RefreshCw, Code, Eye, Download, ChevronDown, ChevronRight, FileText } from 'lucide-react';
+import { X, RefreshCw, Code, Eye, Download, FileText, ChevronDown, ChevronRight } from 'lucide-react';
 import { DEFAULT_SYSTEM_PROMPTS } from '@/types/settings';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -34,7 +34,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   isOpen, 
   onClose 
 }) => {
-  const { settings, updateSettings, saveSettings, isSaving } = useSettings();
+  const { settings, updateSettings, saveSettings } = useSettings();
   const [apiLogs, setApiLogs] = useState<ApiLog[]>([]);
   const [expandedLogs, setExpandedLogs] = useState<Set<string>>(new Set());
   const [localPrompts, setLocalPrompts] = useState({
@@ -44,6 +44,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     tags: '',
     polish: ''
   });
+  const [saveTimeoutId, setSaveTimeoutId] = useState<NodeJS.Timeout | null>(null);
 
   // 同步设置到本地状态
   useEffect(() => {
@@ -51,6 +52,15 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       setLocalPrompts(settings.systemPrompts);
     }
   }, [settings]);
+
+  // 清理定时器
+  useEffect(() => {
+    return () => {
+      if (saveTimeoutId) {
+        clearTimeout(saveTimeoutId);
+      }
+    };
+  }, [saveTimeoutId]);
 
   // 监听API调用
   useEffect(() => {
@@ -121,20 +131,62 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     return () => window.removeEventListener('api-debug-log', handleApiCall);
   }, []);
 
-  // 处理前置提示词更改
-  const handlePromptChange = (type: keyof typeof localPrompts, value: string) => {
+  // 自动保存提示词（带防抖）
+  const handlePromptChange = (key: keyof typeof localPrompts, value: string) => {
     setLocalPrompts(prev => ({
       ...prev,
-      [type]: value
+      [key]: value
     }));
+
+    // 清除之前的定时器
+    if (saveTimeoutId) {
+      clearTimeout(saveTimeoutId);
+    }
+
+    // 设置新的定时器，1秒后自动保存
+    const timeoutId = setTimeout(async () => {
+      try {
+        await updateSettings({
+          ...settings,
+          systemPrompts: {
+            ...localPrompts,
+            [key]: value
+          }
+        });
+        await saveSettings();
+        toast.success('提示词已自动保存', { duration: 1500 });
+      } catch (error) {
+        console.error('自动保存失败:', error);
+        toast.error('自动保存失败');
+      }
+    }, 1000);
+
+    setSaveTimeoutId(timeoutId);
   };
 
   // 重置为默认值
-  const handleReset = (type: keyof typeof localPrompts) => {
+  const handleReset = async (key: keyof typeof localPrompts) => {
+    const defaultValue = DEFAULT_SYSTEM_PROMPTS[key];
     setLocalPrompts(prev => ({
       ...prev,
-      [type]: DEFAULT_SYSTEM_PROMPTS[type]
+      [key]: defaultValue
     }));
+
+    // 立即保存重置后的值
+    try {
+      await updateSettings({
+        ...settings,
+        systemPrompts: {
+          ...localPrompts,
+          [key]: defaultValue
+        }
+      });
+      await saveSettings();
+      toast.success('已重置为默认值', { duration: 1500 });
+    } catch (error) {
+      console.error('重置失败:', error);
+      toast.error('重置失败');
+    }
   };
 
   // 切换日志展开状态
@@ -180,20 +232,6 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
     toast.success('调试日志已清空');
   };
 
-  // 保存所有前置提示词
-  const handleSave = async () => {
-    try {
-      await updateSettings({
-        systemPrompts: localPrompts
-      });
-      await saveSettings();
-      toast.success('前置提示词已保存');
-    } catch (error) {
-      console.error('保存失败:', error);
-      toast.error('保存失败');
-    }
-  };
-
   const promptConfigs = [
     { key: 'writing' as const, label: '写作前置提示词', description: '用于AI写作生成的前置提示词' },
     { key: 'summary' as const, label: '摘要前置提示词', description: '用于AI摘要生成的前置提示词' },
@@ -205,17 +243,12 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden">
-        <DialogHeader>
-          <DialogTitle className="flex items-center justify-between">
-            <span>开发者模式</span>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="h-6 w-6"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+        <DialogHeader className="pb-3">
+          <DialogTitle className="flex items-center justify-between pr-6">
+            <div className="flex items-center gap-2">
+              <Code className="w-5 h-5 text-primary" />
+              <span className="text-lg font-semibold">开发者调试面板</span>
+            </div>
           </DialogTitle>
         </DialogHeader>
 
@@ -344,47 +377,47 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
           </TabsContent>
 
           <TabsContent value="prompts" className="h-full overflow-y-auto">
-            <div className="space-y-6 pr-2">
-              {promptConfigs.map((config) => (
-                <div key={config.key} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label htmlFor={config.key} className="text-sm font-medium">
-                        {config.label}
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        {config.description}
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleReset(config.key)}
-                      className="text-xs gap-1"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      重置默认
-                    </Button>
-                  </div>
-                  <Textarea
-                    id={config.key}
-                    value={localPrompts[config.key]}
-                    onChange={(e) => handlePromptChange(config.key, e.target.value)}
-                    placeholder={`输入${config.label}...`}
-                    className="min-h-[120px] font-mono text-sm"
-                  />
-                </div>
-              ))}
-
-              <div className="flex justify-end gap-2 pt-4 border-t">
-                <Button variant="outline" onClick={onClose}>
-                  取消
-                </Button>
-                <Button onClick={handleSave} disabled={isSaving}>
-                  <Save className="w-4 h-4 mr-2" />
-                  {isSaving ? '保存中...' : '保存'}
-                </Button>
+            <div className="space-y-6 pr-2 pb-4">
+              <div className="flex items-center justify-between mb-4 p-3 bg-muted/30 rounded-lg">
+                <p className="text-sm text-muted-foreground">
+                  编辑后会自动保存，每个用户的提示词配置独立存储
+                </p>
               </div>
+              
+              {promptConfigs.map((config) => (
+                <Card key={config.key} className="border-border/40">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <CardTitle className="text-base">
+                          {config.label}
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">
+                          {config.description}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleReset(config.key)}
+                        className="text-xs gap-1.5 hover:bg-muted"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        重置
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Textarea
+                      id={config.key}
+                      value={localPrompts[config.key]}
+                      onChange={(e) => handlePromptChange(config.key, e.target.value)}
+                      placeholder={`输入${config.label}...`}
+                      className="min-h-[140px] font-mono text-sm resize-none focus-visible:ring-1"
+                    />
+                  </CardContent>
+                </Card>
+              ))}
             </div>
           </TabsContent>
 
