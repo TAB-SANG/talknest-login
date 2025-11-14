@@ -116,8 +116,8 @@ export const useOutlineGeneration = () => {
         contextContentLength: contextContent.length
       });
 
-      // 记录AI调用日志
-      const systemPrompt = getSystemPrompt('dagang');
+      // 记录AI调用日志 - 使用开发者面板中的系统提示词
+      const systemPrompt = settings?.systemPrompts?.outline || getSystemPrompt('dagang');
       const logContexts = [
         { type: '大纲提示词', content: settings?.outlinePrompt || '' },
         { type: '大纲上下文', content: settings?.outlineContext || '' },
@@ -137,7 +137,8 @@ export const useOutlineGeneration = () => {
           contexts: contextContent,
           userId: user?.id,
           outlinePrompt: settings?.outlinePrompt,
-          outlineContext: settings?.outlineContext
+          outlineContext: settings?.outlineContext,
+          systemPrompt: settings?.systemPrompts?.outline
         }
       });
 
@@ -165,24 +166,7 @@ export const useOutlineGeneration = () => {
       
       console.log("准备调用边缘函数，认证令牌状态:", authToken ? "有效" : "无效");
 
-      // 记录AI调用日志
-      logAiCall({
-        aiFunction: 'dagang',
-        systemPrompt: settings?.outlinePrompt,
-        userPrompt: customPrompt,
-        contexts: contexts?.length ? contexts.map(ctx => ({
-          type: ctx.type,
-          name: ctx.name,
-          content: ctx.content
-        })) : [],
-        requestBody: {
-          customPrompt,
-          userId: user?.id,
-          outlinePrompt: settings?.outlinePrompt,
-          outlineContext: settings?.outlineContext,
-          additionalContext: contextContent
-        }
-      });
+      // 删除重复的调试日志调用（已在上面统一记录）
 
       // 创建请求头
       const headers = new Headers();
