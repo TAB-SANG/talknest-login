@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
 interface ProofreadingError {
   type: 'typo' | 'grammar' | 'style';
@@ -91,6 +93,28 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       toast.error('请先登录');
       return null;
     }
+
+    // 记录AI调用日志
+    const systemPrompt = getSystemPrompt('jiaodui', { proofreadingType: 'conservative' });
+    const contexts = [
+      {
+        type: '待校对内容',
+        content: text
+      }
+    ];
+    
+    logAiCall({
+      aiFunction: 'jiaodui',
+      systemPrompt,
+      contexts,
+      userPrompt: '请保守地校对，只修正明显的错别字和语法错误',
+      requestBody: {
+        content: text,
+        proofreadingType: 'conservative',
+        userId: user.id,
+        additionalRequirements: '请保守地校对，只修正明显的错别字和语法错误，保持原文风格和表达方式不变。如无明显错误请保持原文不变。'
+      }
+    });
 
     try {
       const { data, error } = await supabase.functions.invoke('jiaodui_ai', {

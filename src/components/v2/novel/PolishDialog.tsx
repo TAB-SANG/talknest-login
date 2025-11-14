@@ -14,6 +14,8 @@ import { supabase } from '@/integrations/supabase/client';
 import QuickActionPanel from '@/components/polish/QuickActionPanel';
 import RequirementManager from '@/components/polish/RequirementManager';
 import { usePolishRequirements } from '@/hooks/usePolishRequirements';
+import { logAiCall } from '@/utils/aiDebugLogger';
+import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 interface PolishDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -101,6 +103,32 @@ export const PolishDialog: React.FC<PolishDialogProps> = ({
     };
     setMessages(prev => [...prev, userMessage, loadingMessage]);
     setActiveTab('result');
+    
+    // 记录AI调用日志
+    const systemPrompt = getSystemPrompt('runse');
+    const contexts = [
+      {
+        type: '原始内容',
+        content: originalContent
+      },
+      {
+        type: '润色要求',
+        content: finalPrompt
+      }
+    ];
+    
+    logAiCall({
+      aiFunction: 'runse',
+      systemPrompt,
+      contexts,
+      userPrompt: polishRequirement || '使用以上需求进行润色',
+      requestBody: {
+        content: originalContent,
+        requirements: finalPrompt,
+        userId: user.id
+      }
+    });
+    
     try {
       const {
         data,
