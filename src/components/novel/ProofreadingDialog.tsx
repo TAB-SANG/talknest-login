@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useSettings } from '@/contexts/SettingsContext';
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
 
@@ -40,6 +41,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
   disabled = false
 }) => {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errors, setErrors] = useState<ProofreadingError[]>([]);
   const [currentErrorIndex, setCurrentErrorIndex] = useState(-1);
@@ -94,8 +96,8 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
       return null;
     }
 
-    // 记录AI调用日志
-    const systemPrompt = getSystemPrompt('jiaodui', { proofreadingType: 'conservative' });
+    // 记录AI调用日志 - 使用开发者面板中的系统提示词
+    const systemPrompt = settings?.systemPrompts?.polish || getSystemPrompt('jiaodui', { proofreadingType: 'conservative' });
     const contexts = [
       {
         type: '待校对内容',
@@ -112,6 +114,7 @@ export const ProofreadingDialog: React.FC<ProofreadingDialogProps> = ({
         content: text,
         proofreadingType: 'conservative',
         userId: user.id,
+        systemPrompt,
         additionalRequirements: '请保守地校对，只修正明显的错别字和语法错误，保持原文风格和表达方式不变。如无明显错误请保持原文不变。'
       }
     });

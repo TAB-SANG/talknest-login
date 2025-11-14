@@ -1,8 +1,10 @@
 import { useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export interface Message {
   id: string;
@@ -19,6 +21,8 @@ interface ContextItem {
 }
 
 export const useImitationGeneration = () => {
+  const { user } = useAuth();
+  const { settings } = useSettings();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
@@ -110,16 +114,18 @@ export const useImitationGeneration = () => {
           content: ctx.content || ''
         })) || [];
 
-        // 记录AI调用日志
+        // 记录AI调用日志 - 使用开发者面板中的系统提示词
+        const systemPrompt = settings?.systemPrompts?.writing || getSystemPrompt('fangxie');
         logAiCall({
           aiFunction: 'fangxie',
-          systemPrompt: getSystemPrompt('fangxie'),
+          systemPrompt,
           userPrompt: prompt,
           contexts: formattedContexts,
           requestBody: {
             prompt,
             contexts: formattedContexts,
             userId: user?.id,
+            systemPrompt,
             conversationHistory: conversationHistory.map(m => ({
               role: m.role,
               content: m.content

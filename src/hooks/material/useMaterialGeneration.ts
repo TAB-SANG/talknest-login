@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { logAiCall } from '@/utils/aiDebugLogger';
 import { getSystemPrompt } from '@/constants/aiSystemPrompts';
+import { useSettings } from '@/contexts/SettingsContext';
 
 export interface Message {
   id: string;
@@ -12,6 +13,7 @@ export interface Message {
 }
 
 export const useMaterialGeneration = () => {
+  const { settings } = useSettings();
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
@@ -57,16 +59,18 @@ export const useMaterialGeneration = () => {
         content: ctx.content || String(ctx)
       })) || [];
 
-      // 记录AI调用日志
+      // 记录AI调用日志 - 使用开发者面板中的系统提示词
+      const systemPrompt = settings?.systemPrompts?.writing || getSystemPrompt('sucai');
       logAiCall({
         aiFunction: 'sucai',
-        systemPrompt: getSystemPrompt('sucai'),
+        systemPrompt,
         userPrompt: prompt,
         contexts: formattedContexts,
         requestBody: {
           prompt,
           contexts: formattedContexts,
           userId: user?.id,
+          systemPrompt,
           conversationHistory: conversationHistory.map(m => ({
             role: m.role,
             content: m.content
