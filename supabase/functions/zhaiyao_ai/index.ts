@@ -34,7 +34,7 @@ serve(async (req) => {
   }
 
   try {
-    const { prompt, contexts = [], userId, conversationHistory = [] } = await req.json();
+    const { prompt, contexts = [], userId, conversationHistory = [], systemPrompt: customSystemPrompt } = await req.json();
 
     // 初始化Supabase客户端
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -75,8 +75,8 @@ serve(async (req) => {
 
     console.log('摘要AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
-    // 构建系统提示
-    const systemPrompt = `你是一个专业的摘要生成助手。请根据用户提供的内容，生成高质量的摘要。
+    // 构建系统提示 - 优先使用前端传递的系统提示词
+    const defaultSystemPrompt = `你是一个专业的摘要生成助手。请根据用户提供的内容，生成高质量的摘要。
 
 要求：
 1. 摘要简洁明了，抓住核心要点
@@ -86,6 +86,9 @@ serve(async (req) => {
 5. 适合作为内容概览使用
 
 请用中文回复，提供完整的摘要内容。`;
+    
+    const systemPrompt = customSystemPrompt || defaultSystemPrompt;
+    console.log('使用系统提示词:', customSystemPrompt ? '自定义' : '默认');
 
     // 构建用户提示
     let userPrompt = prompt;
