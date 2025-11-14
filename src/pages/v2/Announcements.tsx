@@ -1,10 +1,13 @@
 import React from 'react';
 import { V2Layout } from '@/components/v2/layout/V2Layout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { MessageSquare, Calendar, Bell } from 'lucide-react';
+import { Bell } from 'lucide-react';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { AnnouncementManager } from '@/components/v2/announcements/AnnouncementManager';
+import { AnnouncementList } from '@/components/v2/announcements/AnnouncementList';
 
 const Announcements = () => {
+  const { isAdmin } = useAdminCheck();
+
   return (
     <V2Layout>
       <div className="space-y-6 pb-20">
@@ -17,72 +20,14 @@ const Announcements = () => {
             <div>
               <h1 className="text-title-1 text-foreground">公告栏</h1>
               <p className="text-body text-muted-foreground mt-1">
-                查看最新的系统公告和更新信息
+                {isAdmin ? '管理系统公告和更新信息' : '查看最新的系统公告和更新信息'}
               </p>
             </div>
           </div>
         </div>
 
-        {/* 公告列表 */}
-        <div className="space-y-4">
-          {/* 公告项 1 */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
-                  2025.07.13
-                </div>
-                <Button size="sm" variant="outline">
-                  关于更新的公告
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-muted/50 p-4 rounded-lg">
-                <p className="text-sm">
-                  我们进行了一系列更新：<br />
-                  1.增加了色彩<br />
-                  2.更换线
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 公告项 2 */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
-                  日期
-                </div>
-                <Button size="sm" variant="outline">
-                  关于界面的公告
-                </Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="bg-muted/50 p-4 rounded-lg">
-                <p className="text-sm">
-                  我们进行了一系列界面：<br />
-                  1.如何....<br />
-                  2.关于界面体验...
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 空白公告项 */}
-          <Card>
-            <CardContent className="p-8">
-              <div className="text-center text-muted-foreground">
-                <MessageSquare className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p>暂无更多公告</p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        {/* 根据权限显示不同内容 */}
+        {isAdmin ? <AnnouncementManager /> : <AnnouncementList />}
       </div>
 
       {/* 固定在页面底部的联系信息 */}
