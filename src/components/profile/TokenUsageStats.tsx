@@ -56,22 +56,22 @@ export const TokenUsageStats = () => {
 
       // 获取最近的使用日志（最近20条）
       const { data: logsData } = await supabase
-        .from('token_usage_logs')
+        .from('token_usage_logs' as any)
         .select('*')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(20);
 
-      setRecentLogs(logsData || []);
+      setRecentLogs((logsData as any) || []);
 
       // 计算总费用
-      const cost = (logsData || []).reduce((sum, log) => sum + Number(log.total_cost), 0);
+      const cost = ((logsData as any) || []).reduce((sum: number, log: any) => sum + Number(log.total_cost || 0), 0);
       setTotalCost(cost);
 
       // 获取当前价格配置
-      const { data: pricingData } = await supabase.rpc('get_active_pricing');
-      if (pricingData && pricingData.length > 0) {
-        setPricing(pricingData[0]);
+      const { data: pricingData } = await supabase.rpc('get_active_pricing' as any);
+      if (pricingData && Array.isArray(pricingData) && pricingData.length > 0) {
+        setPricing(pricingData[0] as any);
       }
     } catch (error: any) {
       console.error('加载Token统计失败:', error);
