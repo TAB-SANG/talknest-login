@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { PasswordChangeForm } from '@/components/profile/PasswordChangeForm';
-import { User, Lock, CreditCard, Award } from 'lucide-react';
+import { TokenUsageStats } from '@/components/profile/TokenUsageStats';
+import { User, Lock, CreditCard, Award, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MembershipPlans } from '@/components/membership/MembershipPlans';
 import { useAuth } from '@/contexts/AuthContext';
@@ -89,7 +90,7 @@ export default function Profile() {
         </Card>
 
         <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-8">
+          <TabsList className="grid w-full grid-cols-3 mb-8">
             <TabsTrigger value="profile" className="gap-2">
               <User className="w-4 h-4" />
               个人资料
@@ -97,6 +98,10 @@ export default function Profile() {
             <TabsTrigger value="password" className="gap-2">
               <Lock className="w-4 h-4" />
               修改密码
+            </TabsTrigger>
+            <TabsTrigger value="usage" className="gap-2">
+              <BarChart3 className="w-4 h-4" />
+              使用统计
             </TabsTrigger>
           </TabsList>
 
@@ -126,6 +131,10 @@ export default function Profile() {
                 <PasswordChangeForm isPasswordReset={false} />
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="usage">
+            <TokenUsageStats />
           </TabsContent>
         </Tabs>
 
