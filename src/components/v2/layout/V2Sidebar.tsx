@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { 
@@ -12,12 +12,15 @@ import {
   BarChart3,
   Bell,
   User,
-  LogOut
+  LogOut,
+  Menu
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const navigationItems = [
   {
@@ -71,25 +74,37 @@ export const V2Sidebar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const isMobile = useIsMobile();
+  const [open, setOpen] = useState(false);
 
   const handleLogout = async () => {
     try {
       await logout();
       toast.success('退出登录成功');
       navigate('/login');
+      setOpen(false);
     } catch (error) {
       console.error('退出登录失败:', error);
       toast.error('退出登录失败');
     }
   };
 
-  return (
-    <aside className="w-56 border-r border-border/50 bg-background flex flex-col h-full">
+  const handleNavClick = () => {
+    if (isMobile) {
+      setOpen(false);
+    }
+  };
+
+  const SidebarContent = () => (
+    <div className="h-full border-r border-border/50 bg-background flex flex-col">
       <div className="flex-1 p-5 overflow-y-auto">
         {/* 码字系统区域 - 可点击 */}
         <div 
           className="mb-8 p-4 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/20 cursor-pointer hover:from-primary/10 hover:to-primary/15 hover:border-primary/30 transition-all duration-300 shadow-sm hover:shadow-purple-glow/50 will-change-transform transform hover:-translate-y-0.5"
-          onClick={() => navigate('/v2/novels')}
+          onClick={() => {
+            navigate('/v2/novels');
+            handleNavClick();
+          }}
         >
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-md">
@@ -112,6 +127,7 @@ export const V2Sidebar: React.FC = () => {
               <NavLink
                 key={item.href}
                 to={item.href}
+                onClick={handleNavClick}
                 className={cn(
                   "relative flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition-all duration-200 ease-out group",
                   isActive
@@ -151,18 +167,50 @@ export const V2Sidebar: React.FC = () => {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="w-48 mb-2">
-            <DropdownMenuItem onClick={() => navigate('/v2/profile')}>
+            <DropdownMenuItem onClick={() => {
+              navigate('/v2/profile');
+              handleNavClick();
+            }}>
               <User className="w-4 h-4 mr-2" />
               个人资料
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive">
+            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
               <LogOut className="w-4 h-4 mr-2" />
               退出登录
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+    </div>
+  );
+
+  // 移动端：Sheet抽屉式侧边栏
+  if (isMobile) {
+    return (
+      <>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="fixed top-4 left-4 z-50 md:hidden bg-background/80 backdrop-blur-sm border border-border/50 shadow-md hover:shadow-lg"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left" className="p-0 w-64">
+            <SidebarContent />
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+
+  // 桌面端：固定侧边栏
+  return (
+    <aside className="hidden md:block w-56">
+      <SidebarContent />
     </aside>
   );
 };
