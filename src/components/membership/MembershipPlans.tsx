@@ -15,14 +15,14 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   price: 9.8,
   wordLimit: 1000000, // 100万token
   storageQuota: 0,
-  features: ['每月100万token', '基础AI模型', '会员专属客服']
+  features: ['每月100万token']
 }, {
   id: 'standard',
   name: '标准会员',
   price: 18.8,
   wordLimit: 2000000, // 200万token
   storageQuota: 104857600, // 100MB
-  features: ['每月200万token', '100MB云端存储', '基础AI模型', '会员专属客服']
+  features: ['每月200万token', '100MB云端存储']
 }, {
   id: 'pro',
   name: '专业会员',
@@ -30,14 +30,14 @@ const MEMBERSHIP_TIERS: MembershipTier[] = [
   wordLimit: 5000000, // 500万token
   storageQuota: 524288000, // 500MB
   isPopular: true,
-  features: ['每月500万token', '500MB云端存储', '可更换AI模型', '会员专属优先客服']
+  features: ['每月500万token', '500MB云端存储']
 }, {
   id: 'flagship',
   name: '旗舰会员',
   price: 68.8,
   wordLimit: 7000000, // 700万token
   storageQuota: 2147483648, // 2GB
-  features: ['每月700万token', '2GB云端存储', '可更换AI模型', '会员专属优先客服', '定制功能一次']
+  features: ['每月700万token', '2GB云端存储', '定制功能一次']
 }];
 
 export interface MembershipPlansProps {
