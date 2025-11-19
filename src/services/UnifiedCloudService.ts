@@ -81,6 +81,29 @@ export class UnifiedCloudService {
     try {
       console.log('上传文件到云端:', file.name, file.type);
       
+      // 检查存储空间是否充足
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('storage_used, storage_quota')
+        .eq('id', this.userId)
+        .single();
+      
+      if (profileError) {
+        console.error('获取存储配额失败:', profileError);
+        toast.error('获取存储配额失败');
+        return false;
+      }
+      
+      const storageUsed = profile.storage_used || 0;
+      const storageQuota = profile.storage_quota || 1048576; // 默认1MB
+      
+      if (storageUsed + file.size > storageQuota) {
+        const usedMB = (storageUsed / 1048576).toFixed(2);
+        const quotaMB = (storageQuota / 1048576).toFixed(2);
+        toast.error(`存储空间不足！已用 ${usedMB}MB / ${quotaMB}MB，请升级会员或删除部分文件`);
+        return false;
+      }
+      
       const { data, error } = await supabase
         .from('cloud_files' as any)
         .insert({
@@ -96,6 +119,15 @@ export class UnifiedCloudService {
         console.error('上传失败:', error);
         return false;
       }
+
+      // 更新存储使用量
+      await supabase
+        .from('profiles')
+        .update({
+          storage_used: storageUsed + file.size,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', this.userId);
 
       console.log('上传成功');
       return true;
@@ -143,6 +175,21 @@ export class UnifiedCloudService {
    */
   async deleteFile(fileId: string): Promise<boolean> {
     try {
+      // 先获取文件大小
+      const { data: file, error: fetchError } = await supabase
+        .from('cloud_files' as any)
+        .select('size')
+        .eq('id', fileId)
+        .eq('user_id', this.userId)
+        .single();
+
+      if (fetchError || !file) {
+        console.error('获取文件信息失败:', fetchError);
+        return false;
+      }
+
+      const fileSize = (file as any).size || 0;
+
       const { error } = await supabase
         .from('cloud_files' as any)
         .delete()
@@ -152,6 +199,23 @@ export class UnifiedCloudService {
       if (error) {
         console.error('删除失败:', error);
         return false;
+      }
+
+      // 更新存储使用量（减少）
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('storage_used')
+        .eq('id', this.userId)
+        .single();
+
+      if (profile) {
+        await supabase
+          .from('profiles')
+          .update({
+            storage_used: Math.max(0, (profile.storage_used || 0) - fileSize),
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', this.userId);
       }
 
       return true;

@@ -71,6 +71,31 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
         dataKeys: Object.keys(uploadData)
       });
 
+      const fileSize = JSON.stringify(uploadData).length;
+      
+      // 检查存储空间是否充足
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('storage_used, storage_quota')
+        .eq('id', user.id)
+        .single();
+      
+      if (profileError) {
+        console.error('获取存储配额失败:', profileError);
+        toast.error('获取存储配额失败');
+        return;
+      }
+      
+      const storageUsed = profile.storage_used || 0;
+      const storageQuota = profile.storage_quota || 1048576; // 默认1MB
+      
+      if (storageUsed + fileSize > storageQuota) {
+        const usedMB = (storageUsed / 1048576).toFixed(2);
+        const quotaMB = (storageQuota / 1048576).toFixed(2);
+        toast.error(`存储空间不足！已用 ${usedMB}MB / ${quotaMB}MB，请升级会员或删除部分文件`);
+        return;
+      }
+
       // 直接使用 Supabase 客户端上传到 cloud_files 表
       const { data: uploadResult, error } = await supabase
         .from('cloud_files')
@@ -80,7 +105,7 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
           type: fileType,
           subtype: fileSubtype || 'default',
           content: uploadData,
-          size: JSON.stringify(uploadData).length
+          size: fileSize
         })
         .select()
         .single();
@@ -89,6 +114,15 @@ const CloudUploadButton: React.FC<CloudUploadButtonProps> = ({
         console.error('上传失败:', error);
         throw error;
       }
+
+      // 更新存储使用量
+      await supabase
+        .from('profiles')
+        .update({
+          storage_used: storageUsed + fileSize,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', user.id);
 
       console.log('上传成功:', uploadResult);
       toast.success(`"${uploadFileName}" 已上传到云端`);
