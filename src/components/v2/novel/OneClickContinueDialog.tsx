@@ -96,40 +96,42 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
       <DialogContent 
         className={cn(
           "flex flex-col transition-all duration-300",
-          isMaximized ? "max-w-[95vw] h-[95vh]" : "max-w-4xl h-[80vh]"
+          isMaximized 
+            ? "max-w-[98vw] sm:max-w-[95vw] h-[98vh] sm:h-[95vh]" 
+            : "max-w-[95vw] sm:max-w-4xl h-[90vh] sm:h-[80vh]"
         )}
       >
         <DialogHeader>
           <div className="flex items-center justify-between gap-2">
-            <DialogTitle className="flex-1">一键续写</DialogTitle>
+            <DialogTitle className="flex-1 text-base sm:text-lg">一键续写</DialogTitle>
             
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               {/* 窗口控制按钮 */}
-              <div className="flex items-center gap-1 mr-2 border-r pr-2">
+              <div className="flex items-center gap-0.5 sm:gap-1 mr-1 sm:mr-2 border-r pr-1 sm:pr-2">
                 {onMinimize && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 w-7 p-0 hover:bg-accent"
+                    className="h-6 w-6 sm:h-7 sm:w-7 p-0 hover:bg-accent"
                     onClick={onMinimize}
                     disabled={isGenerating}
                     title="最小化"
                   >
-                    <Minimize className="h-3.5 w-3.5" />
+                    <Minimize className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </Button>
                 )}
                 {onToggleMaximize && (
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 w-7 p-0 hover:bg-accent"
+                    className="h-6 w-6 sm:h-7 sm:w-7 p-0 hover:bg-accent"
                     onClick={onToggleMaximize}
                     title={isMaximized ? "还原窗口" : "最大化"}
                   >
                     {isMaximized ? (
-                      <Minimize2 className="h-3.5 w-3.5" />
+                      <Minimize2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     ) : (
-                      <Maximize2 className="h-3.5 w-3.5" />
+                      <Maximize2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                     )}
                   </Button>
                 )}
@@ -139,20 +141,20 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
               <Button
                 variant="outline"
                 size="sm"
-                className="h-7 px-2 text-xs"
+                className="h-6 px-2 sm:h-7 sm:px-3 text-xs"
                 onClick={onOpenConfig}
                 disabled={isGenerating}
               >
-                <Settings className="h-3.5 w-3.5 mr-1.5" />
-                配置
+                <Settings className="h-3 w-3 sm:h-3.5 sm:w-3.5 sm:mr-1.5" />
+                <span className="hidden sm:inline">配置</span>
               </Button>
             </div>
           </div>
         </DialogHeader>
 
         {/* 状态栏 */}
-        <div className="space-y-2 pb-4">
-          <div className="flex items-center gap-2 text-sm">
+        <div className="space-y-2 pb-3 sm:pb-4">
+          <div className="flex items-center gap-2 text-xs sm:text-sm">
             {getStatusIcon()}
             <span>{getStatusText()}</span>
             {progress.status === 'generating' && (
@@ -165,7 +167,7 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
             <Progress value={tokenProgress} className="h-1" />
           )}
           {progress.error && (
-            <div className="text-sm text-destructive bg-destructive/10 p-2 rounded">
+            <div className="text-xs sm:text-sm text-destructive bg-destructive/10 p-2 sm:p-3 rounded">
               {progress.error}
             </div>
           )}
@@ -173,15 +175,15 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
 
         {/* 导入步骤显示 */}
         {progress.status === 'preparing' && progress.loadingSteps && (
-          <div className="mb-4 border rounded-lg p-4 bg-muted/30 animate-fade-in">
-            <div className="text-sm font-medium mb-2 text-foreground">正在导入上下文...</div>
+          <div className="mb-3 sm:mb-4 border rounded-lg p-3 sm:p-4 bg-muted/30 animate-fade-in">
+            <div className="text-xs sm:text-sm font-medium mb-2 text-foreground">正在导入上下文...</div>
             <LoadingStepsDisplay steps={progress.loadingSteps} />
           </div>
         )}
 
         {/* 生成完成后显示步骤摘要 */}
         {(progress.status === 'generating' || progress.status === 'success') && progress.loadingSteps && (
-          <div className="mb-4 border rounded-lg p-3 bg-muted/20 opacity-60">
+          <div className="mb-3 sm:mb-4 border rounded-lg p-2 sm:p-3 bg-muted/20 opacity-60">
             <details className="cursor-pointer">
               <summary className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors">
                 已导入的上下文 (点击查看详情)
@@ -194,22 +196,22 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
         )}
 
         {/* 内容区域 */}
-        <ScrollArea className="flex-1 border rounded-lg p-4" ref={contentRef}>
+        <ScrollArea className="flex-1 border rounded-lg p-3 sm:p-4" ref={contentRef}>
           {generatedContent ? (
-            <div className="prose prose-sm max-w-none whitespace-pre-wrap">
+            <div className="prose prose-sm max-w-none whitespace-pre-wrap text-sm sm:text-base">
               {generatedContent}
             </div>
           ) : (
             <div className="flex items-center justify-center h-full text-muted-foreground">
               {progress.status === 'idle' ? (
                 <div className="text-center space-y-2">
-                  <Sparkles className="h-8 w-8 mx-auto opacity-50" />
-                  <p>点击"开始续写"生成内容</p>
+                  <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 mx-auto opacity-50" />
+                  <p className="text-xs sm:text-sm">点击"开始续写"生成内容</p>
                 </div>
               ) : progress.status === 'preparing' ? (
                 <div className="text-center space-y-2">
-                  <Loader2 className="h-8 w-8 mx-auto animate-spin" />
-                  <p>正在准备上下文...</p>
+                  <Loader2 className="h-6 w-6 sm:h-8 sm:w-8 mx-auto animate-spin" />
+                  <p className="text-xs sm:text-sm">正在准备上下文...</p>
                 </div>
               ) : null}
             </div>
@@ -217,26 +219,27 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
         </ScrollArea>
 
         {/* 底部按钮 */}
-        <DialogFooter className="flex justify-between sm:justify-between">
+        <DialogFooter className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-0 sm:justify-between">
           <Button
             variant="outline"
             onClick={() => onOpenChange(false)}
             disabled={isGenerating}
+            className="w-full sm:w-auto"
           >
             取消
           </Button>
-          <div className="flex gap-2">
+          <div className="flex gap-2 w-full sm:w-auto">
             {progress.status === 'idle' || progress.status === 'error' ? (
-              <Button onClick={onStartGeneration} disabled={isGenerating}>
+              <Button onClick={onStartGeneration} disabled={isGenerating} className="flex-1 sm:flex-none">
                 {isGenerating ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    生成中...
+                    <Loader2 className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
+                    <span className="text-xs sm:text-sm">生成中...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    开始续写
+                    <Sparkles className="mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <span className="text-xs sm:text-sm">开始续写</span>
                   </>
                 )}
               </Button>
@@ -246,13 +249,14 @@ const OneClickContinueDialog: React.FC<OneClickContinueDialogProps> = ({
                   variant="outline"
                   onClick={onRegenerate}
                   disabled={isGenerating}
+                  className="flex-1 sm:flex-none"
                 >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  重新生成
+                  <RefreshCw className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span className="text-xs sm:text-sm">重新生成</span>
                 </Button>
-                <Button onClick={onSaveToChapter} disabled={isGenerating}>
-                  <Save className="mr-2 h-4 w-4" />
-                  保存到章节
+                <Button onClick={onSaveToChapter} disabled={isGenerating} className="flex-1 sm:flex-none">
+                  <Save className="mr-1.5 sm:mr-2 h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span className="text-xs sm:text-sm">保存到章节</span>
                 </Button>
               </>
             ) : null}
