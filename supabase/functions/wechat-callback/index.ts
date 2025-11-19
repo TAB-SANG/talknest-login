@@ -188,12 +188,12 @@ Deno.serve(async (req) => {
       // 处理会员套餐（包含试用会员）
       console.log('处理会员套餐:', order.membership_tier);
       
-      // 定义会员套餐配置（token配额）
+      // 定义会员套餐配置（token配额和存储空间）
       const membershipTiers = {
-        'trial': { tokenLimit: 10000, price: 1 },      // 1万token，试用会员
-        'basic': { tokenLimit: 500000, price: 50 },    // 50万token
-        'premium': { tokenLimit: 1000000, price: 90 },  // 100万token  
-        'ultimate': { tokenLimit: 2000000, price: 180 } // 200万token
+        'entry': { tokenLimit: 1000000, storageQuota: 0, price: 9.8 },           // 100万token，无云存储
+        'standard': { tokenLimit: 2000000, storageQuota: 104857600, price: 18.8 },  // 200万token，100MB
+        'pro': { tokenLimit: 5000000, storageQuota: 524288000, price: 48.8 },      // 500万token，500MB
+        'flagship': { tokenLimit: 7000000, storageQuota: 2147483648, price: 68.8 } // 700万token，2GB
       };
 
       const tierInfo = membershipTiers[order.membership_tier as keyof typeof membershipTiers];
@@ -218,7 +218,7 @@ Deno.serve(async (req) => {
           console.error('调用add_token_quota函数失败:', error);
         }
 
-        // 更新用户会员状态和代理编号、充值金额
+        // 更新用户会员状态、代理编号、充值金额和存储配额
         const paymentAmount = (order.total_fee || totalFee) / 100;
         const { error: updateUserError } = await supabase
           .from('profiles')
@@ -228,6 +228,7 @@ Deno.serve(async (req) => {
             membership_tier: order.membership_tier,
             membership_start_date: new Date().toISOString(),
             assigned_agent_code: order.agent_code, // 保存代理编号
+            storage_quota: tierInfo.storageQuota, // 更新存储配额
             total_recharged: supabase.sql`COALESCE(total_recharged, 0) + ${paymentAmount}`, // 累加充值金额
             updated_at: new Date().toISOString()
           })

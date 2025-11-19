@@ -18,12 +18,20 @@ export default function Profile() {
   // 获取会员等级显示名称
   const getMembershipTierName = () => {
     const tierNames: Record<string, string> = {
-      'trial': '测试会员',
-      'basic': '基础会员',
-      'premium': '高级会员',
-      'ultimate': 'SVIP会员'
+      'entry': '入门会员',
+      'standard': '标准会员',
+      'pro': '专业会员',
+      'flagship': '旗舰会员'
     };
     return tierNames[user?.membershipTier || ''] || '未开通';
+  };
+
+  // 格式化存储空间
+  const formatStorage = (bytes: number): string => {
+    if (bytes === 0) return '无';
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)}KB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(0)}MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)}GB`;
   };
 
   // 格式化token额度
@@ -64,7 +72,7 @@ export default function Profile() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               <div className="space-y-2">
                 <p className="text-sm text-muted-foreground">会员等级</p>
                 <div className="flex items-center gap-2">
@@ -77,6 +85,12 @@ export default function Profile() {
                 <p className="text-sm text-muted-foreground">Token配额</p>
                 <p className="text-2xl font-bold text-primary">
                   {formatTokenLimit(user?.wordsQuota || 0)}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm text-muted-foreground">云端存储</p>
+                <p className="text-xl font-semibold">
+                  {formatStorage(user?.storageUsed || 0)} / {formatStorage(user?.storageQuota || 0)}
                 </p>
               </div>
               <div className="space-y-2">

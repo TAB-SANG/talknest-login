@@ -10,6 +10,7 @@ export interface MembershipTier {
   name: string;
   price: number;
   wordLimit: number;
+  storageQuota?: number; // 云存储配额（字节）
   features: string[];
   isPopular?: boolean;
   discountPercentage?: number;

@@ -74,6 +74,72 @@ export type Database = {
         }
         Relationships: []
       }
+      announcements: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          published_date: string
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          published_date?: string
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          published_date?: string
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      api_pricing: {
+        Row: {
+          created_at: string | null
+          effective_from: string | null
+          id: string
+          input_price_per_1k: number
+          is_active: boolean | null
+          markup_percentage: number
+          model: string
+          output_price_per_1k: number
+          provider: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          effective_from?: string | null
+          id?: string
+          input_price_per_1k: number
+          is_active?: boolean | null
+          markup_percentage?: number
+          model: string
+          output_price_per_1k: number
+          provider: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          effective_from?: string | null
+          id?: string
+          input_price_per_1k?: number
+          is_active?: boolean | null
+          markup_percentage?: number
+          model?: string
+          output_price_per_1k?: number
+          provider?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       character_usage: {
         Row: {
           created_at: string
@@ -301,6 +367,45 @@ export type Database = {
         }
         Relationships: []
       }
+      pricing_change_logs: {
+        Row: {
+          change_reason: string | null
+          changed_by: string | null
+          created_at: string | null
+          id: string
+          new_input_price: number | null
+          new_markup_percentage: number | null
+          new_output_price: number | null
+          old_input_price: number | null
+          old_markup_percentage: number | null
+          old_output_price: number | null
+        }
+        Insert: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string | null
+          id?: string
+          new_input_price?: number | null
+          new_markup_percentage?: number | null
+          new_output_price?: number | null
+          old_input_price?: number | null
+          old_markup_percentage?: number | null
+          old_output_price?: number | null
+        }
+        Update: {
+          change_reason?: string | null
+          changed_by?: string | null
+          created_at?: string | null
+          id?: string
+          new_input_price?: number | null
+          new_markup_percentage?: number | null
+          new_output_price?: number | null
+          old_input_price?: number | null
+          old_markup_percentage?: number | null
+          old_output_price?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           agent_code: string | null
@@ -415,6 +520,48 @@ export type Database = {
         }
         Relationships: []
       }
+      token_usage_logs: {
+        Row: {
+          completion_tokens: number
+          created_at: string | null
+          function_name: string
+          id: string
+          input_cost: number
+          markup_percentage: number
+          output_cost: number
+          prompt_tokens: number
+          total_cost: number
+          total_tokens: number
+          user_id: string
+        }
+        Insert: {
+          completion_tokens: number
+          created_at?: string | null
+          function_name: string
+          id?: string
+          input_cost: number
+          markup_percentage: number
+          output_cost: number
+          prompt_tokens: number
+          total_cost: number
+          total_tokens: number
+          user_id: string
+        }
+        Update: {
+          completion_tokens?: number
+          created_at?: string | null
+          function_name?: string
+          id?: string
+          input_cost?: number
+          markup_percentage?: number
+          output_cost?: number
+          prompt_tokens?: number
+          total_cost?: number
+          total_tokens?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       transactions: {
         Row: {
           agent_code: string | null
@@ -458,6 +605,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
       }
       wechat_orders: {
         Row: {
@@ -553,13 +721,31 @@ export type Database = {
         Args: { amount_param: number; user_id_param: string }
         Returns: undefined
       }
-      generate_padded_user_code: {
-        Args: Record<PropertyKey, never>
-        Returns: string
+      generate_padded_user_code: { Args: never; Returns: string }
+      get_active_pricing: {
+        Args: never
+        Returns: {
+          input_price: number
+          markup_percentage: number
+          model: string
+          output_price: number
+          provider: string
+        }[]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      increment_user_tokens: {
+        Args: { p_delta: number; p_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -686,6 +872,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const

@@ -10,32 +10,34 @@ import { useNavigate } from 'react-router-dom';
 
 const MEMBERSHIP_TIERS: MembershipTier[] = [
 {
-  id: 'trial',
-  name: '测试阶段会员',
-  price: 1,
-  wordLimit: 500000, // 50万token
-  features: ['每月50万token', '基础AI模型', '无限次购买', '测试专享']
-}, {
-  id: 'basic',
-  name: '基础会员',
-  price: 50,
-  wordLimit: 500000, // 50万token
-  features: ['预计日更1w字', '每月50万token', '基础AI模型', '会员专属优先客服']
-}, {
-  id: 'premium',
-  name: '高级会员',
-  price: 106,
+  id: 'entry',
+  name: '入门会员',
+  price: 9.8,
   wordLimit: 1000000, // 100万token
-  isPopular: true,
-  discountPercentage: 15,
-  features: ['预计日更2-3w字', '每月100万token', '可更换AI模型', '会员专属优先客服']
+  storageQuota: 0,
+  features: ['每月100万token', '基础AI模型', '会员专属客服']
 }, {
-  id: 'ultimate',
-  name: 'SVIP会员',
-  price: 225,
+  id: 'standard',
+  name: '标准会员',
+  price: 18.8,
   wordLimit: 2000000, // 200万token
-  discountPercentage: 20,
-  features: ['预计日更4-6万字', '每月200万token', '可更换AI模型', '会员专属优先客服', '私人订制功能一次']
+  storageQuota: 104857600, // 100MB
+  features: ['每月200万token', '100MB云端存储', '基础AI模型', '会员专属客服']
+}, {
+  id: 'pro',
+  name: '专业会员',
+  price: 48.8,
+  wordLimit: 5000000, // 500万token
+  storageQuota: 524288000, // 500MB
+  isPopular: true,
+  features: ['每月500万token', '500MB云端存储', '可更换AI模型', '会员专属优先客服']
+}, {
+  id: 'flagship',
+  name: '旗舰会员',
+  price: 68.8,
+  wordLimit: 7000000, // 700万token
+  storageQuota: 2147483648, // 2GB
+  features: ['每月700万token', '2GB云端存储', '可更换AI模型', '会员专属优先客服', '定制功能一次']
 }];
 
 export interface MembershipPlansProps {

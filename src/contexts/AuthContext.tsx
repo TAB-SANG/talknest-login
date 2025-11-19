@@ -14,6 +14,8 @@ type User = {
   vipExpiry?: string;
   membershipTier?: string;
   wordsQuota?: number;
+  storageQuota?: number;
+  storageUsed?: number;
   userCode?: string;
   isAgent?: boolean;
   agentCode?: string;
@@ -89,6 +91,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         vipExpiry: supabaseUser.user_metadata?.vip_expiry || undefined,
         membershipTier: supabaseUser.user_metadata?.membership_tier,
         wordsQuota: supabaseUser.user_metadata?.words_quota,
+        storageQuota: supabaseUser.user_metadata?.storage_quota,
+        storageUsed: supabaseUser.user_metadata?.storage_used,
         userCode: supabaseUser.user_metadata?.user_code,
         isAgent: supabaseUser.user_metadata?.is_agent,
         agentCode: supabaseUser.user_metadata?.agent_code,
@@ -108,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         userData.vipExpiry = profile.vip_expiry || undefined;
         userData.membershipTier = profile.membership_tier;
         userData.wordsQuota = profile.words_quota;
+        userData.storageQuota = profile.storage_quota;
+        userData.storageUsed = profile.storage_used;
         userData.userCode = profile.user_code;
         userData.isAgent = profile.is_agent;
         userData.agentCode = profile.agent_code;
