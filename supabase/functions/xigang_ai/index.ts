@@ -1,18 +1,12 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
+import { checkUserAccess, calculateTokens } from '../_shared/checkUserAccess.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
-
-// Token计算函数
-function calculateTokens(text: string): number {
-  const chineseChars = (text.match(/[\u4e00-\u9fff]/g) || []).length;
-  const otherChars = text.replace(/[\u4e00-\u9fff]/g, '').length;
-  return Math.ceil(chineseChars * 1.5 + otherChars * 0.25);
-}
 
 serve(async (req) => {
   // 处理CORS预检请求
@@ -42,31 +36,22 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     // 检查用户token使用情况
+    // 检查用户访问权限（会员状态和token余额）
     if (userId) {
-      const { data: tokenData } = await supabase
-        .from('token_usage')
-        .select('total_tokens')
-        .eq('user_id', userId)
-        .single();
-
-      const { data: profileData } = await supabase
-        .from('profiles')
-        .select('words_quota')
-        .eq('id', userId)
-        .single();
-
-      const currentTokens = tokenData?.total_tokens || 0;
-      const tokenLimit = profileData?.words_quota || 500000;
+      const inputText = prompt + (contexts ? JSON.stringify(contexts) : '');
+      const estimatedTokens = calculateTokens(inputText) * 3;
       
-      const inputTokens = calculateTokens(prompt + (contexts ? JSON.stringify(contexts) : ''));
-      const estimatedOutputTokens = Math.min(inputTokens * 2, 5000);
-      const totalEstimatedTokens = currentTokens + inputTokens + estimatedOutputTokens;
-
-      if (totalEstimatedTokens > tokenLimit) {
+      const accessCheck = await checkUserAccess(supabase, userId, estimatedTokens);
+      
+      if (!accessCheck.allowed) {
         return new Response(
-          JSON.stringify({ error: '用户token配额不足' }),
+          JSON.stringify({ 
+            error: accessCheck.error,
+            errorCode: accessCheck.errorCode,
+            remainingQuota: accessCheck.remainingQuota 
+          }),
           { 
-            status: 429, 
+            status: 403, 
             headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
           }
         );
