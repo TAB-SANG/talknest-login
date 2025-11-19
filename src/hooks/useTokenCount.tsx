@@ -1,9 +1,9 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
 import { useAdminCheck } from './useAdminCheck';
+import { tokenRefreshService } from '@/services/TokenRefreshService';
 
 export function useTokenCount() {
   const { user } = useAuth();
@@ -15,11 +15,11 @@ export function useTokenCount() {
   const [isLimitExceeded, setIsLimitExceeded] = useState(false);
 
   // 加载用户的token使用统计信息
-  const loadTokenUsage = async () => {
+  const loadTokenUsage = useCallback(async () => {
     if (!user) {
       setTotalTokens(0);
       setTotalUsage(0);
-      setTokenLimit(10000); // 默认限制
+      setTokenLimit(10000);
       return;
     }
 
@@ -44,23 +44,32 @@ export function useTokenCount() {
       if (usageError && usageError.code !== 'PGRST116') throw usageError;
 
       const limit = profile?.words_quota || 10000;
-      // 若找不到记录则默认为0
       const usage = usageData ? Number(usageData.total_tokens) || 0 : 0;
+      
+      const percentage = Math.round((usage / limit) * 100);
+      const exceeded = !isAdmin && usage >= limit;
       
       setTokenLimit(limit);
       setTotalTokens(usage);
-      setTotalUsage(Math.round((usage / limit) * 100));
-      // 管理员账号不受token限制
-      setIsLimitExceeded(!isAdmin && usage >= limit);
+      setTotalUsage(percentage);
+      setIsLimitExceeded(exceeded);
       
-      console.log('Token使用量已更新:', { usage, limit, percentage: Math.round((usage / limit) * 100) });
+      // 通知所有监听器
+      tokenRefreshService.notifyListeners({
+        totalTokens: usage,
+        tokenLimit: limit,
+        totalUsage: percentage,
+        isLimitExceeded: exceeded
+      });
+      
+      console.log('✅ Token使用量已更新:', { usage, limit, percentage });
       
     } catch (error) {
-      console.error('加载token使用统计失败:', error);
+      console.error('❌ 加载token使用统计失败:', error);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [user, isAdmin]);
 
   // 更新token使用统计
   const updateTokenCount = async (newTokens: number) => {
@@ -96,39 +105,40 @@ export function useTokenCount() {
     return totalTokens + additionalTokens >= tokenLimit;
   };
 
-  // 初始加载和用户变更时重新加载
+  // 初始加载和注册全局刷新服务
   useEffect(() => {
     if (!user) return;
 
+    // 首次加载
     loadTokenUsage();
-  }, [user]);
+    
+    // 注册到全局刷新服务（只注册一次刷新回调）
+    tokenRefreshService.setRefreshCallback(loadTokenUsage);
+    
+    // 订阅token更新通知
+    const unsubscribe = tokenRefreshService.subscribe((data) => {
+      setTotalTokens(data.totalTokens);
+      setTokenLimit(data.tokenLimit);
+      setTotalUsage(data.totalUsage);
+      setIsLimitExceeded(data.isLimitExceeded);
+    });
 
-  // 监听AI操作完成事件，立即刷新token使用量
+    return unsubscribe;
+  }, [user, loadTokenUsage]);
+
+  // 监听AI操作完成事件，立即刷新
   useEffect(() => {
     const handleAIComplete = () => {
-      console.log('检测到AI操作完成，立即刷新token使用量');
-      loadTokenUsage();
+      console.log('🎯 检测到AI操作完成，立即刷新token使用量');
+      tokenRefreshService.refresh();
     };
 
-    // 监听自定义事件
     window.addEventListener('ai-operation-complete', handleAIComplete);
     
     return () => {
       window.removeEventListener('ai-operation-complete', handleAIComplete);
     };
-  }, [user]);
-
-  // 设置定时刷新，每30秒检查一次token使用量
-  useEffect(() => {
-    if (!user) return;
-
-    const interval = setInterval(() => {
-      console.log('定时刷新token使用量');
-      loadTokenUsage();
-    }, 30000); // 30秒刷新一次
-
-    return () => clearInterval(interval);
-  }, [user]);
+  }, []);
 
   return {
     totalTokens,
