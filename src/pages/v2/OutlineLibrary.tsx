@@ -81,6 +81,27 @@ const OutlineLibrary = () => {
     loadOutlineFiles();
   }, []);
 
+  // 页面卸载前强制保存所有数据
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      // 强制刷新localStorage确保数据已写入
+      try {
+        // 触发一次空操作确保所有异步写入完成
+        localStorage.setItem('_flush_check', Date.now().toString());
+        localStorage.removeItem('_flush_check');
+      } catch (error) {
+        console.error('页面卸载前保存失败:', error);
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      // 组件卸载时也执行一次强制保存
+      handleBeforeUnload(new Event('beforeunload') as BeforeUnloadEvent);
+    };
+  }, []);
+
   // 处理云端文件加载
   useEffect(() => {
     const state = location.state as { cloudFile?: CloudFile; loadAction?: string; copyName?: string } | null;

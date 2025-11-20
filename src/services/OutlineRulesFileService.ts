@@ -21,6 +21,28 @@ const MAX_FILES = 50;
  */
 export class OutlineRulesFileService {
   /**
+   * 强制同步保存到localStorage（确保写入完成）
+   */
+  private static forceSave(key: string, data: any): boolean {
+    try {
+      const jsonData = JSON.stringify(data);
+      localStorage.setItem(key, jsonData);
+      // 验证写入是否成功
+      const saved = localStorage.getItem(key);
+      if (saved !== jsonData) {
+        console.error('规则文件写入验证失败，重试...');
+        localStorage.setItem(key, jsonData);
+        const retryCheck = localStorage.getItem(key);
+        return retryCheck === jsonData;
+      }
+      return true;
+    } catch (error) {
+      console.error('规则文件强制保存失败:', error);
+      return false;
+    }
+  }
+
+  /**
    * 获取所有规则文件
    */
   static getAllRulesFiles(): RulesFile[] {
@@ -56,7 +78,11 @@ export class OutlineRulesFileService {
       };
 
       files.push(newFile);
-      localStorage.setItem(RULES_FILES_KEY, JSON.stringify(files));
+      const success = this.forceSave(RULES_FILES_KEY, files);
+      if (!success) {
+        console.error('保存规则文件失败: 写入验证失败');
+        return null;
+      }
       console.log('保存规则文件成功:', newFile.name);
       return newFile;
     } catch (error) {
@@ -72,7 +98,11 @@ export class OutlineRulesFileService {
     try {
       const files = this.getAllRulesFiles();
       const updatedFiles = files.filter(file => file.id !== id);
-      localStorage.setItem(RULES_FILES_KEY, JSON.stringify(updatedFiles));
+      const success = this.forceSave(RULES_FILES_KEY, updatedFiles);
+      if (!success) {
+        console.error('删除规则文件失败: 写入验证失败');
+        return false;
+      }
       console.log('删除规则文件成功');
       return true;
     } catch (error) {
@@ -95,7 +125,11 @@ export class OutlineRulesFileService {
       }
       
       files[fileIndex].name = newName;
-      localStorage.setItem(RULES_FILES_KEY, JSON.stringify(files));
+      const success = this.forceSave(RULES_FILES_KEY, files);
+      if (!success) {
+        console.error('重命名规则文件失败: 写入验证失败');
+        return false;
+      }
       console.log('重命名规则文件成功');
       return true;
     } catch (error) {
@@ -144,7 +178,11 @@ export class OutlineRulesFileService {
       if (fileIndex === -1) return false;
       
       files[fileIndex].rules = rules;
-      localStorage.setItem(RULES_FILES_KEY, JSON.stringify(files));
+      const success = this.forceSave(RULES_FILES_KEY, files);
+      if (!success) {
+        console.error('更新规则文件内容失败: 写入验证失败');
+        return false;
+      }
       console.log('更新规则文件内容成功');
       return true;
     } catch (error) {
