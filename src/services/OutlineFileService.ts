@@ -47,13 +47,13 @@ export class OutlineFileService {
         // 如果发现需要迁移的数据
         if (migratedOutlines.length > 0) {
           // 更新小说存储，移除大纲数据
-          localStorage.setItem('novels', JSON.stringify(validNovels));
+          this.forceSave('novels', validNovels);
           console.log('已清理小说存储中的', migratedOutlines.length, '个错误大纲数据');
 
           // 将大纲数据移动到正确的存储位置
           const existingOutlineFiles = this.getAllOutlineTextFiles();
           const updatedOutlineFiles = [...existingOutlineFiles, ...migratedOutlines];
-          localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(updatedOutlineFiles));
+          this.forceSave(OUTLINE_TEXT_FILES_KEY, updatedOutlineFiles);
           console.log('已将大纲数据迁移到正确位置');
         }
       }
@@ -100,6 +100,28 @@ export class OutlineFileService {
   }
 
   /**
+   * 强制同步保存到localStorage（确保写入完成）
+   */
+  private static forceSave(key: string, data: any): boolean {
+    try {
+      const jsonData = JSON.stringify(data);
+      localStorage.setItem(key, jsonData);
+      // 验证写入是否成功
+      const saved = localStorage.getItem(key);
+      if (saved !== jsonData) {
+        console.error('数据写入验证失败，重试...');
+        localStorage.setItem(key, jsonData);
+        const retryCheck = localStorage.getItem(key);
+        return retryCheck === jsonData;
+      }
+      return true;
+    } catch (error) {
+      console.error('强制保存失败:', error);
+      return false;
+    }
+  }
+
+  /**
    * 保存大纲文件（规则类型）- 确保不会保存到小说存储
    */
   static saveFile(name: string, rules: OutlineRule[]): OutlineFile | null {
@@ -138,7 +160,11 @@ export class OutlineFileService {
 
       files.push(newFile);
       // 确保保存到正确的存储键，不是小说存储
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('保存大纲规则文件失败: 写入验证失败');
+        return null;
+      }
       console.log('保存大纲规则文件成功:', newFile.name, '文件ID:', newFile.id);
       return newFile;
     } catch (error) {
@@ -182,7 +208,11 @@ export class OutlineFileService {
 
       files.push(newFile);
       // 绝对确保保存到独立的存储键，绝不是小说存储 'novels'
-      localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(files));
+      const success = this.forceSave(OUTLINE_TEXT_FILES_KEY, files);
+      if (!success) {
+        console.error('保存生成的大纲文本失败: 写入验证失败');
+        return null;
+      }
       console.log('保存生成的大纲文本成功:', newFile.name, '文件ID:', newFile.id);
       
       // 额外验证：确保没有误保存到小说存储
@@ -197,7 +227,7 @@ export class OutlineFileService {
           const cleanedNovels = novels.filter((item: any) => 
             !item.isGeneratedOutline && !item.outlineContent && !item.rules
           );
-          localStorage.setItem('novels', JSON.stringify(cleanedNovels));
+          this.forceSave('novels', cleanedNovels);
         }
       }
       
@@ -219,7 +249,11 @@ export class OutlineFileService {
       
       if (ruleFileIndex !== -1) {
         ruleFiles[ruleFileIndex].outlineContent = content;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(ruleFiles));
+        const success = this.forceSave(STORAGE_KEY, ruleFiles);
+        if (!success) {
+          console.error('更新规则文件大纲内容失败: 写入验证失败');
+          return false;
+        }
         console.log('更新规则文件大纲内容成功');
         return true;
       }
@@ -230,7 +264,11 @@ export class OutlineFileService {
       
       if (textFileIndex !== -1) {
         textFiles[textFileIndex].outlineContent = content;
-        localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(textFiles));
+        const success = this.forceSave(OUTLINE_TEXT_FILES_KEY, textFiles);
+        if (!success) {
+          console.error('更新生成大纲文本内容失败: 写入验证失败');
+          return false;
+        }
         console.log('更新生成大纲文本内容成功');
         return true;
       }
@@ -253,7 +291,11 @@ export class OutlineFileService {
       const updatedRuleFiles = ruleFiles.filter(file => file.id !== id);
       
       if (updatedRuleFiles.length !== ruleFiles.length) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedRuleFiles));
+        const success = this.forceSave(STORAGE_KEY, updatedRuleFiles);
+        if (!success) {
+          console.error('删除规则文件失败: 写入验证失败');
+          return false;
+        }
         console.log('删除规则文件成功');
         return true;
       }
@@ -263,7 +305,11 @@ export class OutlineFileService {
       const updatedTextFiles = textFiles.filter(file => file.id !== id);
       
       if (updatedTextFiles.length !== textFiles.length) {
-        localStorage.setItem(OUTLINE_TEXT_FILES_KEY, JSON.stringify(updatedTextFiles));
+        const success = this.forceSave(OUTLINE_TEXT_FILES_KEY, updatedTextFiles);
+        if (!success) {
+          console.error('删除生成大纲文本文件失败: 写入验证失败');
+          return false;
+        }
         console.log('删除生成大纲文本文件成功');
         return true;
       }
@@ -290,7 +336,11 @@ export class OutlineFileService {
       }
       
       files[fileIndex].name = newName;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('重命名文件失败: 写入验证失败');
+        return false;
+      }
       console.log('重命名文件成功');
       return true;
     } catch (error) {
@@ -310,7 +360,11 @@ export class OutlineFileService {
       if (fileIndex === -1) return false;
       
       files[fileIndex].rules = rules;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('更新大纲文件规则失败: 写入验证失败');
+        return false;
+      }
       return true;
     } catch (error) {
       console.error('更新大纲文件规则失败:', error);
@@ -333,7 +387,11 @@ export class OutlineFileService {
       if (ruleExists) return false;
       
       files[fileIndex].rules.push(rule);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('添加规则失败: 写入验证失败');
+        return false;
+      }
       return true;
     } catch (error) {
       console.error('添加规则失败:', error);
@@ -355,7 +413,11 @@ export class OutlineFileService {
       if (ruleIndex === -1) return false;
       
       files[fileIndex].rules[ruleIndex] = newRule;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('更新规则失败: 写入验证失败');
+        return false;
+      }
       return true;
     } catch (error) {
       console.error('更新规则失败:', error);
@@ -374,7 +436,11 @@ export class OutlineFileService {
       if (fileIndex === -1) return false;
       
       files[fileIndex].rules = files[fileIndex].rules.filter(r => r.rule_name !== ruleName);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(files));
+      const success = this.forceSave(STORAGE_KEY, files);
+      if (!success) {
+        console.error('删除规则失败: 写入验证失败');
+        return false;
+      }
       return true;
     } catch (error) {
       console.error('删除规则失败:', error);
@@ -426,7 +492,11 @@ export class OutlineFileService {
       }
       
       outlines.push(parsedOutline);
-      localStorage.setItem(GENERATED_OUTLINES_KEY, JSON.stringify(outlines));
+      const success = this.forceSave(GENERATED_OUTLINES_KEY, outlines);
+      if (!success) {
+        console.error('保存生成的大纲失败: 写入验证失败');
+        return null;
+      }
       console.log('保存生成的大纲成功');
       return parsedOutline;
     } catch (error) {
