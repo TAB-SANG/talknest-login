@@ -137,11 +137,27 @@ serve(async (req) => {
         }
 
         const data = await response.json();
-        const content = data.choices?.[0]?.message?.content;
+        
+        // 详细日志：查看完整响应结构
+        console.log('DeepSeek API响应结构:', JSON.stringify({
+          hasChoices: !!data.choices,
+          choicesLength: data.choices?.length,
+          firstChoice: data.choices?.[0] ? {
+            hasMessage: !!data.choices[0].message,
+            messageKeys: data.choices[0].message ? Object.keys(data.choices[0].message) : []
+          } : null
+        }));
+        
+        // DeepSeek Reasoner模型的响应可能在reasoning_content或content字段
+        const message = data.choices?.[0]?.message;
+        const content = message?.reasoning_content || message?.content;
 
         if (!content) {
-          throw new Error('API响应中没有找到细纲内容');
+          console.error('完整API响应:', JSON.stringify(data, null, 2));
+          throw new Error(`API响应中没有找到细纲内容。响应结构: ${JSON.stringify(message || {})}`);
         }
+        
+        console.log('成功提取内容，长度:', content.length);
 
         // ✅ 使用DeepSeek API返回的实际token数（精准计价）
         if (!data.usage || !data.usage.total_tokens) {
