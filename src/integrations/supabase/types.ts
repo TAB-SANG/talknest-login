@@ -777,6 +777,15 @@ export type Database = {
           provider: string
         }[]
       }
+      grant_vip_membership: {
+        Args: {
+          p_duration_days?: number
+          p_membership_tier?: string
+          p_user_id: string
+          p_words_quota?: number
+        }
+        Returns: undefined
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
