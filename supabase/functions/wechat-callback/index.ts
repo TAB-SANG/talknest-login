@@ -166,23 +166,28 @@ Deno.serve(async (req) => {
 
       console.log('订单状态更新成功，开始处理会员权益');
 
-      // 记录交易并保存代理编号
+      // 记录交易并保存代理编号 - 使用安全的系统函数
       console.log('开始记录交易...');
-      const { error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: order.user_id,
-          amount: (order.total_fee || totalFee) / 100,
-          membership_tier: order.membership_tier,
-          wechat_order_id: order.id,
-          payment_method: 'WECHAT_PAY',
-          agent_code: order.agent_code // 保存代理编号到交易记录
+      try {
+        const { data: transactionId, error: transactionError } = await supabase.rpc('create_transaction', {
+          p_user_id: order.user_id,
+          p_amount: (order.total_fee || totalFee) / 100,
+          p_membership_tier: order.membership_tier,
+          p_agent_code: order.agent_code || null,
+          p_referral_code: order.referral_code || null,
+          p_payment_method: 'WECHAT_PAY',
+          p_wechat_order_id: order.id
         });
 
-      if (transactionError) {
-        console.error('记录交易失败:', transactionError);
-      } else {
-        console.log('交易记录成功');
+        if (transactionError) {
+          console.error('记录交易失败:', transactionError);
+          // 不阻止后续流程，因为订单状态已更新
+        } else {
+          console.log('交易记录成功, ID:', transactionId);
+        }
+      } catch (error) {
+        console.error('调用create_transaction函数失败:', error);
+        // 不阻止后续流程
       }
 
       // 处理会员套餐（包含试用会员）
