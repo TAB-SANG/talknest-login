@@ -754,6 +754,18 @@ export type Database = {
         Args: { amount_param: number; user_id_param: string }
         Returns: undefined
       }
+      create_transaction: {
+        Args: {
+          p_agent_code?: string
+          p_amount: number
+          p_membership_tier: string
+          p_payment_method?: string
+          p_referral_code?: string
+          p_user_id: string
+          p_wechat_order_id?: string
+        }
+        Returns: string
+      }
       generate_padded_user_code: { Args: never; Returns: string }
       get_active_pricing: {
         Args: never
