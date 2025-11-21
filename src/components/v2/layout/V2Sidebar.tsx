@@ -11,14 +11,9 @@ import {
   Copy,
   BarChart3,
   Bell,
-  User,
-  LogOut,
   Menu
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/hooks/useAuth';
-import { toast } from 'sonner';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/use-mobile';
 
@@ -73,21 +68,8 @@ const navigationItems = [
 export const V2Sidebar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
   const isMobile = useIsMobile();
   const [open, setOpen] = useState(false);
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      toast.success('退出登录成功');
-      navigate('/login');
-      setOpen(false);
-    } catch (error) {
-      console.error('退出登录失败:', error);
-      toast.error('退出登录失败');
-    }
-  };
 
   const handleNavClick = () => {
     if (isMobile) {
@@ -96,8 +78,8 @@ export const V2Sidebar: React.FC = () => {
   };
 
   const SidebarContent = () => (
-    <div className="h-full border-r border-border/50 bg-background flex flex-col">
-      <div className="flex-1 p-5 overflow-y-auto">
+    <div className="h-full border-r border-border/50 bg-background">
+      <div className="p-5 overflow-y-auto">
         {/* 码字系统区域 - 可点击 */}
         <div 
           className="mb-8 p-4 bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border border-primary/20 cursor-pointer hover:from-primary/10 hover:to-primary/15 hover:border-primary/30 transition-all duration-300 shadow-sm hover:shadow-purple-glow/50 will-change-transform transform hover:-translate-y-0.5"
@@ -147,40 +129,6 @@ export const V2Sidebar: React.FC = () => {
             );
           })}
         </nav>
-      </div>
-
-      {/* 底部用户中心区域 */}
-      <div className="p-5 border-t border-border/50">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button 
-              variant="ghost" 
-              className="w-full justify-start gap-3 h-auto py-3 px-4 hover:bg-primary/5 transition-colors"
-            >
-              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <User className="w-4 h-4 text-primary" />
-              </div>
-              <div className="flex-1 text-left overflow-hidden">
-                <p className="text-sm font-medium text-foreground truncate">{user?.email || '用户'}</p>
-                <p className="text-xs text-muted-foreground">个人中心</p>
-              </div>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="w-48 mb-2">
-            <DropdownMenuItem onClick={() => {
-              navigate('/v2/profile');
-              handleNavClick();
-            }}>
-              <User className="w-4 h-4 mr-2" />
-              个人资料
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
-              <LogOut className="w-4 h-4 mr-2" />
-              退出登录
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </div>
   );
