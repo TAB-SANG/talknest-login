@@ -13,6 +13,18 @@ export async function checkUserAccess(
   estimatedTokens: number = 0
 ): Promise<AccessCheckResult> {
   try {
+    // 🔥 管理员豁免检查：管理员账号跳过所有限制
+    const { data: userData } = await supabase.auth.admin.getUserById(userId);
+    const userEmail = userData?.user?.email;
+    
+    if (userEmail === '252588412@qq.com') {
+      console.log('✅ 管理员账号，豁免所有检查');
+      return {
+        allowed: true,
+        remainingQuota: 999999999, // 返回一个大数字表示无限制
+      };
+    }
+
     // 获取用户配置信息
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
