@@ -56,10 +56,6 @@ serve(async (req) => {
         );
       }
     }
-          }
-        );
-      }
-    }
 
     console.log('素材AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
 
