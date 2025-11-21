@@ -1,5 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
+import { checkUserAccess, calculateTokens } from '../_shared/checkUserAccess.ts';
 
 const deepseekApiKey = Deno.env.get('ZHAIYAO_DEEPSEEK_API_KEY');
 
@@ -24,6 +26,32 @@ serve(async (req) => {
 
     if (!novelContent) {
       throw new Error('缺少必需的参数：novelContent');
+    }
+
+    // 初始化Supabase客户端并检查用户访问权限
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    if (userId) {
+      const inputText = novelContent;
+      const estimatedTokens = calculateTokens(inputText) * 1.5;
+      
+      const accessCheck = await checkUserAccess(supabase, userId, estimatedTokens);
+      
+      if (!accessCheck.allowed) {
+        return new Response(
+          JSON.stringify({ 
+            error: accessCheck.error,
+            errorCode: accessCheck.errorCode,
+            remainingQuota: accessCheck.remainingQuota 
+          }),
+          { 
+            status: 403, 
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+          }
+        );
+      }
     }
 
     // 根据摘要类型构建不同的系统提示
@@ -75,21 +103,44 @@ serve(async (req) => {
 
     console.log('摘要生成成功，长度:', generatedSummary.length);
 
-    // 如果启用了字符配额扣除，更新用户使用量
-    if (userId) {
+    // 更新用户token使用量
+    if (userId && data.usage) {
       try {
-        // 计算消耗的字符数（输入+输出）
-        const inputChars = novelContent.length;
-        const outputChars = generatedSummary.length;
-        const totalChars = inputChars + outputChars;
+        const totalTokens = data.usage.total_tokens || 0;
+        const promptTokens = data.usage.prompt_tokens || 0;
+        const completionTokens = data.usage.completion_tokens || 0;
 
-        console.log('字符消耗 - 输入:', inputChars, '输出:', outputChars, '总计:', totalChars);
+        console.log('Token使用统计 - 输入:', promptTokens, '输出:', completionTokens, '总计:', totalTokens);
 
-        // 这里可以调用字符配额扣除函数
-        // await deductCharacterQuota(userId, totalChars);
+        // 扣除token配额
+        await supabase.rpc('increment_user_tokens', {
+          p_user_id: userId,
+          p_delta: totalTokens
+        });
+
+        // 记录详细使用日志
+        const pricing = await supabase.rpc('get_active_pricing').single();
+        if (pricing.data) {
+          const inputCost = (promptTokens / 1000) * pricing.data.input_price;
+          const outputCost = (completionTokens / 1000) * pricing.data.output_price;
+          const totalCost = inputCost + outputCost;
+
+          await supabase.from('token_usage_logs').insert({
+            user_id: userId,
+            function_name: 'summary_ai',
+            prompt_tokens: promptTokens,
+            completion_tokens: completionTokens,
+            total_tokens: totalTokens,
+            input_cost: inputCost,
+            output_cost: outputCost,
+            total_cost: totalCost,
+            markup_percentage: pricing.data.markup_percentage
+          });
+
+          console.log('Token配额已更新，成本:', totalCost.toFixed(4));
+        }
       } catch (quotaError) {
-        console.error('更新字符配额失败:', quotaError);
-        // 配额更新失败不影响摘要生成结果
+        console.error('更新token配额失败:', quotaError);
       }
     }
 
