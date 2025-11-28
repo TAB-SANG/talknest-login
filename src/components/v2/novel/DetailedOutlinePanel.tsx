@@ -22,11 +22,11 @@ export const DetailedOutlinePanel: React.FC<DetailedOutlinePanelProps> = ({ nove
           variant="outline"
           onClick={() => setManagerOpen(true)}
           className="h-8 w-8 p-0"
-          title="细纲"
+          title="卷岗"
         >
           <List className="w-4 h-4" />
         </Button>
-        <span className="text-xs text-muted-foreground">细纲</span>
+        <span className="text-xs text-muted-foreground">卷岗</span>
         
         <LibraryFileManagerDialog
           open={managerOpen}
