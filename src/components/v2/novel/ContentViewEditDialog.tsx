@@ -50,7 +50,7 @@ export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
   const getLibraryTitle = () => {
     const titles = {
       outline: '大纲',
-      detailed: '细纲',
+      detailed: '卷岗',
       chapter: '章纲',
       material: '素材',
       summary: '摘要',

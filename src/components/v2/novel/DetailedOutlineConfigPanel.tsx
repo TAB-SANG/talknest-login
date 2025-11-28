@@ -1,29 +1,35 @@
 /**
- * 细纲专用配置面板
+ * 卷岗专用配置面板
  * 显示在FullScreenGenerationDialog左侧
  */
 
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { Slider } from '@/components/ui/slider';
 
 interface DetailedOutlineConfigPanelProps {
   totalChapters: number;
   totalNovelWords: number;
+  volumeCount: number;
+  wordsPerVolume: number;
   onChaptersChange: (value: number) => void;
   onNovelWordsChange: (value: number) => void;
+  onVolumeCountChange: (value: number) => void;
+  onWordsPerVolumeChange: (value: number) => void;
 }
 
 export function DetailedOutlineConfigPanel({
   totalChapters,
   totalNovelWords,
+  volumeCount,
+  wordsPerVolume,
   onChaptersChange,
   onNovelWordsChange,
+  onVolumeCountChange,
+  onWordsPerVolumeChange,
 }: DetailedOutlineConfigPanelProps) {
-  // 固定的细纲生成策略
-  const OUTLINE_TOTAL_WORDS = 20000; // 细纲固定总字数2万字
-  const SEGMENTS = 10; // 固定10段
-  const WORDS_PER_SEGMENT = 2000; // 固定每段2000字
-  const chaptersPerSegment = Math.ceil(totalChapters / SEGMENTS);
+  const chaptersPerVolume = Math.ceil(totalChapters / volumeCount);
+  const totalOutlineWords = volumeCount * wordsPerVolume;
   
   const minNovelWords = 400000;
   const maxNovelWords = 4000000;
@@ -64,18 +70,58 @@ export function DetailedOutlineConfigPanel({
         </p>
       </div>
 
-      {/* 细纲生成策略预览（固定值） */}
+      {/* 分卷数配置 */}
+      <div className="space-y-2">
+        <Label htmlFor="volumeCount">分卷数量</Label>
+        <div className="flex items-center gap-4">
+          <Slider
+            id="volumeCount"
+            min={3}
+            max={8}
+            step={1}
+            value={[volumeCount]}
+            onValueChange={(values) => onVolumeCountChange(values[0])}
+            className="flex-1"
+          />
+          <span className="text-sm font-medium w-12 text-right">{volumeCount}卷</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          可调节范围：3-8卷
+        </p>
+      </div>
+
+      {/* 每卷字数配置 */}
+      <div className="space-y-2">
+        <Label htmlFor="wordsPerVolume">每卷字数</Label>
+        <div className="flex items-center gap-4">
+          <Slider
+            id="wordsPerVolume"
+            min={2000}
+            max={4000}
+            step={100}
+            value={[wordsPerVolume]}
+            onValueChange={(values) => onWordsPerVolumeChange(values[0])}
+            className="flex-1"
+          />
+          <span className="text-sm font-medium w-20 text-right">{wordsPerVolume.toLocaleString()}字</span>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          可调节范围：2000-4000字
+        </p>
+      </div>
+
+      {/* 卷岗生成策略预览 */}
       <div className="rounded-lg border p-3 bg-primary/5 border-primary/20">
-        <h4 className="font-medium text-xs mb-2 text-primary">细纲生成策略</h4>
+        <h4 className="font-medium text-xs mb-2 text-primary">卷岗生成策略</h4>
         <div className="text-xs space-y-1">
-          <p>• 细纲总字数：<span className="font-medium">{OUTLINE_TOTAL_WORDS.toLocaleString()}</span>字</p>
-          <p>• 分段数：<span className="font-medium">{SEGMENTS}</span>段</p>
-          <p>• 每段字数：<span className="font-medium">{WORDS_PER_SEGMENT.toLocaleString()}</span>字</p>
-          <p>• 每段章节：约<span className="font-medium">{chaptersPerSegment}</span>章</p>
+          <p>• 卷岗总字数：<span className="font-medium">{totalOutlineWords.toLocaleString()}</span>字</p>
+          <p>• 分卷数：<span className="font-medium">{volumeCount}</span>卷</p>
+          <p>• 每卷字数：<span className="font-medium">{wordsPerVolume.toLocaleString()}</span>字</p>
+          <p>• 每卷章节：约<span className="font-medium">{chaptersPerVolume}</span>章</p>
         </div>
         <div className="mt-2 pt-2 border-t border-primary/10">
           <p className="text-xs text-muted-foreground">
-            💡 系统将生成约{OUTLINE_TOTAL_WORDS.toLocaleString()}字的细纲，分{SEGMENTS}段，每段约{WORDS_PER_SEGMENT.toLocaleString()}字
+            💡 系统将生成约{totalOutlineWords.toLocaleString()}字的卷岗，分{volumeCount}卷，每卷约{wordsPerVolume.toLocaleString()}字
           </p>
         </div>
       </div>

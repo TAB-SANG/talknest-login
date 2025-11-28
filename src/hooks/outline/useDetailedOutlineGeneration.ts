@@ -28,11 +28,9 @@ export const useDetailedOutlineGeneration = () => {
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [totalChapters, setTotalChapters] = useState(1000);
   const [totalNovelWords, setTotalNovelWords] = useState(1000000);
+  const [volumeCount, setVolumeCount] = useState(5); // 默认5卷
+  const [wordsPerVolume, setWordsPerVolume] = useState(3000); // 默认每卷3000字
   const [isMinimized, setIsMinimized] = useState(false);
-  
-  // 固定的细纲生成策略
-  const OUTLINE_TOTAL_WORDS = 20000; // 细纲固定2万字
-  const WORDS_PER_SEGMENT = 2000; // 固定每段2000字
   
   // 分批生成状态
   const [currentBatch, setCurrentBatch] = useState(0);
@@ -48,6 +46,8 @@ export const useDetailedOutlineGeneration = () => {
     setConversationHistory([]);
     setTotalChapters(1000);
     setTotalNovelWords(1000000);
+    setVolumeCount(5);
+    setWordsPerVolume(3000);
     setIsMinimized(false);
   };
 
@@ -93,12 +93,12 @@ export const useDetailedOutlineGeneration = () => {
       };
       setConversationHistory(prev => [...prev, userMessage]);
 
-      // 计算总批次数
-      const batches = Math.ceil(OUTLINE_TOTAL_WORDS / WORDS_PER_SEGMENT);
+      // 计算总批次数（使用配置的卷数）
+      const batches = volumeCount;
       setTotalBatches(batches);
       setCurrentBatch(0);
 
-      console.log(`开始分批生成细纲，共${batches}批，每批${WORDS_PER_SEGMENT}字`);
+      console.log(`开始分批生成卷岗，共${batches}卷，每卷${wordsPerVolume}字`);
 
       // 构建上下文数组
       const contextsArray = [];
@@ -120,7 +120,7 @@ export const useDetailedOutlineGeneration = () => {
   };
 
   /**
-   * 分批生成函数
+   * 分卷生成函数
    */
   const generateBatch = async (
     batchNum: number,
@@ -132,7 +132,7 @@ export const useDetailedOutlineGeneration = () => {
   ) => {
     // 检查是否需要终止
     if (shouldAbortRef.current) {
-      console.log('细纲生成已被用户终止');
+      console.log('卷岗生成已被用户终止');
       setIsGenerating(false);
       return;
     }
@@ -144,17 +144,17 @@ export const useDetailedOutlineGeneration = () => {
       let batchPrompt = originalPrompt;
       
       if (batchNum === 1) {
-        // 第一批：包含完整的需求和大纲
+        // 第一卷：包含完整的需求和大纲
         if (outlineContent) {
           batchPrompt += `\n\n## 大纲内容\n${outlineContent}`;
         }
-        batchPrompt += `\n\n## 生成要求\n这是细纲的第${batchNum}部分（共${totalBatches}部分）\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n当前段落字数: ${WORDS_PER_SEGMENT}字\n\n请开始生成细纲的第一部分内容。`;
+        batchPrompt += `\n\n## 生成要求\n这是卷岗的第${batchNum}卷（共${totalBatches}卷）\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n当前卷字数: ${wordsPerVolume}字\n\n请开始生成卷岗的第一卷内容。`;
       } else {
-        // 后续批次：提供已生成的内容和继续指令
-        batchPrompt = `继续生成细纲的第${batchNum}部分（共${totalBatches}部分）。\n\n已生成的内容：\n${previousContent.slice(-1000)}\n\n请继续生成后续${WORDS_PER_SEGMENT}字的细纲内容，保持风格和逻辑的连贯性。`;
+        // 后续卷：提供已生成的内容和继续指令
+        batchPrompt = `继续生成卷岗的第${batchNum}卷（共${totalBatches}卷）。\n\n已生成的内容：\n${previousContent.slice(-1000)}\n\n请继续生成后续${wordsPerVolume}字的卷岗内容，保持风格和逻辑的连贯性。`;
       }
 
-      console.log(`生成第${batchNum}/${totalBatches}批...`, { 
+      console.log(`生成第${batchNum}/${totalBatches}卷...`, { 
         promptLength: batchPrompt.length,
         userId: user?.id 
       });
@@ -172,8 +172,8 @@ export const useDetailedOutlineGeneration = () => {
           batchInfo: {
             current: batchNum,
             total: totalBatches,
-            targetWords: WORDS_PER_SEGMENT,
-            chapterRange: `批次${batchNum}/${totalBatches}`
+            targetWords: wordsPerVolume,
+            chapterRange: `第${batchNum}卷/${totalBatches}`
           }
         }
       });
@@ -186,8 +186,8 @@ export const useDetailedOutlineGeneration = () => {
           batchInfo: {
             current: batchNum,
             total: totalBatches,
-            targetWords: WORDS_PER_SEGMENT,
-            chapterRange: `批次${batchNum}/${totalBatches}`
+            targetWords: wordsPerVolume,
+            chapterRange: `第${batchNum}卷/${totalBatches}`
           }
         }
       });
@@ -196,13 +196,13 @@ export const useDetailedOutlineGeneration = () => {
 
       if (error) {
         console.error('API错误详情:', error);
-        toast.error(`第${batchNum}批生成失败: ${error.message || '未知错误'}`);
+        toast.error(`第${batchNum}卷生成失败: ${error.message || '未知错误'}`);
         throw error;
       }
 
       if (!data || !data.content) {
         console.error('API返回数据为空');
-        toast.error(`第${batchNum}批生成失败: API返回数据为空`);
+        toast.error(`第${batchNum}卷生成失败: API返回数据为空`);
         throw new Error('API返回数据为空');
       }
 
@@ -212,8 +212,8 @@ export const useDetailedOutlineGeneration = () => {
       setAccumulatedContent(newAccumulatedContent);
       setGeneratedOutline(newAccumulatedContent);
       
-      console.log(`第${batchNum}批生成完成，字数: ${batchContent.length}`);
-      toast.success(`第${batchNum}/${totalBatches}批生成完成`);
+      console.log(`第${batchNum}卷生成完成，字数: ${batchContent.length}`);
+      toast.success(`第${batchNum}/${totalBatches}卷生成完成`);
 
       // 如果还有下一批，继续生成
       if (batchNum < totalBatches) {
@@ -236,13 +236,13 @@ export const useDetailedOutlineGeneration = () => {
           timestamp: new Date()
         };
         setConversationHistory(prev => [...prev, assistantMessage]);
-        toast.success('细纲生成完成！');
+        toast.success('卷岗生成完成！');
         setIsGenerating(false);
       }
     } catch (error: any) {
-      console.error(`第${batchNum}批生成失败:`, error);
+      console.error(`第${batchNum}卷生成失败:`, error);
       const errorMessage = error?.message || error?.toString() || '未知错误';
-      toast.error(`第${batchNum}批生成失败: ${errorMessage}`);
+      toast.error(`第${batchNum}卷生成失败: ${errorMessage}`);
       setIsGenerating(false);
       throw error;
     }
@@ -331,11 +331,15 @@ export const useDetailedOutlineGeneration = () => {
     conversationHistory,
     totalChapters,
     totalNovelWords,
+    volumeCount,
+    wordsPerVolume,
     currentBatch,
     totalBatches,
     isMinimized,
     setTotalChapters,
     setTotalNovelWords,
+    setVolumeCount,
+    setWordsPerVolume,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
@@ -345,7 +349,7 @@ export const useDetailedOutlineGeneration = () => {
     abortGeneration: () => {
       shouldAbortRef.current = true;
       setIsGenerating(false);
-      toast.info('已终止细纲生成');
+      toast.info('已终止卷岗生成');
     },
   };
 };

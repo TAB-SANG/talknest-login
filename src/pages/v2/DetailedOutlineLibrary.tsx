@@ -54,11 +54,15 @@ const DetailedOutlineLibrary = () => {
     conversationHistory,
     totalChapters,
     totalNovelWords,
+    volumeCount,
+    wordsPerVolume,
     currentBatch,
     totalBatches,
     isMinimized,
     setTotalChapters,
     setTotalNovelWords,
+    setVolumeCount,
+    setWordsPerVolume,
     openGenerateDialog,
     closeGenerateDialog,
     startGeneration,
@@ -79,7 +83,7 @@ const DetailedOutlineLibrary = () => {
     clearSelectedRules
   } = useSimpleDetailedRules();
 
-  // 加载细纲文件
+  // 加载卷岗文件
   useEffect(() => {
     loadDetailedFiles();
   }, []);
@@ -115,7 +119,7 @@ const DetailedOutlineLibrary = () => {
             const success = DetailedOutlineFileService.saveFile(fileName, content);
             if (success) {
               loadDetailedFiles();
-              toast.success(`已创建细纲副本"${fileName}"`);
+              toast.success(`已创建卷岗副本"${fileName}"`);
             }
           } else {
             const existingFiles = DetailedOutlineFileService.getAllFiles();
@@ -125,13 +129,13 @@ const DetailedOutlineLibrary = () => {
               const success = DetailedOutlineFileService.updateOutlineContent(existingFile.id, content);
               if (success) {
                 loadDetailedFiles();
-                toast.success(`已覆盖细纲"${cloudFile.name}"`);
+                toast.success(`已覆盖卷岗"${cloudFile.name}"`);
               }
             } else {
               const success = DetailedOutlineFileService.saveFile(fileName, content);
               if (success) {
                 loadDetailedFiles();
-                toast.success(`细纲"${fileName}"已从云端加载`);
+                toast.success(`卷岗"${fileName}"已从云端加载`);
               }
             }
           }
@@ -178,29 +182,29 @@ const DetailedOutlineLibrary = () => {
     setEditingRule(null);
   };
 
-  // 生成细纲处理 - 打开配置对话框
+  // 生成卷岗处理 - 打开配置对话框
   const handleGenerateOutline = () => {
     openGenerateDialog();
   };
 
-  // 保存生成的细纲 - 参数顺序为(content, title)以匹配FullScreenGenerationDialog
+  // 保存生成的卷岗 - 参数顺序为(content, title)以匹配FullScreenGenerationDialog
   const handleSaveOutline = async (content: string, title: string) => {
     try {
       const success = DetailedOutlineFileService.saveFile(title, content);
       if (success) {
-        toast.success('细纲保存成功');
+        toast.success('卷岗保存成功');
         loadDetailedFiles();
         closeGenerateDialog();
       } else {
-        toast.error('保存细纲失败');
+        toast.error('保存卷岗失败');
       }
     } catch (error) {
-      console.error('保存细纲失败:', error);
-      toast.error('保存细纲失败');
+      console.error('保存卷岗失败:', error);
+      toast.error('保存卷岗失败');
     }
   };
 
-  // 删除细纲文件
+  // 删除卷岗文件
   const handleDeleteFile = (id: string) => {
     const success = DetailedOutlineFileService.deleteFile(id);
     if (success) {
@@ -211,29 +215,29 @@ const DetailedOutlineLibrary = () => {
     }
   };
 
-  // 编辑细纲文件
+  // 编辑卷岗文件
   const handleEditFile = (file: OutlineFile) => {
     setEditingFile(file);
     setIsEditDialogOpen(true);
   };
 
-  // 保存编辑后的细纲
+  // 保存编辑后的卷岗
   const handleSaveEditedFile = async (content: string) => {
     if (!editingFile) return;
     
     try {
       const success = DetailedOutlineFileService.updateOutlineContent(editingFile.id, content);
       if (success) {
-        toast.success('细纲更新成功');
+        toast.success('卷岗更新成功');
         loadDetailedFiles();
         setIsEditDialogOpen(false);
         setEditingFile(null);
       } else {
-        toast.error('细纲更新失败');
+        toast.error('卷岗更新失败');
       }
     } catch (error) {
-      console.error('保存细纲失败:', error);
-      toast.error('保存细纲失败');
+      console.error('保存卷岗失败:', error);
+      toast.error('保存卷岗失败');
     }
   };
 
@@ -243,7 +247,7 @@ const DetailedOutlineLibrary = () => {
     setApiKeyInput('');
   };
 
-  // 新建细纲文件
+  // 新建卷岗文件
   const handleCreateNewFile = () => {
     if (!newFileName.trim()) {
       toast.error('请输入文件名');
@@ -253,16 +257,16 @@ const DetailedOutlineLibrary = () => {
     try {
       const success = DetailedOutlineFileService.saveFile(newFileName, '');
       if (success) {
-        toast.success('新建细纲文件成功');
+        toast.success('新建卷岗文件成功');
         loadDetailedFiles();
         setIsNewFileDialogOpen(false);
         setNewFileName('');
       } else {
-        toast.error('新建细纲文件失败');
+        toast.error('新建卷岗文件失败');
       }
     } catch (error) {
-      console.error('新建细纲文件失败:', error);
-      toast.error('新建细纲文件失败');
+      console.error('新建卷岗文件失败:', error);
+      toast.error('新建卷岗文件失败');
     }
   };
 
@@ -277,8 +281,8 @@ const DetailedOutlineLibrary = () => {
               <List className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-title-1 text-foreground">细纲库</h1>
-              <p className="text-body text-muted-foreground mt-1">管理细纲规则，AI生成细纲，存储细纲文件</p>
+              <h1 className="text-title-1 text-foreground">卷岗库</h1>
+              <p className="text-body text-muted-foreground mt-1">管理卷岗规则，AI生成卷岗，存储卷岗文件</p>
             </div>
           </div>
           {user && (
@@ -324,7 +328,7 @@ const DetailedOutlineLibrary = () => {
             className="gap-2 ml-auto"
           >
             <Sparkles className="w-4 h-4" />
-            {isGenerating ? '生成中...' : 'AI生成细纲'}
+            {isGenerating ? '生成中...' : 'AI生成卷岗'}
           </Button>
           
           {/* 恢复按钮（仅在最小化且对话框打开时显示） */}
@@ -345,7 +349,7 @@ const DetailedOutlineLibrary = () => {
 
         {/* 二栏布局 */}
         <div className="flex gap-6 h-[calc(100vh-250px)]">
-          {/* 左栏：细纲规则管理 */}
+          {/* 左栏：卷岗规则管理 */}
           {showRulesPanel && (
             <div className={`${showFilesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
@@ -353,13 +357,13 @@ const DetailedOutlineLibrary = () => {
                   <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Settings className="w-5 h-5 text-primary" />
-                      <span>细纲规则</span>
+                      <span>卷岗规则</span>
                     </div>
                     <div className="flex gap-2">
                       {user && rules.length > 0 && (
                         <CloudUploadButton
                           data={{ rules }}
-                          fileName="细纲规则"
+                          fileName="卷岗规则"
                           fileType="detailed"
                           fileSubtype="rules"
                           variant="ghost"
@@ -385,9 +389,9 @@ const DetailedOutlineLibrary = () => {
                           <Settings className="w-8 h-8 text-muted-foreground" />
                         </div>
                         <div>
-                          <h3 className="font-medium mb-2">暂无细纲规则</h3>
+                          <h3 className="font-medium mb-2">暂无卷岗规则</h3>
                           <p className="text-sm text-muted-foreground mb-4">
-                            添加规则来定义细纲生成的要求，支持自由文本描述
+                            添加规则来定义卷岗生成的要求，支持自由文本描述
                           </p>
                           <Button 
                             onClick={handleAddRule}
@@ -416,7 +420,7 @@ const DetailedOutlineLibrary = () => {
             </div>
           )}
 
-          {/* 右栏：细纲文件库 */}
+          {/* 右栏：卷岗文件库 */}
           {showFilesPanel && (
             <div className={`${showRulesPanel ? 'w-1/2' : 'w-full'} transition-all duration-300`}>
               <Card className="h-full">
@@ -424,7 +428,7 @@ const DetailedOutlineLibrary = () => {
                   <CardTitle className="text-title-3 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <FileText className="w-5 h-5 text-primary" />
-                      <span>细纲文件库</span>
+                      <span>卷岗文件库</span>
                     </div>
                     <Button
                       size="sm"
@@ -444,9 +448,9 @@ const DetailedOutlineLibrary = () => {
                           <FileText className="w-8 h-8 text-muted-foreground" />
                         </div>
                         <div>
-                          <h3 className="font-medium mb-2">暂无细纲文件</h3>
+                          <h3 className="font-medium mb-2">暂无卷岗文件</h3>
                           <p className="text-sm text-muted-foreground">
-                            使用 AI 生成细纲后，将自动保存到此处
+                            使用 AI 生成卷岗后，将自动保存到此处
                           </p>
                         </div>
                       </div>
@@ -531,7 +535,7 @@ const DetailedOutlineLibrary = () => {
         />
 
 
-        {/* 细纲生成对话框 - 统一使用 FullScreenGenerationDialog */}
+        {/* 卷岗生成对话框 - 统一使用 FullScreenGenerationDialog */}
         <FullScreenGenerationDialog
           isOpen={isGenerateDialogOpen}
           onClose={closeGenerateDialog}
@@ -552,13 +556,17 @@ const DetailedOutlineLibrary = () => {
             <DetailedOutlineConfigPanel
               totalChapters={totalChapters}
               totalNovelWords={totalNovelWords}
+              volumeCount={volumeCount}
+              wordsPerVolume={wordsPerVolume}
               onChaptersChange={setTotalChapters}
               onNovelWordsChange={setTotalNovelWords}
+              onVolumeCountChange={setVolumeCount}
+              onWordsPerVolumeChange={setWordsPerVolume}
             />
           }
           recommendedContexts={[
             { type: 'outline', side: 'right', hint: '推荐使用生成的大纲' },
-            { type: 'detailed', side: 'left', hint: '推荐使用细纲规则' }
+            { type: 'detailed', side: 'left', hint: '推荐使用卷岗规则' }
           ]}
         />
 
@@ -566,7 +574,7 @@ const DetailedOutlineLibrary = () => {
         <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>新建细纲文件</DialogTitle>
+              <DialogTitle>新建卷岗文件</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
