@@ -165,7 +165,7 @@ export const LibraryFileSelector: React.FC<LibraryFileSelectorProps> = ({
   const getLibraryTitle = () => {
     const titles = {
       outline: '大纲库',
-      detailed: '细纲库', 
+      detailed: '卷岗库', 
       chapter: '章纲库',
       material: '素材库',
       summary: '摘要库',

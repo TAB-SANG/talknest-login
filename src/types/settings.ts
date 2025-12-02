@@ -34,11 +34,11 @@ export type AISettings = {
  */
 export type ContextLabel = 
   | '大纲规则'
-  | '细纲规则' 
+  | '卷岗规则' 
   | '章纲规则'
   | '小说内容'
   | '大纲'
-  | '细纲'
+  | '卷岗'
   | '章纲'
   | '被仿写素材'
   | '被摘要内容'

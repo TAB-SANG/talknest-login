@@ -66,11 +66,11 @@ const getDialogConfig = (libraryType: LibraryType) => {
       titlePlaceholder: '请输入大纲标题'
     },
     detailed: {
-      title: '细纲生成',
-      promptPlaceholder: '请描述您想要生成的细纲内容...',
-      buttonText: '生成细纲',
-      saveButtonText: '保存细纲',
-      titlePlaceholder: '请输入细纲标题'
+      title: '卷岗生成',
+      promptPlaceholder: '请描述您想要生成的卷岗内容...',
+      buttonText: '生成卷岗',
+      saveButtonText: '保存卷岗',
+      titlePlaceholder: '请输入卷岗标题'
     },
     chapter: {
       title: '章纲生成',

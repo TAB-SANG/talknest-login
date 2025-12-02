@@ -60,7 +60,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
           }));
           break;
         case 'detailed':
-          // 从细纲库加载细纲文件
+          // 从卷岗库加载卷岗文件
           const detailedRules = await SimpleRuleService.getAllRules('detailed');
           loadedFiles = detailedRules.map(rule => ({
             id: rule.id,
@@ -128,7 +128,7 @@ export const LibraryFileManagerDialog: React.FC<LibraryFileManagerDialogProps> =
   const getLibraryTitle = () => {
     const titles = {
       outline: '大纲库',
-      detailed: '细纲库',
+      detailed: '卷岗库',
       chapter: '章纲库',
       material: '素材库',
       summary: '摘要库',
