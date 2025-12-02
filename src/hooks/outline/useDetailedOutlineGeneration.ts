@@ -40,6 +40,20 @@ export const useDetailedOutlineGeneration = () => {
   // 用于终止生成的标志
   const shouldAbortRef = useRef(false);
 
+  /**
+   * 提取卷摘要（用于后续卷的生成）
+   */
+  const extractVolumeSummary = (content: string, volumeNum: number): string => {
+    const trimmed = content.trim();
+    if (trimmed.length <= 500) return trimmed;
+    
+    // 提取最后20行作为摘要
+    const lines = trimmed.split('\n');
+    const lastLines = lines.slice(-20).join('\n');
+    
+    return `【第${volumeNum}卷核心内容】\n${lastLines.slice(-500)}`;
+  };
+
   const openGenerateDialog = () => {
     setIsGenerateDialogOpen(true);
     setGeneratedOutline('');
@@ -141,17 +155,67 @@ export const useDetailedOutlineGeneration = () => {
       setCurrentBatch(batchNum);
       
       // 构建当前批次的提示
-      let batchPrompt = originalPrompt;
+      let batchPrompt = '';
       
       if (batchNum === 1) {
-        // 第一卷：包含完整的需求和大纲
-        if (outlineContent) {
-          batchPrompt += `\n\n## 大纲内容\n${outlineContent}`;
-        }
-        batchPrompt += `\n\n## 生成要求\n这是卷岗的第${batchNum}卷（共${totalBatches}卷）\n期望小说总章节数: ${totalChapters}\n期望小说总字数: ${totalNovelWords}\n当前卷字数: ${wordsPerVolume}字\n\n请开始生成卷岗的第一卷内容。`;
+        // 第一卷：包含完整的上下文和详细说明
+        const chaptersPerVolume = Math.ceil(totalChapters / totalBatches);
+        
+        batchPrompt = `## 卷岗生成任务
+
+### 整体规划
+- 小说总章节数: ${totalChapters}章
+- 小说总字数: ${totalNovelWords.toLocaleString()}字
+- 分卷数量: ${totalBatches}卷
+- 平均每卷章节: ${chaptersPerVolume}章
+
+### 当前任务：第1卷（共${totalBatches}卷）
+- 章节范围: 第1-${chaptersPerVolume}章
+- 本卷字数要求: ${wordsPerVolume}字
+
+### 大纲内容
+${outlineContent || originalPrompt}
+
+### 生成要求
+请为第一卷生成详细的卷岗内容，需要包含：
+1. 本卷主题和核心情节线
+2. 主要角色介绍和出场安排
+3. 关键情节节点（按章节范围标注）
+4. 本卷的起承转合节奏
+5. 卷末悬念和下卷铺垫
+
+注意：第一卷是故事开端，需要建立世界观、引入主角、埋下伏笔。`;
       } else {
-        // 后续卷：提供已生成的内容和继续指令
-        batchPrompt = `继续生成卷岗的第${batchNum}卷（共${totalBatches}卷）。\n\n已生成的内容：\n${previousContent.slice(-1000)}\n\n请继续生成后续${wordsPerVolume}字的卷岗内容，保持风格和逻辑的连贯性。`;
+        // 后续卷：承接上卷，保持连贯
+        const chaptersPerVolume = Math.ceil(totalChapters / totalBatches);
+        const startChapter = (batchNum - 1) * chaptersPerVolume + 1;
+        const endChapter = Math.min(batchNum * chaptersPerVolume, totalChapters);
+        
+        // 提取前一卷的核心内容摘要
+        const previousSummary = extractVolumeSummary(previousContent, batchNum - 1);
+        
+        batchPrompt = `## 卷岗生成任务 - 第${batchNum}卷（共${totalBatches}卷）
+
+### 整体进度
+- 已完成: ${batchNum - 1}/${totalBatches}卷
+- 当前: 第${batchNum}卷
+
+### 当前任务
+- 章节范围: 第${startChapter}-${endChapter}章
+- 本卷字数要求: ${wordsPerVolume}字
+
+### 前卷摘要
+${previousSummary}
+
+### 生成要求
+请继续生成第${batchNum}卷的卷岗内容，需要包含：
+1. 承接上卷的情节发展
+2. 本卷的核心矛盾和高潮
+3. 关键情节节点（第${startChapter}-${endChapter}章）
+4. 角色成长和关系变化
+5. ${batchNum === totalBatches ? '故事结局和主题升华' : '卷末悬念和下卷铺垫'}
+
+${batchNum === totalBatches ? '注意：这是最后一卷，需要收束所有伏笔，完成故事结局。' : `注意：这是第${batchNum}卷，需要推进主线剧情，为后续发展做铺垫。`}`;
       }
 
       console.log(`生成第${batchNum}/${totalBatches}卷...`, { 

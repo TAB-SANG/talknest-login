@@ -49,7 +49,7 @@ export function findMatchingOutline(novelTitle: string): OutlineFile | null {
 }
 
 /**
- * 查找匹配的细纲文件
+ * 查找匹配的卷岗文件
  */
 export function findMatchingDetailedOutline(novelTitle: string): OutlineFile | null {
   const allFiles = DetailedOutlineFileService.getSortedFiles();
@@ -57,7 +57,7 @@ export function findMatchingDetailedOutline(novelTitle: string): OutlineFile | n
   // 精确匹配
   let matched = allFiles.find(file => file.name === novelTitle);
   if (matched) {
-    console.log('[细纲匹配] 精确匹配成功:', matched.name);
+    console.log('[卷岗匹配] 精确匹配成功:', matched.name);
     return matched;
   }
   
@@ -66,11 +66,11 @@ export function findMatchingDetailedOutline(novelTitle: string): OutlineFile | n
     file.name.includes(novelTitle) || novelTitle.includes(file.name)
   );
   if (matched) {
-    console.log('[细纲匹配] 包含匹配成功:', matched.name);
+    console.log('[卷岗匹配] 包含匹配成功:', matched.name);
     return matched;
   }
   
-  console.log('[细纲匹配] 未找到匹配文件');
+  console.log('[卷岗匹配] 未找到匹配文件');
   return null;
 }
 
@@ -478,7 +478,7 @@ export function prepareContextForContinueWriting(
     }
   }
   
-  // 3.6 大纲和细纲
+  // 3.6 大纲和卷岗
   let mainOutline = '';
   let detailedOutline = '';
   
@@ -490,7 +490,7 @@ export function prepareContextForContinueWriting(
     
     if (detailedOutlineFile?.outlineContent) {
       detailedOutline = detailedOutlineFile.outlineContent;
-      console.log('✓ 读取到细纲内容');
+      console.log('✓ 读取到卷岗内容');
     }
   }
   

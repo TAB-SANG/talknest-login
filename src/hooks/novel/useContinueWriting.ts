@@ -181,7 +181,7 @@ export function useContinueWriting() {
     // 初始化所有步骤
     const initialSteps: LoadingStep[] = [
       { id: 'outline', name: '大纲', status: 'pending' },
-      { id: 'detailedOutline', name: '细纲', status: 'pending' },
+      { id: 'detailedOutline', name: '卷岗', status: 'pending' },
       { id: 'chapterOutline', name: '章纲', status: 'pending' },
       { id: 'previousChapters', name: '前N章内容', status: 'pending' },
       { id: 'previousChapterOutlines', name: '前N章章纲', status: 'pending' },
@@ -221,11 +221,11 @@ export function useContinueWriting() {
         updateStep('outline', 'error', '导入失败');
       }
 
-      // 2. 细纲步骤 - 细纲是可选的，未找到时不显示错误
+      // 2. 卷岗步骤 - 卷岗是可选的，未找到时不显示错误
       if (!enableOutline) {
         updateStep('detailedOutline', 'skipped', '未配置');
       } else if (!foundFiles?.detailedOutline) {
-        updateStep('detailedOutline', 'skipped', '未找到同名细纲');
+        updateStep('detailedOutline', 'skipped', '未找到同名卷岗');
       } else if (detailedOutline) {
         updateStep('detailedOutline', 'success', '已导入');
       } else {

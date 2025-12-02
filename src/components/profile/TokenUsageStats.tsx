@@ -100,7 +100,7 @@ export const TokenUsageStats = () => {
     xiaoshuochuangzuo_ai: '小说创作',
     runse_ai: '润色',
     dagang_ai: '大纲',
-    xigang_ai: '细纲',
+    xigang_ai: '卷岗',
     zhanggang_ai: '章纲',
     fangxie_ai: '仿写',
     jiaodui_ai: '校对',

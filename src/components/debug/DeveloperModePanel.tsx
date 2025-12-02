@@ -77,7 +77,7 @@ export const DeveloperModePanel: React.FC<DeveloperModePanelProps> = ({
       const aiTypeMap: Record<string, string> = {
         'xiaoshuochuangzuo': '小说',
         'dagang': '大纲',
-        'xigang': '细纲',
+        'xigang': '卷岗',
         'zhanggang': '章纲',
         'sucai': '素材',
         'zhaiyao': '摘要',

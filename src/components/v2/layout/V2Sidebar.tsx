@@ -29,7 +29,7 @@ const navigationItems = [
     icon: FileText,
   },
   {
-    title: '细纲库',
+    title: '卷岗库',
     href: '/v2/detailed-outlines',
     icon: List,
   },

@@ -60,22 +60,33 @@ serve(async (req) => {
 
     // 根据是否有batchInfo决定日志内容
     if (batchInfo) {
-      console.log(`细纲AI函数被调用 - 分段生成 ${batchInfo.current}/${batchInfo.total} - ${batchInfo.chapterRange}`);
+      console.log(`卷岗AI函数被调用 - 分卷生成 ${batchInfo.current}/${batchInfo.total} - ${batchInfo.chapterRange}`);
     } else {
-      console.log('细纲AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
+      console.log('卷岗AI函数被调用 - 使用DeepSeek-R1-0528 reasoner模型');
     }
 
     // 构建系统提示
-    const systemPrompt = `你是一个专业的详细大纲创作助手。请根据用户的需求，生成非常详细、具体的小说细纲。
+    const systemPrompt = `你是一个专业的卷岗创作助手，专门负责将小说大纲细化为详细的分卷大纲。
 
-要求：
-1. 大纲非常详细，包含每个情节的具体内容
-2. 人物行为和心理活动描述清晰
-3. 场景描述具体，环境设定明确
-4. 对话内容和情节转折详细说明
-5. 为后续创作提供充分的细节支撑
+【卷岗定义】
+卷岗是介于大纲和章纲之间的中层规划，将整本小说按卷划分，每卷包含多个章节的详细规划。
 
-请用中文回复，提供详细的细纲内容。`;
+【你的任务】
+1. 根据大纲内容，合理分配每卷的章节范围和情节节点
+2. 为每卷规划完整的情节弧（起承转合）
+3. 标注每卷的核心事件、主要角色、情感走向
+4. 确保卷与卷之间的节奏递进和剧情衔接
+
+【输出格式要求】
+每卷内容应包含：
+- 卷标题和章节范围（如：第一卷 "初入江湖"（第1-100章））
+- 本卷核心主题和情节主线
+- 重要角色登场和关系变化
+- 关键事件节点（按章节标注）
+- 本卷高潮和结尾悬念
+- 与下卷的承接点
+
+请用中文回复，提供结构清晰、内容详实的卷岗。`;
 
     // 构建用户提示
     let userPrompt = prompt;
@@ -102,7 +113,7 @@ serve(async (req) => {
     let lastError;
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        console.log(`细纲生成第${attempt}次尝试...`);
+        console.log(`卷岗生成第${attempt}次尝试...`);
         
         const response = await fetch(API_URL, {
           method: 'POST',
@@ -154,7 +165,7 @@ serve(async (req) => {
 
         if (!content) {
           console.error('完整API响应:', JSON.stringify(data, null, 2));
-          throw new Error(`API响应中没有找到细纲内容。响应结构: ${JSON.stringify(message || {})}`);
+          throw new Error(`API响应中没有找到卷岗内容。响应结构: ${JSON.stringify(message || {})}`);
         }
         
         console.log('成功提取内容，长度:', content.length);
@@ -208,7 +219,7 @@ serve(async (req) => {
         );
 
       } catch (error) {
-        console.error(`细纲生成第${attempt}次尝试出错:`, error);
+        console.error(`卷岗生成第${attempt}次尝试出错:`, error);
         lastError = error;
         
         if (attempt < 3) {
@@ -221,9 +232,9 @@ serve(async (req) => {
     throw lastError;
 
   } catch (error) {
-    console.error('细纲AI函数出错:', error);
+    console.error('卷岗AI函数出错:', error);
     return new Response(
-      JSON.stringify({ error: error.message || '细纲生成失败' }),
+      JSON.stringify({ error: error.message || '卷岗生成失败' }),
       { 
         status: 500, 
         headers: { ...corsHeaders, 'Content-Type': 'application/json' } 

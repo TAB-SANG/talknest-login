@@ -134,7 +134,7 @@ export const V2CloudFileManager: React.FC = () => {
     const typeLabels: Record<string, string> = {
       novel: '小说',
       outline: '大纲',
-      detailed: '细纲',
+      detailed: '卷岗',
       chapter: '章纲',
       material: '素材',
       summary: '摘要',
@@ -296,7 +296,7 @@ export const V2CloudFileManager: React.FC = () => {
         <TabsList className="grid grid-cols-7 w-full">
           <TabsTrigger value="novel">小说</TabsTrigger>
           <TabsTrigger value="outline">大纲</TabsTrigger>
-          <TabsTrigger value="detailed">细纲</TabsTrigger>
+          <TabsTrigger value="detailed">卷岗</TabsTrigger>
           <TabsTrigger value="chapter">章纲</TabsTrigger>
           <TabsTrigger value="material">素材</TabsTrigger>
           <TabsTrigger value="summary">摘要</TabsTrigger>
