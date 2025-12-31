@@ -1,6 +1,7 @@
 /**
  * 大纲专用配置面板
  * 显示在FullScreenGenerationDialog左侧
+ * 支持3000-20000字，超过8000字自动启用批次生成
  */
 
 import { Label } from '@/components/ui/label';
@@ -11,12 +12,27 @@ interface OutlineConfigPanelProps {
   onWordCountChange: (value: number) => void;
 }
 
+// 计算批次数：每批次最多8000字
+const calculateBatchCount = (totalWords: number): number => {
+  if (totalWords <= 8000) return 1;
+  return Math.ceil(totalWords / 8000);
+};
+
+// 计算每批次字数
+const calculateWordsPerBatch = (totalWords: number, batchCount: number): number => {
+  return Math.ceil(totalWords / batchCount);
+};
+
 export function OutlineConfigPanel({
   wordCount,
   onWordCountChange,
 }: OutlineConfigPanelProps) {
   const minWords = 3000;
-  const maxWords = 5000;
+  const maxWords = 20000;
+  
+  const batchCount = calculateBatchCount(wordCount);
+  const wordsPerBatch = calculateWordsPerBatch(wordCount, batchCount);
+  const isBatchMode = batchCount > 1;
 
   return (
     <div className="space-y-4">
@@ -30,12 +46,12 @@ export function OutlineConfigPanel({
             id="wordCount"
             min={minWords}
             max={maxWords}
-            step={100}
+            step={500}
             value={[wordCount]}
             onValueChange={(values) => onWordCountChange(values[0])}
             className="flex-1"
           />
-          <span className="text-sm font-medium min-w-[60px]">{wordCount}</span>
+          <span className="text-sm font-medium min-w-[70px]">{wordCount.toLocaleString()}</span>
         </div>
         <p className="text-xs text-muted-foreground">
           范围：{minWords.toLocaleString()} - {maxWords.toLocaleString()} 字
@@ -46,15 +62,24 @@ export function OutlineConfigPanel({
       <div className="rounded-lg border p-3 bg-primary/5 border-primary/20">
         <h4 className="font-medium text-xs mb-2 text-primary">生成策略</h4>
         <div className="text-xs space-y-1">
-          <p>• 生成方式：<span className="font-medium">单次生成</span></p>
-          <p>• 字数范围：<span className="font-medium">{wordCount.toLocaleString()}</span>字</p>
+          <p>• 生成方式：<span className="font-medium">{isBatchMode ? `分${batchCount}批次生成` : '单次生成'}</span></p>
+          <p>• 目标字数：<span className="font-medium">{wordCount.toLocaleString()}</span>字</p>
+          {isBatchMode && (
+            <p>• 每批字数：<span className="font-medium">约{wordsPerBatch.toLocaleString()}</span>字</p>
+          )}
         </div>
         <div className="mt-2 pt-2 border-t border-primary/10">
           <p className="text-xs text-muted-foreground">
-            💡 系统将一次性生成约{wordCount.toLocaleString()}字的大纲
+            {isBatchMode 
+              ? `💡 字数超过8000字，将分${batchCount}批次自动生成，确保内容质量`
+              : `💡 系统将一次性生成约${wordCount.toLocaleString()}字的大纲`
+            }
           </p>
         </div>
       </div>
     </div>
   );
 }
+
+// 导出工具函数供生成逻辑使用
+export { calculateBatchCount, calculateWordsPerBatch };

@@ -42,7 +42,7 @@ interface FullScreenGenerationDialogProps {
   isGenerating: boolean;
   libraryType: LibraryType;
   availableContextTypes?: string[];
-  onGenerate: (prompt: string, contexts: ContextItem[]) => Promise<void>;
+  onGenerate: (prompt: string, contexts: ContextItem[], wordCount?: number) => Promise<void>;
   onContinueConversation: (message: string, conversationHistory: Message[]) => Promise<void>;
   conversationHistory: Message[];
   onSaveContent: (content: string, title: string) => Promise<void | boolean>;
@@ -54,6 +54,7 @@ interface FullScreenGenerationDialogProps {
   isMinimized?: boolean;
   onMinimize?: () => void;
   onAbort?: () => void;
+  wordCount?: number;
 }
 
 const getDialogConfig = (libraryType: LibraryType) => {
@@ -122,6 +123,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   isMinimized = false,
   onMinimize,
   onAbort,
+  wordCount = 5000,
 }) => {
   const [windowMode, setWindowMode] = useState<'maximized' | 'minimized'>('maximized');
   const [customPrompt, setCustomPrompt] = useState('');
@@ -166,7 +168,7 @@ export const FullScreenGenerationDialog: React.FC<FullScreenGenerationDialogProp
   // 开始生成
   const handleStartGeneration = async () => {
     if (!customPrompt.trim()) return;
-    await onGenerate(customPrompt, selectedContexts);
+    await onGenerate(customPrompt, selectedContexts, wordCount);
     setCustomPrompt('');
     setIsContextOpen(false);
   };
