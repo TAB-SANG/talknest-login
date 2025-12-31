@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -28,6 +28,22 @@ export const ContentViewEditDialog: React.FC<ContentViewEditDialogProps> = ({
   const [isEditing, setIsEditing] = useState(false);
   const [editContent, setEditContent] = useState(content);
   const [isMaximized, setIsMaximized] = useState(false);
+
+  // 当对话框打开或content变化时，同步编辑内容
+  useEffect(() => {
+    if (open) {
+      setEditContent(content);
+      setIsEditing(false); // 重置编辑状态
+    }
+  }, [open, content]);
+
+  // 当对话框关闭时重置状态
+  useEffect(() => {
+    if (!open) {
+      setIsEditing(false);
+      setIsMaximized(false);
+    }
+  }, [open]);
 
   const handleEdit = () => {
     setEditContent(content);
