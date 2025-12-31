@@ -42,7 +42,7 @@ const OutlineLibrary = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isNewFileDialogOpen, setIsNewFileDialogOpen] = useState(false);
   const [newFileName, setNewFileName] = useState('');
-  const [wordCount, setWordCount] = useState(4000);
+  const [wordCount, setWordCount] = useState(5000);
 
   const {
     isGenerating,
@@ -553,7 +553,7 @@ const OutlineLibrary = () => {
           isGenerating={isGenerating}
           libraryType="outline"
           availableContextTypes={['novel', 'outline', 'detailed', 'chapter', 'material', 'summary', 'imitation']}
-          onGenerate={generateOutline}
+          onGenerate={(prompt, contexts) => generateOutline(prompt, contexts, wordCount)}
           onContinueConversation={continueConversation}
           conversationHistory={conversationHistory}
           onSaveContent={handleSaveOutline}
@@ -567,6 +567,7 @@ const OutlineLibrary = () => {
               onWordCountChange={setWordCount}
             />
           }
+          wordCount={wordCount}
           recommendedContexts={[
             { type: 'outline', side: 'left', hint: '推荐使用大纲规则' }
           ]}

@@ -14,6 +14,26 @@ export interface Message {
   timestamp: Date;
 }
 
+// 计算批次数：每批次最多8000字
+const calculateBatchCount = (totalWords: number): number => {
+  if (totalWords <= 8000) return 1;
+  return Math.ceil(totalWords / 8000);
+};
+
+// 计算每批次字数
+const calculateWordsPerBatch = (totalWords: number, batchCount: number): number => {
+  return Math.ceil(totalWords / batchCount);
+};
+
+// 提取批次摘要用于后续批次
+const extractBatchSummary = (content: string, batchNum: number): string => {
+  const trimmed = content.trim();
+  if (trimmed.length <= 800) return trimmed;
+  
+  // 提取最后800字作为摘要
+  return `【第${batchNum}批次核心内容摘要】\n...${trimmed.slice(-800)}`;
+};
+
 export const useOutlineGeneration = () => {
   const { user } = useAuth();
   const { settings } = useSettings();
@@ -24,6 +44,10 @@ export const useOutlineGeneration = () => {
   const [generatedOutline, setGeneratedOutline] = useState('');
   const [conversationHistory, setConversationHistory] = useState<Message[]>([]);
   const [isMinimized, setIsMinimized] = useState(false);
+  
+  // 批次生成状态
+  const [currentBatch, setCurrentBatch] = useState(0);
+  const [totalBatches, setTotalBatches] = useState(1);
   
   // AbortController用于取消请求
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -41,10 +65,67 @@ export const useOutlineGeneration = () => {
     setGeneratedOutline('');
     setConversationHistory([]);
     setIsMinimized(false);
+    setCurrentBatch(0);
+    setTotalBatches(1);
   };
 
-  // 生成大纲（首次生成）
-  const generateOutline = async (customPrompt: string = '', contexts: any[] = []) => {
+  // 调用API生成单批次内容
+  const callOutlineAPI = async (prompt: string, authToken: string | null): Promise<string> => {
+    const projectId = 'fsbrmyqvzfbndwtkiugd';
+    const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
+    
+    const headers = new Headers();
+    headers.append('Content-Type', 'application/json');
+    if (authToken) {
+      headers.append('Authorization', `Bearer ${authToken}`);
+    }
+
+    const response = await fetch(apiUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        customPrompt: prompt,
+        userId: user?.id,
+        outlinePrompt: settings?.outlinePrompt,
+        outlineContext: settings?.outlineContext,
+        systemPrompt: settings?.systemPrompts?.outline,
+      }),
+      signal: abortControllerRef.current?.signal
+    });
+
+    if (!response.ok) {
+      let errorText;
+      try {
+        errorText = await response.text();
+      } catch (e) {
+        errorText = '无法获取错误详情';
+      }
+      
+      let errorMessage = '生成大纲失败';
+      try {
+        const errorData = JSON.parse(errorText);
+        errorMessage = errorData.error || errorMessage;
+      } catch (e) {
+        errorMessage = errorText || errorMessage;
+      }
+      
+      if (response.status === 401 || response.status === 403) {
+        errorMessage = "认证失败，请重新登录";
+      } else if (response.status === 404) {
+        errorMessage = "边缘函数未找到，请确认服务已部署";
+      } else if (response.status === 500) {
+        errorMessage = `服务器错误: ${errorMessage}`;
+      }
+      
+      throw new Error(errorMessage);
+    }
+
+    const data = await response.json();
+    return data.content || '';
+  };
+
+  // 生成大纲（支持批次生成）
+  const generateOutline = async (customPrompt: string = '', contexts: any[] = [], wordCount: number = 5000) => {
     // 添加用户消息到对话历史
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -53,6 +134,7 @@ export const useOutlineGeneration = () => {
       timestamp: new Date()
     };
     setConversationHistory(prev => [...prev, userMessage]);
+    
     if (!customPrompt.trim()) {
       toast.warning('请输入大纲要求');
       return;
@@ -72,7 +154,7 @@ export const useOutlineGeneration = () => {
       return;
     }
 
-    if (checkLimit(1000)) { // 预估大纲生成token消耗
+    if (checkLimit(1000)) {
       toast.error('您的Token配额即将耗尽，无法进行大纲生成操作', {
         duration: 5000,
         action: {
@@ -86,6 +168,7 @@ export const useOutlineGeneration = () => {
     }
 
     console.log('开始生成大纲，当前token使用情况:', `${totalTokens}/${tokenLimit}`);
+    console.log('目标字数:', wordCount);
 
     // 创建新的AbortController
     abortControllerRef.current = new AbortController();
@@ -93,10 +176,6 @@ export const useOutlineGeneration = () => {
     setIsGenerating(true);
     
     try {
-      // 使用固定的项目ID构建完整API URL
-      const projectId = 'fsbrmyqvzfbndwtkiugd';
-      const apiUrl = `https://${projectId}.supabase.co/functions/v1/dagang_ai`;
-      
       // 构建上下文内容
       let contextContent = '';
       if (contexts && contexts.length > 0) {
@@ -105,18 +184,15 @@ export const useOutlineGeneration = () => {
         ).join('\n');
       }
 
-      console.log("调用大纲AI函数，URL:", apiUrl);
+      console.log("调用大纲AI函数");
       console.log("请求负载:", {
         customPromptLength: customPrompt.length,
-        customPromptPreview: customPrompt.substring(0, 50) + "...",
         userId: user?.id || "未登录",
-        outlinePromptProvided: !!settings?.outlinePrompt,
-        outlineContextProvided: !!settings?.outlineContext,
         contextsCount: contexts?.length || 0,
-        contextContentLength: contextContent.length
+        wordCount
       });
 
-      // 记录AI调用日志 - 使用开发者面板中的系统提示词
+      // 记录AI调用日志
       const systemPrompt = settings?.systemPrompts?.outline || getSystemPrompt('dagang');
       const logContexts = [
         { type: '大纲提示词', content: settings?.outlinePrompt || '' },
@@ -136,111 +212,129 @@ export const useOutlineGeneration = () => {
           prompt: customPrompt,
           contexts: contextContent,
           userId: user?.id,
-          outlinePrompt: settings?.outlinePrompt,
-          outlineContext: settings?.outlineContext,
-          systemPrompt: settings?.systemPrompts?.outline
+          wordCount
         }
       });
 
       // 获取认证令牌
       let authToken = null;
-      
       try {
-        // 尝试从localStorage获取令牌
         const tokenStr = localStorage.getItem('sb-fsbrmyqvzfbndwtkiugd-auth-token');
-        
         if (tokenStr) {
           const tokenData = JSON.parse(tokenStr);
           authToken = tokenData.access_token;
           console.log("成功从localStorage获取认证令牌");
-        } else {
-          console.warn("localStorage中未找到认证令牌");
         }
       } catch (tokenError) {
         console.error("获取认证令牌失败:", tokenError);
       }
+
+      // 计算批次
+      const batchCount = calculateBatchCount(wordCount);
+      const wordsPerBatch = calculateWordsPerBatch(wordCount, batchCount);
       
-      if (!authToken) {
-        console.warn("未找到有效的认证令牌，尝试继续请求");
+      setTotalBatches(batchCount);
+      console.log(`批次模式: ${batchCount}批次, 每批${wordsPerBatch}字`);
+
+      let fullContent = '';
+      
+      if (batchCount === 1) {
+        // 单次生成模式
+        const singlePrompt = `${customPrompt}
+
+${contextContent ? `【参考资料】\n${contextContent}\n` : ''}
+【生成要求】
+请生成约${wordCount}字的详细大纲。`;
+
+        const content = await callOutlineAPI(singlePrompt, authToken);
+        fullContent = content;
+        
+      } else {
+        // 批次生成模式
+        for (let batch = 1; batch <= batchCount; batch++) {
+          setCurrentBatch(batch);
+          
+          // 检查是否被终止
+          if (abortControllerRef.current?.signal.aborted) {
+            console.log('大纲生成已被用户终止');
+            return;
+          }
+
+          let batchPrompt: string;
+          
+          if (batch === 1) {
+            // 第一批次：包含完整上下文
+            batchPrompt = `## 大纲生成任务
+
+### 整体规划
+- 大纲总字数目标: ${wordCount.toLocaleString()}字
+- 分批次数量: ${batchCount}批
+- 当前批次: 第${batch}批（共${batchCount}批）
+- 本批字数要求: 约${wordsPerBatch}字
+
+### 用户需求
+${customPrompt}
+
+${contextContent ? `### 参考资料\n${contextContent}\n` : ''}
+
+### 生成要求
+这是第一批次，请生成大纲的开头部分（约${wordsPerBatch}字），需要包含：
+1. 故事整体设定和世界观框架
+2. 主要角色介绍和关系网络
+3. 核心冲突和主线剧情起点
+4. 为后续内容做好铺垫
+
+注意：这只是大纲的开始部分，后续还有${batchCount - 1}个批次，请合理分配内容节奏。`;
+
+          } else {
+            // 后续批次：提供前批次摘要
+            const previousSummary = extractBatchSummary(fullContent, batch - 1);
+            const isLastBatch = batch === batchCount;
+            
+            batchPrompt = `## 大纲生成任务 - 第${batch}批（共${batchCount}批）
+
+### 整体进度
+- 已完成: ${batch - 1}/${batchCount}批
+- 当前: 第${batch}批
+- 本批字数要求: 约${wordsPerBatch}字
+
+### 前批次内容摘要
+${previousSummary}
+
+### 生成要求
+请继续生成大纲的第${batch}部分（约${wordsPerBatch}字），需要：
+1. 承接上一批次的内容，保持连贯性
+2. 继续发展情节和角色关系
+3. 保持整体节奏和风格统一
+${isLastBatch ? `4. 这是最后一批，请完成大纲的结尾部分，包括高潮和结局` : `4. 为后续批次做好铺垫`}
+
+请直接继续写大纲内容，不要重复已生成的内容。`;
+          }
+
+          console.log(`开始生成第${batch}批次...`);
+          toast.info(`正在生成大纲 (${batch}/${batchCount})...`);
+          
+          const batchContent = await callOutlineAPI(batchPrompt, authToken);
+          
+          if (batchContent) {
+            fullContent += (batch > 1 ? '\n\n' : '') + batchContent;
+            console.log(`第${batch}批次生成完成，内容长度: ${batchContent.length}`);
+          }
+        }
       }
       
-      console.log("准备调用边缘函数，认证令牌状态:", authToken ? "有效" : "无效");
-
-      // 删除重复的调试日志调用（已在上面统一记录）
-
-      // 创建请求头
-      const headers = new Headers();
-      headers.append('Content-Type', 'application/json');
-      if (authToken) {
-        headers.append('Authorization', `Bearer ${authToken}`);
-      }
-
-      // 发送请求到边缘函数
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          customPrompt,
-          userId: user?.id,
-          outlinePrompt: settings?.outlinePrompt,
-          outlineContext: settings?.outlineContext,
-          systemPrompt: settings?.systemPrompts?.outline, // 传递系统提示词
-          additionalContext: contextContent
-        }),
-        signal: abortControllerRef.current?.signal // 添加取消信号
-      });
-
-      console.log("响应状态:", response.status, response.statusText);
-      
-      if (!response.ok) {
-        let errorText;
-        try {
-          errorText = await response.text();
-        } catch (e) {
-          errorText = '无法获取错误详情';
-          console.error("获取错误响应文本失败:", e);
-        }
-        
-        console.error("错误响应:", errorText);
-        
-        let errorMessage = '生成大纲失败';
-        
-        try {
-          const errorData = JSON.parse(errorText);
-          errorMessage = errorData.error || errorMessage;
-          console.error("解析的错误数据:", errorData);
-        } catch (e) {
-          console.error("解析错误响应失败:", e);
-          errorMessage = errorText || errorMessage;
-        }
-        
-        // 提供更具体的错误信息
-        if (response.status === 401 || response.status === 403) {
-          errorMessage = "认证失败，请重新登录";
-        } else if (response.status === 404) {
-          errorMessage = "边缘函数未找到，请确认服务已部署";
-        } else if (response.status === 500) {
-          errorMessage = `服务器错误: ${errorMessage}`;
-        }
-        
-        throw new Error(errorMessage);
-      }
-
-      const data = await response.json();
-      const outline = data.content || '';
-      
-      if (outline) {
+      if (fullContent) {
         // 添加AI回复到对话历史
         const assistantMessage: Message = {
           id: Date.now().toString(),
           role: 'assistant',
-          content: outline,
+          content: fullContent,
           timestamp: new Date()
         };
         setConversationHistory(prev => [...prev, assistantMessage]);
         
-        console.log('大纲生成成功，内容长度:', outline.length);
-        toast.success('大纲生成成功');
+        console.log('大纲生成成功，总内容长度:', fullContent.length);
+        toast.success(`大纲生成成功${batchCount > 1 ? ` (共${batchCount}批次)` : ''}`);
         triggerAIComplete();
       } else {
         toast.warning('大纲生成完成，但内容为空');
@@ -256,7 +350,6 @@ export const useOutlineGeneration = () => {
       const errorMessage = error instanceof Error ? error.message : '未知错误';
       toast.error(`生成大纲失败: ${errorMessage}`);
       
-      // 如果错误中包含API密钥相关信息，给出更明确的提示
       if (errorMessage.includes('DeepSeek API') || errorMessage.includes('not configured')) {
         toast.error('DeepSeek API密钥未设置或无效，请检查Supabase Edge Function配置', {
           duration: 6000
@@ -264,6 +357,7 @@ export const useOutlineGeneration = () => {
       }
     } finally {
       setIsGenerating(false);
+      setCurrentBatch(0);
       abortControllerRef.current = null;
     }
   };
@@ -345,7 +439,7 @@ export const useOutlineGeneration = () => {
           })),
           userId: user?.id,
         }),
-        signal: abortControllerRef.current?.signal // 添加取消信号
+        signal: abortControllerRef.current?.signal
       });
 
       if (!response.ok) {
@@ -399,6 +493,8 @@ export const useOutlineGeneration = () => {
     setGeneratedOutline('');
     setConversationHistory([]);
     setIsMinimized(false);
+    setCurrentBatch(0);
+    setTotalBatches(1);
   };
 
   const minimizeDialog = () => {
@@ -415,6 +511,7 @@ export const useOutlineGeneration = () => {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
       setIsGenerating(false);
+      setCurrentBatch(0);
       toast.info('已终止大纲生成');
     }
   };
@@ -425,6 +522,8 @@ export const useOutlineGeneration = () => {
     generatedOutline,
     conversationHistory,
     isMinimized,
+    currentBatch,
+    totalBatches,
     openGenerateDialog,
     generateOutline,
     continueConversation,
