@@ -570,6 +570,16 @@ const DetailedOutlineLibrary = () => {
           ]}
         />
 
+        {/* 编辑卷岗对话框 */}
+        <ContentViewEditDialog
+          open={isEditDialogOpen}
+          onOpenChange={setIsEditDialogOpen}
+          content={editingFile?.outlineContent || ''}
+          title={editingFile?.name || ''}
+          libraryType="detailed"
+          onSave={handleSaveEditedFile}
+        />
+
         {/* 新建文件对话框 */}
         <Dialog open={isNewFileDialogOpen} onOpenChange={setIsNewFileDialogOpen}>
           <DialogContent className="sm:max-w-[425px]">
