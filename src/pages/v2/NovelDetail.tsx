@@ -833,19 +833,16 @@ const NovelDetail = () => {
           {/* 一键续写按钮组 */}
           <div className="flex items-center gap-1">
             <Button
-              variant="ghost" 
-              size="sm" 
-              className="h-6 px-2 text-xs" 
+              variant="default"
+              size="default"
+              className="h-8 px-4 text-sm font-medium shadow-md bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white border-0"
               onClick={() => {
-                setContinueDialogOpen(true);
-                if (isContinueMinimized) {
-                  restoreContinueDialog();
-                }
+                setConfigDrawerOpen(true);
               }}
               disabled={!editingChapterId || isContinueWriting}
               title={editingChapterId ? "一键续写" : "请先选择章节进行编辑"}
             >
-              <Sparkles className="w-3 h-3 mr-1" />
+              <Sparkles className="w-4 h-4 mr-2" />
               一键续写
             </Button>
             
