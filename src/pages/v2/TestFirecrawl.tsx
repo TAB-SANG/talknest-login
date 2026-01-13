@@ -94,28 +94,60 @@ const TestFirecrawl = () => {
               </Button>
             </div>
 
-            <div className="flex gap-2 flex-wrap">
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setUrl('https://fanqienovel.com/rank')}
-              >
-                排行榜首页
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setUrl('https://fanqienovel.com/rank/1_2_0')}
-              >
-                男频-西方奇幻
-              </Button>
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setUrl('https://fanqienovel.com/rank/2_1_0')}
-              >
-                女频-古风世情
-              </Button>
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">排行榜页面:</p>
+              <div className="flex gap-2 flex-wrap">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/rank')}
+                >
+                  排行榜首页
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/rank/1_2_0')}
+                >
+                  男频-西方奇幻
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/rank/2_1_0')}
+                >
+                  女频-古风世情
+                </Button>
+              </div>
+              
+              <p className="text-xs text-muted-foreground mt-3">小说详情页 (测试):</p>
+              <div className="flex gap-2 flex-wrap">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/page/7143038691944959011')}
+                >
+                  小说详情页1
+                </Button>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/page/7229284erta095190')}
+                >
+                  小说详情页2
+                </Button>
+              </div>
+              
+              <p className="text-xs text-muted-foreground mt-3">章节内容页 (测试):</p>
+              <div className="flex gap-2 flex-wrap">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setUrl('https://fanqienovel.com/reader/7143038691944959011')}
+                >
+                  章节阅读页
+                </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
