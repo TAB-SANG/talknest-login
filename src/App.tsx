@@ -26,6 +26,7 @@ import V2ImitationLibrary from '@/pages/v2/ImitationLibrary';
 import V2Statistics from '@/pages/v2/Statistics';
 import V2Announcements from '@/pages/v2/Announcements';
 import V2Profile from '@/pages/v2/Profile';
+import TestFirecrawl from '@/pages/v2/TestFirecrawl';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -142,6 +143,11 @@ function App() {
           <Route path="/profile" element={
             <ProtectedRoute>
               <V2Profile />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/test-firecrawl" element={
+            <ProtectedRoute>
+              <TestFirecrawl />
             </ProtectedRoute>
           } />
           

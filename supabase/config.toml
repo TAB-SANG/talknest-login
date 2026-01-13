@@ -1,4 +1,3 @@
-# Supabase Edge Functions 配置
 project_id = "fsbrmyqvzfbndwtkiugd"
 
 # AI 功能函数配置
@@ -29,6 +28,9 @@ verify_jwt = true
 [functions.sucai_ai]
 verify_jwt = true
 
+[functions.summary_ai]
+verify_jwt = true
+
 # 微信支付相关函数
 [functions.wechat-pay]
 verify_jwt = true
@@ -38,3 +40,15 @@ verify_jwt = false
 
 [functions.wechat-status]
 verify_jwt = true
+
+# 会员状态检查
+[functions.check-member-status]
+verify_jwt = true
+
+# 会员到期提醒
+[functions.membership-expiry-reminder]
+verify_jwt = false
+
+# Firecrawl 测试函数
+[functions.test-firecrawl]
+verify_jwt = false
