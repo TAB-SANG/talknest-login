@@ -27,6 +27,7 @@ import V2Statistics from '@/pages/v2/Statistics';
 import V2Announcements from '@/pages/v2/Announcements';
 import V2Profile from '@/pages/v2/Profile';
 import TestFirecrawl from '@/pages/v2/TestFirecrawl';
+import TestScraper from '@/pages/v2/TestScraper';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -148,6 +149,11 @@ function App() {
           <Route path="/v2/test-firecrawl" element={
             <ProtectedRoute>
               <TestFirecrawl />
+            </ProtectedRoute>
+          } />
+          <Route path="/v2/test-scraper" element={
+            <ProtectedRoute>
+              <TestScraper />
             </ProtectedRoute>
           } />
           
