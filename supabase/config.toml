@@ -52,3 +52,7 @@ verify_jwt = false
 # Firecrawl 测试函数
 [functions.test-firecrawl]
 verify_jwt = false
+
+# 自建爬虫函数
+[functions.scrape-fanqie]
+verify_jwt = false
